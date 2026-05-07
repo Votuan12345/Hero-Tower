@@ -1,8 +1,10 @@
 ﻿using UnityEngine;
+using Game.Player;
 
 public abstract class PlayerBaseState : IState
 {
     protected PlayerStateMachine sm;
+    protected PlayerController player;
     protected Animator animator;
 
     protected static readonly int IsMove = Animator.StringToHash("IsMove");
@@ -12,6 +14,7 @@ public abstract class PlayerBaseState : IState
     protected PlayerBaseState(PlayerStateMachine sm)
     {
         this.sm = sm;
+        player = sm.player;
         animator = sm.animator;
     }
 
