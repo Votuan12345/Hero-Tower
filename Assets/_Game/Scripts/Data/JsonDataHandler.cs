@@ -276,7 +276,7 @@ public static class JsonDataHandler
     {
         using var sha = SHA256.Create();
         byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return BitConverter.ToString(hash).Replace("-", "").ToLower();
+        return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
     }
 
     // ==========================
