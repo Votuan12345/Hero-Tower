@@ -6,10 +6,10 @@ using UnityEngine;
 /// <summary>
 /// Enhanced, clean logger for Unity projects.
 /// Features:
-/// ✅ Supports runtime logging toggle in all builds
-/// ✅ Log levels (Info / Warning / Error)
-/// ✅ Log categories with colors
-/// ✅ Easy to extend (file / remote logging)
+///     Supports runtime logging toggle in all builds
+///     Log levels (Info / Warning / Error)
+///     Log categories with colors
+///     Easy to extend (file / remote logging)
 /// </summary>
 public static class GameLogger
 {
