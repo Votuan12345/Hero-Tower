@@ -1,0 +1,61 @@
+using HeroTower.Shared;
+
+namespace HeroTower.Events
+{
+    // ─── Entity Events ───────────────────────────────────────────────────────────
+
+    /// <summary>The enemy (non-boss) has been destroyed.</summary>
+    public struct EnemyDefeatedEvent
+    {
+        public string NodeId;
+        public int PowerGained;
+    }
+
+    /// <summary>Boss has been defeated. BossId is used to track demotion state.</summary>
+    public struct BossDefeatedEvent
+    {
+        public string BossId;
+        public string NodeId;
+        public int PowerGained;
+    }
+
+    /// <summary>Item picked up — Buff, DeBuff, Multiplier, or Key.</summary>
+    public struct ItemCollectedEvent
+    {
+        public ItemType ItemType;
+        public int Value;     // ignored khi ItemType == Key
+        public string NodeId;
+    }
+    
+    public struct AllKeysCollectedEvent
+    {
+        public int TotalCollected;
+    }
+    
+    public struct PrincessRescuedEvent
+    {
+        public string NodeId;
+    }
+
+    // ─── Player Events ───────────────────────────────────────────────────────────
+
+    public struct PlayerPowerChangedEvent
+    {
+        public int OldPower;
+        public int NewPower;
+    }
+
+    // ─── Level Events ────────────────────────────────────────────────────────────
+
+    public struct LevelCompleteEvent
+    {
+        public LevelResultType ResultType;
+    }
+
+    public struct LevelFailedEvent { }
+
+    public struct LevelStartedEvent
+    {
+        public int LevelId;
+    }
+}

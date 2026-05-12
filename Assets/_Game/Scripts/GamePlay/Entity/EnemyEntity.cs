@@ -1,0 +1,50 @@
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Map;
+using UnityEngine;
+
+namespace HeroTower.Entities
+{
+    public class EnemyEntity : BaseEntity
+    {
+        public override EntityType EntityType => EntityType.Enemy;
+        public override int Power => _power;
+
+        protected int _power;
+        protected EnemyDataSO _enemyData;
+
+        // ─── Init ────────────────────────────────────────────────────────────────
+
+        public virtual void Initialize(EnemyDataSO data, MapNode node)
+        {
+            base.Initialize(data);
+            _enemyData = data;
+            _power = data.power;
+
+            MapController.Current?.RegisterEntity(node, this);
+        }
+
+        // ─── Combat ──────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Gọi bởi CombatResolver sau khi xác nhận player thắng.
+        /// </summary>
+        public virtual void OnDefeated()
+        {
+            EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent
+            {
+                NodeId     = OccupiedNode?.NodeId,
+                PowerGained = _power
+            });
+
+            OnRemoved();
+            PlayDeathAnimation();
+        }
+
+        protected virtual void PlayDeathAnimation()
+        {
+            // TODO: play death anim → callback → return to ObjectPool
+            gameObject.SetActive(false);
+        }
+    }
+}

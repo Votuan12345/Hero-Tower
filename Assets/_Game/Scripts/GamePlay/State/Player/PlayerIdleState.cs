@@ -1,44 +1,12 @@
-﻿using UnityEngine;
-
-public class PlayerIdleState : PlayerBaseState
+namespace HeroTower.Player
 {
-    public PlayerIdleState(PlayerStateMachine sm) : base(sm) { }
-
-    public override void OnEnter()
+    public class PlayerIdleState : PlayerBaseState
     {
-        animator.SetBool(IsMove, false);
-        animator.SetBool(IsJump, false);
-    }
+        public PlayerIdleState(PlayerStateMachine sm) : base(sm) { }
 
-    public override void OnUpdate()
-    {
-        base.OnUpdate();
-        player.TickGravity();
-        player.TickMove(Vector2.zero, player.Input.AnalogMovement);
-
-        Vector2 move = player.Input.Move;
-
-        if (move.sqrMagnitude > 0.01f)
+        public override void OnEnter()
         {
-            sm.ChangeState(sm.RunState);
-            return;
+            player.SetInputEnabled(true);
         }
-
-        if (!player.Grounded)
-        {
-            sm.ChangeState(sm.FallState);
-            return;
-        }
-
-        if (player.Input.Jump)
-        {
-            sm.ChangeState(sm.JumpState);
-            return;
-        }
-    }
-
-    public override void OnExit()
-    {
-
     }
 }

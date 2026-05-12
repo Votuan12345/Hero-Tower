@@ -1,0 +1,124 @@
+using DG.Tweening;
+using Lean.Touch;
+using UnityEngine;
+
+namespace HeroTower.Camera
+{
+    public class CameraController : MonoBehaviour
+    {
+        private enum CameraState
+        {
+            Following,
+            Panning,
+            Returning
+        }
+
+        [Header("References")]
+        [SerializeField] private Transform cameraAnchor;
+
+        [Header("Pan")]
+        [SerializeField] private float panSensitivity = 0.01f;
+        [SerializeField] private float returnDuration = 0.2f;
+        [SerializeField] private float dragThreshold = 10f;
+        [SerializeField] private bool invertPan = true;
+        
+        private CameraState _state = CameraState.Following;
+        private LeanFinger _activeFinger;
+        private Vector2 _startScreenPosition;
+        private Vector2 _lastScreenPosition;
+        private float _accumulatedDrag;
+        private Tween _returnTween;
+
+        private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
+
+        private void Awake()
+        {
+            if (cameraAnchor == null)
+            {
+                var childAnchor = transform.Find("CameraAnchor");
+                if (childAnchor != null)
+                    cameraAnchor = childAnchor;
+            }
+        }
+
+        private void OnEnable()
+        {
+            LeanTouch.OnFingerDown += HandleFingerDown;
+            LeanTouch.OnFingerUpdate += HandleFingerUpdate;
+            LeanTouch.OnFingerUp += HandleFingerUp;
+        }
+
+        private void OnDisable()
+        {
+            LeanTouch.OnFingerDown -= HandleFingerDown;
+            LeanTouch.OnFingerUpdate -= HandleFingerUpdate;
+            LeanTouch.OnFingerUp -= HandleFingerUp;
+
+            _returnTween?.Kill();
+            _activeFinger = null;
+        }
+
+        private void LateUpdate()
+        {
+            if (_state == CameraState.Following)
+                Anchor.localPosition = Vector3.zero;
+        }
+
+        private void HandleFingerDown(LeanFinger finger)
+        {
+            if (_activeFinger != null) return;
+
+            _activeFinger = finger;
+            _startScreenPosition = finger.ScreenPosition;
+            _lastScreenPosition = finger.ScreenPosition;
+            _accumulatedDrag = 0f;
+
+            if (_state == CameraState.Returning)
+            {
+                _returnTween?.Kill();
+                _state = CameraState.Following;
+            }
+        }
+
+        private void HandleFingerUpdate(LeanFinger finger)
+        {
+            if (finger != _activeFinger) return;
+
+            var currentPosition = finger.ScreenPosition;
+            var frameDelta = currentPosition - _lastScreenPosition;
+            _lastScreenPosition = currentPosition;
+
+            _accumulatedDrag += frameDelta.magnitude;
+            if (_state == CameraState.Following && _accumulatedDrag <= dragThreshold)
+                return;
+
+            if (_state != CameraState.Panning)
+            {
+                _returnTween?.Kill();
+                _state = CameraState.Panning;
+            }
+            
+            var direction = invertPan ? -1f : 1f;
+            var panDelta = new Vector3(frameDelta.x, frameDelta.y, 0f) * (panSensitivity * direction);
+
+            Anchor.localPosition += panDelta;
+        }
+
+        private void HandleFingerUp(LeanFinger finger)
+        {
+            if (finger != _activeFinger) return;
+
+            _activeFinger = null;
+
+            if (_state != CameraState.Panning)
+                return;
+
+            _returnTween?.Kill();
+            _state = CameraState.Returning;
+            _returnTween = Anchor
+                .DOLocalMove(Vector3.zero, returnDuration)
+                .SetEase(Ease.OutCubic)
+                .OnComplete(() => _state = CameraState.Following);
+        }
+    }
+}

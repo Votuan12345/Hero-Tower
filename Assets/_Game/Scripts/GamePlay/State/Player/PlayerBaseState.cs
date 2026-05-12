@@ -1,25 +1,19 @@
-﻿using UnityEngine;
-using Game.Player;
-
-public abstract class PlayerBaseState : IState
+namespace HeroTower.Player
 {
-    protected PlayerStateMachine sm;
-    protected PlayerController player;
-    protected Animator animator;
-
-    protected static readonly int IsMove = Animator.StringToHash("IsMove");
-    protected static readonly int IsJump = Animator.StringToHash("IsJump");
-    protected static readonly int IsHit = Animator.StringToHash("IsHit");
-
-    protected PlayerBaseState(PlayerStateMachine sm)
+    public abstract class PlayerBaseState : IState
     {
-        this.sm = sm;
-        player = sm.player;
-        animator = sm.animator;
-    }
+        protected readonly PlayerStateMachine sm;
+        protected readonly PlayerController player;
 
-    public virtual void OnEnter() { }
-    public virtual void OnUpdate() { }
-    public virtual void OnExit() { }
-    public virtual void OnFixedUpdate() { }
+        protected PlayerBaseState(PlayerStateMachine sm)
+        {
+            this.sm = sm;
+            player = sm.Player;
+        }
+
+        public virtual void OnEnter() { }
+        public virtual void OnUpdate() { }
+        public virtual void OnFixedUpdate() { }
+        public virtual void OnExit() { }
+    }
 }

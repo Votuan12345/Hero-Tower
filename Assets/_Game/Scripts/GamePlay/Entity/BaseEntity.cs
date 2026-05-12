@@ -1,0 +1,51 @@
+using HeroTower.Map;
+using UnityEngine;
+
+namespace HeroTower.Entities
+{
+    /// <summary>
+    /// Base class for all entities on the map.
+    /// Implement IMapEntity — can stand on MapNode and block paths.
+    /// </summary>
+    [RequireComponent(typeof(SpriteRenderer))]
+    public abstract class BaseEntity : MonoBehaviour, IMapEntity
+    {
+        // ─── IMapEntity ──────────────────────────────────────────────────────────
+        public abstract EntityType EntityType { get; }
+        public abstract int Power { get; }
+        public MapNode OccupiedNode { get; set; }
+
+        // ─── State ───────────────────────────────────────────────────────────────
+        protected EntityDataSO _data;
+        public bool IsActive { get; private set; }
+
+        // ─── Init ────────────────────────────────────────────────────────────────
+
+        public virtual void Initialize(EntityDataSO data)
+        {
+            _data = data;
+            IsActive = true;
+        }
+
+        // ─── Removal ─────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Called when entity is removed from map (defeated/picked up).
+        /// Subclass override to play animation and VFX before returning to the pool.
+        /// Base implementation unregistered from node immediately.
+        /// </summary>
+        public virtual void OnRemoved()
+        {
+            if (!IsActive) return;
+            IsActive = false;
+            MapController.Current?.UnregisterEntity(this);
+        }
+
+        protected virtual void OnDisable()
+        {
+            // Safety: Unregister if suddenly disabled (e.g., ObjectPool recycle)
+            if (IsActive && OccupiedNode != null)
+                MapController.Current?.UnregisterEntity(this);
+        }
+    }
+}

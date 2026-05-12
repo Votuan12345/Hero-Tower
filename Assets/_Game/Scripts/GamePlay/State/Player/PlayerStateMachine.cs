@@ -1,40 +1,37 @@
-using UnityEngine;
 using System;
-using Game.Player;
 
-public class PlayerStateMachine : StateMachine
+namespace HeroTower.Player
 {
-    // locomotion
-    public readonly PlayerIdleState IdleState;
-    public readonly PlayerRunState RunState;
-    public readonly PlayerJumpState JumpState;
-    public readonly PlayerFallState FallState;
-    public readonly PlayerHitState HitState;
-    
-    public readonly PlayerController player;
-    public readonly Animator animator;
-    
-    public event Action OnStateChanged;
-
-    public PlayerStateMachine(PlayerController player, Animator animator)
+    public class PlayerStateMachine : StateMachine
     {
-        this.player = player;
-        this.animator = animator;
-        
-        IdleState = new PlayerIdleState(this);
-        RunState = new PlayerRunState(this);
-        JumpState = new PlayerJumpState(this);
-        FallState = new PlayerFallState(this);
-        HitState = new PlayerHitState(this);
-    }
+        public readonly PlayerIdleState IdleState;
+        public readonly PlayerMovingState MovingState;
+        public readonly PlayerAttackState AttackState;
+        public readonly PlayerDeadState DeadState;
 
-    public override void ChangeState(IState state, bool force = false)
-    {
-        base.ChangeState(state, force);
+        public readonly PlayerController Player;
 
-        if (force || state != _currentState)
+        public event Action OnStateChanged;
+
+        public PlayerStateMachine(PlayerController player)
         {
+            Player = player;
+
+            IdleState = new PlayerIdleState(this);
+            MovingState = new PlayerMovingState(this);
+            AttackState = new PlayerAttackState(this);
+            DeadState = new PlayerDeadState(this);
+        }
+
+        public override void ChangeState(IState state, bool force = false)
+        {
+            var hasChanged = force || state != _currentState;
+            if (!hasChanged) return;
+
+            base.ChangeState(state, force);
             OnStateChanged?.Invoke();
         }
+
+        public bool IsState<T>() where T : IState => _currentState is T;
     }
 }

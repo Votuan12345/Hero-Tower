@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Level_1
   m_EditorClassIdentifier: 
+  mapPrefab: {fileID: 7212624848745875905, guid: 6755dd5c612da384c9a9464c21d68891,
+    type: 3}
   nodes:
   - id: MapNode
     localPosition: {x: -1.34, y: -6.66, z: 0}
@@ -26,20 +28,48 @@ MonoBehaviour:
     localPosition: {x: 2.77, y: -7.35, z: 0}
     neighborIds:
     - MapNode_(1)
+    - MapNode_(3)
+    - MapNode_(4)
+  - id: MapNode_(3)
+    localPosition: {x: 4.87, y: -6.39, z: 0}
+    neighborIds:
+    - MapNode_(2)
+    - MapNode_(4)
+  - id: MapNode_(4)
+    localPosition: {x: 11.22, y: -16.69, z: 0}
+    neighborIds:
+    - MapNode_(3)
+    - MapNode_(2)
   connections:
   - fromId: MapNode
     toId: MapNode_(1)
-    waypoints:
-    - {x: -1.3189161, y: -6.906091, z: 0}
-    - {x: -1.0517348, y: -7.0884757, z: 0}
-    - {x: -0.7510131, y: -7.2915, z: 0}
-    - {x: -0.32327437, y: -7.5574374, z: 0}
-    - {x: -0.06462884, y: -7.6602373, z: 0}
+    waypoints: []
   - fromId: MapNode_(1)
     toId: MapNode_(2)
     waypoints:
-    - {x: 0.50565964, y: -7.8216834, z: 0}
-    - {x: 0.9467557, y: -7.859192, z: 0}
-    - {x: 1.6527183, y: -7.784867, z: 0}
-    - {x: 2.1703315, y: -7.66934, z: 0}
-    - {x: 2.5819983, y: -7.524385, z: 0}
+    - {x: 1.4934163, y: -15.593781, z: 0}
+    - {x: 2.1933334, y: -15.5970335, z: 0}
+    - {x: 2.9055324, y: -15.502033, z: 0}
+    - {x: 3.5317614, y: -15.357908, z: 0}
+    - {x: 4.121146, y: -15.213782, z: 0}
+  - fromId: MapNode_(2)
+    toId: MapNode_(3)
+    waypoints: []
+  - fromId: MapNode_(3)
+    toId: MapNode_(4)
+    waypoints:
+    - {x: 9.332809, y: -13.738022, z: 0}
+    - {x: 9.049055, y: -14.519325, z: 0}
+    - {x: 9.137805, y: -15.347192, z: 0}
+    - {x: 9.855151, y: -15.965525, z: 0}
+    - {x: 10.382271, y: -16.339632, z: 0}
+  - fromId: MapNode_(2)
+    toId: MapNode_(4)
+    waypoints:
+    - {x: 5.9937363, y: -15.071146, z: 0}
+    - {x: 7.251951, y: -15.387172, z: 0}
+    - {x: 8.045521, y: -15.819361, z: 0}
+    - {x: 9.110134, y: -16.30963, z: 0}
+    - {x: 10.136027, y: -16.645018, z: 0}
+  enemyPool:
+  - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}

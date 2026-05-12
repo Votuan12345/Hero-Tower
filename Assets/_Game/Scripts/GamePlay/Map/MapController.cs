@@ -3,18 +3,28 @@ using UnityEngine;
 
 namespace HeroTower.Map
 {
-    public class MapController : Singleton<MapController>
+    public class MapController : MonoBehaviour
     {
         [SerializeField] private MapGraphSO graphData;
 
         private readonly Dictionary<string, MapNode> _nodeMap = new();
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
+        public static MapController Current { get; private set; }
 
-        protected override void Awake()
+        private void Awake()
         {
-            base.Awake();
             Initialize();
+        }
+
+        private void OnEnable()
+        {
+            Current = this;
+        }
+
+        private void OnDisable()
+        {
+            if (Current == this)
+                Current = null;
         }
 
         private void Initialize()
@@ -27,19 +37,21 @@ namespace HeroTower.Map
 
             _nodeMap.Clear();
 
-            var allNodes = FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            var allNodes = GetComponentsInChildren<MapNode>(true);
             foreach (var node in allNodes)
             {
                 if (string.IsNullOrEmpty(node.NodeId))
                 {
-                    GameLogger.LogWarning($"[MapController] Node '{node.name}' thiếu NodeId, bỏ qua.");
+                    GameLogger.LogWarning($"[MapController] Node '{node.name}' thieu NodeId, bo qua.");
                     continue;
                 }
+
                 if (_nodeMap.ContainsKey(node.NodeId))
                 {
-                    GameLogger.LogWarning($"[MapController] Duplicate NodeId '{node.NodeId}' trên '{node.name}', bỏ qua.");
+                    GameLogger.LogWarning($"[MapController] Duplicate NodeId '{node.NodeId}' tren '{node.name}', bo qua.");
                     continue;
                 }
+
                 _nodeMap[node.NodeId] = node;
             }
 
@@ -47,7 +59,7 @@ namespace HeroTower.Map
             {
                 if (!_nodeMap.TryGetValue(nodeData.id, out var node))
                 {
-                    GameLogger.LogWarning($"[MapController] NodeId '{nodeData.id}' có trong SO nhưng không tìm thấy trong scene.");
+                    GameLogger.LogWarning($"[MapController] NodeId '{nodeData.id}' co trong SO nhung khong tim thay trong prefab.");
                     continue;
                 }
 
@@ -57,23 +69,23 @@ namespace HeroTower.Map
                     if (_nodeMap.TryGetValue(neighborId, out var neighbor))
                         neighbors.Add(neighbor);
                     else
-                        GameLogger.LogWarning($"[MapController] Neighbor '{neighborId}' của node '{nodeData.id}' không tìm thấy.");
+                        GameLogger.LogWarning($"[MapController] Neighbor '{neighborId}' cua node '{nodeData.id}' khong tim thay.");
                 }
+
                 node.SetupNeighbors(neighbors);
             }
 
             GameLogger.Log($"[MapController] Initialized {_nodeMap.Count} nodes.");
         }
 
-        // ─── Pathfinding (BFS) ───────────────────────────────────────────────────
         public List<MapNode> FindPath(MapNode from, MapNode to)
         {
             if (from == null || to == null) return null;
             if (from == to) return new List<MapNode> { from };
 
             var visited = new HashSet<MapNode> { from };
-            var queue   = new Queue<MapNode>();
-            var parent  = new Dictionary<MapNode, MapNode> { [from] = null };
+            var queue = new Queue<MapNode>();
+            var parent = new Dictionary<MapNode, MapNode> { [from] = null };
 
             queue.Enqueue(from);
 
@@ -102,31 +114,24 @@ namespace HeroTower.Map
 
         private static List<MapNode> ReconstructPath(Dictionary<MapNode, MapNode> parent, MapNode to)
         {
-            var path    = new List<MapNode>();
+            var path = new List<MapNode>();
             var current = to;
             while (current != null)
             {
                 path.Add(current);
                 parent.TryGetValue(current, out current);
             }
+
             path.Reverse();
             return path;
         }
 
-        // ─── Waypoints ───────────────────────────────────────────────────────────
-        
         public List<Vector3> GetWaypoints(MapNode from, MapNode to)
         {
             if (from == null || to == null) return new List<Vector3>();
             return graphData.GetWaypoints(from.NodeId, to.NodeId);
         }
 
-        /// <summary>
-        /// Kết hợp path nodes + waypoints cho từng edge thành 1 mảng Vector3
-        /// dùng thẳng cho DOPath hoặc PathVisualizer.
-        ///
-        /// Kết quả: [from.pos, wp1, wp2..., node2.pos, wp1, wp2..., to.pos]
-        /// </summary>
         public Vector3[] GetFullMovePath(List<MapNode> nodePath)
         {
             if (nodePath == null || nodePath.Count == 0) return System.Array.Empty<Vector3>();
@@ -144,8 +149,6 @@ namespace HeroTower.Map
             return points.ToArray();
         }
 
-        // ─── Entity Management ───────────────────────────────────────────────────
-
         public void RegisterEntity(MapNode node, IMapEntity entity)
         {
             if (node == null || entity == null) return;
@@ -159,8 +162,6 @@ namespace HeroTower.Map
             entity.OccupiedNode.RemoveEntity(entity);
             entity.OccupiedNode = null;
         }
-
-        // ─── Queries ─────────────────────────────────────────────────────────────
 
         public MapNode GetNodeById(string id)
         {

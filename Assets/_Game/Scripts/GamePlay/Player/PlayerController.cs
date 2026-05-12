@@ -1,243 +1,307 @@
-using Cysharp.Threading.Tasks;
-using Game.Input;
-using Sirenix.OdinInspector;
-using System;
 using System.Collections.Generic;
+using System.Linq;
+using DG.Tweening;
+using HeroTower.Core;
+using HeroTower.Entities;
+using HeroTower.Events;
+using HeroTower.Gameplay;
+using HeroTower.Map;
+using Lean.Touch;
 using UnityEngine;
 
-namespace Game.Player
+namespace HeroTower.Player
 {
-    [RequireComponent(typeof(CharacterController))]
-    public class PlayerController : MonoBehaviour, ICharacterActor
+    public class PlayerController : MonoBehaviour
     {
-        #region Fields
-        [Header("References")]
-        [SerializeField] private PlayerInputHandler input;
-        [SerializeField] private Animator animator;
-        [SerializeField] private Transform checkGround;
-        [SerializeField] private CharacterEvents events;
-        [SerializeField] private GameObject smokeEffect;
-        
+        // ─── Inspector ───────────────────────────────────────────────────────────
+
         [Header("Movement")]
-        public float baseSpeed = 6f;
-        public float rotationSmoothTime = 0.12f;
-        public float speedChangeRate = 10f;
+        [SerializeField] private float moveSpeed = 5f;
+        [SerializeField] private PathType pathType = PathType.Linear;
 
-        [Header("Jump & Gravity")]
-        public float JumpHeight = 1.8f;
-        public float Gravity = -13f;
-        public float JumpTimeout = 0.1f;
-        public float FallTimeout = 0.15f;
+        [Header("References")]
+        [SerializeField] private PathVisualizer pathVisualizer;
+
+        [Header("Input")]
+        [SerializeField] private LayerMask nodeLayerMask = ~0;
+
+        // ─── Dependencies ─────────────────────────────
+
+        public NodeEffectController NodeEffectController { get; private set; }
+        public PathVisualizer        PathVisualizer       => pathVisualizer;
+
+        // ─── State ───────────────────────────────────────────────────────────────
+
+        public PlayerStateMachine StateMachine { get; private set; }
+        public MapNode            CurrentNode  { get; private set; }
+        public int                CurrentPower { get; private set; }
         
-        [Header("Grounded")]
-        public bool Grounded;
-        public float GroundedRadius = 0.28f;
-        public LayerMask GroundLayers;
-        public float castDistance = 0.15f;
-
-        #endregion
-
-        #region private + public ref
-        private CharacterController _controller;
+        private bool  _inputEnabled = true;
+        private Tween _moveTween;
+        private MapNode _hoveredNode;
+        private bool _hoveredPathIsValid;
+        private Quaternion _initialRotation;
         
-        [ShowInInspector, ReadOnly]
-        private float _speed;
-        private float _rotationVelocity;
-        
-        [ShowInInspector, ReadOnly]
-        private float _verticalVelocity;
+        // ─── Lifecycle ───────────────────────────────────────────────────────────
 
-        private const float TerminalVelocity = -53f;
-
-        private float _jumpTimeoutDelta;
-        private float _fallTimeoutDelta;
-
-        public PlayerStateMachine PlayerFsm { get; private set; }
-        public PlayerInputHandler Input => input;
-        public float VerticalVelocity => _verticalVelocity;
-        public bool IsPlayer { get; set; }
-        public Transform Transform => transform;
-        public StateMachine Fsm { get; }
-        public CharacterController CharacterController => _controller;
-        public GameObject SmokeEffect => smokeEffect;
-        #endregion
-        
-        #region Init
         private void Awake()
         {
-            _controller = GetComponent<CharacterController>();
+            _initialRotation = transform.rotation;
+            StateMachine = new PlayerStateMachine(this);
         }
-        
+
         private void Start()
         {
-            _jumpTimeoutDelta = JumpTimeout;
-            _fallTimeoutDelta = FallTimeout;
+            NodeEffectController = GameManager.Instance.NodeEffectController;
+        }
+
+        private void OnDestroy()
+        {
+            _moveTween?.Kill();
+        }
+
+        private void Update()      => StateMachine.OnUpdate();
+        private void FixedUpdate() => StateMachine.OnFixedUpdate();
+
+        // ─── Init ────────────────────────────────────────────────────────────────
+        public void Initialize(MapNode startNode)
+        {
+            Initialize(startNode, CurrentPower);
+        }
+
+        public void Initialize(MapNode startNode, int startPower)
+        {
+            CurrentNode            = startNode;
+            SetPower(startPower);
+            transform.position     = startNode.transform.position;
+            StateMachine.ChangeState(StateMachine.IdleState, force: true);
+        }
+
+        // ─── LeanTouch ───────────────────────────────────────────────────────────
+
+        private void OnEnable()
+        {
+            LeanTouch.OnFingerDown += HandleFingerDown;
+            LeanTouch.OnFingerTap  += HandleFingerTap;
+            LeanTouch.OnFingerUp   += HandleFingerUp;
+        }
+
+        private void OnDisable()
+        {
+            LeanTouch.OnFingerDown -= HandleFingerDown;
+            LeanTouch.OnFingerTap  -= HandleFingerTap;
+            LeanTouch.OnFingerUp   -= HandleFingerUp;
+        }
+
+        private void HandleFingerDown(LeanFinger finger)
+        {
+            if (!_inputEnabled || finger.IsOverGui) return;
             
-            PlayerFsm = new PlayerStateMachine(this, animator);
+            var node = GetNodeAtScreenPos(finger.ScreenPosition);
 
-            events.Init(this);
-
-            // if (skinManagers != null)
-            // {
-            //     foreach (var skinManager in skinManagers)
-            //     {
-            //         skinManager.Init();
-            //     }
-            // }
-
-            IsPlayer = true;
-            PlayerFsm.ChangeState(PlayerFsm.IdleState);
+            if (node == null || node == CurrentNode) return;
+            
+            if (!StateMachine.IsState<PlayerIdleState>()) return;
+            BeginHover(node);
         }
 
-        #endregion
-        private void Update()
+        private void HandleFingerTap(LeanFinger finger)
         {
-            PlayerFsm.OnUpdate();
-            UpdateGrounded();
-        }
+            if (!_inputEnabled || finger.IsOverGui) return;
+            if (!StateMachine.IsState<PlayerIdleState>()) return;
+            if (_hoveredNode == null) return;
 
-        #region ===== PUBLIC API (State sẽ gọi) =====
+            var hoveredNode = _hoveredNode;
+            var isValid = _hoveredPathIsValid;
 
-        public void TickMove(Vector2 moveInput, bool analogMovement)
-        {
-            MoveInternal(moveInput, analogMovement);
-        }
-
-        public void TickJump(bool jumpPressed)
-        {
-            HandleJump(jumpPressed);
-        }
-
-        public void TickGravity()
-        {
-            ApplyGravity();
-        }
-        
-        #endregion
-
-        #region ===== INTERNAL LOGIC =====
-
-        private void UpdateGrounded()
-        {
-            Grounded = Physics.SphereCast(
-                checkGround.position,
-                GroundedRadius,
-                Vector3.down,
-                out var hit,
-                castDistance,
-                GroundLayers,
-                QueryTriggerInteraction.Ignore
-            );
-        }
-        
-        private void MoveInternal(Vector2 moveInput, bool analogMovement)
-        {
-            MoveNormal(moveInput, analogMovement);
-        }
-
-        private void MoveNormal(Vector2 moveInput, bool analogMovement)
-        {
-            var speed = baseSpeed;
-            var targetSpeed = speed;
-    
-            if (moveInput == Vector2.zero)
-                targetSpeed = 0f;
-
-            var currentSpeed = new Vector3(
-                _controller.velocity.x,
-                0,
-                _controller.velocity.z
-            ).magnitude;
-
-            var inputMagnitude = analogMovement ? moveInput.magnitude : 1f;
-
-            _speed = Mathf.Lerp(
-                currentSpeed,
-                targetSpeed * inputMagnitude,
-                Time.deltaTime * speedChangeRate
-            );
-            _speed = Mathf.Round(_speed * 1000f) / 1000f;
-
-            var inputDir = new Vector3(moveInput.x, 0, moveInput.y).normalized;
-
-            if (moveInput != Vector2.zero)
+            if (!isValid)
             {
-                // Bỏ cameraController.CurrentYaw, xoay thẳng theo joystick
-                var targetRotation = Mathf.Atan2(inputDir.x, inputDir.z) * Mathf.Rad2Deg;
-
-                var rotation = Mathf.SmoothDampAngle(
-                    transform.eulerAngles.y,
-                    targetRotation,
-                    ref _rotationVelocity,
-                    rotationSmoothTime
-                );
-
-                transform.rotation = Quaternion.Euler(0, rotation, 0);
-            }
-
-            var moveDir = transform.forward;
-
-            _controller.Move(
-                moveDir * (_speed * Time.deltaTime) +
-                Vector3.up * (_verticalVelocity * Time.deltaTime)
-            );
-        }
-        
-        private void HandleJump(bool jumpPressed)
-        {
-            if (!Grounded)
-            {
+                NodeEffectController?.ShowInvalidTapEffect(hoveredNode);
+                ClearHover();
                 return;
             }
 
-            _fallTimeoutDelta = FallTimeout;
-
-            if (_verticalVelocity < 0f)
-                _verticalVelocity = -2f;
-
-            if (jumpPressed && _jumpTimeoutDelta <= 0f)
+            var path = MapController.Current.FindPath(CurrentNode, hoveredNode);
+            if (path == null)
             {
-                _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-                _jumpTimeoutDelta = JumpTimeout;
+                NodeEffectController?.ShowInvalidTapEffect(hoveredNode);
+                ClearHover();
+                return;
+            }
+            
+            NodeEffectController?.ShowTapConfirmEffect(hoveredNode);
+            ClearHover();
+            StartMovement(path);
+        }
+
+        private void HandleFingerUp(LeanFinger finger)
+        {
+            if (!_inputEnabled) return;
+            ClearHover();
+        }
+
+        // ─── Movement  ───────────────────────────
+
+        public void StartMovement(List<MapNode> nodePath)
+        {
+            StateMachine.MovingState.Setup(nodePath);
+            StateMachine.ChangeState(StateMachine.MovingState);
+
+            var destination = nodePath[^1];
+            var worldPath   = MapController.Current.GetFullMovePath(nodePath);
+
+            pathVisualizer?.ShowPath(worldPath);
+
+            if (worldPath.Length <= 1)
+            {
+                OnMovementComplete(destination);
+                return;
             }
 
-            if (_jumpTimeoutDelta >= 0f)
-                _jumpTimeoutDelta -= Time.deltaTime;
+            _moveTween?.Kill();
+            _moveTween = transform
+                .DOPath(worldPath, moveSpeed, pathType)
+                .SetSpeedBased()
+                .SetEase(Ease.Linear)
+                .OnComplete(() => OnMovementComplete(destination));
         }
 
-        private void ApplyGravity()
+        private void OnMovementComplete(MapNode destination)
         {
-            if (!Grounded)
+            transform.rotation = _initialRotation;
+            CurrentNode = destination;
+            ResolveDestinationInteraction();
+        }
+
+
+        // ─── EventBus Handlers ───────────────────────────────────────────────────
+
+        // ─── Public API ──────────────────────────────────────────────────────────
+
+        public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
+
+        public void SetPower(int power)
+        {
+            var oldPower = CurrentPower;
+            CurrentPower = Mathf.Max(0, power);
+
+            if (oldPower == CurrentPower) return;
+
+            EventBus<PlayerPowerChangedEvent>.Raise(new PlayerPowerChangedEvent
             {
-                if (_fallTimeoutDelta >= 0f)
-                    _fallTimeoutDelta -= Time.deltaTime;
-            }
+                OldPower = oldPower,
+                NewPower = CurrentPower
+            });
+        }
 
-            if (_verticalVelocity > TerminalVelocity)
+        public void Revive(float revivePower)
+        {
+            if (!StateMachine.IsState<PlayerDeadState>()) return;
+            SetPower(Mathf.RoundToInt(revivePower));
+            StateMachine.DeadState.OnRevived();
+        }
+
+        public void ForceStop()
+        {
+            _moveTween?.Kill();
+            ClearHover();
+            StateMachine.ChangeState(StateMachine.IdleState, force: true);
+        }
+
+        // ─── Helpers ─────────────────────────────────────────────────────────────
+
+        private MapNode GetNodeAtScreenPos(Vector2 screenPos)
+        {
+            var worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(screenPos);
+            var hit      = Physics2D.OverlapPoint(worldPos, nodeLayerMask);
+            return hit?.GetComponent<MapNode>();
+        }
+
+        private void BeginHover(MapNode node)
+        {
+            ClearHover();
+            
+            _hoveredNode = node;
+            _hoveredPathIsValid = MapController.Current.HasValidPath(CurrentNode, node);
+            NodeEffectController?.ShowHoverEffect(node, _hoveredPathIsValid);
+        }
+
+        private void ClearHover()
+        {
+            if (_hoveredNode != null)
+                NodeEffectController?.HideHoverEffect(_hoveredNode);
+
+            _hoveredNode = null;
+            _hoveredPathIsValid = false;
+        }
+
+        private void ResolveDestinationInteraction()
+        {
+            var result = InteractionResolver.Resolve(CurrentNode, CurrentPower);
+            if (result.PowerDelta != 0)
+                SetPower(CurrentPower + result.PowerDelta);
+
+            switch (result.ResultType)
             {
-                _verticalVelocity += Gravity * Time.deltaTime;
+                case InteractionResultType.Empty:
+                    StateMachine.ChangeState(StateMachine.IdleState);
+                    break;
+
+                case InteractionResultType.CombatWin:
+                    StateMachine.ChangeState(StateMachine.AttackState);
+
+                    if (result.ShouldDefeatNode)
+                        DefeatCombatEntities(CurrentNode);
+
+                    StateMachine.ChangeState(StateMachine.IdleState);
+                    break;
+
+                case InteractionResultType.CombatLose:
+                    EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                    StateMachine.ChangeState(StateMachine.DeadState);
+                    break;
+
+                case InteractionResultType.BuffCollected:
+                case InteractionResultType.DeBuffCollected:
+                case InteractionResultType.MultiplierCollected:
+                case InteractionResultType.KeyCollected:
+                    CollectItem(CurrentNode);
+                    StateMachine.ChangeState(StateMachine.IdleState);
+                    break;
+
+                case InteractionResultType.PrincessRescued:
+                    RescuePrincess(CurrentNode);
+                    StateMachine.ChangeState(StateMachine.IdleState);
+                    break;
             }
         }
 
-        #endregion
-        
-        private void OnDisable()
+        private static void DefeatCombatEntities(MapNode node)
         {
-            PlayerFsm.ChangeState(PlayerFsm.IdleState);
-        }
-        
-#if UNITY_EDITOR
-        [Button("GetState")]
-        private void GetState()
-        {
-            GameLogger.Log(PlayerFsm.CurrentState.ToString());
+            var targets = node.Entities
+                .OfType<EnemyEntity>()
+                .ToList();
+
+            foreach (var enemy in targets)
+                enemy.OnDefeated();
         }
 
-        private void OnDrawGizmos()
+        private static void CollectItem(MapNode node)
         {
-            Gizmos.color = Grounded ? Color.green : Color.red;
-            Gizmos.DrawWireSphere(checkGround.position, GroundedRadius);
+            var item = node.Entities
+                .OfType<ItemEntity>()
+                .FirstOrDefault();
+
+            item?.Collect();
         }
-#endif
+
+        private static void RescuePrincess(MapNode node)
+        {
+            var princess = node.Entities
+                .OfType<PrincessEntity>()
+                .FirstOrDefault();
+
+            princess?.Rescue();
+        }
     }
 }
