@@ -14,7 +14,7 @@ namespace HeroTower.Level
         private readonly PlayerController _player;
 
         private readonly Transform _mapParent;
-        
+
         private GameObject _currentMapInstance;
 
         public LevelLoader(LevelDatabaseSO database, PlayerController player, Transform mapParent)
@@ -45,7 +45,8 @@ namespace HeroTower.Level
 
             if (config.mapGraphSO.MapPrefab == null)
             {
-                Debug.LogError($"[LevelLoader] Level {levelId} map graph '{config.mapGraphSO.name}' has no map prefab.");
+                Debug.LogError(
+                    $"[LevelLoader] Level {levelId} map graph '{config.mapGraphSO.name}' has no map prefab.");
                 return null;
             }
 
@@ -63,7 +64,8 @@ namespace HeroTower.Level
             var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
             if (startNode == null)
             {
-                Debug.LogError($"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in level {levelId}.");
+                Debug.LogError(
+                    $"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in level {levelId}.");
                 UnloadCurrentLevel();
                 return null;
             }
@@ -81,6 +83,10 @@ namespace HeroTower.Level
 
         public void UnloadCurrentLevel()
         {
+            if (MapController.Current != null)
+                foreach (var node in MapController.Current.GetAllNodes())
+                    node.ResetVisited();
+            
             foreach (var entity in _spawnedEntities)
             {
                 if (entity == null) continue;
@@ -102,80 +108,49 @@ namespace HeroTower.Level
         {
             if (MapController.Current == null)
             {
-                Debug.LogError("[LevelLoader] Cannot spawn entities: MapController.Current is null.");
+                GameLogger.LogError("[LevelLoader] Cannot spawn entities: MapController.Current is null.");
                 return;
             }
-
-            var effectivePool = config.GetEffectiveEnemyPool();
 
             foreach (var cfg in config.spawnConfigs)
             {
                 var node = MapController.Current.GetNodeById(cfg.nodeId);
                 if (node == null)
                 {
-                    Debug.LogWarning($"[LevelLoader] Node '{cfg.nodeId}' not found. Skip spawn config.");
+                    GameLogger.LogWarning($"[LevelLoader] Node '{cfg.nodeId}' not found. Skip.");
                     continue;
                 }
 
-                if (cfg.spawnMode == SpawnMode.Manual)
+                if (cfg.entities == null || cfg.entities.Count == 0) continue;
+
+                for (int i = 0; i < cfg.entities.Count; i++)
                 {
-                    var entity = SpawnManual(cfg, node);
+                    var entry = cfg.entities[i];
+                    if (entry?.data == null) continue;
+
+                    Vector2 offset = (cfg.offsets != null && i < cfg.offsets.Count)
+                        ? cfg.offsets[i]
+                        : Vector2.zero;
+
+                    Vector3 spawnPos = node.transform.position + new Vector3(offset.x, offset.y, 0f);
+
+                    var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight);
                     if (entity != null)
                         _spawnedEntities.Add(entity);
-
-                    continue;
                 }
-
-                if (cfg.spawnMode == SpawnMode.Random)
-                    SpawnRandomEnemies(cfg, node, effectivePool);
             }
         }
 
-        private BaseEntity SpawnManual(NodeSpawnConfig cfg, MapNode node)
+        private static BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight)
         {
-            return cfg.entityDataSO switch
+            return entry.data switch
             {
-                BossEntityDataSO bossData => SpawnBossManual(bossData, node),
-                EnemyDataSO enemyData => EntitySpawner.SpawnEnemy(enemyData, node),
-                ItemDataSO itemData => EntitySpawner.SpawnItem(itemData, node),
-                PrincessDataSO princessData => EntitySpawner.SpawnPrincess(princessData, node),
-                null => LogMissingManualEntity(cfg),
-                _ => LogUnsupportedManualEntity(cfg)
+                BossEntityDataSO bossData => EntitySpawner.SpawnBoss(bossData, node, spawnPos, faceRight, entry.GetEffectivePower()),
+                EnemyDataSO enemyData => EntitySpawner.SpawnEnemy(enemyData, node, spawnPos, faceRight, entry.GetEffectivePower()),
+                ItemDataSO itemData => EntitySpawner.SpawnItem(itemData, node, spawnPos, faceRight),
+                PrincessDataSO princessData => EntitySpawner.SpawnPrincess(princessData, node, spawnPos, faceRight),
+                _ => null
             };
-        }
-
-        private static BossEntity SpawnBossManual(BossEntityDataSO bossData, MapNode node)
-        {
-            return EntitySpawner.SpawnBoss(bossData, node);
-        }
-
-        private void SpawnRandomEnemies(NodeSpawnConfig cfg, MapNode node, IReadOnlyList<EnemyDataSO> effectivePool)
-        {
-            if (effectivePool == null || effectivePool.Count == 0)
-            {
-                Debug.LogWarning($"[LevelLoader] Enemy pool is empty. Skip random spawn on node '{cfg.nodeId}'.");
-                return;
-            }
-
-            for (var i = 0; i < cfg.enemyCount; i++)
-            {
-                var randomData = effectivePool[Random.Range(0, effectivePool.Count)];
-                var entity = EntitySpawner.SpawnEnemy(randomData, node);
-                if (entity != null)
-                    _spawnedEntities.Add(entity);
-            }
-        }
-
-        private static BaseEntity LogMissingManualEntity(NodeSpawnConfig cfg)
-        {
-            Debug.LogWarning($"[LevelLoader] Manual spawn on node '{cfg.nodeId}' has no entity data.");
-            return null;
-        }
-
-        private static BaseEntity LogUnsupportedManualEntity(NodeSpawnConfig cfg)
-        {
-            Debug.LogWarning($"[LevelLoader] Unsupported manual entity data on node '{cfg.nodeId}': {cfg.entityDataSO.GetType().Name}.");
-            return null;
         }
     }
 }

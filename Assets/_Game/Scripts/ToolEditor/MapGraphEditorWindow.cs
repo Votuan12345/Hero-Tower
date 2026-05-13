@@ -28,7 +28,10 @@ namespace HeroTower.Editor
         private MapNode    _pendingNodeA;
         private bool       _isConnecting;
         private Vector2    _scrollPos;
-
+        
+        private static MapGraphEditorWindow _instance;
+        public  static bool IsConnecting => _instance != null && _instance._isConnecting;
+        
         // Waypoint editing
         private MapConnectionData _selectedConnection;
         private int               _autoGenCount = 3;

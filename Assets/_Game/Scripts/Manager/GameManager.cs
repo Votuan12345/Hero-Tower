@@ -222,14 +222,13 @@ public class GameManager : Singleton<GameManager>
         var count = 0;
         foreach (var spawnConfig in config.spawnConfigs)
         {
-            if (spawnConfig.spawnMode == SpawnMode.Random)
+            foreach (var entry in spawnConfig.entities)
             {
-                count += spawnConfig.enemyCount;
-                continue;
+                if (entry?.data is EnemyDataSO || entry?.data is BossEntityDataSO)
+                {
+                    count++;
+                }
             }
-
-            if (spawnConfig.entityDataSO is EnemyDataSO)
-                count++;
         }
 
         return count;

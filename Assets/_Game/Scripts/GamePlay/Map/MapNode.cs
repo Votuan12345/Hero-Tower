@@ -9,14 +9,22 @@ namespace HeroTower.Map
     {
         [BoxGroup("Config")]
         [SerializeField] private string nodeId;
-
+        [BoxGroup("Config")]
+        [SerializeField] private float clusterStep = 0.15f;
+    
         // ─── Runtime State ───────────────────────────────────────────────────────
         private readonly List<IMapEntity> _entities = new();
         private List<MapNode> _neighbors = new();
+        
+        public bool IsVisited { get; private set; }
 
+        public void MarkVisited() => IsVisited = true;
+        public void ResetVisited() => IsVisited = false;
+        
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public string NodeId => nodeId;
+        public float ClusterStep => clusterStep;
         public IReadOnlyList<MapNode> Neighbors  => _neighbors;
         public IReadOnlyList<IMapEntity> Entities => _entities;
 
@@ -24,6 +32,15 @@ namespace HeroTower.Map
         public bool IsBlocked => _entities.Count > 0;
         
         public int TotalPower => _entities.Sum(e => e.Power);
+
+        public float GetStopOffset()
+        {
+            if (!IsBlocked) return 0f;
+
+            var baseOffset = _entities.Max(e => e.StopOffset);
+            var bonus = Mathf.Max(0, _entities.Count - 1) * clusterStep;
+            return baseOffset + bonus;
+        }
 
         // ─── Initialization  ──────────────────────────────
 
@@ -49,7 +66,7 @@ namespace HeroTower.Map
 
         public bool HasEntityOfType(EntityType type) =>
             _entities.Any(e => e.EntityType == type);
-
+        
         // ─── Editor ──────────────────────────────────────────────────────────────
 
 #if UNITY_EDITOR
@@ -61,6 +78,12 @@ namespace HeroTower.Map
             UnityEditor.EditorUtility.SetDirty(this);
         }
 
+        [Button("Get Total Power")]
+        private void GetTotalPower()
+        {
+            Debug.Log("TotalPower: " + TotalPower);
+        }
+        
         private void OnDrawGizmos()
         {
             Gizmos.color = (Application.isPlaying && IsBlocked) ? Color.red : Color.cyan;

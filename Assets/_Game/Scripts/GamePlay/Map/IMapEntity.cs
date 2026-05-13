@@ -14,6 +14,8 @@ namespace HeroTower.Map
         
         int Power { get; }
 
+        float StopOffset { get; }
+
         MapNode OccupiedNode { get; set; }
     }
 }

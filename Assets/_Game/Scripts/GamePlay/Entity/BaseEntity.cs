@@ -13,6 +13,7 @@ namespace HeroTower.Entities
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
+        public float StopOffset => _data != null ? _data.stopOffset : 0.4f;
         public MapNode OccupiedNode { get; set; }
 
         // ─── State ───────────────────────────────────────────────────────────────
@@ -26,7 +27,14 @@ namespace HeroTower.Entities
             _data = data;
             IsActive = true;
         }
-
+        
+        public virtual void SetFacing(bool faceRight)
+        {
+            Vector3 s = transform.localScale;
+            s.x = faceRight ? Mathf.Abs(s.x) : -Mathf.Abs(s.x);
+            transform.localScale = s;
+        }
+        
         // ─── Removal ─────────────────────────────────────────────────────────────
 
         /// <summary>

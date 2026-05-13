@@ -20,13 +20,16 @@ namespace HeroTower.Gameplay
     public struct InteractionResult
     {
         public InteractionResultType ResultType;
-        public int PowerDelta;
+        public int PowerDelta;       
+        public float PowerMultiplier;
         public bool ShouldDefeatNode;
         public bool KeyCollected;
+        public bool IsLethal;      
 
         public static InteractionResult Empty => new()
         {
-            ResultType = InteractionResultType.Empty
+            ResultType = InteractionResultType.Empty,
+            PowerMultiplier = 0f
         };
     }
 
@@ -93,13 +96,14 @@ namespace HeroTower.Gameplay
                 ItemType.DeBuff => new InteractionResult
                 {
                     ResultType = InteractionResultType.DeBuffCollected,
-                    PowerDelta = -GetClampedDebuffValue(playerPower, item.Value)
+                    PowerDelta = -item.Value,                       
+                    IsLethal = playerPower - item.Value <= 0         
                 },
 
                 ItemType.Multiplier => new InteractionResult
                 {
                     ResultType = InteractionResultType.MultiplierCollected,
-                    PowerDelta = playerPower * item.Value - playerPower
+                    PowerMultiplier = item.Value                    
                 },
 
                 ItemType.Key => new InteractionResult

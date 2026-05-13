@@ -15,12 +15,12 @@ namespace HeroTower.Entities
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public virtual void Initialize(EnemyDataSO data, MapNode node)
+        public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1)
         {
             base.Initialize(data);
             _enemyData = data;
-            _power = data.power;
-
+            _power = overridePower > 0 ? overridePower : data.power;
+    
             MapController.Current?.RegisterEntity(node, this);
         }
 

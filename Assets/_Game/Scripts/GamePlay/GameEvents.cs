@@ -11,7 +11,7 @@ namespace HeroTower.Events
         public int PowerGained;
     }
 
-    /// <summary>Boss has been defeated. BossId is used to track demotion state.</summary>
+    /// <summary>Boss has been defeated. BossId uses EntityDataSO.entityId for progression tracking.</summary>
     public struct BossDefeatedEvent
     {
         public string BossId;

@@ -7,6 +7,8 @@ using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
 using Lean.Touch;
+using Sirenix.OdinInspector;
+using TMPro;
 using UnityEngine;
 
 namespace HeroTower.Player
@@ -15,33 +17,34 @@ namespace HeroTower.Player
     {
         // ─── Inspector ───────────────────────────────────────────────────────────
 
-        [Header("Movement")]
-        [SerializeField] private float moveSpeed = 5f;
+        [Header("Movement")] [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private PathType pathType = PathType.Linear;
 
-        [Header("References")]
-        [SerializeField] private PathVisualizer pathVisualizer;
+        [Header("References")] [SerializeField]
+        private PathVisualizer pathVisualizer;
 
-        [Header("Input")]
-        [SerializeField] private LayerMask nodeLayerMask = ~0;
+        [SerializeField] private TextMeshPro currentPowerTxt;
+
+        [Header("Input")] [SerializeField] private LayerMask nodeLayerMask = ~0;
 
         // ─── Dependencies ─────────────────────────────
 
         public NodeEffectController NodeEffectController { get; private set; }
-        public PathVisualizer        PathVisualizer       => pathVisualizer;
+        public PathVisualizer PathVisualizer => pathVisualizer;
 
         // ─── State ───────────────────────────────────────────────────────────────
 
         public PlayerStateMachine StateMachine { get; private set; }
-        public MapNode            CurrentNode  { get; private set; }
-        public int                CurrentPower { get; private set; }
-        
-        private bool  _inputEnabled = true;
+        public MapNode CurrentNode { get; private set; }
+
+        [ShowInInspector] public int CurrentPower { get; private set; }
+
+        private bool _inputEnabled = true;
         private Tween _moveTween;
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
         private Quaternion _initialRotation;
-        
+
         // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void Awake()
@@ -60,21 +63,19 @@ namespace HeroTower.Player
             _moveTween?.Kill();
         }
 
-        private void Update()      => StateMachine.OnUpdate();
+        private void Update() => StateMachine.OnUpdate();
         private void FixedUpdate() => StateMachine.OnFixedUpdate();
 
         // ─── Init ────────────────────────────────────────────────────────────────
-        public void Initialize(MapNode startNode)
-        {
-            Initialize(startNode, CurrentPower);
-        }
 
         public void Initialize(MapNode startNode, int startPower)
         {
-            CurrentNode            = startNode;
+            CurrentNode = startNode;
             SetPower(startPower);
-            transform.position     = startNode.transform.position;
+            transform.position = startNode.transform.position;
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
+
+            UpdateCurrentPowerTxt();
         }
 
         // ─── LeanTouch ───────────────────────────────────────────────────────────
@@ -82,25 +83,25 @@ namespace HeroTower.Player
         private void OnEnable()
         {
             LeanTouch.OnFingerDown += HandleFingerDown;
-            LeanTouch.OnFingerTap  += HandleFingerTap;
-            LeanTouch.OnFingerUp   += HandleFingerUp;
+            LeanTouch.OnFingerTap += HandleFingerTap;
+            LeanTouch.OnFingerUp += HandleFingerUp;
         }
 
         private void OnDisable()
         {
             LeanTouch.OnFingerDown -= HandleFingerDown;
-            LeanTouch.OnFingerTap  -= HandleFingerTap;
-            LeanTouch.OnFingerUp   -= HandleFingerUp;
+            LeanTouch.OnFingerTap -= HandleFingerTap;
+            LeanTouch.OnFingerUp -= HandleFingerUp;
         }
 
         private void HandleFingerDown(LeanFinger finger)
         {
             if (!_inputEnabled || finger.IsOverGui) return;
-            
+
             var node = GetNodeAtScreenPos(finger.ScreenPosition);
 
             if (node == null || node == CurrentNode) return;
-            
+
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             BeginHover(node);
         }
@@ -110,7 +111,6 @@ namespace HeroTower.Player
             if (!_inputEnabled || finger.IsOverGui) return;
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             if (_hoveredNode == null) return;
-
             var hoveredNode = _hoveredNode;
             var isValid = _hoveredPathIsValid;
 
@@ -128,7 +128,7 @@ namespace HeroTower.Player
                 ClearHover();
                 return;
             }
-            
+
             NodeEffectController?.ShowTapConfirmEffect(hoveredNode);
             ClearHover();
             StartMovement(path);
@@ -146,9 +146,12 @@ namespace HeroTower.Player
         {
             StateMachine.MovingState.Setup(nodePath);
             StateMachine.ChangeState(StateMachine.MovingState);
+            foreach (var node in nodePath)
+                node.MarkVisited();
 
             var destination = nodePath[^1];
-            var worldPath   = MapController.Current.GetFullMovePath(nodePath);
+            var worldPath = MapController.Current.GetFullMovePath(nodePath);
+            ApplyDestinationStopOffset(destination, worldPath);
 
             pathVisualizer?.ShowPath(worldPath);
 
@@ -157,7 +160,6 @@ namespace HeroTower.Player
                 OnMovementComplete(destination);
                 return;
             }
-
             _moveTween?.Kill();
             _moveTween = transform
                 .DOPath(worldPath, moveSpeed, pathType)
@@ -173,10 +175,66 @@ namespace HeroTower.Player
             ResolveDestinationInteraction();
         }
 
+        // private static void ApplyDestinationStopOffset(MapNode destination, Vector3[] worldPath)
+        // {
+        //     if (destination == null || worldPath == null || worldPath.Length < 2)
+        //         return;
+        //
+        //     var offset = destination.GetStopOffset();
+        //     if (offset <= 0f) return;
+        //
+        //     var lastPos = worldPath[^1];
+        //     var prevPos = worldPath[^2];
+        //     var approach = lastPos - prevPos;
+        //     if (approach.sqrMagnitude <= 0.0001f)
+        //         return;
+        //
+        //     var maxOffset = approach.magnitude * 0.8f;
+        //     worldPath[^1] = lastPos - approach.normalized * Mathf.Min(offset, maxOffset);
+        // }
+        
+        private static void ApplyDestinationStopOffset(MapNode destination, Vector3[] worldPath)
+        {
+            if (destination == null || worldPath == null || worldPath.Length < 2) return;
+
+            var offset = destination.GetStopOffset();
+            if (offset <= 0f) return;
+
+            float distRemaining = offset;
+
+            for (int i = worldPath.Length - 1; i >= 1; i--)
+            {
+                Vector3 segEnd   = worldPath[i];
+                Vector3 segStart = worldPath[i - 1];
+                float   segLen   = Vector3.Distance(segStart, segEnd);
+
+                if (segLen < 0.0001f) continue;
+
+                if (distRemaining <= segLen)
+                {
+                    worldPath[^1] = segEnd + (segStart - segEnd) / segLen * distRemaining;
+                    return;
+                }
+
+                distRemaining -= segLen;
+            }
+
+            // offset lớn hơn toàn bộ path → clamp về điểm đầu
+            worldPath[^1] = worldPath[0];
+        }
+
 
         // ─── EventBus Handlers ───────────────────────────────────────────────────
 
         // ─── Public API ──────────────────────────────────────────────────────────
+
+        private void UpdateCurrentPowerTxt()
+        {
+            if (currentPowerTxt != null)
+            {
+                currentPowerTxt.SetText(CurrentPower.ToString());
+            }
+        }
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
@@ -192,6 +250,8 @@ namespace HeroTower.Player
                 OldPower = oldPower,
                 NewPower = CurrentPower
             });
+
+            UpdateCurrentPowerTxt();
         }
 
         public void Revive(float revivePower)
@@ -213,14 +273,14 @@ namespace HeroTower.Player
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
         {
             var worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(screenPos);
-            var hit      = Physics2D.OverlapPoint(worldPos, nodeLayerMask);
+            var hit = Physics2D.OverlapPoint(worldPos, nodeLayerMask);
             return hit?.GetComponent<MapNode>();
         }
 
         private void BeginHover(MapNode node)
         {
             ClearHover();
-            
+
             _hoveredNode = node;
             _hoveredPathIsValid = MapController.Current.HasValidPath(CurrentNode, node);
             NodeEffectController?.ShowHoverEffect(node, _hoveredPathIsValid);
@@ -238,9 +298,23 @@ namespace HeroTower.Player
         private void ResolveDestinationInteraction()
         {
             var result = InteractionResolver.Resolve(CurrentNode, CurrentPower);
-            if (result.PowerDelta != 0)
-                SetPower(CurrentPower + result.PowerDelta);
 
+            // ── Apply power ───────────────────────────────────────────────────────
+            // Multiplier: dùng PowerMultiplier
+            if (result.PowerMultiplier > 0f)
+                SetPower(Mathf.RoundToInt(CurrentPower * result.PowerMultiplier));
+            // Buff / DeBuff / Combat: dùng PowerDelta
+            else if (result.PowerDelta != 0)
+                SetPower(CurrentPower + result.PowerDelta);
+            
+            if (result.IsLethal)
+            {
+                EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                StateMachine.ChangeState(StateMachine.DeadState);
+                return; 
+            }
+
+            // ── Resolve interaction ───────────────────────────────────────────────
             switch (result.ResultType)
             {
                 case InteractionResultType.Empty:
@@ -248,11 +322,10 @@ namespace HeroTower.Player
                     break;
 
                 case InteractionResultType.CombatWin:
-                    StateMachine.ChangeState(StateMachine.AttackState);
-
                     if (result.ShouldDefeatNode)
                         DefeatCombatEntities(CurrentNode);
 
+                    // TODO: StateMachine.AttackState → đợi anim callback → IdleState
                     StateMachine.ChangeState(StateMachine.IdleState);
                     break;
 
@@ -262,7 +335,7 @@ namespace HeroTower.Player
                     break;
 
                 case InteractionResultType.BuffCollected:
-                case InteractionResultType.DeBuffCollected:
+                case InteractionResultType.DeBuffCollected: 
                 case InteractionResultType.MultiplierCollected:
                 case InteractionResultType.KeyCollected:
                     CollectItem(CurrentNode);

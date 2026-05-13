@@ -100,9 +100,12 @@ namespace HeroTower.Map
                     parent[neighbor] = current;
 
                     if (neighbor == to)
+                    {
+                        if (neighbor.IsVisited) break;
                         return ReconstructPath(parent, to);
-
-                    if (!neighbor.IsBlocked)
+                    }
+                    
+                    if (!neighbor.IsBlocked && !neighbor.IsVisited)
                         queue.Enqueue(neighbor);
                 }
             }
@@ -171,7 +174,7 @@ namespace HeroTower.Map
 
         public bool TryGetNode(string id, out MapNode node) =>
             _nodeMap.TryGetValue(id, out node);
-
-        public IReadOnlyDictionary<string, MapNode> GetAllNodes() => _nodeMap;
+        
+        public IEnumerable<MapNode> GetAllNodes() => _nodeMap.Values;
     }
 }
