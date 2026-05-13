@@ -174,24 +174,6 @@ namespace HeroTower.Player
             CurrentNode = destination;
             ResolveDestinationInteraction();
         }
-
-        // private static void ApplyDestinationStopOffset(MapNode destination, Vector3[] worldPath)
-        // {
-        //     if (destination == null || worldPath == null || worldPath.Length < 2)
-        //         return;
-        //
-        //     var offset = destination.GetStopOffset();
-        //     if (offset <= 0f) return;
-        //
-        //     var lastPos = worldPath[^1];
-        //     var prevPos = worldPath[^2];
-        //     var approach = lastPos - prevPos;
-        //     if (approach.sqrMagnitude <= 0.0001f)
-        //         return;
-        //
-        //     var maxOffset = approach.magnitude * 0.8f;
-        //     worldPath[^1] = lastPos - approach.normalized * Mathf.Min(offset, maxOffset);
-        // }
         
         private static void ApplyDestinationStopOffset(MapNode destination, Vector3[] worldPath)
         {
