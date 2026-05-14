@@ -17,15 +17,17 @@ namespace HeroTower.Player
     {
         // ─── Inspector ───────────────────────────────────────────────────────────
 
-        [Header("Movement")] [SerializeField] private float moveSpeed = 5f;
+        [Header("Movement")] 
+        [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private PathType pathType = PathType.Linear;
-
-        [Header("References")] [SerializeField]
-        private PathVisualizer pathVisualizer;
-
+        [SerializeField] private float powerDuration = 0.35f;
+        
+        [Header("References")] 
+        [SerializeField] private PathVisualizer pathVisualizer;
         [SerializeField] private TextMeshPro currentPowerTxt;
 
-        [Header("Input")] [SerializeField] private LayerMask nodeLayerMask = ~0;
+        [Header("Input")] 
+        [SerializeField] private LayerMask nodeLayerMask = ~0;
 
         // ─── Dependencies ─────────────────────────────
 
@@ -38,9 +40,11 @@ namespace HeroTower.Player
         public MapNode CurrentNode { get; private set; }
 
         [ShowInInspector] public int CurrentPower { get; private set; }
-
-        private bool _inputEnabled = true;
+        
         private Tween _moveTween;
+        private Tween _powerTween;
+        
+        private bool _inputEnabled = true;
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
         private Quaternion _initialRotation;
@@ -61,6 +65,7 @@ namespace HeroTower.Player
         private void OnDestroy()
         {
             _moveTween?.Kill();
+            _powerTween?.Kill(); 
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -71,11 +76,9 @@ namespace HeroTower.Player
         public void Initialize(MapNode startNode, int startPower)
         {
             CurrentNode = startNode;
-            SetPower(startPower);
+            SetStartPower(startPower);
             transform.position = startNode.transform.position;
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
-
-            UpdateCurrentPowerTxt();
         }
 
         // ─── LeanTouch ───────────────────────────────────────────────────────────
@@ -101,7 +104,8 @@ namespace HeroTower.Player
             var node = GetNodeAtScreenPos(finger.ScreenPosition);
 
             if (node == null || node == CurrentNode) return;
-
+            if (!node.IsInteractable) return;
+            
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             BeginHover(node);
         }
@@ -200,26 +204,55 @@ namespace HeroTower.Player
 
                 distRemaining -= segLen;
             }
-
-            // offset lớn hơn toàn bộ path → clamp về điểm đầu
+            
             worldPath[^1] = worldPath[0];
         }
 
 
         // ─── EventBus Handlers ───────────────────────────────────────────────────
-
-        // ─── Public API ──────────────────────────────────────────────────────────
-
-        private void UpdateCurrentPowerTxt()
+        
+        // ─── Private API ──────────────────────────────────────────────────────────
+        private void SetStartPower(int startPower)
         {
-            if (currentPowerTxt != null)
+            var oldPower = 0;
+            CurrentPower = Mathf.Max(0, startPower);
+
+            if (oldPower == CurrentPower) return;
+
+            EventBus<PlayerPowerChangedEvent>.Raise(new PlayerPowerChangedEvent
+            {
+                OldPower = oldPower,
+                NewPower = CurrentPower
+            });
+
+            UpdateCurrentPowerTxt(oldPower, false);
+        }
+        
+        private void UpdateCurrentPowerTxt(int oldPower, bool isAnimated = false)
+        {
+            if (currentPowerTxt == null) return;
+
+            _powerTween?.Kill();
+
+            if (!isAnimated)
             {
                 currentPowerTxt.SetText(CurrentPower.ToString());
+                return;
             }
+            
+            var from = oldPower;
+            _powerTween = DOTween.To(() => from, x =>
+                {
+                    from = x;
+                    currentPowerTxt.SetText(x.ToString());
+                }, CurrentPower, powerDuration)
+                .SetEase(Ease.OutCubic);
         }
+        
+        // ─── Public API ──────────────────────────────────────────────────────────
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
-
+        
         public void SetPower(int power)
         {
             var oldPower = CurrentPower;
@@ -233,7 +266,7 @@ namespace HeroTower.Player
                 NewPower = CurrentPower
             });
 
-            UpdateCurrentPowerTxt();
+            UpdateCurrentPowerTxt(oldPower, true);
         }
 
         public void Revive(float revivePower)
@@ -292,6 +325,7 @@ namespace HeroTower.Player
             if (result.IsLethal)
             {
                 EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                SetPower(0);
                 StateMachine.ChangeState(StateMachine.DeadState);
                 return; 
             }
@@ -313,6 +347,7 @@ namespace HeroTower.Player
 
                 case InteractionResultType.CombatLose:
                     EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                    SetPower(0);
                     StateMachine.ChangeState(StateMachine.DeadState);
                     break;
 

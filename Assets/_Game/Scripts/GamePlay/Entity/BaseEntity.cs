@@ -1,4 +1,5 @@
 using HeroTower.Map;
+using TMPro;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -10,12 +11,15 @@ namespace HeroTower.Entities
     [RequireComponent(typeof(SpriteRenderer))]
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
     {
+        [SerializeField] protected TextMeshPro currentPowerText;
+        
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
         public float StopOffset => _data != null ? _data.stopOffset : 0.4f;
         public MapNode OccupiedNode { get; set; }
-
+        public bool IsBlocked => _data != null && _data.isBlocked;
+        
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         public bool IsActive { get; private set; }
@@ -54,6 +58,13 @@ namespace HeroTower.Entities
             // Safety: Unregister if suddenly disabled (e.g., ObjectPool recycle)
             if (IsActive && OccupiedNode != null)
                 MapController.Current?.UnregisterEntity(this);
+        }
+
+        protected virtual void UpdateCurrentPowerText()
+        {
+            if(Power <= 0) currentPowerText.text = string.Empty;
+            else if (currentPowerText != null)
+                currentPowerText.SetText(Power.ToString());
         }
     }
 }

@@ -10,6 +10,7 @@ namespace HeroTower.Level
     public class NodeSpawnConfig
     {
         [HorizontalGroup("Row", Width = 120), LabelWidth(50)]
+        [ValueDropdown("GetNodeIds")]
         public string nodeId;
 
         [HorizontalGroup("Row"), LabelWidth(70)]
@@ -71,5 +72,20 @@ namespace HeroTower.Level
             return entities.Exists(e =>
                 e?.data != null && e.data is not EnemyDataSO);
         }
+        
+#if UNITY_EDITOR
+        public static HeroTower.Map.MapGraphSO EditorMapGraph;
+
+        private System.Collections.Generic.IEnumerable<string> GetNodeIds()
+        {
+            if (EditorMapGraph == null)
+            {
+                if (!string.IsNullOrEmpty(nodeId)) yield return nodeId;
+                yield break;
+            }
+            foreach (var n in EditorMapGraph.Nodes)
+                yield return n.id;
+        }
+#endif
     }
 }

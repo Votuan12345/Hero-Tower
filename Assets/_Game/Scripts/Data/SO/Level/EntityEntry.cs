@@ -2,6 +2,7 @@
 using System;
 using Sirenix.OdinInspector;
 using HeroTower.Entities;
+using HeroTower.Shared;
 
 namespace HeroTower.Level
 {
@@ -11,15 +12,37 @@ namespace HeroTower.Level
         [AssetsOnly, Required]
         [Tooltip("EnemyDataSO / BossEntityDataSO / ItemDataSO / PrincessDataSO")]
         public EntityDataSO data;
-
+        
         [Tooltip("-1 = dùng power mặc định từ SO")]
         public int powerOverride = -1;
-
+        
+        [HideIf(nameof(HideItemTypeOverride))]
+        public bool useItemTypeOverride = false;
+        
+        [HideIf(nameof(HideItemTypeField))]
+        public ItemType itemTypeOverride;
+        
         public int GetEffectivePower()
         {
             if (data == null) return 0;
             int basePower = data is EnemyDataSO enemy ? enemy.power : 0;
             return powerOverride > 0 ? powerOverride : basePower;
         }
+        
+        public int GetEffectiveValue()
+        {
+            if (data is not ItemDataSO item) return 0;
+            return powerOverride > 0 ? powerOverride : item.value;
+        }
+        
+        public ItemType? GetEffectiveItemType() =>
+            useItemTypeOverride ? itemTypeOverride : null;
+        
+        private bool HideItemTypeOverride()
+        {
+            return !(data is ItemDataSO);
+        }
+        
+        private bool HideItemTypeField() => HideItemTypeOverride() || !useItemTypeOverride;
     }
 }

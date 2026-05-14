@@ -1,7 +1,124 @@
-﻿namespace _Game.Scripts.Manager
+﻿using System.IO;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Level;
+using Sirenix.OdinInspector;
+using UnityEngine;
+
+public class DataManager : Singleton<DataManager>
 {
-    public class DataManager
+    // ─── File paths ──────────────────────────────────────────────────────────
+    private string _playerFilePath;
+
+    // ─── Config SOs ──────────────────────────────────────────────────────────
+    [Header("Config")] 
+    [SerializeField] private ItemUnlockDatabaseSO itemUnlockDatabase;
+
+    // ─── Runtime Data ────────────────────────────────────────────────────────
+    public PlayerData PlayerData { get; private set; }
+    public ItemUnlockDatabaseSO ItemUnlockDatabase => itemUnlockDatabase;
+
+    protected string BasePath => Application.persistentDataPath;
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────
+    protected override void Awake()
     {
-        
+        base.Awake();
+        DontDestroyOnLoad(gameObject);
+
+        _playerFilePath = Path.Combine(BasePath, "playerData.json");
+        Init();
     }
+
+    private void Init()
+    {
+        LoadPlayerData();
+    }
+
+    // ─── Load ────────────────────────────────────────────────────────────────
+    private void LoadPlayerData()
+    {
+        PlayerData = JsonDataHandler.LoadBase64<PlayerData>(_playerFilePath) ?? new PlayerData();
+    }
+
+    // ─── Save ────────────────────────────────────────────────────────────────
+    public void SavePlayerData() => JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
+
+    private void SaveAll() => SavePlayerData();
+
+    // ─── Auto Save ───────────────────────────────────────────────────────────
+    private void OnApplicationFocus(bool focus)
+    {
+        if (!focus) SaveAll();
+    }
+
+    private void OnApplicationQuit() => SaveAll();
+
+    // ─── Helpers: Progress ───────────────────────────────────────────────────
+    public void SetCurrentLevel(int levelId)
+    {
+        PlayerData.SetCurrentLevel(levelId);
+    }
+
+    // ─── Helpers: Economy ────────────────────────────────────────────────────
+    public void AddCurrency(int amount)
+    {
+        var old = PlayerData.Currency;
+        PlayerData.AddCurrency(amount);
+        EventBus<CurrencyChangedEvent>.Raise(new CurrencyChangedEvent 
+        { 
+            OldValue = old, 
+            NewValue = PlayerData.Currency 
+        });
+    }
+
+    public bool SpendCurrency(int amount)
+    {
+        var old = PlayerData.Currency;
+        var success = PlayerData.SpendCurrency(amount);
+        
+        EventBus<CurrencyChangedEvent>.Raise(new CurrencyChangedEvent 
+        { 
+            OldValue = old, 
+            NewValue = PlayerData.Currency 
+        });
+        
+        return success;
+    }
+
+#if UNITY_EDITOR
+    [FoldoutGroup("Debug")]
+    [Button("Open Save Folder")]
+    private void OpenSaveFolder()
+    {
+        var path = System.IO.Path.GetFullPath(BasePath);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = path,
+            UseShellExecute = true
+        });
+        Debug.Log($"[DataManager] Save folder: {path}");
+    }
+
+    [FoldoutGroup("Debug")]
+    [Button("Delete Save Data")]
+    private void DeleteSaveData()
+    {
+        if (UnityEditor.EditorUtility.DisplayDialog(
+                "Delete Save", "Xóa toàn bộ save data?", "Yes", "No"))
+        {
+            JsonDataHandler.DeleteData(_playerFilePath);
+            PlayerData = new PlayerData();
+            Debug.Log("[DataManager] Save data deleted.");
+        }
+    }
+
+    [FoldoutGroup("Debug")]
+    [Button("Reload From Disk")]
+    private void ReloadFromDisk()
+    {
+        LoadPlayerData();
+        Debug.Log($"[DataManager] Reloaded. Level={PlayerData.CurrentLevelId}, Currency={PlayerData.Currency}");
+    }
+#endif
 }

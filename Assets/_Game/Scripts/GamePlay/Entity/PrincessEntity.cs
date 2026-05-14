@@ -19,6 +19,8 @@ namespace HeroTower.Entities
         public void Initialize(PrincessDataSO data, MapNode node)
         {
             base.Initialize(data);
+            
+            UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
 

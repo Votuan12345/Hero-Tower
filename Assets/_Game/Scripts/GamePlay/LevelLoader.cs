@@ -147,7 +147,7 @@ namespace HeroTower.Level
             {
                 BossEntityDataSO bossData => EntitySpawner.SpawnBoss(bossData, node, spawnPos, faceRight, entry.GetEffectivePower()),
                 EnemyDataSO enemyData => EntitySpawner.SpawnEnemy(enemyData, node, spawnPos, faceRight, entry.GetEffectivePower()),
-                ItemDataSO itemData => EntitySpawner.SpawnItem(itemData, node, spawnPos, faceRight),
+                ItemDataSO itemData => EntitySpawner.SpawnItem(itemData, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType()),
                 PrincessDataSO princessData => EntitySpawner.SpawnPrincess(princessData, node, spawnPos, faceRight),
                 _ => null
             };

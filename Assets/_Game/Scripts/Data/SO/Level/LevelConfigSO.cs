@@ -24,7 +24,7 @@ namespace HeroTower.Level
         [BoxGroup("Map")]
         [Required]
         public MapGraphSO mapGraphSO;
-
+        
         [BoxGroup("Map")]
         [Tooltip("Override enemy pool của MapGraphSO.\nĐể trống = dùng pool từ MapGraphSO.")]
         public List<EnemyDataSO> enemyPoolOverride = new();
@@ -33,6 +33,7 @@ namespace HeroTower.Level
 
         [BoxGroup("Player")]
         [Required]
+        [ValueDropdown("GetNodeIds")]
         [Tooltip("NodeId của node player xuất phát.")]
         public string playerStartNodeId;
 
@@ -58,11 +59,14 @@ namespace HeroTower.Level
         }
 
 #if UNITY_EDITOR
+    private ItemUnlockDatabaseSO _cachedUnlockDb;
+    private bool _unlockDbLoaded;
+        
     [Button("Validate Config"), ButtonGroup]
     private void Validate()
     {
         int errors = 0;
-
+        
         foreach (var cfg in spawnConfigs)
         {
             if (string.IsNullOrEmpty(cfg.nodeId))
@@ -95,33 +99,161 @@ namespace HeroTower.Level
                                     cfg.entities.Exists(e => e?.data is not EnemyDataSO);
             if (hasMultiNonEnemy)
                 Debug.LogWarning($"[LevelConfig] Level {levelId}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
-
-            // Level type checks
-            if (levelType == LevelType.SaveTheGirl)
+        }
+        
+        // Level type checks
+        if (levelType == LevelType.SaveTheGirl)
+        {
+            bool hasPrincess = spawnConfigs.Exists(c =>
+                c.entities.Exists(e => e?.data is PrincessDataSO));
+            if (!hasPrincess)
             {
-                bool hasPrincess = spawnConfigs.Exists(c =>
-                    c.entities.Exists(e => e?.data is PrincessDataSO));
-                if (!hasPrincess)
-                {
-                    Debug.LogWarning($"[LevelConfig] Level {levelId}: SaveTheGirl nhưng không có PrincessDataSO!");
-                    errors++;
-                }
+                Debug.LogWarning($"[LevelConfig] Level {levelId}: SaveTheGirl nhưng không có PrincessDataSO!");
+                errors++;
             }
+        }
 
-            if (levelType == LevelType.Boss)
+        if (levelType == LevelType.Boss)
+        {
+            bool hasBoss = spawnConfigs.Exists(c =>
+                c.entities.Exists(e => e?.data is BossEntityDataSO));
+            if (!hasBoss)
             {
-                bool hasBoss = spawnConfigs.Exists(c =>
-                    c.entities.Exists(e => e?.data is BossEntityDataSO));
-                if (!hasBoss)
+                Debug.LogWarning($"[LevelConfig] Level {levelId}: Boss level nhưng không có BossEntityDataSO!");
+                errors++;
+            }
+        }
+        
+        var unlockDb = LoadItemUnlockDatabase();
+        if (unlockDb != null)
+        {
+            foreach (var cfg in spawnConfigs)
+            {
+                foreach (var entry in cfg.entities)
                 {
-                    Debug.LogWarning($"[LevelConfig] Level {levelId}: Boss level nhưng không có BossEntityDataSO!");
-                    errors++;
+                    if (entry?.data is not ItemDataSO itemData) continue;
+
+                    var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
+                    if (unlockLevel < 0)
+                    {
+                        Debug.LogWarning($"[LevelConfig] Level {levelId}: Item '{itemData.entityId}' " +
+                                         $"không có trong ItemUnlockDatabase!");
+                        errors++;
+                    }
+                    else if (unlockLevel > levelId)
+                    {
+                        Debug.LogWarning($"[LevelConfig] Level {levelId}: Item '{itemData.entityId}' " +
+                                         $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId}!");
+                        errors++;
+                    }
                 }
             }
         }
 
         if (errors == 0)
             Debug.Log($"[LevelConfig] Level {levelId}: ✓ Validate passed.");
+    }
+    
+    [OnInspectorGUI]
+    private void OnEditorGUI()
+    {
+        // ── Sync context cho ValueDropdown trong NodeSpawnConfig ──────────────
+        NodeSpawnConfig.EditorMapGraph = mapGraphSO;
+
+        if (spawnConfigs == null || spawnConfigs.Count == 0) return;
+
+        var errors   = new System.Collections.Generic.List<string>();
+        var warnings = new System.Collections.Generic.List<string>();
+
+        // ── Check duplicate nodeId ────────────────────────────────────────────
+        var seen = new System.Collections.Generic.HashSet<string>();
+        foreach (var cfg in spawnConfigs)
+        {
+            if (string.IsNullOrEmpty(cfg.nodeId)) continue;
+            if (!seen.Add(cfg.nodeId))
+                warnings.Add($"Duplicate nodeId: '{cfg.nodeId}'");
+        }
+        
+        // Check Level Type
+        if (levelType == LevelType.Boss)
+        {
+            bool hasBoss = spawnConfigs.Exists(c =>
+                c.entities.Exists(e => e?.data is BossEntityDataSO));
+            if (!hasBoss)
+                warnings.Add("Level type là Boss nhưng không có BossEntityDataSO nào!");
+        }
+        else if (levelType == LevelType.SaveTheGirl)
+        {
+            bool hasPrincess = spawnConfigs.Exists(c =>
+                c.entities.Exists(e => e?.data is PrincessDataSO));
+            if (!hasPrincess)
+                warnings.Add("Level type là SaveTheGirl nhưng không có PrincessDataSO nào!");
+        }
+        
+        // ── Check item unlock level ───────────────────────────────────────────
+        var unlockDb = GetCachedUnlockDb();
+        if (unlockDb != null)
+        {
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not ItemDataSO itemData) continue;
+
+                    var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
+                    if (unlockLevel < 0)
+                        errors.Add($"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
+                    else if (unlockLevel > levelId)
+                        errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
+                                   $"cần level {unlockLevel}, level này chỉ là {levelId}!");
+                }
+            }
+        }
+
+        // ── Draw boxes (vẽ TRƯỚC khi Odin render phần còn lại của SO) ─────────
+        if (errors.Count > 0)
+        {
+            var msg = $"⛔  {errors.Count} lỗi cần sửa:\n• " + string.Join("\n• ", errors);
+            UnityEditor.EditorGUILayout.HelpBox(msg, UnityEditor.MessageType.Error);
+        }
+
+        if (warnings.Count > 0)
+        {
+            var msg = $"⚠️  {warnings.Count} cảnh báo:\n• " + string.Join("\n• ", warnings);
+            UnityEditor.EditorGUILayout.HelpBox(msg, UnityEditor.MessageType.Warning);
+        }
+    }
+
+    private ItemUnlockDatabaseSO GetCachedUnlockDb()
+    {
+        if (_unlockDbLoaded) return _cachedUnlockDb;
+        _cachedUnlockDb  = LoadItemUnlockDatabase(); 
+        _unlockDbLoaded  = true;
+        return _cachedUnlockDb;
+    }
+    
+    private static ItemUnlockDatabaseSO LoadItemUnlockDatabase()
+    {
+        var guids = UnityEditor.AssetDatabase.FindAssets("t:ItemUnlockDatabaseSO");
+        if (guids.Length == 0)
+        {
+            Debug.LogWarning("[LevelConfig] Không tìm thấy ItemUnlockDatabaseSO trong project!");
+            return null;
+        }
+        var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[0]);
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<ItemUnlockDatabaseSO>(path);
+    }
+    
+    private IEnumerable<string> GetNodeIds()
+    {
+        if (mapGraphSO == null)
+        {
+            if (!string.IsNullOrEmpty(playerStartNodeId)) yield return playerStartNodeId;
+            yield break;
+        }
+        foreach (var n in mapGraphSO.Nodes)
+            yield return n.id;
     }
 #endif
     }

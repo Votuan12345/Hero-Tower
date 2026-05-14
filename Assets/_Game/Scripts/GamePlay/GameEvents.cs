@@ -58,4 +58,10 @@ namespace HeroTower.Events
     {
         public int LevelId;
     }
+    
+    public struct CurrencyChangedEvent 
+    { 
+        public int OldValue;
+        public int NewValue;
+    }
 }

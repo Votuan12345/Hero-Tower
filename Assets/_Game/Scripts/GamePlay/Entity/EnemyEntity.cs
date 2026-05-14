@@ -21,6 +21,7 @@ namespace HeroTower.Entities
             _enemyData = data;
             _power = overridePower > 0 ? overridePower : data.power;
     
+            UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
 

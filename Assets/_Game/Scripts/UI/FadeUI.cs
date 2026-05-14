@@ -7,7 +7,10 @@ using Sirenix.OdinInspector;
 [RequireComponent(typeof(CanvasGroup))]
 public class FadeUI : MonoBehaviour
 {
-    private CanvasGroup canvasGroup;
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private Ease fadeInEase = Ease.Linear;
+    [SerializeField] private Ease fadeOutEase = Ease.Linear;
+    
     private Tween currentTween;
     private FadeState fadeState = FadeState.Idle;
 
@@ -20,7 +23,10 @@ public class FadeUI : MonoBehaviour
 
     private void Awake()
     {
-        canvasGroup = GetComponent<CanvasGroup>();
+        if (canvasGroup == null)
+        {
+            canvasGroup = GetComponent<CanvasGroup>();
+        }
     }
 
     [Button("FadeIn")]
@@ -34,6 +40,7 @@ public class FadeUI : MonoBehaviour
     public async UniTask FadeInAsync(float duration = 0.5f, float delay = 0f, Action onComplete = null)
     {
         var token = this.GetCancellationTokenOnDestroy();
+
         try
         {
             if (fadeState == FadeState.FadingIn)
@@ -42,21 +49,23 @@ public class FadeUI : MonoBehaviour
             fadeState = FadeState.FadingIn;
 
             currentTween?.Kill();
-            
+
             canvasGroup.gameObject.SetActive(true);
             canvasGroup.interactable = true;
             canvasGroup.blocksRaycasts = true;
             canvasGroup.alpha = 0f;
-            
+
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: token);
 
-            currentTween = canvasGroup.DOFade(1f, duration).SetEase(Ease.Linear)
-                .SetLink(canvasGroup.gameObject)
-                .OnComplete(() =>
-                {
-                    onComplete?.Invoke();
-                });
+            currentTween = canvasGroup
+                .DOFade(1f, duration)
+                .SetEase(fadeInEase)
+                .SetLink(canvasGroup.gameObject);
+
+            await currentTween.AsyncWaitForCompletion();
+
+            onComplete?.Invoke();
         }
         catch (OperationCanceledException) { }
         finally
@@ -68,6 +77,7 @@ public class FadeUI : MonoBehaviour
     public async UniTask FadeOutAsync(float duration = 0.5f, float delay = 0f, Action onComplete = null)
     {
         var token = this.GetCancellationTokenOnDestroy();
+
         try
         {
             if (fadeState == FadeState.FadingOut)
@@ -80,17 +90,20 @@ public class FadeUI : MonoBehaviour
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
             canvasGroup.alpha = 1f;
-            
+
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: token);
-            
-            currentTween = canvasGroup.DOFade(0f, duration).SetEase(Ease.Linear)
-                .SetLink(canvasGroup.gameObject)
-                .OnComplete(() =>
-                {
-                    canvasGroup.gameObject.SetActive(false);
-                    onComplete?.Invoke();
-                });
+
+            currentTween = canvasGroup
+                .DOFade(0f, duration)
+                .SetEase(fadeOutEase)
+                .SetLink(canvasGroup.gameObject);
+
+            await currentTween.AsyncWaitForCompletion();
+
+            canvasGroup.gameObject.SetActive(false);
+
+            onComplete?.Invoke();
         }
         catch (OperationCanceledException) { }
         finally

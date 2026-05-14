@@ -1,5 +1,6 @@
 using HeroTower.Entities;
 using HeroTower.Map;
+using HeroTower.Shared;
 using UnityEngine;
 
 namespace HeroTower.Level
@@ -22,10 +23,11 @@ namespace HeroTower.Level
             return entity;
         }
         
-        public static ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos, bool faceRight)
+        public static ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int effectiveValue = -1, ItemType ? itemType = null)
         {
             var entity = SpawnEntityAt<ItemEntity>(data, node, spawnPos, faceRight);
-            entity?.Initialize(data, node);
+            entity?.Initialize(data, node, effectiveValue, itemType);
             return entity;
         }
 

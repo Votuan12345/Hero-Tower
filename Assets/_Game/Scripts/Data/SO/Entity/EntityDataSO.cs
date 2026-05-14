@@ -9,6 +9,7 @@ namespace HeroTower.Entities
         public string displayName;
         public GameObject prefab;
         public Sprite icon;
+        public bool isBlocked = true;
         
         [Header("Interaction")]
         public float stopOffset = 0.4f;

@@ -1,7 +1,6 @@
-﻿namespace _Game.Scripts.UI
+﻿using UnityEngine;
+
+public class InGameUI : MonoBehaviour
 {
-    public class InGameUI
-    {
         
-    }
 }

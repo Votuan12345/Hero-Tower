@@ -15,7 +15,7 @@ namespace HeroTower.Map
         int Power { get; }
 
         float StopOffset { get; }
-
+        bool IsBlocked { get; }
         MapNode OccupiedNode { get; set; }
     }
 }

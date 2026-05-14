@@ -4,6 +4,7 @@ using HeroTower.Events;
 using HeroTower.Level;
 using HeroTower.Player;
 using HeroTower.Shared;
+using HeroTower.UI;
 using UnityEngine;
 
 public class GameManager : Singleton<GameManager>
@@ -27,26 +28,16 @@ public class GameManager : Singleton<GameManager>
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
+    private int _coinEarned; 
 
     public NodeEffectController NodeEffectController => nodeEffectController;
 
-    // ─── Lifecycle ───────────────────────────────────────────────────────────
     protected override void Awake()
     {
         base.Awake();
         DontDestroyOnLoad(gameObject);
-
         GameLogger.EnableLogging = enableLog;
         _levelLoader = new LevelLoader(levelDatabase, player, mapParent);
-    }
-
-    private void Start()
-    {
-        var startLevel = DataManager.Instance != null
-            ? DataManager.Instance.PlayerData.CurrentLevelId
-            : fallbackLevelId;
-
-        LoadLevel(startLevel);
     }
 
     private void OnEnable()
@@ -83,18 +74,19 @@ public class GameManager : Singleton<GameManager>
 
     public void StartLevel(LevelConfigSO config)
     {
-        _currentConfig = config;
-        _enemyRemaining = CountEnemyTargets(config);
-        _bossDefeated = false;
+        _currentConfig   = config;
+        _enemyRemaining  = CountEnemyTargets(config);
+        _bossDefeated    = false;
         _princessRescued = false;
-        _keyCount = 0;
+        _keyCount        = 0;
         _pendingTreasure = false;
-        _levelCompleted = false;
-        _levelFailed = false;
+        _levelCompleted  = false;
+        _levelFailed     = false;
+        _coinEarned      = 0;
 
         if (_currentConfig == null)
         {
-            Debug.LogError("[GameManager] StartLevel failed: LevelConfigSO is null.");
+            Debug.LogError("[GameManager] StartLevel failed: config is null.");
             return;
         }
 
@@ -111,45 +103,51 @@ public class GameManager : Singleton<GameManager>
         if (nextConfig == null)
         {
             GameLogger.Log("[GameManager] Đã hoàn thành tất cả level!");
-            // TODO: Show AllLevelsCompleted screen
+            UIManager.Instance?.ShowHome();
             return;
         }
 
         var nextId = nextConfig.levelId;
-        DataManager.Instance?.SetCurrentLevel(nextId); // ← Persist progress
+        DataManager.Instance?.SetCurrentLevel(nextId);
         LoadLevel(nextId);
     }
 
-    public void RestartLevel()
-    {
-        LoadLevel(_currentLevelId);
-    }
+    public void RestartLevel() => LoadLevel(_currentLevelId);
 
     public void OnRevive()
     {
         _levelFailed = false;
-        // TODO: Respawn player tại vị trí hiện tại
+        // TODO: Respawn player
     }
 
-    // ─── Popup Stubs ─────────────────────────────────────────────────────────
+    // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
-        // TODO: UIManager.ShowWinPopup(onClosed: HandleWinPopupClosed)
-        GameLogger.Log("[GameManager] ShowWinPopup");
-        HandleWinPopupClosed();
+        UIManager.Instance?.ShowWinPopup(
+            new WinData
+            {
+                LevelId    = _currentLevelId,
+                CoinEarned = _coinEarned
+            },
+            onClosed: HandleWinPopupClosed
+        );
     }
 
     public void ShowLosePopup()
     {
-        // TODO: UIManager.ShowLosePopup()
-        GameLogger.Log("[GameManager] ShowLosePopup");
+        UIManager.Instance?.ShowLosePopup(
+            onRestart: RestartLevel,
+            onRevive:  OnRevive
+        );
     }
 
     public void ShowTreasurePopup()
     {
-        // TODO: UIManager.ShowTreasurePopup(onClosed: NextLevel)
-        GameLogger.Log("[GameManager] ShowTreasurePopup");
-        NextLevel();
+        var unlockedItems = GetUnlockedItemsAtLevel(_currentLevelId);
+        UIManager.Instance?.ShowTreasurePopup(
+            new TreasureData { UnlockedItems = unlockedItems },
+            onClosed: NextLevel
+        );
     }
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
@@ -157,7 +155,8 @@ public class GameManager : Singleton<GameManager>
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
 
-        _enemyRemaining = Mathf.Max(0, _enemyRemaining - 1);
+        _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
+        _coinEarned     += evt.PowerGained; 
 
         if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
             TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
@@ -167,15 +166,16 @@ public class GameManager : Singleton<GameManager>
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
 
-        _bossDefeated = true;
-        _enemyRemaining = Mathf.Max(0, _enemyRemaining - 1);
+        _bossDefeated   =  true;
+        _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
+        _coinEarned     += evt.PowerGained;
 
         if (_currentConfig.levelType == LevelType.Boss)
         {
             TriggerLevelComplete(LevelResultType.BossDefeated);
             return;
         }
-        
+
         if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
             TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
     }
@@ -209,7 +209,6 @@ public class GameManager : Singleton<GameManager>
     private void HandleLevelFailed(LevelFailedEvent evt)
     {
         if (_levelCompleted || _levelFailed) return;
-
         _levelFailed = true;
         ShowLosePopup();
     }
@@ -233,7 +232,7 @@ public class GameManager : Singleton<GameManager>
         if (_pendingTreasure)
         {
             _pendingTreasure = false;
-            ShowTreasurePopup(); // TreasurePopup.onClosed → NextLevel
+            ShowTreasurePopup();
             return;
         }
 
@@ -244,13 +243,27 @@ public class GameManager : Singleton<GameManager>
     private static int CountEnemyTargets(LevelConfigSO config)
     {
         if (config == null) return 0;
-
         var count = 0;
         foreach (var spawnConfig in config.spawnConfigs)
             foreach (var entry in spawnConfig.entities)
-                if (entry?.data is EnemyDataSO) 
+                if (entry?.data is EnemyDataSO)
                     count++;
-
         return count;
+    }
+
+    private static System.Collections.Generic.List<HeroTower.Entities.ItemDataSO>
+        GetUnlockedItemsAtLevel(int levelId)
+    {
+        var result = new System.Collections.Generic.List<HeroTower.Entities.ItemDataSO>();
+        var db = DataManager.Instance?.ItemUnlockDatabase;
+        if (db == null) return result;
+
+        foreach (var entry in db.GetAll())
+        {
+            if (entry?.item != null && entry.unlockAtLevel == levelId)
+                result.Add(entry.item);
+        }
+
+        return result;
     }
 }

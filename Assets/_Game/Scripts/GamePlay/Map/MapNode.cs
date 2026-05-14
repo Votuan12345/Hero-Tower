@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using HeroTower.Entities;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -29,7 +30,8 @@ namespace HeroTower.Map
         public IReadOnlyList<IMapEntity> Entities => _entities;
 
         /// <summary>A node is blocked if there are any entities on it (enemy, item, princess).</summary>
-        public bool IsBlocked => _entities.Count > 0;
+        public bool IsBlocked => _entities.Any(e => e.IsBlocked);
+        public bool IsInteractable => _entities.Count > 0;
         
         public int TotalPower => _entities.Sum(e => e.Power);
 
