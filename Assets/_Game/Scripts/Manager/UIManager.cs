@@ -17,7 +17,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private LosePopup losePopup;
     [SerializeField] private TreasurePopup treasurePopup;
     [SerializeField] private SettingPopup settingPopup;
-
+    
     protected override void Awake()
     {
         base.Awake();
@@ -59,6 +59,8 @@ public class UIManager : Singleton<UIManager>
 
     public void ShowTreasurePopup(TreasureData data, Action onClosed = null)
     {
+        if (treasurePopup == null) return;
+        
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         treasurePopup.Setup(data, onClosed);
         treasurePopup.Show();

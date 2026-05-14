@@ -5,8 +5,7 @@ namespace HeroTower.Shared
         Buff,       
         DeBuff,      
         Multiplier, 
-        Key,
-        Booster
+        Key
     }
 
     public enum LevelType

@@ -34,8 +34,11 @@ namespace HeroTower.UI
 
         private void UpdateText(int value, bool animate)
         {
-            currencyText.SetText(value.ToString());
-
+            using (var sb = MoneyFormatter.Format(value))
+            {
+                currencyText.SetText(sb.ToString());
+            };
+            
             if (animate)
             {
                 currencyText.transform.DOKill();
