@@ -12,9 +12,9 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private NodeEffectController nodeEffectController;
     [SerializeField] private LevelDatabaseSO levelDatabase;
     [SerializeField] private PlayerController player;
-    [SerializeField] private int startLevelId = 0;
+    [SerializeField] private int fallbackLevelId = 0;
     [SerializeField] private Transform mapParent;
-    
+
     private const int KeyTarget = 3;
 
     private LevelLoader _levelLoader;
@@ -30,6 +30,7 @@ public class GameManager : Singleton<GameManager>
 
     public NodeEffectController NodeEffectController => nodeEffectController;
 
+    // ─── Lifecycle ───────────────────────────────────────────────────────────
     protected override void Awake()
     {
         base.Awake();
@@ -41,7 +42,11 @@ public class GameManager : Singleton<GameManager>
 
     private void Start()
     {
-        LoadLevel(startLevelId);
+        var startLevel = DataManager.Instance != null
+            ? DataManager.Instance.PlayerData.CurrentLevelId
+            : fallbackLevelId;
+
+        LoadLevel(startLevel);
     }
 
     private void OnEnable()
@@ -62,6 +67,7 @@ public class GameManager : Singleton<GameManager>
         EventBus<LevelFailedEvent>.Unsubscribe(HandleLevelFailed);
     }
 
+    // ─── Level Loading ───────────────────────────────────────────────────────
     public void LoadLevel(int levelId)
     {
         _currentLevelId = levelId;
@@ -98,14 +104,20 @@ public class GameManager : Singleton<GameManager>
         });
     }
 
-    public void OnRevive()
-    {
-        _levelFailed = false;
-    }
-
+    // ─── Level Flow ──────────────────────────────────────────────────────────
     public void NextLevel()
     {
-        LoadLevel(_currentLevelId + 1);
+        var nextConfig = levelDatabase.GetNext(_currentLevelId);
+        if (nextConfig == null)
+        {
+            GameLogger.Log("[GameManager] Đã hoàn thành tất cả level!");
+            // TODO: Show AllLevelsCompleted screen
+            return;
+        }
+
+        var nextId = nextConfig.levelId;
+        DataManager.Instance?.SetCurrentLevel(nextId); // ← Persist progress
+        LoadLevel(nextId);
     }
 
     public void RestartLevel()
@@ -113,25 +125,34 @@ public class GameManager : Singleton<GameManager>
         LoadLevel(_currentLevelId);
     }
 
+    public void OnRevive()
+    {
+        _levelFailed = false;
+        // TODO: Respawn player tại vị trí hiện tại
+    }
+
+    // ─── Popup Stubs ─────────────────────────────────────────────────────────
     public void ShowWinPopup()
     {
         // TODO: UIManager.ShowWinPopup(onClosed: HandleWinPopupClosed)
-        Debug.Log("[GameManager] ShowWinPopup");
+        GameLogger.Log("[GameManager] ShowWinPopup");
         HandleWinPopupClosed();
     }
 
     public void ShowLosePopup()
     {
         // TODO: UIManager.ShowLosePopup()
-        Debug.Log("[GameManager] ShowLosePopup");
+        GameLogger.Log("[GameManager] ShowLosePopup");
     }
 
     public void ShowTreasurePopup()
     {
-        // TODO: UIManager.ShowTreasurePopup()
-        Debug.Log("[GameManager] ShowTreasurePopup");
+        // TODO: UIManager.ShowTreasurePopup(onClosed: NextLevel)
+        GameLogger.Log("[GameManager] ShowTreasurePopup");
+        NextLevel();
     }
 
+    // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
@@ -148,14 +169,13 @@ public class GameManager : Singleton<GameManager>
 
         _bossDefeated = true;
         _enemyRemaining = Mathf.Max(0, _enemyRemaining - 1);
-        TrackDefeatedBoss(evt.BossId);
 
         if (_currentConfig.levelType == LevelType.Boss)
         {
             TriggerLevelComplete(LevelResultType.BossDefeated);
             return;
         }
-
+        
         if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
             TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
     }
@@ -194,6 +214,7 @@ public class GameManager : Singleton<GameManager>
         ShowLosePopup();
     }
 
+    // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)
     {
         if (_levelCompleted || _levelFailed) return;
@@ -209,35 +230,27 @@ public class GameManager : Singleton<GameManager>
 
     private void HandleWinPopupClosed()
     {
-        if (!_pendingTreasure) return;
+        if (_pendingTreasure)
+        {
+            _pendingTreasure = false;
+            ShowTreasurePopup(); // TreasurePopup.onClosed → NextLevel
+            return;
+        }
 
-        _pendingTreasure = false;
-        ShowTreasurePopup();
+        NextLevel();
     }
 
+    // ─── Helpers ─────────────────────────────────────────────────────────────
     private static int CountEnemyTargets(LevelConfigSO config)
     {
         if (config == null) return 0;
 
         var count = 0;
         foreach (var spawnConfig in config.spawnConfigs)
-        {
             foreach (var entry in spawnConfig.entities)
-            {
-                if (entry?.data is EnemyDataSO || entry?.data is BossEntityDataSO)
-                {
+                if (entry?.data is EnemyDataSO) 
                     count++;
-                }
-            }
-        }
 
         return count;
-    }
-
-    private static void TrackDefeatedBoss(string bossId)
-    {
-        if (string.IsNullOrEmpty(bossId)) return;
-
-        // TODO: DataManager.PlayerData.defeatedBossIds.Add(bossId) when DataManager exists.
     }
 }
