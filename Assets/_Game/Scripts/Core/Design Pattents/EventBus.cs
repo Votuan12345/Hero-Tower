@@ -5,7 +5,6 @@ namespace HeroTower.Core
 {
     public static class EventBus<T> where T : struct
     {
-        // Đổi List sang HashSet
         private static readonly HashSet<Action<T>> handlers = new();
         private static readonly HashSet<Action<T>> handlersToAdd = new();
         private static readonly HashSet<Action<T>> handlersToRemove = new();
