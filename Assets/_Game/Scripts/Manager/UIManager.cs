@@ -6,8 +6,8 @@ using UnityEngine;
 public class UIManager : Singleton<UIManager>
 {
     [Header("Canvases")]
-    [SerializeField] private GameObject homeCanvas;
-    [SerializeField] private GameObject gameplayCanvas;
+    [SerializeField] private HomePanel homeUI;
+    [SerializeField] private InGameUI gameplayUI;
 
     [Header("Panels")]
     [SerializeField] private HomePanel homePanel;
@@ -32,14 +32,14 @@ public class UIManager : Singleton<UIManager>
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
-        homeCanvas.SetActive(true);
-        gameplayCanvas.SetActive(false);
+        homeUI.gameObject.SetActive(true);
+        gameplayUI.gameObject.SetActive(false);
     }
 
     public void ShowGameplay()
     {
-        homeCanvas.SetActive(false);
-        gameplayCanvas.SetActive(true);
+        homeUI.gameObject.SetActive(false);
+        gameplayUI.gameObject.SetActive(true);
     }
 
     // ─── Popups ──────────────────────────────────────────────────────────────
