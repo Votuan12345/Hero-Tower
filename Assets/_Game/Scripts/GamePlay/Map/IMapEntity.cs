@@ -17,5 +17,6 @@ namespace HeroTower.Map
         float StopOffset { get; }
         bool IsBlocked { get; }
         MapNode OccupiedNode { get; set; }
+        void SetOutline(bool enabled);
     }
 }

@@ -9,7 +9,7 @@ namespace HeroTower.Level
     [Serializable]
     public class NodeSpawnConfig
     {
-        [HorizontalGroup("Row", Width = 120), LabelWidth(50)]
+        [HorizontalGroup("Row", Width = 250), LabelWidth(50)]
         [ValueDropdown("GetNodeIds")]
         public string nodeId;
 

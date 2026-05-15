@@ -105,6 +105,8 @@ namespace HeroTower.Player
 
             if (node == null || node == CurrentNode) return;
             if (!node.IsInteractable) return;
+
+            //if (!MapController.Current.HasValidPath(CurrentNode, node)) return;
             
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             BeginHover(node);

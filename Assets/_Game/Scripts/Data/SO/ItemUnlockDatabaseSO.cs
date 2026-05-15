@@ -15,9 +15,9 @@ namespace HeroTower.Level
         public ItemDataSO item;
 
         [HorizontalGroup("Row"), LabelWidth(90)]
+        [Tooltip("Level thực (1-based). Ví dụ: 4 = level 4.")]
         public int unlockAtLevel = 1;
 
-        // ─── Display helper ──────────────────────────────────────────────────────
         public bool ShowProgress => item != null &&
             (item.itemType == ItemType.Buff || item.itemType == ItemType.Multiplier);
     }
@@ -26,18 +26,20 @@ namespace HeroTower.Level
     public class ItemUnlockDatabaseSO : ScriptableObject
     {
         [Title("Item Unlock Config")]
-        [InfoBox("Chỉ Buff và Multiplier mới hiển thị tiến trình trong UI. " +
-                 "Các loại khác (DeBuff, Key, Booster) vẫn có thể thêm vào để track.")]
+        [InfoBox("Chỉ Buff và Multiplier mới hiển thị tiến trình trong UI.\n" +
+                 "unlockAtLevel dùng level thực (1-based). Ví dụ: 4 = level 4.")]
         [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true)]
         [SerializeField] private List<ItemUnlockEntry> entries = new();
 
-        // ─── Runtime cache ───────────────────────────────────────────────────────
+        // ─── Cache ───────────────────────────────────────────────────────────────
         private Dictionary<string, ItemUnlockEntry> _map;
+        private List<ItemUnlockEntry> _progressList;
 
         private void OnEnable() => Build();
 
         public void Build()
         {
+            // Build lookup map
             _map = new Dictionary<string, ItemUnlockEntry>();
             foreach (var entry in entries)
             {
@@ -50,28 +52,73 @@ namespace HeroTower.Level
                 }
                 _map[id] = entry;
             }
+
+            // Build sorted progress list (Buff + Multiplier only)
+            _progressList = new List<ItemUnlockEntry>();
+            foreach (var entry in entries)
+            {
+                if (entry?.ShowProgress == true)
+                    _progressList.Add(entry);
+            }
+            _progressList.Sort((a, b) => a.unlockAtLevel.CompareTo(b.unlockAtLevel));
         }
 
-        // ─── API ─────────────────────────────────────────────────────────────────
-        
+        // ─── API: Lookup ──────────────────────────────────────────────────────────
         public int GetUnlockLevel(string itemId)
         {
             if (_map == null) Build();
             return _map.TryGetValue(itemId, out var entry) ? entry.unlockAtLevel : -1;
         }
-        
+
         public bool IsUnlocked(string itemId, int currentLevel)
         {
             var unlockLevel = GetUnlockLevel(itemId);
             return unlockLevel >= 0 && currentLevel >= unlockLevel;
         }
-        
+
         public IReadOnlyList<ItemUnlockEntry> GetAll() => entries;
-        
+
         public IEnumerable<ItemUnlockEntry> GetProgressItems()
         {
             foreach (var e in entries)
                 if (e.ShowProgress) yield return e;
+        }
+
+        // ─── API: Progress UI ─────────────────────────────────────────────────────
+        
+        public ItemUnlockEntry GetCurrentProgressItem(int currentLevel)
+        {
+            if (_progressList == null) Build();
+
+            foreach (var entry in _progressList)
+            {
+                if (entry.unlockAtLevel >= currentLevel)
+                    return entry;
+            }
+
+            return null; // tất cả đã unlock
+        }
+        
+        public float GetProgress(ItemUnlockEntry target, int currentLevel)
+        {
+            if (_progressList == null) Build();
+            if (target == null) return 0f;
+
+            int prevLevel = 0;
+            for (int i = 0; i < _progressList.Count; i++)
+            {
+                if (_progressList[i] == target)
+                {
+                    prevLevel = i > 0 ? _progressList[i - 1].unlockAtLevel : 0;
+                    break;
+                }
+            }
+
+            int range = target.unlockAtLevel - prevLevel;
+            if (range <= 0) return 1f;
+
+            float progress = (float)(currentLevel - prevLevel) / range;
+            return Mathf.Clamp01(progress);
         }
 
 #if UNITY_EDITOR
@@ -94,10 +141,9 @@ namespace HeroTower.Level
                     errors++;
                 }
                 if (entry.unlockAtLevel < 1)
-                {
-                    Debug.LogWarning($"[ItemUnlockDatabase] unlockAtLevel < 1 cho item '{entry.item.entityId}'", this);
-                }
+                    Debug.LogWarning($"[ItemUnlockDatabase] unlockAtLevel < 1: '{entry.item.entityId}'", this);
             }
+
             if (errors == 0)
                 Debug.Log("[ItemUnlockDatabase] ✓ Validate passed.");
         }

@@ -1,6 +1,6 @@
 using System;
+using System.Threading;
 using DG.Tweening;
-using HeroTower.Core;
 using HeroTower.UI;
 using TMPro;
 using UnityEngine;
@@ -12,12 +12,16 @@ public class WinPopup : PopupUI
     [SerializeField] private TextMeshProUGUI coinText;
     [SerializeField] private TextMeshProUGUI levelText;
 
+    [Header("Item Unlock Progress")]
+    [SerializeField] private ItemUnlockProgressUI itemUnlockProgressUI;
+
     [Header("Buttons")]
     [SerializeField] private Button nextButton;
-    [SerializeField] private Button multiplyButton; 
+    [SerializeField] private Button multiplyButton;
 
     private Action _onClosed;
     private WinData _data;
+    private CancellationTokenSource _cts;
 
     private new void Start()
     {
@@ -28,11 +32,23 @@ public class WinPopup : PopupUI
 
     public void Setup(WinData data, Action onClosed = null)
     {
-        _data = data;
+        _data     = data;
         _onClosed = onClosed;
 
         levelText?.SetText($"Level {data.LevelId + 1}");
         coinText?.SetText($"+{data.CoinEarned}");
+    }
+
+    public override void Show(Action callback = null)
+    {
+        StopSequence();
+        _cts = new CancellationTokenSource();
+        
+        var db = DataManager.Instance?.ItemUnlockDatabase;
+        int currentLevel = _data.LevelId + 1; 
+        itemUnlockProgressUI?.Setup(currentLevel, db, _cts.Token);
+
+        base.Show(callback);
     }
 
     protected override void OnShowComplete()
@@ -54,9 +70,7 @@ public class WinPopup : PopupUI
     {
         if (!canClick) return;
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-        
         DataManager.Instance?.AddCurrency(_data.CoinEarned);
-
         Hide(() => _onClosed?.Invoke());
     }
 
@@ -67,9 +81,20 @@ public class WinPopup : PopupUI
         GameLogger.Log("[WinPopup] Multiply Ads — stub");
     }
 
+    private void StopSequence()
+    {
+        if (_cts == null) return;
+        _cts.Cancel();
+        _cts.Dispose();
+        _cts = null;
+    }
+
+    private void OnDisable() => StopSequence();
+
     protected override void OnDestroy()
     {
         base.OnDestroy();
+        StopSequence();
         nextButton.onClick.RemoveListener(OnClickNext);
         multiplyButton.onClick.RemoveListener(OnClickMultiply);
     }

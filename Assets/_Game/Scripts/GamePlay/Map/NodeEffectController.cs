@@ -14,14 +14,19 @@ namespace HeroTower.Player
         /// </summary>
         public void ShowHoverEffect(MapNode node, bool isValidTarget)
         {
-            // TODO: bật outline/glow trên node và entities của nó
-            // Gợi ý: SpriteRenderer.material swap, DOTween scale pulse
+            foreach (var entity in node.Entities)
+            {
+                entity.SetOutline(true);
+            }
         }
 
         /// <summary>Tắt hover effect khi ngón tay rời (không tap) hoặc movement bắt đầu.</summary>
         public void HideHoverEffect(MapNode node)
         {
-            // TODO: restore material, tắt outline
+            foreach (var entity in node.Entities)
+            {
+                entity.SetOutline(false);
+            }
         }
 
         // ─── Tap Confirmed (OnFingerTap — xác nhận di chuyển) ───────────────────

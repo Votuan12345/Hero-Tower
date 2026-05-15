@@ -1,3 +1,4 @@
+using EPOOutline;
 using HeroTower.Map;
 using TMPro;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace HeroTower.Entities
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
     {
         [SerializeField] protected TextMeshPro currentPowerText;
+        [SerializeField] protected Outlinable outlinable;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -30,6 +32,8 @@ namespace HeroTower.Entities
         {
             _data = data;
             IsActive = true;
+
+            SetOutline(false);
         }
         
         public virtual void SetFacing(bool faceRight)
@@ -58,6 +62,8 @@ namespace HeroTower.Entities
             // Safety: Unregister if suddenly disabled (e.g., ObjectPool recycle)
             if (IsActive && OccupiedNode != null)
                 MapController.Current?.UnregisterEntity(this);
+            
+            SetOutline(false);
         }
 
         protected virtual void UpdateCurrentPowerText()
@@ -65,6 +71,12 @@ namespace HeroTower.Entities
             if(Power <= 0) currentPowerText.text = string.Empty;
             else if (currentPowerText != null)
                 currentPowerText.SetText(Power.ToString());
+        }
+
+        public virtual void SetOutline(bool enabled)
+        {
+            if (outlinable != null)
+                outlinable.enabled = enabled;
         }
     }
 }

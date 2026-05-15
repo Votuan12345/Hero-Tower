@@ -12,18 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 971ae1f0547a8db4e88e0a4ebd046ed5, type: 3}
   m_Name: Level_02
   m_EditorClassIdentifier: 
-  levelId: 0
+  levelId: 1
   levelType: 0
-  mapGraphSO: {fileID: 11400000, guid: 12093898532cc6b4ba1fdcb5778b4890, type: 2}
+  mapGraphSO: {fileID: 11400000, guid: b78983117cbaaad45961f1163850af0b, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: MapNode
   playerStartPower: 2
   spawnConfigs:
+  - nodeId: MapNode_(1)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
+      powerOverride: 3
+      useItemTypeOverride: 1
+      itemTypeOverride: 2
+    offsets:
+    - {x: 0, y: 0}
   - nodeId: MapNode_(2)
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: -1
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 15
       useItemTypeOverride: 0
       itemTypeOverride: 0
     offsets:
@@ -32,31 +41,35 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: 3
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: 6
+      powerOverride: 10
       useItemTypeOverride: 0
       itemTypeOverride: 0
     offsets:
-    - {x: -0.6, y: 0.3}
-    - {x: 0.6, y: -0.3}
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(4)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 30
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
   - nodeId: MapNode_(5)
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
-      powerOverride: 2
-      useItemTypeOverride: 1
-      itemTypeOverride: 2
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 5
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
     offsets:
     - {x: 0, y: 0}
-  - nodeId: MapNode_(1)
+  - nodeId: MapNode_(6)
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
-      powerOverride: 2
+      powerOverride: 5
       useItemTypeOverride: 0
-      itemTypeOverride: 0
+      itemTypeOverride: 2
     offsets:
     - {x: 0, y: 0}
