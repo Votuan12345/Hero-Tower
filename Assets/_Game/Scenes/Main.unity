@@ -2358,7 +2358,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dotPrefab: {fileID: 607415592357496637, guid: 5b45a0e3cbb542a4cbb20797e220cd9d,
     type: 3}
-  dotSpacing: 0.45
+  dotSpacing: 0.55
   dotYOffset: 0.05
   maxDots: 40
   dotBaseScale: 0.18
@@ -4908,7 +4908,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1373381754}
   - component: {fileID: 1373381755}
-  - component: {fileID: 1373381756}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -4944,23 +4943,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   enableLog: 1
-  nodeEffectController: {fileID: 1373381756}
+  nodeEffectController: {fileID: 1909035311}
   levelDatabase: {fileID: 11400000, guid: a0d1999760b3af740aee3e0fd18b6fb7, type: 2}
   player: {fileID: 402507594}
   fallbackLevelId: 0
   mapParent: {fileID: 1909035310}
---- !u!114 &1373381756
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1373381753}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39925fc7d41e414fbc18a1b90a36df0f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1379580251
 GameObject:
   m_ObjectHideFlags: 0
@@ -6708,6 +6695,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1909035310}
+  - component: {fileID: 1909035311}
   m_Layer: 0
   m_Name: MapSpawner
   m_TagString: Untagged
@@ -6730,6 +6718,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1909035311
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909035309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39925fc7d41e414fbc18a1b90a36df0f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1965965764
 GameObject:
   m_ObjectHideFlags: 0
