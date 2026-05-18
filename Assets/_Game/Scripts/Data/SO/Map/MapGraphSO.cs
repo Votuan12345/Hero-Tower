@@ -9,7 +9,7 @@ namespace HeroTower.Map
     public class MapGraphSO : ScriptableObject
     {
         [Header("Prefab")]
-        [SerializeField] private GameObject mapPrefab;
+        [SerializeField] private MapController mapPrefab;
 
         [SerializeField] private List<MapNodeData>       nodes       = new();
         [SerializeField] private List<MapConnectionData> connections = new();
@@ -18,7 +18,7 @@ namespace HeroTower.Map
         [SerializeField] private List<EnemyDataSO> enemyPool = new();
  
         public IReadOnlyList<EnemyDataSO> EnemyPool => enemyPool;
-        public GameObject MapPrefab => mapPrefab;
+        public MapController MapPrefab => mapPrefab;
         public IReadOnlyList<MapNodeData>       Nodes       => nodes;
         public IReadOnlyList<MapConnectionData> Connections => connections;
 

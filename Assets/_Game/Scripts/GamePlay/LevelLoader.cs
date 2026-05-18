@@ -15,7 +15,7 @@ namespace HeroTower.Level
 
         private readonly Transform _mapParent;
 
-        private GameObject _currentMapInstance;
+        private MapController _currentMapInstance;
 
         public LevelLoader(LevelDatabaseSO database, PlayerController player, Transform mapParent)
         {
@@ -51,14 +51,15 @@ namespace HeroTower.Level
             }
 
             _currentMapInstance = Object.Instantiate(config.mapGraphSO.MapPrefab, _mapParent);
-
+            
             if (MapController.Current == null)
             {
                 Debug.LogError("[LevelLoader] MapController.Current is null after map instantiate. Check map prefab.");
                 UnloadCurrentLevel();
                 return null;
             }
-
+            
+            _currentMapInstance.Initialize(config.mapGraphSO);
             SpawnEntities(config);
 
             var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
@@ -99,7 +100,7 @@ namespace HeroTower.Level
 
             if (_currentMapInstance != null)
             {
-                Object.Destroy(_currentMapInstance);
+                Object.Destroy(_currentMapInstance.gameObject);
                 _currentMapInstance = null;
             }
         }

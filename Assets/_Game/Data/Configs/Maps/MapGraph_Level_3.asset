@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
+  m_Name: MapGraph_Level_3
+  m_EditorClassIdentifier: 
+  mapPrefab: {fileID: 7154860225503987127, guid: 85e2b80fb9b49354e978bef4485512ca,
+    type: 3}
+  nodes:
+  - id: MapNode_(2)
+    localPosition: {x: 3.73, y: 1.27, z: 0}
+    neighborIds:
+    - MapNode_(1)
+    - MapNode_(6)
+  - id: MapNode_(4)
+    localPosition: {x: 11.55, y: 20.48, z: 0}
+    neighborIds:
+    - MapNode_(3)
+    - MapNode_(5)
+  - id: MapNode_(1)
+    localPosition: {x: -0.02, y: 3.79, z: 0}
+    neighborIds:
+    - MapNode
+    - MapNode_(2)
+    - MapNode_(5)
+  - id: MapNode_(3)
+    localPosition: {x: 2.96, y: 16.24, z: 0}
+    neighborIds:
+    - MapNode_(6)
+    - MapNode_(5)
+    - MapNode
+    - MapNode_(4)
+  - id: MapNode
+    localPosition: {x: -3.59, y: 6.52, z: 0}
+    neighborIds:
+    - MapNode_(1)
+    - MapNode_(3)
+  - id: MapNode_(5)
+    localPosition: {x: 2.48, y: 6.71, z: 0}
+    neighborIds:
+    - MapNode_(6)
+    - MapNode_(3)
+    - MapNode_(4)
+    - MapNode_(1)
+  - id: MapNode_(6)
+    localPosition: {x: 6.2, y: 3.02, z: 0}
+    neighborIds:
+    - MapNode_(2)
+    - MapNode_(3)
+    - MapNode_(5)
+  connections:
+  - fromId: MapNode
+    toId: MapNode_(1)
+    waypoints: []
+  - fromId: MapNode_(1)
+    toId: MapNode_(2)
+    waypoints:
+    - {x: -0.094136715, y: 1.7825001, z: 0}
+    - {x: -1.0686874, y: -0.15573692, z: 0}
+    - {x: -2.1125, y: -2.2324998, z: 0}
+  - fromId: MapNode_(2)
+    toId: MapNode_(6)
+    waypoints:
+    - {x: -0.30379868, y: -2.5264807, z: 0}
+    - {x: 1.390557, y: -0.5085187, z: 0}
+    - {x: 3.7445393, y: 1.4587014, z: 0}
+  - fromId: MapNode_(6)
+    toId: MapNode_(3)
+    waypoints:
+    - {x: 3.7147877, y: 4.1786823, z: 0}
+    - {x: 1.4449158, y: 5.3373656, z: 0}
+    - {x: -1.0791016, y: 6.678346, z: 0}
+    - {x: -1.6875672, y: 8.591313, z: 0}
+    - {x: 1.7475104, y: 14.315439, z: 0}
+  - fromId: MapNode_(6)
+    toId: MapNode_(5)
+    waypoints:
+    - {x: 5.0101395, y: 3.6455164, z: 0}
+    - {x: 3.7089097, y: 4.4195247, z: 0}
+    - {x: 2.1106944, y: 5.4905167, z: 0}
+  - fromId: MapNode_(3)
+    toId: MapNode_(5)
+    waypoints:
+    - {x: 1.2794285, y: 13.974545, z: 0}
+    - {x: -2.0787575, y: 8.314845, z: 0}
+    - {x: 0.06407142, y: 6.751643, z: 0}
+  - fromId: MapNode
+    toId: MapNode_(3)
+    waypoints: []
+  - fromId: MapNode_(3)
+    toId: MapNode_(4)
+    waypoints: []
+  - fromId: MapNode_(4)
+    toId: MapNode_(5)
+    waypoints:
+    - {x: 7.418907, y: 18.517412, z: 0}
+    - {x: -1.3163531, y: 8.059035, z: 0}
+    - {x: -0.5144074, y: 6.6445627, z: 0}
+  - fromId: MapNode_(1)
+    toId: MapNode_(5)
+    waypoints: []
+  enemyPool:
+  - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}

@@ -9,9 +9,4 @@ namespace HeroTower.Entities
         [Min(1)]
         public int power = 1;
     }
-
-    [CreateAssetMenu(fileName = "Boss_", menuName = "HeroTower/Entities/Boss")]
-    public class BossEntityDataSO : EnemyDataSO
-    {
-    }
 }

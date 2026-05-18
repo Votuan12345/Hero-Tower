@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 971ae1f0547a8db4e88e0a4ebd046ed5, type: 3}
+  m_Name: Level_03
+  m_EditorClassIdentifier: 
+  levelId: 2
+  levelType: 2
+  mapGraphSO: {fileID: 11400000, guid: e2f422bba51ba934aa10df0104dd56cb, type: 2}
+  enemyPoolOverride: []
+  playerStartNodeId: MapNode
+  playerStartPower: 15
+  spawnConfigs:
+  - nodeId: MapNode_(1)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
+      powerOverride: 30
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(2)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 40
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(3)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+      powerOverride: 14
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(4)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 7cc046ef568522e4d8af35bc53240c69, type: 2}
+      powerOverride: 150
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(5)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 10
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: MapNode_(6)
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+      powerOverride: 80
+      useItemTypeOverride: 0
+      itemTypeOverride: 2
+    offsets:
+    - {x: 0, y: 0}

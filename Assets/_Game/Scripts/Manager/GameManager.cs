@@ -2,6 +2,7 @@ using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Level;
+using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Shared;
 using HeroTower.UI;
@@ -68,7 +69,10 @@ public class GameManager : Singleton<GameManager>
 
         var config = _levelLoader.LoadLevel(levelId);
         if (config == null) return;
-
+        
+        var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
+        BoosterManager.Instance?.SetLevelContext(config);
+        
         StartLevel(config);
     }
 

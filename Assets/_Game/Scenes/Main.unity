@@ -2358,7 +2358,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dotPrefab: {fileID: 607415592357496637, guid: 5b45a0e3cbb542a4cbb20797e220cd9d,
     type: 3}
-  dotSpacing: 0.35
+  dotSpacing: 0.45
   dotYOffset: 0.05
   maxDots: 40
   dotBaseScale: 0.18
@@ -3139,6 +3139,7 @@ GameObject:
   m_Component:
   - component: {fileID: 808260463}
   - component: {fileID: 808260464}
+  - component: {fileID: 808260465}
   m_Layer: 0
   m_Name: BoosterManager
   m_TagString: Untagged
@@ -3175,6 +3176,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   database: {fileID: 11400000, guid: bba9fd327a80d1d41a0ff8199695fb66, type: 2}
   player: {fileID: 402507594}
+  hintPathVisualizer: {fileID: 808260465}
+--- !u!114 &808260465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 808260462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae68021dbc3f8f44fbf42914c56f53e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  arrowPrefab: {fileID: 607415592357496637, guid: 9754515c29332fb42a3c8b5c9a01d78d,
+    type: 3}
+  arrowYOffset: 0.1
 --- !u!1 &840098214
 GameObject:
   m_ObjectHideFlags: 0

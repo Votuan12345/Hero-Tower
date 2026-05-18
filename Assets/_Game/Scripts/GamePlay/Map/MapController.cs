@@ -1,23 +1,27 @@
 using System.Collections.Generic;
+using System.Linq;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Map
 {
     public class MapController : MonoBehaviour
     {
-        [SerializeField] private MapGraphSO graphData;
+        [SerializeField] private List<MapNode> allNodes = new();
 
         private readonly Dictionary<string, MapNode> _nodeMap = new();
+        private MapGraphSO graphData;
 
         public static MapController Current { get; private set; }
 
-        private void Awake()
-        {
-            Initialize();
-        }
-
         private void OnEnable()
         {
+            if (Current != null && Current != this)
+            {
+                GameLogger.LogWarning("[MapController] Duplicate MapController detected. Destroying duplicate.");
+                return;
+            }
+
             Current = this;
         }
 
@@ -27,8 +31,10 @@ namespace HeroTower.Map
                 Current = null;
         }
 
-        private void Initialize()
+        public void Initialize(MapGraphSO graphData)
         {
+            this.graphData = graphData;
+
             if (graphData == null)
             {
                 GameLogger.LogError("[MapController] MapGraphSO is not assigned!");
@@ -37,7 +43,11 @@ namespace HeroTower.Map
 
             _nodeMap.Clear();
 
-            var allNodes = GetComponentsInChildren<MapNode>(true);
+            if (allNodes.Count == 0)
+            {
+                FindAllNodes();
+            }
+            
             foreach (var node in allNodes)
             {
                 if (string.IsNullOrEmpty(node.NodeId))
@@ -48,7 +58,8 @@ namespace HeroTower.Map
 
                 if (_nodeMap.ContainsKey(node.NodeId))
                 {
-                    GameLogger.LogWarning($"[MapController] Duplicate NodeId '{node.NodeId}' tren '{node.name}', bo qua.");
+                    GameLogger.LogWarning(
+                        $"[MapController] Duplicate NodeId '{node.NodeId}' tren '{node.name}', bo qua.");
                     continue;
                 }
 
@@ -59,7 +70,8 @@ namespace HeroTower.Map
             {
                 if (!_nodeMap.TryGetValue(nodeData.id, out var node))
                 {
-                    GameLogger.LogWarning($"[MapController] NodeId '{nodeData.id}' co trong SO nhung khong tim thay trong prefab.");
+                    GameLogger.LogWarning(
+                        $"[MapController] NodeId '{nodeData.id}' co trong SO nhung khong tim thay trong prefab.");
                     continue;
                 }
 
@@ -69,7 +81,8 @@ namespace HeroTower.Map
                     if (_nodeMap.TryGetValue(neighborId, out var neighbor))
                         neighbors.Add(neighbor);
                     else
-                        GameLogger.LogWarning($"[MapController] Neighbor '{neighborId}' cua node '{nodeData.id}' khong tim thay.");
+                        GameLogger.LogWarning(
+                            $"[MapController] Neighbor '{neighborId}' cua node '{nodeData.id}' khong tim thay.");
                 }
 
                 node.SetupNeighbors(neighbors);
@@ -104,13 +117,19 @@ namespace HeroTower.Map
                         if (neighbor.IsVisited) break;
                         return ReconstructPath(parent, to);
                     }
-                    
+
                     if (!neighbor.IsBlocked && !neighbor.IsVisited)
                         queue.Enqueue(neighbor);
                 }
             }
 
             return null;
+        }
+
+        public IReadOnlyList<MapNode> GetNeighbors(MapNode mapNode)
+        {
+            if (mapNode == null) return System.Array.Empty<MapNode>();
+            return mapNode.Neighbors;
         }
 
         public bool HasValidPath(MapNode from, MapNode to) => FindPath(from, to) != null;
@@ -174,7 +193,16 @@ namespace HeroTower.Map
 
         public bool TryGetNode(string id, out MapNode node) =>
             _nodeMap.TryGetValue(id, out node);
+
+        public IEnumerable<MapNode> GetAllNodes() => allNodes;
         
-        public IEnumerable<MapNode> GetAllNodes() => _nodeMap.Values;
+        [Button("Find All Nodes")]
+        private void FindAllNodes()
+        {
+            allNodes.Clear();
+            allNodes = GetComponentsInChildren<MapNode>(true).ToList();
+            
+            GameLogger.Log("[MapController] Find All Nodes");
+        }
     }
 }
