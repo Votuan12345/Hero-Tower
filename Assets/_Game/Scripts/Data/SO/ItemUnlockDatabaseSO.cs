@@ -96,7 +96,7 @@ namespace HeroTower.Level
                     return entry;
             }
 
-            return null; // tất cả đã unlock
+            return null; 
         }
         
         public float GetProgress(ItemUnlockEntry target, int currentLevel)

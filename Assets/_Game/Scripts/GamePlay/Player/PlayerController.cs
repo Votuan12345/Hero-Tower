@@ -48,7 +48,8 @@ namespace HeroTower.Player
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
         private Quaternion _initialRotation;
-
+        private Vector3[] _currentWorldPath; 
+        
         // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void Awake()
@@ -171,6 +172,14 @@ namespace HeroTower.Player
                 .DOPath(worldPath, moveSpeed, pathType)
                 .SetSpeedBased()
                 .SetEase(Ease.Linear)
+                .OnWaypointChange(waypointIndex =>
+                {
+                    pathVisualizer?.OnPlayerWaypointChanged(_currentWorldPath, waypointIndex);
+                })
+                .OnUpdate(() =>
+                {
+                    pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
+                })
                 .OnComplete(() => OnMovementComplete(destination));
         }
 

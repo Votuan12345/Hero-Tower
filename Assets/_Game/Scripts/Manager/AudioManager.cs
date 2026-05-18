@@ -56,7 +56,8 @@ public class AudioManager : Singleton<AudioManager>
         SetMusic(AudioData.IsMusicOn);
         SetSound(AudioData.IsSoundOn);
 
-        PlayMusics().Forget();
+        if(bg.Length > 0)
+            PlayMusics().Forget();
     }
 
     private void InitSfxPool()

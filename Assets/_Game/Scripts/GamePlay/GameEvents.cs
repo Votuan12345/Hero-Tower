@@ -64,4 +64,16 @@ namespace HeroTower.Events
         public int OldValue;
         public int NewValue;
     }
+    
+    // ─── Boosters Events ────────────────────────────────────────────────────────────
+    
+    public struct BoosterRequestedEvent
+    {
+        public string BoosterId;
+    }
+    
+    public struct BoosterActivatedEvent
+    {
+        public string BoosterId;
+    }
 }
