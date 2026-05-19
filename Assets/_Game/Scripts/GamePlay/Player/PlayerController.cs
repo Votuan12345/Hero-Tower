@@ -50,6 +50,11 @@ namespace HeroTower.Player
         private Quaternion _initialRotation;
         private Vector3[] _currentWorldPath; 
         
+        // ─── Helper — Divine Sword mode check ────────────────────────────────────
+
+        private bool IsDivineSwordMode =>
+            BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
+        
         // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void Awake()
@@ -70,7 +75,6 @@ namespace HeroTower.Player
         }
 
         private void Update() => StateMachine.OnUpdate();
-        private void FixedUpdate() => StateMachine.OnFixedUpdate();
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
@@ -101,21 +105,38 @@ namespace HeroTower.Player
         private void HandleFingerDown(LeanFinger finger)
         {
             if (!_inputEnabled || finger.IsOverGui) return;
-
-            var node = GetNodeAtScreenPos(finger.ScreenPosition);
-
-            if (node == null || node == CurrentNode) return;
-            if (!node.IsInteractable) return;
-
-            //if (!MapController.Current.HasValidPath(CurrentNode, node)) return;
             
+            // ── Divine Sword mode ─────────────────────────────────────────────────
+            if (IsDivineSwordMode)
+            {
+                if (!StateMachine.IsState<PlayerIdleState>()) return;
+                var node = GetNodeAtScreenPos(finger.ScreenPosition);
+                BoosterManager.Instance.OnDivineSwordHover(node);
+                return;
+            }
+            
+            // ── Normal mode ───────────────────────────────────────────────────────
+            var normalNode = GetNodeAtScreenPos(finger.ScreenPosition);
+            if (normalNode == null || normalNode == CurrentNode) return;
+            if (!normalNode.IsInteractable) return;
             if (!StateMachine.IsState<PlayerIdleState>()) return;
-            BeginHover(node);
+            BeginHover(normalNode);
         }
 
         private void HandleFingerTap(LeanFinger finger)
         {
             if (!_inputEnabled || finger.IsOverGui) return;
+            
+            // ── Divine Sword mode ─────────────────────────────────────────────────
+            if (IsDivineSwordMode)
+            {
+                if (!StateMachine.IsState<PlayerIdleState>()) return;
+                var node = GetNodeAtScreenPos(finger.ScreenPosition);
+                BoosterManager.Instance.OnDivineSwordTap(node);
+                return;
+            }
+            
+            // ── Normal mode ───────────────────────────────────────────────────────
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             if (_hoveredNode == null) return;
             var hoveredNode = _hoveredNode;
@@ -144,6 +165,15 @@ namespace HeroTower.Player
         private void HandleFingerUp(LeanFinger finger)
         {
             if (!_inputEnabled) return;
+            
+            // ── Divine Sword mode ─────────────────────────────────────────────────
+            if (IsDivineSwordMode)
+            {
+                BoosterManager.Instance.OnDivineSwordHoverEnd();
+                return;
+            }
+            
+            // ── Normal mode ───────────────────────────────────────────────────────
             ClearHover();
         }
 
@@ -158,8 +188,10 @@ namespace HeroTower.Player
 
             var destination = nodePath[^1];
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
+            
             ApplyDestinationStopOffset(destination, worldPath);
-
+            _currentWorldPath = worldPath;
+            
             pathVisualizer?.ShowPath(worldPath);
 
             if (worldPath.Length <= 1)
@@ -172,10 +204,6 @@ namespace HeroTower.Player
                 .DOPath(worldPath, moveSpeed, pathType)
                 .SetSpeedBased()
                 .SetEase(Ease.Linear)
-                .OnWaypointChange(waypointIndex =>
-                {
-                    pathVisualizer?.OnPlayerWaypointChanged(_currentWorldPath, waypointIndex);
-                })
                 .OnUpdate(() =>
                 {
                     pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);

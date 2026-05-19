@@ -114,14 +114,6 @@ namespace HeroTower.Map
 
                 go.transform.localScale = Vector3.one * _arrowScale;
 
-                // // Fade in
-                // var sr = go.GetComponent<SpriteRenderer>();
-                // if (sr != null)
-                // {
-                //     sr.color = new Color(1, 1, 1, 0);
-                //     sr.DOFade(1f, 0.3f).SetDelay(i * 0.05f);
-                // }
-
                 _arrows.Add(go.transform);
                 _arrowOffsets.Add(t);
             }

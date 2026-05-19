@@ -41,6 +41,7 @@ public class WinPopup : PopupUI
 
     public override void Show(Action callback = null)
     {
+        Time.timeScale = 0f;
         StopSequence();
         _cts = new CancellationTokenSource();
         
@@ -49,6 +50,12 @@ public class WinPopup : PopupUI
         itemUnlockProgressUI?.Setup(currentLevel, db, _cts.Token);
 
         base.Show(callback);
+    }
+
+    public override void Hide(Action callback = null)
+    {
+        base.Hide(callback);
+        Time.timeScale = 1f;
     }
 
     protected override void OnShowComplete()
@@ -69,6 +76,7 @@ public class WinPopup : PopupUI
     private void OnClickNext()
     {
         if (!canClick) return;
+        
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
         DataManager.Instance?.AddCurrency(_data.CoinEarned);
         Hide(() => _onClosed?.Invoke());

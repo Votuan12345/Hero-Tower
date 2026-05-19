@@ -39,6 +39,18 @@ public class LosePopup : PopupUI
         GameLogger.Log("[LosePopup] Revive Ads — stub");
     }
 
+    public override void Show(Action callback = null)
+    {
+        Time.timeScale = 0f;
+        base.Show(callback);
+    }
+
+    public override void Hide(Action callback = null)
+    {
+        base.Hide(callback);
+        Time.timeScale = 1f;
+    }
+
     protected override void OnDestroy()
     {
         base.OnDestroy();

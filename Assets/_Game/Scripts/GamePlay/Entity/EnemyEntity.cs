@@ -1,6 +1,7 @@
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -30,6 +31,7 @@ namespace HeroTower.Entities
         /// <summary>
         /// Gọi bởi CombatResolver sau khi xác nhận player thắng.
         /// </summary>
+        [Button("Test Enemy Dead")]
         public virtual void OnDefeated()
         {
             EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent
