@@ -1,3 +1,4 @@
+using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
@@ -12,6 +13,7 @@ public class GameManager : Singleton<GameManager>
 {
     [SerializeField] private bool enableLog = true;
     [SerializeField] private NodeEffectController nodeEffectController;
+    [SerializeField] private CameraController cameraController;
     [SerializeField] private LevelDatabaseSO levelDatabase;
     [SerializeField] private PlayerController player;
     [SerializeField] private int fallbackLevelId = 0;
@@ -153,6 +155,8 @@ public class GameManager : Singleton<GameManager>
             onClosed: NextLevel
         );
     }
+    
+    public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)

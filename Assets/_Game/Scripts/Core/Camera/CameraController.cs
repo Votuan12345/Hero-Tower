@@ -1,5 +1,7 @@
+using Cinemachine;
 using DG.Tweening;
 using Lean.Touch;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Camera
@@ -15,6 +17,7 @@ namespace HeroTower.Camera
 
         [Header("References")]
         [SerializeField] private Transform cameraAnchor;
+        [SerializeField] private CinemachineImpulseSource impulseSource;
 
         [Header("Pan")]
         [SerializeField] private float panSensitivity = 0.01f;
@@ -119,6 +122,15 @@ namespace HeroTower.Camera
                 .DOLocalMove(Vector3.zero, returnDuration)
                 .SetEase(Ease.OutCubic)
                 .OnComplete(() => _state = CameraState.Following);
+        }
+        
+        [Button("Play Shake")]
+        public void PlayShake(float force = 1f)
+        {
+            if (impulseSource == null)
+                return;
+
+            impulseSource.GenerateImpulse(force);
         }
     }
 }

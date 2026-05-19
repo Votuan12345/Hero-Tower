@@ -15,7 +15,7 @@ namespace HeroTower.Booster
         [Header("Animation")] 
         [SerializeField] private float swordModelY = 5f;
         [SerializeField] private float moveDuration = 0.25f;
-        [SerializeField] private float swordFallDuration = 0.35f;
+        [SerializeField] private float swordFallDuration = 0.4f;
         [SerializeField] private float vfxDuration = 1f;
         
         private Vector3 _playerPosition;
@@ -72,8 +72,9 @@ namespace HeroTower.Booster
             if(swordModel == null) return;
             
             _swordTween?.Kill();
-            _swordTween = swordModel.DOMoveY(targetNode.transform.position.y, swordFallDuration);
-            
+            _swordTween = swordModel.DOMoveY(targetNode.transform.position.y, swordFallDuration)
+                            .SetEase(Ease.InCubic);
+                            
             await _swordTween.ToUniTask(cancellationToken: token);
             
             swordModel.gameObject.SetActive(false);

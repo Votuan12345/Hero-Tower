@@ -127,7 +127,7 @@ public class BoosterManager : Singleton<BoosterManager>
 
         private void ApplyGodBlessingVisual()
         {
-            // TODO: swap player sprite / play aura VFX
+            player.ShowGodBlessingVFX(true);
         }
 
         private void ResetGodBlessingVisual()
@@ -263,7 +263,9 @@ public class BoosterManager : Singleton<BoosterManager>
         
         var enemies = targetNode.Entities.OfType<EnemyEntity>().ToList();
         foreach (var enemy in enemies) enemy.OnDefeated();
-    
+        
+        GameManager.Instance.PlayShake();
+        
         if(divineSwordTargeting != null)
             await divineSwordTargeting.PlayerSwordVFXAsync(token);
         

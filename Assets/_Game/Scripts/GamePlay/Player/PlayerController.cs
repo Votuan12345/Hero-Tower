@@ -25,7 +25,8 @@ namespace HeroTower.Player
         [Header("References")] 
         [SerializeField] private PathVisualizer pathVisualizer;
         [SerializeField] private TextMeshPro currentPowerTxt;
-
+        [SerializeField] private GameObject godBlessingVFX;
+        
         [Header("Input")] 
         [SerializeField] private LayerMask nodeLayerMask = ~0;
 
@@ -112,6 +113,10 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 BoosterManager.Instance.OnDivineSwordHover(node);
+                
+                if(node.HasCombatEntity(node))
+                    BeginHover(node);
+                
                 return;
             }
             
@@ -133,6 +138,7 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 BoosterManager.Instance.OnDivineSwordTap(node);
+                ClearHover();
                 return;
             }
             
@@ -170,6 +176,7 @@ namespace HeroTower.Player
             if (IsDivineSwordMode)
             {
                 BoosterManager.Instance.OnDivineSwordHoverEnd();
+                ClearHover();
                 return;
             }
             
@@ -322,6 +329,13 @@ namespace HeroTower.Player
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
 
+        public void ShowGodBlessingVFX(bool show)
+        {
+            if(godBlessingVFX == null) return;
+            
+            godBlessingVFX.SetActive(show);
+        }
+
         // ─── Helpers ─────────────────────────────────────────────────────────────
 
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
@@ -336,7 +350,9 @@ namespace HeroTower.Player
             ClearHover();
 
             _hoveredNode = node;
-            _hoveredPathIsValid = MapController.Current.HasValidPath(CurrentNode, node);
+            //_hoveredPathIsValid = MapController.Current.HasValidPath(CurrentNode, node);
+            _hoveredPathIsValid = true; // luôn hiện hover
+            
             NodeEffectController?.ShowHoverEffect(node, _hoveredPathIsValid);
         }
 
