@@ -65,8 +65,14 @@ public class BoosterManager : Singleton<BoosterManager>
                 GameLogger.Log($"[BoosterManager] {evt.BoosterId} already active.");
                 return;
             }
+
+            var dataManager = DataManager.Instance;
             
-            if (DataManager.Instance.PlayerData.Currency >= data.coinCost)
+            if(dataManager.HasBooster(evt.BoosterId))
+            {
+                UseAndActivate(data);
+            }
+            else if (dataManager.PlayerData.Currency >= data.coinCost)
                 SpendAndActivate(data);
             else
                 ShowAdsAndActivate(data);
@@ -74,6 +80,12 @@ public class BoosterManager : Singleton<BoosterManager>
 
         // ─── Activation ──────────────────────────────────────────────────────────
 
+        private void UseAndActivate(BoosterDataSO data)
+        {
+            DataManager.Instance.UseBooster(data.BoosterId);
+            Activate(data);
+        }
+        
         private void SpendAndActivate(BoosterDataSO data)
         {
             DataManager.Instance.SpendCurrency(data.coinCost);

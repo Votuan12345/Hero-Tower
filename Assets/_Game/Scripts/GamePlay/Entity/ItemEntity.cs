@@ -21,7 +21,9 @@ namespace HeroTower.Entities
         public bool AutoCollect     => _itemData?.autoCollect ?? false;
 
         private ItemDataSO _itemData;
-
+        
+        public T GetData<T>() where T : EntityDataSO => _itemData as T;
+        
         // ─── Init ────────────────────────────────────────────────────────────────
 
         public void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null)
@@ -37,6 +39,8 @@ namespace HeroTower.Entities
         
         protected override void UpdateCurrentPowerText()
         {
+            if(currentPowerText == null) return;
+            
             if(Power <= 0) currentPowerText.text = string.Empty;
             else if (currentPowerText != null)
             {

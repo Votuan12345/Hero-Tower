@@ -26,6 +26,10 @@ public class UIManager : Singleton<UIManager>
 
     private void Start()
     {
+        // Init
+        treasurePopup.Init();
+        
+        // Show
         ShowHome();
     }
 
@@ -57,12 +61,12 @@ public class UIManager : Singleton<UIManager>
         losePopup.Show();
     }
 
-    public void ShowTreasurePopup(TreasureData data, Action onClosed = null)
+    public void ShowTreasurePopup(Action onClosed = null)
     {
         if (treasurePopup == null) return;
         
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
-        treasurePopup.Setup(data, onClosed);
+        treasurePopup.Setup(onClosed);
         treasurePopup.Show();
     }
 

@@ -15,14 +15,7 @@ namespace HeroTower.Level
 
         [HorizontalGroup("Row"), LabelWidth(70)]
         public bool faceRight = true;
-
-        // ─── Warnings ────────────────────────────────────────────────────────────
-
-        [InfoBox("Node này có nhiều hơn 1 loại Entity khác nhau!", InfoMessageType.Warning,
-            VisibleIf = nameof(HasMixedTypes))]
-        [InfoBox("Chỉ Enemy mới được có số lượng > 1!", InfoMessageType.Warning,
-            VisibleIf = nameof(HasMultiNonEnemy))]
-
+        
         // ─── Entities ────────────────────────────────────────────────────────────
 
         [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true, NumberOfItemsPerPage = 3)]
@@ -58,20 +51,6 @@ namespace HeroTower.Level
 
         private bool ValidateEntityCount(List<EntityEntry> list) =>
             list == null || list.Count <= 3;
-
-        private bool HasMixedTypes()
-        {
-            if (entities == null || entities.Count <= 1) return false;
-            var firstType = entities[0]?.data?.GetType();
-            return entities.Exists(e => e?.data != null && e.data.GetType() != firstType);
-        }
-
-        private bool HasMultiNonEnemy()
-        {
-            if (entities == null || entities.Count <= 1) return false;
-            return entities.Exists(e =>
-                e?.data != null && e.data is not EnemyDataSO);
-        }
         
 #if UNITY_EDITOR
         public static HeroTower.Map.MapGraphSO EditorMapGraph;

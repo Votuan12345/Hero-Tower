@@ -19,12 +19,17 @@ namespace HeroTower.Entities
             "false (default): player must tap on item to move to and collect it.\n" +
             "true: auto-collect when player passes through node — no tap needed.")]
         public bool autoCollect = false;
-    }
+        
+        [Header("Appearance")]
+        [Tooltip("Item này đổi vũ khí player (ảnh hưởng attack anim).")]
+        [HideIf("isArmor")]
+        public bool isWeapon = false;
 
-    [CreateAssetMenu(fileName = "Princess_", menuName = "HeroTower/Entities/Princess")]
-    public class PrincessDataSO : EntityDataSO
-    {
-        // Princess has no combat data.
-        // Power = 0, only blocks the path and is the win condition for SaveTheGirl level.
+        [ShowIf("isWeapon")]
+        public WeaponType weaponType = WeaponType.Unarmed;
+
+        [Tooltip("Item này đổi giáp player (chỉ đổi costume, không đổi anim).")]
+        [HideIf("isWeapon")]
+        public bool isArmor = false;
     }
 }

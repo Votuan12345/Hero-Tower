@@ -8,9 +8,4 @@ namespace HeroTower.UI
         public int LevelId;
         public int CoinEarned;
     }
-
-    public struct TreasureData
-    {
-        public List<ItemDataSO> UnlockedItems;
-    }
 }

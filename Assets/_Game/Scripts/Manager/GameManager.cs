@@ -18,8 +18,9 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private PlayerController player;
     [SerializeField] private int fallbackLevelId = 0;
     [SerializeField] private Transform mapParent;
-
-    private const int KeyTarget = 3;
+    [SerializeField] private Transform entityRoot;
+    
+    private const int coinEarned = 200; 
 
     private LevelLoader _levelLoader;
     private LevelConfigSO _currentConfig;
@@ -27,11 +28,9 @@ public class GameManager : Singleton<GameManager>
     private int _enemyRemaining;
     private bool _bossDefeated;
     private bool _princessRescued;
-    private int _keyCount;
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
-    private int _coinEarned; 
 
     public NodeEffectController NodeEffectController => nodeEffectController;
 
@@ -40,7 +39,7 @@ public class GameManager : Singleton<GameManager>
         base.Awake();
         DontDestroyOnLoad(gameObject);
         GameLogger.EnableLogging = enableLog;
-        _levelLoader = new LevelLoader(levelDatabase, player, mapParent);
+        _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
     }
 
     private void OnEnable()
@@ -50,6 +49,7 @@ public class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessRescued);
         EventBus<ItemCollectedEvent>.Subscribe(HandleItemCollected);
         EventBus<LevelFailedEvent>.Subscribe(HandleLevelFailed);
+        EventBus<CoinCollectedEvent>.Subscribe(HandleCoinCollected);
     }
 
     private void OnDisable()
@@ -59,6 +59,7 @@ public class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessRescued);
         EventBus<ItemCollectedEvent>.Unsubscribe(HandleItemCollected);
         EventBus<LevelFailedEvent>.Unsubscribe(HandleLevelFailed);
+        EventBus<CoinCollectedEvent>.Unsubscribe(HandleCoinCollected);
     }
 
     // ─── Level Loading ───────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ public class GameManager : Singleton<GameManager>
         _currentLevelId = levelId;
 
         if (_levelLoader == null)
-            _levelLoader = new LevelLoader(levelDatabase, player, mapParent);
+            _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
 
         var config = _levelLoader.LoadLevel(levelId);
         if (config == null) return;
@@ -84,11 +85,9 @@ public class GameManager : Singleton<GameManager>
         _enemyRemaining  = CountEnemyTargets(config);
         _bossDefeated    = false;
         _princessRescued = false;
-        _keyCount        = 0;
-        _pendingTreasure = false;
+        _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _levelCompleted  = false;
         _levelFailed     = false;
-        _coinEarned      = 0;
 
         if (_currentConfig == null)
         {
@@ -133,7 +132,7 @@ public class GameManager : Singleton<GameManager>
             new WinData
             {
                 LevelId    = _currentLevelId,
-                CoinEarned = _coinEarned
+                CoinEarned = coinEarned
             },
             onClosed: HandleWinPopupClosed
         );
@@ -151,7 +150,6 @@ public class GameManager : Singleton<GameManager>
     {
         var unlockedItems = GetUnlockedItemsAtLevel(_currentLevelId);
         UIManager.Instance?.ShowTreasurePopup(
-            new TreasureData { UnlockedItems = unlockedItems },
             onClosed: NextLevel
         );
     }
@@ -164,7 +162,6 @@ public class GameManager : Singleton<GameManager>
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
 
         _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
-        _coinEarned     += evt.PowerGained; 
 
         if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
             TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
@@ -176,7 +173,6 @@ public class GameManager : Singleton<GameManager>
 
         _bossDefeated   =  true;
         _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
-        _coinEarned     += evt.PowerGained;
 
         if (_currentConfig.levelType == LevelType.Boss)
         {
@@ -202,14 +198,16 @@ public class GameManager : Singleton<GameManager>
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
         if (evt.ItemType != ItemType.Key) return;
+        
+        var dataManager = DataManager.Instance;
+        dataManager?.AddKeyCollected(1);
 
-        _keyCount++;
-        if (_keyCount >= KeyTarget)
+        if (dataManager?.HasEnoughKeys() == true)
         {
             _pendingTreasure = true;
             EventBus<AllKeysCollectedEvent>.Raise(new AllKeysCollectedEvent
             {
-                TotalCollected = _keyCount
+                TotalCollected = dataManager.GetKeyCollected()
             });
         }
     }
@@ -219,6 +217,12 @@ public class GameManager : Singleton<GameManager>
         if (_levelCompleted || _levelFailed) return;
         _levelFailed = true;
         ShowLosePopup();
+    }
+
+    private void HandleCoinCollected(CoinCollectedEvent evt)
+    {
+        if (_currentConfig == null || _levelCompleted || _levelFailed) return;
+        DataManager.Instance.AddCurrency(evt.Value);
     }
 
     // ─── Win Flow ────────────────────────────────────────────────────────────
@@ -238,7 +242,7 @@ public class GameManager : Singleton<GameManager>
     private void HandleWinPopupClosed()
     {
         if (_pendingTreasure)
-        {
+        { 
             _pendingTreasure = false;
             ShowTreasurePopup();
             return;

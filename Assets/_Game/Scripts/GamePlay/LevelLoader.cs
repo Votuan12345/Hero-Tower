@@ -12,16 +12,20 @@ namespace HeroTower.Level
         private readonly List<BaseEntity> _spawnedEntities = new();
         private readonly LevelDatabaseSO _database;
         private readonly PlayerController _player;
-
         private readonly Transform _mapParent;
+        private readonly EntityPoolManager _poolManager;
+        private readonly EntitySpawner _spawner;
 
         private MapController _currentMapInstance;
 
-        public LevelLoader(LevelDatabaseSO database, PlayerController player, Transform mapParent)
+        public LevelLoader(LevelDatabaseSO database, PlayerController player,
+            Transform mapParent, Transform entityRoot)  
         {
-            _database = database;
-            _player = player;
-            _mapParent = mapParent;
+            _database    = database;
+            _player      = player;
+            _mapParent   = mapParent;
+            _poolManager = new EntityPoolManager(entityRoot);
+            _spawner     = new EntitySpawner(_poolManager);
         }
 
         public LevelConfigSO LoadLevel(int levelId)
@@ -89,12 +93,7 @@ namespace HeroTower.Level
                     node.ResetVisited();
             
             foreach (var entity in _spawnedEntities)
-            {
-                if (entity == null) continue;
-
-                // TODO: Thay bang ObjectPool.Return() sau nay.
-                Object.Destroy(entity.gameObject);
-            }
+                _poolManager.Release(entity);
 
             _spawnedEntities.Clear();
 
@@ -142,15 +141,16 @@ namespace HeroTower.Level
             }
         }
 
-        private static BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight)
+        private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight)
         {
             return entry.data switch
             {
-                BossEntityDataSO bossData => EntitySpawner.SpawnBoss(bossData, node, spawnPos, faceRight, entry.GetEffectivePower()),
-                EnemyDataSO enemyData => EntitySpawner.SpawnEnemy(enemyData, node, spawnPos, faceRight, entry.GetEffectivePower()),
-                ItemDataSO itemData => EntitySpawner.SpawnItem(itemData, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType()),
-                PrincessDataSO princessData => EntitySpawner.SpawnPrincess(princessData, node, spawnPos, faceRight),
-                _ => null
+                BossEntityDataSO boss       => _spawner.SpawnBoss(boss, node, spawnPos, faceRight, entry.GetEffectivePower()),
+                EnemyDataSO enemy           => _spawner.SpawnEnemy(enemy, node, spawnPos, faceRight, entry.GetEffectivePower()),
+                ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType()),
+                PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight),
+                CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue()),
+                _                           => null
             };
         }
     }

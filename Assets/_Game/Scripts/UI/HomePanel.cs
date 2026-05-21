@@ -9,14 +9,11 @@ namespace HeroTower.UI
     {
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
-        [SerializeField] private CurrencyDisplay currencyDisplay;
 
         private void Start()
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
-            
-            currencyDisplay.Refresh();
         }
 
         private void OnClickStart()

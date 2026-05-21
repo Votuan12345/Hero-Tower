@@ -69,8 +69,8 @@ namespace HeroTower.Camera
 
         private void HandleFingerDown(LeanFinger finger)
         {
-            if (_activeFinger != null) return;
-
+            if (_activeFinger != null || finger.IsOverGui) return;
+            
             _activeFinger = finger;
             _startScreenPosition = finger.ScreenPosition;
             _lastScreenPosition = finger.ScreenPosition;

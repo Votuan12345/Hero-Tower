@@ -3,58 +3,64 @@ using HeroTower.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class LosePopup : PopupUI
+namespace HeroTower.UI
 {
-    [Header("Buttons")]
-    [SerializeField] private Button restartButton;
-    [SerializeField] private Button reviveButton; 
-
-    private Action _onRestart;
-    private Action _onRevive;
-
-    private new void Start()
+    public class LosePopup : PopupUI
     {
-        base.Start();
-        restartButton.onClick.AddListener(OnClickRestart);
-        reviveButton.onClick.AddListener(OnClickRevive);
-    }
+        [Header("Buttons")]
+        [SerializeField] private Button restartButton;
+        [SerializeField] private Button reviveButton; 
 
-    public void Setup(Action onRestart = null, Action onRevive = null)
-    {
-        _onRestart = onRestart;
-        _onRevive  = onRevive;
-    }
+        private Action _onRestart;
+        private Action _onRevive;
 
-    private void OnClickRestart()
-    {
-        if (!canClick) return;
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-        Hide(() => _onRestart?.Invoke());
-    }
+        private new void Start()
+        {
+            base.Start();
+            restartButton.onClick.AddListener(OnClickRestart);
+            reviveButton.onClick.AddListener(OnClickRevive);
+        }
 
-    private void OnClickRevive()
-    {
-        if (!canClick) return;
-        // TODO: Show Reward Ads → onRevive nếu ads xong
-        GameLogger.Log("[LosePopup] Revive Ads — stub");
-    }
+        public void Setup(Action onRestart = null, Action onRevive = null)
+        {
+            _onRestart = onRestart;
+            _onRevive  = onRevive;
+        }
 
-    public override void Show(Action callback = null)
-    {
-        Time.timeScale = 0f;
-        base.Show(callback);
-    }
+        private void OnClickRestart()
+        {
+            if (!canClick) return;
+            canClick = false;
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            Hide(() => _onRestart?.Invoke());
+        }
 
-    public override void Hide(Action callback = null)
-    {
-        base.Hide(callback);
-        Time.timeScale = 1f;
-    }
+        private void OnClickRevive()
+        {
+            if (!canClick) return;
+            //canClick = false;
+        
+            // TODO: Show Reward Ads → onRevive nếu ads xong
+            GameLogger.Log("[LosePopup] Revive Ads — stub");
+        }
 
-    protected override void OnDestroy()
-    {
-        base.OnDestroy();
-        restartButton.onClick.RemoveListener(OnClickRestart);
-        reviveButton.onClick.RemoveListener(OnClickRevive);
+        public override void Show(Action callback = null)
+        {
+            Time.timeScale = 0f;
+            base.Show(callback);
+        }
+
+        public override void Hide(Action callback = null)
+        {
+            base.Hide(callback);
+            Time.timeScale = 1f;
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            restartButton.onClick.RemoveListener(OnClickRestart);
+            reviveButton.onClick.RemoveListener(OnClickRevive);
+        }
     }
 }

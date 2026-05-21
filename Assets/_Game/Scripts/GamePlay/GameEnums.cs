@@ -2,17 +2,17 @@ namespace HeroTower.Shared
 {
     public enum ItemType
     {
-        Buff,       
-        DeBuff,      
-        Multiplier, 
+        Buff,
+        DeBuff,
+        Multiplier,
         Key
     }
 
     public enum LevelType
     {
-        Normal,      // Kill all enemies
+        Normal, // Kill all enemies
         SaveTheGirl, // rescue princess
-        Boss         // Defeat the boss (with system key)
+        Boss // Defeat the boss (with system key)
     }
 
     public enum LevelResultType
@@ -20,5 +20,12 @@ namespace HeroTower.Shared
         AllEnemiesDefeated,
         PrincessRescued,
         BossDefeated,
+    }
+
+    public enum WeaponType
+    {
+        Unarmed,
+        Sword,
+        Bow
     }
 }

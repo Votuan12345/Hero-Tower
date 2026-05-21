@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Level;
@@ -13,11 +14,13 @@ public class DataManager : Singleton<DataManager>
     // ─── Config SOs ──────────────────────────────────────────────────────────
     [Header("Config")] 
     [SerializeField] private ItemUnlockDatabaseSO itemUnlockDatabase;
-
+    [SerializeField] private BoosterDatabaseSO boosterDatabase;
+    
     // ─── Runtime Data ────────────────────────────────────────────────────────
     public PlayerData PlayerData { get; private set; }
     public ItemUnlockDatabaseSO ItemUnlockDatabase => itemUnlockDatabase;
-
+    public BoosterDatabaseSO BoosterDatabase => boosterDatabase;
+    
     protected string BasePath => Application.persistentDataPath;
 
     // ─── Lifecycle ───────────────────────────────────────────────────────────
@@ -85,7 +88,56 @@ public class DataManager : Singleton<DataManager>
         
         return success;
     }
+    
+    public void AddBooster(string boosterId, int amount = 1)
+    {
+        if (boosterDatabase != null && boosterDatabase.Get(boosterId) == null)
+        {
+            GameLogger.LogWarning($"[DataManager] AddBooster: unknown boosterId '{boosterId}'");
+            return;
+        }
+        PlayerData.AddBooster(boosterId, amount);
+    }
 
+    public bool UseBooster(string boosterId)
+    {
+        var success = PlayerData.UseBooster(boosterId);
+        return success;
+    }
+
+    public bool HasBooster(string boosterId) => PlayerData.HasBooster(boosterId);
+    public int GetBoosterCount(string boosterId) => PlayerData.GetBoosterCount(boosterId);
+    
+    public void AddKeyCollected(int amount = 1)
+    {
+        var old = PlayerData.KeyCollected;
+        PlayerData.AddKeyCollected(amount);
+        RaiseKeyCountChanged(old, PlayerData.KeyCollected);
+    }
+
+    public bool UseKeyCollected()
+    {
+        var old = PlayerData.KeyCollected;
+        var success = PlayerData.UseKeyCollected();
+        if (success)
+        {
+            RaiseKeyCountChanged(old, PlayerData.KeyCollected);
+        }
+        return success;
+    }
+
+    private void RaiseKeyCountChanged(int old, int newValue)
+    {
+        EventBus<KeyCountChangedEvent>.Raise(new KeyCountChangedEvent
+        {
+            OldValue = old,
+            NewValue = newValue
+        });
+    }
+
+    public bool HasEnoughKeys() => PlayerData.HasEnoughKeys();
+    public int GetKeyCollected() => PlayerData.KeyCollected;
+    
 #if UNITY_EDITOR
     [FoldoutGroup("Debug")]
     [Button("Open Save Folder")]

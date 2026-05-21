@@ -15,15 +15,19 @@ using UnityEngine.UI;
         [SerializeField] private GameObject adsCostRoot; 
         [SerializeField] private GameObject usedOverlay;  
         [SerializeField] private GameObject lockedOverlay;
-
+        [SerializeField] private GameObject collectedRoot;
+        [SerializeField] private TextMeshProUGUI collectedText;
+        
         private BoosterDataSO _data;
 
+        private bool _isUsed;
+        
         // ─── Init ────────────────────────────────────────────────────────────────
 
         public void Setup(BoosterDataSO data, int currentLevelId)
         {
             _data = data;
-
+            _isUsed  = false;
             iconImage.sprite = data.icon;
 
             bool isUnlocked = currentLevelId + 1 >= data.unlockAtLevel;
@@ -62,10 +66,15 @@ using UnityEngine.UI;
 
         private void OnBoosterActivated(BoosterActivatedEvent evt)
         {
-            if (_data == null || evt.BoosterId != _data.BoosterId) return;
+            if (_data == null || evt.BoosterId != _data.BoosterId || _isUsed) return;
+            _isUsed = true;
             
             usedOverlay.SetActive(true);
             button.interactable = false;
+            
+            if(collectedRoot.activeSelf) collectedRoot.SetActive(false);
+            if(coinCostRoot.activeSelf) coinCostRoot.SetActive(false);
+            if(adsCostRoot.activeSelf) adsCostRoot.SetActive(false);
         }
 
         private void OnCurrencyChanged(CurrencyChangedEvent evt)
@@ -77,15 +86,25 @@ using UnityEngine.UI;
 
         private void RefreshCostDisplay()
         {
-            if (_data == null) return;
+            if (_data == null || _isUsed) return;
+            
+            var dataManager = DataManager.Instance;
+            
+            bool isCollected = dataManager != null && dataManager.HasBooster(_data.BoosterId);
+            bool canAfford = dataManager != null &&
+                             dataManager.PlayerData.Currency >= _data.coinCost;
+            
+            collectedRoot.SetActive(isCollected);
+            coinCostRoot.SetActive(canAfford && !isCollected);
+            adsCostRoot.SetActive(!canAfford && !isCollected);
 
-            bool canAfford = DataManager.Instance != null &&
-                             DataManager.Instance.PlayerData.Currency >= _data.coinCost;
-
-            coinCostRoot.SetActive(canAfford);
-            adsCostRoot.SetActive(!canAfford);
-
-            if (canAfford)
+            if (isCollected)
+            {
+                collectedText.SetText(dataManager.GetBoosterCount(_data.BoosterId).ToString());
+            }
+            else if (canAfford)
+            {
                 costText.SetText(_data.coinCost.ToString());
+            }
         }
     }

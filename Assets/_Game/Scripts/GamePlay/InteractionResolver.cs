@@ -14,7 +14,7 @@ namespace HeroTower.Gameplay
         DeBuffCollected,
         MultiplierCollected,
         KeyCollected,
-        PrincessRescued
+        PrincessRescued,
     }
 
     public struct InteractionResult
@@ -25,11 +25,13 @@ namespace HeroTower.Gameplay
         public bool ShouldDefeatNode;
         public bool KeyCollected;
         public bool IsLethal;      
-
+        public int CoinDelta;
+        
         public static InteractionResult Empty => new()
         {
             ResultType = InteractionResultType.Empty,
-            PowerMultiplier = 0f
+            PowerMultiplier = 0f,
+            CoinDelta       = 0
         };
     }
 
@@ -37,26 +39,31 @@ namespace HeroTower.Gameplay
     {
         public static InteractionResult Resolve(MapNode node, int playerPower)
         {
-            if (node == null || !node.IsBlocked)
+            if (node == null || !node.IsInteractable)
                 return InteractionResult.Empty;
+            
+            int coinDelta = CollectCoinsOnNode(node);
 
-            if (HasCombatTarget(node))
-                return ResolveCombat(node, playerPower);
-
-            var item = node.Entities.OfType<ItemEntity>().FirstOrDefault();
-            if (item != null)
-                return ResolveItem(item, playerPower);
-
-            var princess = node.Entities.OfType<PrincessEntity>().FirstOrDefault();
-            if (princess != null)
+            if (!node.IsBlocked)
             {
-                return new InteractionResult
-                {
-                    ResultType = InteractionResultType.PrincessRescued
-                };
+                var empty = InteractionResult.Empty;
+                empty.CoinDelta = coinDelta;
+                return empty;
             }
 
-            return InteractionResult.Empty;
+            InteractionResult result;
+
+            if (HasCombatTarget(node))
+                result = ResolveCombat(node, playerPower);
+            else if (node.Entities.OfType<ItemEntity>().FirstOrDefault() is { } item)
+                result = ResolveItem(item, playerPower);
+            else if (node.Entities.OfType<PrincessEntity>().Any())
+                result = new InteractionResult { ResultType = InteractionResultType.PrincessRescued };
+            else
+                result = InteractionResult.Empty;
+
+            result.CoinDelta = coinDelta;
+            return result;
         }
 
         private static bool HasCombatTarget(MapNode node)
@@ -119,6 +126,17 @@ namespace HeroTower.Gameplay
         private static int GetClampedDebuffValue(int playerPower, int itemValue)
         {
             return playerPower - itemValue < 1 ? UnityEngine.Mathf.Max(0, playerPower - 1) : itemValue;
+        }
+        
+        private static int CollectCoinsOnNode(MapNode node)
+        {
+            int total = 0;
+            foreach (var entity in node.Entities)
+            {
+                if (entity is CoinEntity coin)
+                    total += coin.Value;
+            }
+            return total;
         }
     }
 }

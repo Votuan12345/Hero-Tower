@@ -68,9 +68,10 @@ namespace HeroTower.Entities
 
         protected virtual void UpdateCurrentPowerText()
         {
+            if(currentPowerText == null) return;
+            
             if(Power <= 0) currentPowerText.text = string.Empty;
-            else if (currentPowerText != null)
-                currentPowerText.SetText(Power.ToString());
+            else currentPowerText.SetText(Power.ToString());
         }
 
         public virtual void SetOutline(bool enabled)

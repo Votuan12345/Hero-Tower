@@ -13,7 +13,7 @@ namespace HeroTower.Level
         [Tooltip("EnemyDataSO / BossEntityDataSO / ItemDataSO / PrincessDataSO")]
         public EntityDataSO data;
         
-        [Tooltip("-1 = dùng power mặc định từ SO")]
+        [Tooltip("-1 = dùng power/value mặc định từ SO")]
         public int powerOverride = -1;
         
         [HideIf(nameof(HideItemTypeOverride))]
@@ -33,6 +33,12 @@ namespace HeroTower.Level
         {
             if (data is not ItemDataSO item) return 0;
             return powerOverride > 0 ? powerOverride : item.value;
+        }
+
+        public int GetEffectCoinValue()
+        {
+            if(data is not CoinEntityDataSO coinEntityData) return 0;
+            return powerOverride > 0 ? powerOverride : coinEntityData.coinValue;
         }
         
         public ItemType? GetEffectiveItemType() =>

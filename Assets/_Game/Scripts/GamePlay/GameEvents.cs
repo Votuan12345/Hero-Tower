@@ -26,10 +26,21 @@ namespace HeroTower.Events
         public int Value;     // ignored khi ItemType == Key
         public string NodeId;
     }
+
+    public struct CoinCollectedEvent
+    {
+        public int Value;
+    }
     
     public struct AllKeysCollectedEvent
     {
         public int TotalCollected;
+    }
+    
+    public struct KeyCountChangedEvent
+    {
+        public int OldValue;
+        public int NewValue;
     }
     
     public struct PrincessRescuedEvent

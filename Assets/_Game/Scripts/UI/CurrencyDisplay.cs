@@ -3,6 +3,7 @@ using HeroTower.Core;
 using HeroTower.Events;
 using TMPro;
 using UnityEngine;
+using Cysharp.Text;
 
 namespace HeroTower.UI
 {
@@ -14,6 +15,8 @@ namespace HeroTower.UI
         private void OnEnable()
         {
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
+            
+            Refresh();
         }
 
         private void OnDisable()
@@ -36,7 +39,7 @@ namespace HeroTower.UI
         {
             using (var sb = MoneyFormatter.Format(value))
             {
-                currencyText.SetText(sb.ToString());
+                currencyText.SetText(sb);
             };
             
             if (animate)
