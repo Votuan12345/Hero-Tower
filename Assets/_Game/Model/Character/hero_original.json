@@ -1,6 +1,6 @@
 {
 "skeleton": {
-	"hash": "5fClVYMOjsY",
+	"hash": "LqHNbAkA9tY",
 	"spine": "4.2.43",
 	"x": -191.74,
 	"y": 207.76,
@@ -602,6 +602,9 @@
 		}
 	}
 ],
+"events": {
+	"arrow_release": {}
+},
 "animations": {
 	"bow-attacks_1": {
 		"slots": {
@@ -885,7 +888,10 @@
 					{ "time": 0.5333 }
 				]
 			}
-		}
+		},
+		"events": [
+			{ "time": 0.6667, "name": "arrow_release" }
+		]
 	},
 	"bow-attacks_2": {
 		"slots": {
@@ -1225,7 +1231,10 @@
 					{ "time": 0.1333 }
 				]
 			}
-		}
+		},
+		"events": [
+			{ "time": 0.5333, "name": "arrow_release" }
+		]
 	},
 	"dance_reward": {
 		"slots": {

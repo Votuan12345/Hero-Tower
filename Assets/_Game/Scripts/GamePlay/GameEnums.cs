@@ -28,4 +28,10 @@ namespace HeroTower.Shared
         Sword,
         Bow
     }
+    
+    public enum ClothesType
+    {
+        Original,
+        Armor
+    }
 }

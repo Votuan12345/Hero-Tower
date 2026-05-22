@@ -69,12 +69,12 @@ namespace HeroTower.Map
         public bool HasEntityOfType(EntityType type) =>
             _entities.Any(e => e.EntityType == type);
         
-        public bool HasCombatEntity(MapNode node)
+        public bool HasCombatEntity()
         {
-            if (node == null || node.Entities == null)
+            if (Entities == null)
                 return false;
 
-            foreach (var entity in node.Entities)
+            foreach (var entity in Entities)
             {
                 if (entity.EntityType is EntityType.Enemy or EntityType.Boss)
                     return true;

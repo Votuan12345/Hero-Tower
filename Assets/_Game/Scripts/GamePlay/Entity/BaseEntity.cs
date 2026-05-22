@@ -5,15 +5,11 @@ using UnityEngine;
 
 namespace HeroTower.Entities
 {
-    /// <summary>
-    /// Base class for all entities on the map.
-    /// Implement IMapEntity — can stand on MapNode and block paths.
-    /// </summary>
-    [RequireComponent(typeof(SpriteRenderer))]
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
     {
         [SerializeField] protected TextMeshPro currentPowerText;
         [SerializeField] protected Outlinable outlinable;
+        [SerializeField] protected Transform model;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -38,9 +34,11 @@ namespace HeroTower.Entities
         
         public virtual void SetFacing(bool faceRight)
         {
-            Vector3 s = transform.localScale;
+            if(model == null) return;
+            
+            Vector3 s = model.localScale;
             s.x = faceRight ? Mathf.Abs(s.x) : -Mathf.Abs(s.x);
-            transform.localScale = s;
+            model.localScale = s;
         }
         
         // ─── Removal ─────────────────────────────────────────────────────────────

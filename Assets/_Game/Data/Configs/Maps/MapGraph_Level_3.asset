@@ -16,12 +16,12 @@ MonoBehaviour:
     type: 3}
   nodes:
   - id: MapNode_(2)
-    localPosition: {x: 3.73, y: 1.27, z: 0}
+    localPosition: {x: -2.81, y: -4.24, z: 0}
     neighborIds:
     - MapNode_(1)
     - MapNode_(6)
   - id: MapNode_(4)
-    localPosition: {x: 11.55, y: 20.48, z: 0}
+    localPosition: {x: 9.32, y: 19.24, z: 0}
     neighborIds:
     - MapNode_(3)
     - MapNode_(5)
@@ -54,13 +54,13 @@ MonoBehaviour:
     - MapNode_(4)
     - MapNode_(1)
   - id: MapNode_(6)
-    localPosition: {x: 6.2, y: 3.02, z: 0}
+    localPosition: {x: 3.14, y: 1.97, z: 0}
     neighborIds:
     - MapNode_(2)
     - MapNode_(3)
     - MapNode_(5)
   - id: MapNode_(8)
-    localPosition: {x: -0.99, y: 21.19, z: 0}
+    localPosition: {x: 0.71, y: 20.63, z: 0}
     neighborIds:
     - MapNode_(7)
     - MapNode_(4)
@@ -83,23 +83,20 @@ MonoBehaviour:
   - fromId: MapNode_(2)
     toId: MapNode_(6)
     waypoints:
-    - {x: -0.30379868, y: -2.5264807, z: 0}
-    - {x: 1.390557, y: -0.5085187, z: 0}
-    - {x: 3.7445393, y: 1.4587014, z: 0}
+    - {x: -0.9786166, y: -2.5815456, z: 0}
+    - {x: 1.4605296, y: -0.18286133, z: 0}
   - fromId: MapNode_(6)
     toId: MapNode_(3)
     waypoints:
-    - {x: 3.7147877, y: 4.1786823, z: 0}
-    - {x: 1.4449158, y: 5.3373656, z: 0}
+    - {x: 2.492515, y: 3.9941878, z: 0}
+    - {x: 0.79918677, y: 4.9914403, z: 0}
     - {x: -1.0791016, y: 6.678346, z: 0}
     - {x: -1.6875672, y: 8.591313, z: 0}
     - {x: 1.7475104, y: 14.315439, z: 0}
   - fromId: MapNode_(6)
     toId: MapNode_(5)
     waypoints:
-    - {x: 5.0101395, y: 3.6455164, z: 0}
-    - {x: 3.7089097, y: 4.4195247, z: 0}
-    - {x: 2.1106944, y: 5.4905167, z: 0}
+    - {x: 2.81, y: 4.34, z: 0}
   - fromId: MapNode_(3)
     toId: MapNode_(5)
     waypoints:
@@ -115,8 +112,8 @@ MonoBehaviour:
   - fromId: MapNode_(4)
     toId: MapNode_(5)
     waypoints:
-    - {x: 7.418907, y: 18.517412, z: 0}
-    - {x: -1.3163531, y: 8.059035, z: 0}
+    - {x: 5.8686676, y: 17.500679, z: 0}
+    - {x: -1.5117941, y: 8.091608, z: 0}
     - {x: -0.5144074, y: 6.6445627, z: 0}
   - fromId: MapNode_(1)
     toId: MapNode_(5)
@@ -130,16 +127,12 @@ MonoBehaviour:
   - fromId: MapNode_(8)
     toId: MapNode_(4)
     waypoints:
-    - {x: 1.0785496, y: 21.15747, z: 0}
-    - {x: 3.1900003, y: 20.653027, z: 0}
-    - {x: 4.7651854, y: 19.46216, z: 0}
-    - {x: 6.125865, y: 18.871916, z: 0}
-    - {x: 9.181511, y: 20.145786, z: 0}
+    - {x: 2.7358422, y: 19.214283, z: 0}
+    - {x: 5.8222933, y: 17.64705, z: 0}
   - fromId: MapNode_(7)
     toId: MapNode_(4)
     waypoints:
-    - {x: 4.6441984, y: 18.35835, z: 0}
-    - {x: 7.015756, y: 18.60142, z: 0}
-    - {x: 9.456934, y: 19.57552, z: 0}
+    - {x: 4.082467, y: 18.49185, z: 0}
+    - {x: 5.891047, y: 17.605635, z: 0}
   enemyPool:
   - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}

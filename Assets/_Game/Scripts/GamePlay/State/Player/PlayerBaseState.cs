@@ -4,11 +4,13 @@ namespace HeroTower.Player
     {
         protected readonly PlayerStateMachine sm;
         protected readonly PlayerController player;
-
+        protected readonly PlayerSpineAnimator spineAnimator;
+        
         protected PlayerBaseState(PlayerStateMachine sm)
         {
             this.sm = sm;
             player = sm.Player;
+            spineAnimator = sm.Player.SpineAnimator;
         }
 
         public virtual void OnEnter() { }

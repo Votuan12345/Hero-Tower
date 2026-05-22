@@ -17,6 +17,7 @@ namespace HeroTower.Player
         public override void OnEnter()
         {
             player.SetInputEnabled(false);
+            spineAnimator.PlayMove();
         }
 
         public override void OnExit()

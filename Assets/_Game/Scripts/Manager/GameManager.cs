@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
@@ -19,6 +21,7 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private int fallbackLevelId = 0;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
+    [SerializeField] private float winPopupDelay = 2.0f;
     
     private const int coinEarned = 200; 
 
@@ -31,9 +34,10 @@ public class GameManager : Singleton<GameManager>
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
-
+    private CancellationTokenSource _winFlowCts;
+    
     public NodeEffectController NodeEffectController => nodeEffectController;
-
+    
     protected override void Awake()
     {
         base.Awake();
@@ -60,6 +64,10 @@ public class GameManager : Singleton<GameManager>
         EventBus<ItemCollectedEvent>.Unsubscribe(HandleItemCollected);
         EventBus<LevelFailedEvent>.Unsubscribe(HandleLevelFailed);
         EventBus<CoinCollectedEvent>.Unsubscribe(HandleCoinCollected);
+        
+        _winFlowCts?.Cancel();
+        _winFlowCts?.Dispose();
+        _winFlowCts = null;
     }
 
     // ─── Level Loading ───────────────────────────────────────────────────────
@@ -236,7 +244,36 @@ public class GameManager : Singleton<GameManager>
             ResultType = resultType
         });
 
-        ShowWinPopup();
+        _winFlowCts?.Cancel();
+        _winFlowCts?.Dispose();
+        _winFlowCts = new CancellationTokenSource();
+
+        WinFlowAsync(resultType, _winFlowCts.Token).Forget();
+    }
+    
+    private async UniTaskVoid WinFlowAsync(LevelResultType resultType, CancellationToken ct)
+    {
+        try
+        {
+            // SaveTheGirl: princess dance trước
+            if (resultType == LevelResultType.PrincessRescued)
+            {
+                var princess = FindPrincess();
+                if (princess != null)
+                {
+                    princess.PlayDanceLoop();
+                }
+            }
+            
+            player.PlayDanceWinLoop();
+            
+            await UniTask.Delay(
+                System.TimeSpan.FromSeconds(winPopupDelay),
+                cancellationToken: ct);
+
+            ShowWinPopup();
+        }
+        catch (System.OperationCanceledException) { }
     }
 
     private void HandleWinPopupClosed()
@@ -277,5 +314,17 @@ public class GameManager : Singleton<GameManager>
         }
 
         return result;
+    }
+    
+    private static PrincessEntity FindPrincess()
+    {
+        if (MapController.Current == null) return null;
+
+        foreach (var node in MapController.Current.GetAllNodes())
+        foreach (var entity in node.Entities)
+            if (entity is PrincessEntity princess)
+                return princess;
+
+        return null;
     }
 }

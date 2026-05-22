@@ -1,32 +1,30 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using UnityEngine;
 
 namespace HeroTower.Entities
 {
-    /// <summary>
-    /// Princess/Girl cần được giải cứu trong SaveTheGirl level.
-    /// Power = 0 — không có combat, chỉ block đường đi.
-    /// Khi player đến node → trigger Rescue → GameManager check win condition.
-    /// </summary>
     public class PrincessEntity : BaseEntity
     {
         public override EntityType EntityType => EntityType.Princess;
         public override int Power => 0;
 
-        // ─── Init ────────────────────────────────────────────────────────────────
+        [Header("Anim Duration (Phase 1 stub)")]
+        [SerializeField] private float scaredDuration = 0.5f;
 
+        // ─── Init ────────────────────────────────────────────────────────────────
         public void Initialize(PrincessDataSO data, MapNode node)
         {
             base.Initialize(data);
-            
-            UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
+            PlayScaredLoop();
         }
 
         // ─── Rescue ──────────────────────────────────────────────────────────────
-
-        /// <summary>Gọi bởi PlayerController khi player đến node của princess.</summary>
         public void Rescue()
         {
             if (!IsActive) return;
@@ -37,13 +35,20 @@ namespace HeroTower.Entities
             });
 
             OnRemoved();
-            PlayRescueAnimation();
         }
 
-        private void PlayRescueAnimation()
+        // ─── Async Anim Stubs ─────────────────────────────────────────────────────
+        public void PlayScaredLoop()
         {
-            // TODO: play rescue anim → return to ObjectPool
-            gameObject.SetActive(false);
+            // TODO Phase 2: Spine SetAnimation("scared", false)
+            GameLogger.Log("[Princess] PlayScaredAsync stub");
+            //await UniTask.Delay(TimeSpan.FromSeconds(scaredDuration), cancellationToken: ct);
+        }
+
+        public void PlayDanceLoop()
+        {
+            // TODO Phase 2: Spine SetAnimation("dance", true)
+            GameLogger.Log("[Princess] PlayDanceLoop stub");
         }
     }
 }

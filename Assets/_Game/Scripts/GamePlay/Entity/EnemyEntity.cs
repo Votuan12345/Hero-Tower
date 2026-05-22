@@ -35,7 +35,13 @@ namespace HeroTower.Entities
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
-
+        
+        public void FaceTarget(Vector3 targetPosition)
+        {
+            bool targetIsRight = targetPosition.x <= transform.position.x;
+            SetFacing(targetIsRight);
+        }
+        
         [Button("Test Enemy Dead")]
         public virtual void OnDefeated()
         {

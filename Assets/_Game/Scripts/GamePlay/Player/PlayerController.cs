@@ -20,18 +20,16 @@ namespace HeroTower.Player
     public class PlayerController : MonoBehaviour
     {
         // ─── Inspector ───────────────────────────────────────────────────────────
-
+        #region Inspector Fields
         [Header("Movement")] 
         [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private PathType pathType = PathType.Linear;
         [SerializeField] private float powerDuration = 0.35f;
-
+        
         [Header("References")] 
-        [SerializeField]
-        private PathVisualizer pathVisualizer;
-
+        [SerializeField] private PathVisualizer pathVisualizer;
+        [SerializeField] private Transform visualRoot;
         [SerializeField] private TextMeshPro currentPowerTxt;
-        [SerializeField] private GameObject godBlessingVFX;
 
         [Header("Input")] 
         [SerializeField] private LayerMask nodeLayerMask = ~0;
@@ -41,8 +39,23 @@ namespace HeroTower.Player
         [SerializeField] private float playerHurtDuration   = 0.3f;
         [SerializeField] private float playerDieDuration    = 0.8f;
         
-        // ─── Dependencies ─────────────────────────────
+        [Header("Spine")]
+        [SerializeField] private PlayerSpineAnimator spineAnimator;
+        [SerializeField] private PlayerAppearanceController appearanceController;
 
+        [Header("Bow")]
+        [SerializeField] private float bowStopOffsetBonus = 1.2f;
+        
+        [Header("VFX")]
+        [SerializeField] private GameObject godBlessingVFX;
+        [SerializeField] private ParticleSystem vfxWeapon;
+        [SerializeField] private ParticleSystem vfxArmor;
+        [SerializeField] private ParticleSystem vfxKey;
+        [SerializeField] private ParticleSystem vfxCoin;
+        #endregion
+        
+        // ─── Dependencies ─────────────────────────────
+        public PlayerSpineAnimator SpineAnimator => spineAnimator;
         public NodeEffectController NodeEffectController { get; private set; }
         public PathVisualizer PathVisualizer => pathVisualizer;
 
@@ -55,12 +68,13 @@ namespace HeroTower.Player
 
         private Tween _moveTween;
         private Tween _powerTween;
-
+        private bool _isFacingRight;
         private bool _inputEnabled = true;
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
         private Quaternion _initialRotation;
         private Vector3[] _currentWorldPath;
+        private Vector3 _lastPosition;
         
         // Weapon
         public WeaponType CurrentWeapon { get; private set; } = WeaponType.Unarmed;
@@ -74,9 +88,9 @@ namespace HeroTower.Player
 
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
-
+        
+        #region Lifecycle / Init
         // ─── Lifecycle ───────────────────────────────────────────────────────────
-
         private void Awake()
         {
             _initialRotation = transform.rotation;
@@ -105,12 +119,16 @@ namespace HeroTower.Player
             CurrentNode = startNode;
             SetStartPower(startPower);
             transform.position = startNode.transform.position;
-
+            _lastPosition = transform.position;
+            
             // reset mỗi level
             _lastAttackWasA = false;
             CurrentWeapon   = WeaponType.Unarmed;
+            appearanceController?.Initialize();
             ResetInteractionCts();
-
+            
+            SetFacing(true);
+            spineAnimator?.PlayIdle();
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
 
@@ -129,7 +147,9 @@ namespace HeroTower.Player
             LeanTouch.OnFingerTap -= HandleFingerTap;
             LeanTouch.OnFingerUp -= HandleFingerUp;
         }
-
+        #endregion
+        
+        #region Event
         private void HandleFingerDown(LeanFinger finger)
         {
             if (!_inputEnabled || finger.IsOverGui) return;
@@ -142,7 +162,7 @@ namespace HeroTower.Player
                 if (node == null) return;
                 BoosterManager.Instance.OnDivineSwordHover(node);
 
-                if (node.HasCombatEntity(node))
+                if (node.HasCombatEntity())
                     BeginHover(node);
 
                 return;
@@ -212,9 +232,22 @@ namespace HeroTower.Player
             // ── Normal mode ───────────────────────────────────────────────────────
             ClearHover();
         }
+        #endregion
 
         // ─── Movement  ───────────────────────────
+        #region Movement
+        private void SetFacing(bool faceRight)
+        {
+            if (_isFacingRight == faceRight)
+                return;
 
+            _isFacingRight = faceRight;
+
+            Vector3 scale = visualRoot.localScale;
+            scale.x = Mathf.Abs(scale.x) * (_isFacingRight ? -1 : 1);
+            visualRoot.localScale = scale;
+        }
+        
         public void StartMovement(List<MapNode> nodePath)
         {
             StateMachine.MovingState.Setup(nodePath);
@@ -225,7 +258,7 @@ namespace HeroTower.Player
             var destination = nodePath[^1];
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
 
-            ApplyDestinationStopOffset(destination, worldPath);
+            ApplyDestinationStopOffset(destination, ref worldPath);
             _currentWorldPath = worldPath;
 
             pathVisualizer?.ShowPath(worldPath);
@@ -241,7 +274,19 @@ namespace HeroTower.Player
                 .DOPath(worldPath, moveSpeed, pathType)
                 .SetSpeedBased()
                 .SetEase(Ease.Linear)
-                .OnUpdate(() => { pathVisualizer?.UpdateDotsByPlayerPosition(transform.position); })
+                .OnUpdate(() =>
+                {
+                    pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
+                    
+                    Vector3 delta = transform.position - _lastPosition;
+
+                    if (Mathf.Abs(delta.x) > 0.001f)
+                    {
+                        SetFacing(delta.x > 0);
+                    }
+
+                    _lastPosition = transform.position;
+                })
                 .OnComplete(() => OnMovementComplete(destination));
         }
 
@@ -251,39 +296,50 @@ namespace HeroTower.Player
             CurrentNode = destination;
             ResolveDestinationInteraction();
         }
-
-        private static void ApplyDestinationStopOffset(MapNode destination, Vector3[] worldPath)
+        
+        private void ApplyDestinationStopOffset(MapNode destination, ref Vector3[] worldPath)
         {
             if (destination == null || worldPath == null || worldPath.Length < 2) return;
 
-            var offset = destination.GetStopOffset();
+            float entityOffset = destination.GetStopOffset();
+            float bowBonus     = destination.HasCombatEntity() ? GetBowStopOffsetBonus() : 0;
+            
+            float totalLength = 0f;
+            for (int i = 1; i < worldPath.Length; i++)
+                totalLength += Vector3.Distance(worldPath[i - 1], worldPath[i]);
+            
+            float offset = Mathf.Min(entityOffset + bowBonus, totalLength * 0.8f);
             if (offset <= 0f) return;
 
-            float distRemaining = offset;
-
-            for (int i = worldPath.Length - 1; i >= 1; i--)
+            float targetLength = totalLength - offset;
+            if (targetLength <= 0f)
             {
-                Vector3 segEnd = worldPath[i];
-                Vector3 segStart = worldPath[i - 1];
-                float segLen = Vector3.Distance(segStart, segEnd);
-
-                if (segLen < 0.0001f) continue;
-
-                if (distRemaining <= segLen)
-                {
-                    worldPath[^1] = segEnd + (segStart - segEnd) / segLen * distRemaining;
-                    return;
-                }
-
-                distRemaining -= segLen;
+                TrimWorldPath(ref worldPath, 1);
+                return;
             }
 
-            worldPath[^1] = worldPath[0];
+            float accumulated = 0f;
+            for (int i = 1; i < worldPath.Length; i++)
+            {
+                float segLen = Vector3.Distance(worldPath[i - 1], worldPath[i]);
+                if (accumulated + segLen >= targetLength)
+                {
+                    float t = (targetLength - accumulated) / segLen;
+                    worldPath[i] = Vector3.Lerp(worldPath[i - 1], worldPath[i], t);
+                    TrimWorldPath(ref worldPath, i);
+                    return;
+                }
+                accumulated += segLen;
+            }
         }
 
-
-        // ─── EventBus Handlers ───────────────────────────────────────────────────
-
+        private static void TrimWorldPath(ref Vector3[] path, int newLastIndex)
+        {
+            if (newLastIndex >= path.Length - 1) return;
+            System.Array.Resize(ref path, newLastIndex + 1);
+        }
+        #endregion
+        
         // ─── Private API ──────────────────────────────────────────────────────────
         private void SetStartPower(int startPower)
         {
@@ -320,17 +376,6 @@ namespace HeroTower.Player
                     currentPowerTxt.SetText(x.ToString());
                 }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
-        }
-        
-        private string GetAttackTrigger()
-        {
-            string weapon = CurrentWeapon switch
-            {
-                WeaponType.Sword => "Sword",
-                WeaponType.Bow   => "Bow",
-                _                => "Unarmed"
-            };
-            return $"Attack_{weapon}_{(_lastAttackWasA ? "A" : "B")}";
         }
 
         // ─── Public API ──────────────────────────────────────────────────────────
@@ -382,44 +427,47 @@ namespace HeroTower.Player
             _interactionCts = new CancellationTokenSource();
         }
         
-        public async UniTask PlayAttackAsync(CancellationToken ct)
+        public void PlayDanceWinLoop()
         {
+            spineAnimator?.PlayDanceWinLoop();
+        }
+        
+        public UniTask PlayAttackAsync(CancellationToken ct)
+        {
+            var trigger = spineAnimator != null
+                ? spineAnimator.PlayAttackAsync(CurrentWeapon, _lastAttackWasA, ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
             _lastAttackWasA = !_lastAttackWasA;
-#if UNITY_EDITOR
-            var triggerName = GetAttackTrigger();
-            Debug.Log($"[Player] PlayAttackAsync: {triggerName} stub");
-#endif
-            // TODO Phase 2: animator.SetTrigger(triggerName), await AnimationEventReceiver
-
-            await UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
+            return trigger;
         }
 
-        public async UniTask PlayHurtAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Hurt"), await AnimationEventReceiver
-            GameLogger.Log("[Player] PlayHurtAsync stub");
-            await UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: ct);
-        }
+        public UniTask PlayHurtAsync(CancellationToken ct) =>
+            spineAnimator != null
+                ? spineAnimator.PlayHurtAsync(ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: ct);
 
-        public async UniTask PlayDieAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Die"), await AnimationEventReceiver
-            GameLogger.Log("[Player] PlayDieAsync stub");
-            await UniTask.Delay(TimeSpan.FromSeconds(playerDieDuration), cancellationToken: ct);
-        }
+        public UniTask PlayDieAsync(CancellationToken ct) =>
+            spineAnimator != null
+                ? spineAnimator.PlayDieAsync(ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(playerDieDuration), cancellationToken: ct);
+        
+        #region SetItem: Weapon/Armor
+        public float GetBowStopOffsetBonus() =>
+            CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
         
         public void SetWeapon(WeaponType weaponType)
         {
             CurrentWeapon = weaponType;
-            // TODO Phase 2: PlayerAppearanceController.ApplyWeapon(weaponType)
+            appearanceController?.SetWeapon(weaponType);
             GameLogger.Log($"[Player] SetWeapon: {weaponType}");
         }
 
         public void SetArmor(ItemDataSO armorData)
         {
-            // TODO Phase 2: check GodBlessing priority → PlayerAppearanceController.ApplyArmor()
-            GameLogger.Log($"[Player] SetArmor: {armorData?.displayName} stub");
+            appearanceController?.SetClothes(ClothesType.Armor);
+            GameLogger.Log("[Player] SetArmor");
         }
+        #endregion
 
         // ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -430,6 +478,7 @@ namespace HeroTower.Player
             return hit?.GetComponent<MapNode>();
         }
 
+        #region Hover
         private void BeginHover(MapNode node)
         {
             ClearHover();
@@ -449,6 +498,7 @@ namespace HeroTower.Player
             _hoveredNode = null;
             _hoveredPathIsValid = false;
         }
+        #endregion
 
         private void ResolveDestinationInteraction()
         {
@@ -473,6 +523,7 @@ namespace HeroTower.Player
             switch (result.ResultType)
             {
                 case InteractionResultType.Empty:
+                    spineAnimator?.PlayIdle();
                     StateMachine.ChangeState(StateMachine.IdleState);
                     break;
 
@@ -489,12 +540,10 @@ namespace HeroTower.Player
                 case InteractionResultType.DeBuffCollected:
                 case InteractionResultType.MultiplierCollected:
                     CollectItem(CurrentNode, result);
-                    StateMachine.ChangeState(StateMachine.IdleState);
                     break;
 
                 case InteractionResultType.KeyCollected:
                     CollectItem(CurrentNode, result);
-                    StateMachine.ChangeState(StateMachine.IdleState);
                     break;
 
                 case InteractionResultType.PrincessRescued:
@@ -502,13 +551,6 @@ namespace HeroTower.Player
                     StateMachine.ChangeState(StateMachine.IdleState);
                     break;
             }
-        }
-        
-        private static void CollectAllCoins(MapNode node)
-        {
-            var coins = node.Entities.OfType<CoinEntity>().ToList();
-            foreach (var coin in coins)
-                coin.Collect();
         }
 
         private static void DefeatCombatEntities(MapNode node)
@@ -520,37 +562,89 @@ namespace HeroTower.Player
             foreach (var enemy in targets)
                 enemy.OnDefeated();
         }
+        
+        #region Collected
+
+        private static void CollectAllCoins(MapNode node)
+        {
+            var coins = node.Entities.OfType<CoinEntity>().ToList();
+            foreach (var coin in coins)
+                coin.Collect();
+        }
 
         private void CollectItem(MapNode node, InteractionResult result)
         {
             var item = node.Entities.OfType<ItemEntity>().FirstOrDefault();
             if (item == null) return;
-
-            // Apply power
-            if (result.PowerMultiplier > 0f)
-                SetPower(Mathf.RoundToInt(CurrentPower * result.PowerMultiplier));
-            else if (result.PowerDelta != 0)
-                SetPower(CurrentPower + result.PowerDelta);
-
-            // Weapon / Armor appearance
+            
             var itemData = item.GetData<ItemDataSO>();
+            item.Collect();
+            CollectItemAsync(itemData, result, InteractionToken).Forget();
+        }
+        
+        private async UniTaskVoid CollectItemAsync(ItemDataSO itemData, InteractionResult result,
+            CancellationToken ct)
+        {
+            try
+            {
+                bool isSpecial = itemData != null && (itemData.isWeapon || itemData.isArmor)
+                                 || result.ResultType == InteractionResultType.KeyCollected;
+
+                // VFX
+                PlayCollectVFX(result.ResultType, itemData);
+                
+                if (isSpecial)
+                {
+                    await spineAnimator.PlayDanceRewardAsync(ct);
+                }
+                else
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+                }
+
+                // Apply power sau anim
+                if (result.PowerMultiplier > 0f)
+                    SetPower(Mathf.RoundToInt(CurrentPower * result.PowerMultiplier));
+                else if (result.PowerDelta != 0)
+                    SetPower(CurrentPower + result.PowerDelta);
+                
+                // Appearance
+                if (itemData != null)
+                {
+                    if (itemData.isWeapon) SetWeapon(itemData.weaponType);
+                    else if (itemData.isArmor) SetArmor(itemData);
+                }
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                StateMachine.ChangeState(StateMachine.IdleState);
+            }
+        }
+
+        private void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData)
+        {
             if (itemData != null)
             {
-                if (itemData.isWeapon) SetWeapon(itemData.weaponType);
-                else if (itemData.isArmor) SetArmor(itemData);
+                if (itemData.isWeapon || itemData.isArmor)
+                {
+                    var vfx = itemData.isArmor ? vfxArmor : vfxWeapon;
+                    vfx?.Play();
+                    return;
+                }
             }
 
-            item.Collect();
+            switch (type)
+            {
+                case InteractionResultType.KeyCollected:
+                    vfxKey?.Play();
+                    break;
+                default:
+                    vfxCoin?.Play();
+                    break;
+            }
         }
-
-        private static void CollectCoin(MapNode node)
-        {
-            var coinEntity = node.Entities
-                .OfType<CoinEntity>()
-                .FirstOrDefault();
-
-            coinEntity?.Collect();
-        }
+        #endregion
 
         private static void RescuePrincess(MapNode node)
         {

@@ -2,31 +2,21 @@ using System.Collections;
 using System.Collections.Generic;
 using HeroTower.Core;
 using Sirenix.OdinInspector;
+using Spine;
+using Spine.Unity;
 using UnityEngine;
+using Event = UnityEngine.Event;
 
 public class Test : MonoBehaviour
 {
-    [Button("Check Time")]
-    private void G()
-    {
-        var t = System.DateTime.Now.TimeOfDay;
-        Debug.Log(t);
-    }
+    [SerializeField] private SkeletonAnimation skeletonAnimation;
 
-    private void TestEvenBus()
+    private void Start()
     {
-        EventBus<PlayerEvent>.Subscribe(OnPlayerEvent);
-    }
-    
-    void OnPlayerEvent(PlayerEvent evt)
-    {
-        if (evt.Action == "Died")
-            Debug.Log($"Player {evt.PlayerId} died!");
+        skeletonAnimation.AnimationState.Event += (entry, e) =>
+        {
+            Debug.Log($"[Spine Event] anim={entry.Animation.Name} event={e.Data.Name}");
+        };
     }
 }
 
-public struct PlayerEvent
-{
-    public string Action;
-    public int PlayerId;
-}
