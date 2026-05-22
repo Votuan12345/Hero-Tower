@@ -129,6 +129,8 @@ namespace HeroTower.Player
             
             SetFacing(true);
             spineAnimator?.PlayIdle();
+            spineAnimator?.ShowIdleArrow(false); 
+            
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
 

@@ -79,6 +79,9 @@ namespace HeroTower.Player
 
             skeleton.SetSkin(_runtimeSkin);
             skeleton.SetSlotsToSetupPose();
+            // skeletonAnimation.AnimationState.Apply(skeleton);
+            // skeletonAnimation.Update(0);
+            
             GameLogger.Log($"[Appearance] Rebuild: {clothesName} + {weaponName}");
         }
 

@@ -75,23 +75,18 @@ namespace HeroTower.Player
         private async UniTask ExecuteWinSequence(EnemyEntity enemy, bool isBoss, CancellationToken ct)
         {
             bool isBow = player.CurrentWeapon == WeaponType.Bow;
-            ArrowProjectile arrow = null;
 
             // Subscribe OnArrowRelease trước khi play
             if (isBow && player.SpineAnimator != null)
             {
                 player.SpineAnimator.OnArrowRelease += () =>
                 {
-                    arrow = SpawnArrow(enemy);
+                    GameLogger.Log("Fire Arrow Release");
                 };
             }
 
             await player.PlayAttackAsync(ct);
-
-            // Bow: await arrow tới đích trước khi enemy PlayHurt
-            if (isBow && arrow != null)
-                await arrow.FlyToAsync(_targetNode.transform.position, ct);
-
+            
             if (enemy != null)
             {
                 await enemy.PlayHurtAsync(ct);
@@ -106,20 +101,6 @@ namespace HeroTower.Player
 
             player.SpineAnimator?.PlayIdle();
             sm.ChangeState(sm.IdleState);
-        }
-
-        private ArrowProjectile SpawnArrow(EnemyEntity enemy)
-        {
-            if (player.SpineAnimator == null) return null;
-            
-            var arrowPrefab = player.SpineAnimator.ArrowPrefab;
-            if (arrowPrefab == null) return null;
-
-            var arrow = Object.Instantiate(arrowPrefab,
-                player.SpineAnimator.ArrowSpawnPosition,
-                Quaternion.identity);
-
-            return arrow;
         }
 
         // ─────────────────────────────────────────────────────────────────────────

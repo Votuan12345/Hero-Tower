@@ -10,13 +10,59 @@ using Event = UnityEngine.Event;
 public class Test : MonoBehaviour
 {
     [SerializeField] private SkeletonAnimation skeletonAnimation;
-
+    Skin _runtimeSkin;
+    
+    private const string SkinClothesOriginal = "clothes/original";
+    private const string SkinClothesArmor    = "clothes/armor";
+    private const string SkinWeaponUnarmed   = "weapon/unarmed";
+    private const string SkinWeaponSword     = "weapon/sword";
+    private const string SkinWeaponBow       = "weapon/bow";
+    
+    
+    private const string AnimIdle  = "idle";
+    private const string AnimMove  = "move";
+    private const string AnimHurt  = "hurt";
+    private const string AnimDie   = "die";
+    private const string AnimDanceWin    = "dance_win";
+    private const string AnimDanceReward = "dance_reward";
+    private const string AnimAttack = "bow-attacks_1";
+    
     private void Start()
     {
-        skeletonAnimation.AnimationState.Event += (entry, e) =>
-        {
-            Debug.Log($"[Spine Event] anim={entry.Animation.Name} event={e.Data.Name}");
-        };
+        _runtimeSkin = new Skin("runtime_combo");
+    }
+
+    [Button]
+    private void SetBowSkin()
+    {
+        var skeleton = skeletonAnimation.Skeleton;
+        _runtimeSkin.Clear();
+        
+        TryAddSkin(skeleton, SkinClothesOriginal);
+        TryAddSkin(skeleton, SkinWeaponBow);
+        skeleton.SetSkin(_runtimeSkin);
+        skeleton.SetSlotsToSetupPose();
+    }
+    
+    private void TryAddSkin(Skeleton skeleton, string skinName)
+    {
+        var skin = skeleton.Data.FindSkin(skinName);
+        if (skin != null)
+            _runtimeSkin.AddSkin(skin);
+        else
+            GameLogger.LogWarning($"[Appearance] Skin not found: '{skinName}'");
+    }
+
+    [Button]
+    private void ChangeAnimation()
+    {
+        skeletonAnimation.AnimationState.SetAnimation(0, AnimAttack, loop: false);
+    }
+    
+    [Button]
+    private void ResetAnimation()
+    {
+        skeletonAnimation.AnimationState.SetAnimation(0, AnimMove, loop: true);
     }
 }
 

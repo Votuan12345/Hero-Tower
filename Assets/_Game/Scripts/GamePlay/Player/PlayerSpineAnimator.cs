@@ -15,8 +15,6 @@ namespace HeroTower.Player
         [SerializeField] private SkeletonAnimation skeletonAnimation;
 
         [Header("Arrow")]
-        [SerializeField] private ArrowProjectile arrowPrefab;
-        [SerializeField] private Transform arrowSpawnPoint; // BoneFollower theo bone tay
         [SerializeField] private GameObject idleArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.6f;
 
@@ -42,7 +40,6 @@ namespace HeroTower.Player
         // ─── Public API ──────────────────────────────────────────────────────────
         public void PlayIdle() => PlayLoop(AnimIdle);
         public void PlayMove() => PlayLoop(AnimMove);
-        public ArrowProjectile ArrowPrefab => arrowPrefab;
         
         public UniTask PlayAttackAsync(WeaponType weapon, bool isA, CancellationToken ct)
         {
@@ -54,11 +51,7 @@ namespace HeroTower.Player
 
         public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
         public UniTask PlayDieAsync(CancellationToken ct)  => PlayOneShotAsync(AnimDie, ct);
-
-        // Expose cho PlayerAttackState biết vị trí spawn arrow
-        public Vector3 ArrowSpawnPosition => arrowSpawnPoint != null
-            ? arrowSpawnPoint.position
-            : transform.position;
+        
 
         // ─── Internal ────────────────────────────────────────────────────────────
         private void PlayLoop(string animName)
@@ -95,7 +88,6 @@ namespace HeroTower.Player
             
             AnimationState.TrackEntryDelegate onComplete = null;
             AnimationState.TrackEntryEventDelegate onEvent = null;
-
             ShowIdleArrow(true);
             
             onComplete = entry =>
@@ -109,7 +101,6 @@ namespace HeroTower.Player
             onEvent = (entry, e) =>
             {
                 if (e.Data.Name != EventArrowRelease) return;
-                ShowIdleArrow(false);
                 OnArrowRelease?.Invoke();
             };
 
@@ -127,7 +118,8 @@ namespace HeroTower.Player
                 skeletonAnimation.AnimationState.Event    -= onEvent;
                 throw;
             }
-
+            
+            ShowIdleArrow(false);
             skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
         
