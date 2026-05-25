@@ -26,8 +26,6 @@ namespace HeroTower.Player
         private const string AnimDanceWin    = "dance_win";
         private const string AnimDanceReward = "dance_reward";
         
-        private const string EventArrowRelease = "arrow_release";
-        
         // ─── Anim name lookup ─────────────────────────────────────────────────────
         private static string GetAttackAnim(WeaponType weapon, bool isA) => weapon switch
         {
@@ -42,16 +40,10 @@ namespace HeroTower.Player
         public void PlayMove() => PlayLoop(AnimMove);
         
         public UniTask PlayAttackAsync(WeaponType weapon, bool isA, CancellationToken ct)
-        {
-            var animName = GetAttackAnim(weapon, isA);
-            return weapon == WeaponType.Bow
-                ? PlayBowAttackAsync(animName, ct)
-                : PlayOneShotAsync(animName, ct);
-        }
+            => PlayOneShotAsync(GetAttackAnim(weapon, isA), ct);
 
         public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
         public UniTask PlayDieAsync(CancellationToken ct)  => PlayOneShotAsync(AnimDie, ct);
-        
 
         // ─── Internal ────────────────────────────────────────────────────────────
         private void PlayLoop(string animName)
@@ -81,47 +73,6 @@ namespace HeroTower.Player
 
             skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
-
-        private async UniTask PlayBowAttackAsync(string animName, CancellationToken ct)
-        {
-            var completeTcs = new UniTaskCompletionSource();
-            
-            AnimationState.TrackEntryDelegate onComplete = null;
-            AnimationState.TrackEntryEventDelegate onEvent = null;
-            ShowIdleArrow(true);
-            
-            onComplete = entry =>
-            {
-                if (entry.Animation.Name != animName) return;
-                skeletonAnimation.AnimationState.Complete -= onComplete;
-                skeletonAnimation.AnimationState.Event    -= onEvent;
-                completeTcs.TrySetResult();
-            };
-
-            onEvent = (entry, e) =>
-            {
-                if (e.Data.Name != EventArrowRelease) return;
-                OnArrowRelease?.Invoke();
-            };
-
-            skeletonAnimation.AnimationState.Complete += onComplete;
-            skeletonAnimation.AnimationState.Event    += onEvent;
-            skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            try
-            {
-                await completeTcs.Task.AttachExternalCancellation(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                skeletonAnimation.AnimationState.Complete -= onComplete;
-                skeletonAnimation.AnimationState.Event    -= onEvent;
-                throw;
-            }
-            
-            ShowIdleArrow(false);
-            skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
-        }
         
         public void PlayDanceWinLoop()
         {
@@ -141,8 +92,5 @@ namespace HeroTower.Player
         
         public UniTask PlayDanceRewardAsync(CancellationToken ct)
             => PlayOneShotAsync(AnimDanceReward, ct);
-        
-        /// <summary>Fire tại frame release của bow attack.</summary>
-        public event Action OnArrowRelease;
     }
 }

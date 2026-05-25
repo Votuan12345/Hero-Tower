@@ -46,25 +46,31 @@ namespace HeroTower.Player
         [Header("Bow")]
         [SerializeField] private float bowStopOffsetBonus = 1.2f;
         
-        [Header("VFX")]
+        [Header("VFX Booster")]
         [SerializeField] private GameObject godBlessingVFX;
+        
+        [Header("VFX Collected")]
         [SerializeField] private ParticleSystem vfxWeapon;
         [SerializeField] private ParticleSystem vfxArmor;
         [SerializeField] private ParticleSystem vfxKey;
         [SerializeField] private ParticleSystem vfxCoin;
+        
+        [Header("Slot VFX")]
+        [SerializeField] private Transform vfxSlot;
+        
         #endregion
         
         // ─── Dependencies ─────────────────────────────
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
         public NodeEffectController NodeEffectController { get; private set; }
         public PathVisualizer PathVisualizer => pathVisualizer;
-
+        public WeaponDataSO CurrentWeaponData { get; private set; }
         // ─── State ───────────────────────────────────────────────────────────────
 
         public PlayerStateMachine StateMachine { get; private set; }
         public MapNode CurrentNode { get; private set; }
 
-        [ShowInInspector] public int CurrentPower { get; private set; }
+        [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
 
         private Tween _moveTween;
         private Tween _powerTween;
@@ -76,19 +82,21 @@ namespace HeroTower.Player
         private Vector3[] _currentWorldPath;
         private Vector3 _lastPosition;
         
+        private GameObject _vfxInstanceA;
+        private GameObject _vfxInstanceB;
+        
         // Weapon
-        public WeaponType CurrentWeapon { get; private set; } = WeaponType.Unarmed;
+        public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
 
         // CancellationToken cho combat sequence
         private CancellationTokenSource _interactionCts;
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
-        
         // ─── Helper — Divine Sword mode check ────────────────────────────────────
-
+        public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
-        
+
         #region Lifecycle / Init
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         private void Awake()
@@ -99,7 +107,7 @@ namespace HeroTower.Player
 
         private void Start()
         {
-            NodeEffectController = GameManager.Instance.NodeEffectController;
+            NodeEffectController = GameManager.Instance?.NodeEffectController;
         }
 
         private void OnDestroy()
@@ -121,9 +129,8 @@ namespace HeroTower.Player
             transform.position = startNode.transform.position;
             _lastPosition = transform.position;
             
-            // reset mỗi level
             _lastAttackWasA = false;
-            CurrentWeapon   = WeaponType.Unarmed;
+            CurrentWeaponData = null;
             appearanceController?.Initialize();
             ResetInteractionCts();
             
@@ -379,6 +386,53 @@ namespace HeroTower.Player
                 }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
         }
+        
+        private void SwapCombatVFX(WeaponDataSO weaponData)
+        {
+            // Destroy cũ
+            DestroyVFX(ref _vfxInstanceA);
+            DestroyVFX(ref _vfxInstanceB);
+
+            if (weaponData == null) return;
+            
+            _vfxInstanceA = SpawnVFX(weaponData.vfxAttackA);
+            _vfxInstanceB = SpawnVFX(weaponData.vfxAttackB);
+        }
+        
+        private GameObject SpawnVFX(WeaponVFXConfig config)
+        {
+            if (config?.vfxPrefab == null) return null;
+            var go = Instantiate(config.vfxPrefab, vfxSlot);
+            go.transform.localPosition = config.offset;
+            go.SetActive(false);
+            return go;
+        }
+
+        private static void DestroyVFX(ref GameObject go)
+        {
+            if (go == null) return;
+            Destroy(go);
+            go = null;
+        }
+
+        public async UniTaskVoid PlayCombatVFXAsync(bool isAttackA, CancellationToken ct)
+        {
+            var config   = isAttackA ? CurrentWeaponData?.vfxAttackA : CurrentWeaponData?.vfxAttackB;
+            var instance = isAttackA ? _vfxInstanceA : _vfxInstanceB;
+            if (config == null || instance == null) return;
+
+            try
+            {
+                if (config.delay > 0f)
+                    await UniTask.Delay(
+                        TimeSpan.FromSeconds(config.delay),
+                        cancellationToken: ct);
+                
+                instance.SetActive(true);
+                // ParticleSystem Stop Action = Disable → tự tắt
+            }
+            catch (OperationCanceledException) { }
+        }
 
         // ─── Public API ──────────────────────────────────────────────────────────
 
@@ -415,6 +469,11 @@ namespace HeroTower.Player
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
 
+        public void SetGodBlessingSkin()
+        {
+            appearanceController.SetGodBlessing(true);
+        }
+        
         public void ShowGodBlessingVFX(bool show)
         {
             if (godBlessingVFX == null) return;
@@ -437,7 +496,7 @@ namespace HeroTower.Player
         public UniTask PlayAttackAsync(CancellationToken ct)
         {
             var trigger = spineAnimator != null
-                ? spineAnimator.PlayAttackAsync(CurrentWeapon, _lastAttackWasA, ct)
+                ? spineAnimator.PlayAttackAsync(CurrentWeapon, !_lastAttackWasA, ct)
                 : UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
             _lastAttackWasA = !_lastAttackWasA;
             return trigger;
@@ -457,17 +516,23 @@ namespace HeroTower.Player
         public float GetBowStopOffsetBonus() =>
             CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
         
-        public void SetWeapon(WeaponType weaponType)
+        public void SetWeapon(WeaponDataSO weaponData)
         {
-            CurrentWeapon = weaponType;
-            appearanceController?.SetWeapon(weaponType);
-            GameLogger.Log($"[Player] SetWeapon: {weaponType}");
+            CurrentWeaponData = weaponData;
+            appearanceController?.SetWeapon(weaponData);
+
+            bool isBow = CurrentWeapon == WeaponType.Bow;
+            spineAnimator?.ShowIdleArrow(isBow);
+
+            // Swap VFX
+            SwapCombatVFX(weaponData);
+
+            GameLogger.Log($"[Player] SetWeapon: {CurrentWeapon} Tier{(int)(weaponData?.tier ?? WeaponTier.Tier1)}");
         }
 
-        public void SetArmor(ItemDataSO armorData)
+        public void SetArmor()
         {
             appearanceController?.SetClothes(ClothesType.Armor);
-            GameLogger.Log("[Player] SetArmor");
         }
         #endregion
 
@@ -589,7 +654,7 @@ namespace HeroTower.Player
         {
             try
             {
-                bool isSpecial = itemData != null && (itemData.isWeapon || itemData.isArmor)
+                bool isSpecial = itemData != null && (itemData.IsWeapon || itemData.isArmor)
                                  || result.ResultType == InteractionResultType.KeyCollected;
 
                 // VFX
@@ -613,8 +678,8 @@ namespace HeroTower.Player
                 // Appearance
                 if (itemData != null)
                 {
-                    if (itemData.isWeapon) SetWeapon(itemData.weaponType);
-                    else if (itemData.isArmor) SetArmor(itemData);
+                    if (itemData.IsWeapon) SetWeapon(itemData.weaponData);
+                    else if (itemData.isArmor) SetArmor();
                 }
             }
             catch (OperationCanceledException) { }
@@ -628,7 +693,7 @@ namespace HeroTower.Player
         {
             if (itemData != null)
             {
-                if (itemData.isWeapon || itemData.isArmor)
+                if (itemData.IsWeapon || itemData.isArmor)
                 {
                     var vfx = itemData.isArmor ? vfxArmor : vfxWeapon;
                     vfx?.Play();

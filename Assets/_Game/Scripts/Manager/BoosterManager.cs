@@ -140,6 +140,7 @@ public class BoosterManager : Singleton<BoosterManager>
         private void ApplyGodBlessingVisual()
         {
             player.ShowGodBlessingVFX(true);
+            player.SetGodBlessingSkin();
         }
 
         private void ResetGodBlessingVisual()

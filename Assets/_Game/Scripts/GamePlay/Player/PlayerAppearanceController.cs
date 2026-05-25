@@ -1,4 +1,5 @@
 ﻿using HeroTower.Core;
+using HeroTower.Entities;
 using HeroTower.Shared;
 using Spine;
 using Spine.Unity;
@@ -12,34 +13,26 @@ namespace HeroTower.Player
 
         private ClothesType _currentClothes = ClothesType.Original;
         private WeaponType  _currentWeapon  = WeaponType.Unarmed;
+        private WeaponTier  _currentTier    = WeaponTier.Tier1;
         private bool        _isGodBlessing;
-        private Skin        _runtimeSkin;
 
-        // ─── Skin name constants ──────────────────────────────────────────────────
         private const string SkinClothesOriginal = "clothes/original";
         private const string SkinClothesArmor    = "clothes/armor";
         private const string SkinWeaponUnarmed   = "weapon/unarmed";
-        private const string SkinWeaponSword     = "weapon/sword";
-        private const string SkinWeaponBow       = "weapon/bow";
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
-        private void Awake()
-        {
-            _runtimeSkin = new Skin("runtime_combo");
-        }
-
-        // ─── Public API ──────────────────────────────────────────────────────────
         public void Initialize()
         {
             _currentClothes = ClothesType.Original;
             _currentWeapon  = WeaponType.Unarmed;
+            _currentTier    = WeaponTier.Tier1;
             _isGodBlessing  = false;
             RebuildSkin();
         }
 
-        public void SetWeapon(WeaponType weapon)
+        public void SetWeapon(WeaponDataSO weaponData)
         {
-            _currentWeapon = weapon;
+            _currentWeapon = weaponData?.weaponType ?? WeaponType.Unarmed;
+            _currentTier   = weaponData?.tier ?? WeaponTier.Tier1;
             RebuildSkin();
         }
 
@@ -56,40 +49,32 @@ namespace HeroTower.Player
             RebuildSkin();
         }
 
-        // ─── Internal ────────────────────────────────────────────────────────────
         private void RebuildSkin()
         {
             var skeleton = skeletonAnimation.Skeleton;
-            _runtimeSkin.Clear();
+            var skin     = new Skin("runtime_combo");
 
-            // God Blessing override → clothes/armor tạm
             string clothesName = (_isGodBlessing || _currentClothes == ClothesType.Armor)
                 ? SkinClothesArmor
                 : SkinClothesOriginal;
-
-            string weaponName = _currentWeapon switch
-            {
-                WeaponType.Sword => SkinWeaponSword,
-                WeaponType.Bow   => SkinWeaponBow,
-                _                => SkinWeaponUnarmed
-            };
-
-            TryAddSkin(skeleton, clothesName);
-            TryAddSkin(skeleton, weaponName);
-
-            skeleton.SetSkin(_runtimeSkin);
-            skeleton.SetSlotsToSetupPose();
-            // skeletonAnimation.AnimationState.Apply(skeleton);
-            // skeletonAnimation.Update(0);
             
-            GameLogger.Log($"[Appearance] Rebuild: {clothesName} + {weaponName}");
+            string weaponName = _currentWeapon == WeaponType.Unarmed
+                ? SkinWeaponUnarmed
+                : $"weapon/{_currentWeapon.ToString().ToLower()}";
+            
+            Debug.Log(weaponName);
+            TryAddSkin(skeleton, skin, clothesName);
+            TryAddSkin(skeleton, skin, weaponName);
+
+            skeleton.SetSkin(skin);
+            skeleton.SetSlotsToSetupPose();
         }
 
-        private void TryAddSkin(Skeleton skeleton, string skinName)
+        private static void TryAddSkin(Skeleton skeleton, Skin target, string skinName)
         {
             var skin = skeleton.Data.FindSkin(skinName);
             if (skin != null)
-                _runtimeSkin.AddSkin(skin);
+                target.AddSkin(skin);
             else
                 GameLogger.LogWarning($"[Appearance] Skin not found: '{skinName}'");
         }

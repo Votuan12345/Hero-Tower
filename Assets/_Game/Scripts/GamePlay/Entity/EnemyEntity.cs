@@ -14,34 +14,30 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;
 
-        [Header("Anim Duration (Phase 1 stub)")]
-        [SerializeField] protected float attackDuration = 0.5f;
-        [SerializeField] protected float hurtDuration   = 0.3f;
-        [SerializeField] protected float dieDuration    = 0.6f;
-
         protected int _power;
         protected EnemyDataSO _enemyData;
+        protected EnemySpineAnimator _spineAnimator;
 
         // ─── Init ────────────────────────────────────────────────────────────────
-
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1)
         {
             base.Initialize(data);
-            _enemyData = data;
-            _power     = overridePower > 0 ? overridePower : data.power;
+            _enemyData     = data;
+            _power         = overridePower > 0 ? overridePower : data.power;
+            _spineAnimator = GetComponentInChildren<EnemySpineAnimator>();
 
+            _spineAnimator?.PlayIdle();
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
-        
         public void FaceTarget(Vector3 targetPosition)
         {
             bool targetIsRight = targetPosition.x <= transform.position.x;
             SetFacing(targetIsRight);
         }
-        
+
         [Button("Test Enemy Dead")]
         public virtual void OnDefeated()
         {
@@ -57,31 +53,28 @@ namespace HeroTower.Entities
 
         protected virtual void PlayDeathAnimation()
         {
-            // TODO Phase 2: play anim → callback → pool release
             gameObject.SetActive(false);
         }
 
-        // ─── Async Anim Stubs (Phase 1) ──────────────────────────────────────────
+        // ─── Async Anim ──────────────────────────────────────────────────────────
+        public virtual UniTask PlayAttackAsync(CancellationToken ct) =>
+            _spineAnimator != null
+                ? _spineAnimator.PlayAttackAsync(ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
 
-        public virtual async UniTask PlayAttackAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Attack"), await AnimationEventReceiver
-            GameLogger.Log($"[EnemyEntity] PlayAttackAsync stub — {name}");
-            await UniTask.Delay(TimeSpan.FromSeconds(attackDuration), cancellationToken: ct);
-        }
-
-        public virtual async UniTask PlayHurtAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Hurt"), await AnimationEventReceiver
-            GameLogger.Log($"[EnemyEntity] PlayHurtAsync stub — {name}");
-            await UniTask.Delay(TimeSpan.FromSeconds(hurtDuration), cancellationToken: ct);
-        }
+        public virtual UniTask PlayHurtAsync(CancellationToken ct) =>
+            _spineAnimator != null
+                ? _spineAnimator.PlayHurtAsync(ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(0.3f), cancellationToken: ct);
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
-            // TODO Phase 2: animator.SetTrigger("Die"), await AnimationEventReceiver
-            GameLogger.Log($"[EnemyEntity] PlayDieAsync stub — {name}");
-            await UniTask.Delay(TimeSpan.FromSeconds(dieDuration), cancellationToken: ct);
+            if (_spineAnimator != null)
+                await _spineAnimator.PlayDieAsync(ct);
+            else
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), cancellationToken: ct);
+            
+            gameObject.SetActive(false);
         }
     }
 }

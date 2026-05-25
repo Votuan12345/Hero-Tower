@@ -21,15 +21,14 @@ namespace HeroTower.Entities
         public bool autoCollect = false;
         
         [Header("Appearance")]
-        [Tooltip("Item này đổi vũ khí player (ảnh hưởng attack anim).")]
+        [Tooltip("Null = không phải weapon")]
         [HideIf("isArmor")]
-        public bool isWeapon = false;
+        public WeaponDataSO weaponData;
 
-        [ShowIf("isWeapon")]
-        public WeaponType weaponType = WeaponType.Unarmed;
-
-        [Tooltip("Item này đổi giáp player (chỉ đổi costume, không đổi anim).")]
-        [HideIf("isWeapon")]
+        [Tooltip("Item này đổi giáp player")]
+        [HideIf(nameof(IsWeapon))]
         public bool isArmor = false;
+        
+        public bool IsWeapon => weaponData != null;
     }
 }

@@ -8,7 +8,7 @@ namespace HeroTower.Entities
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
     {
         [SerializeField] protected TextMeshPro currentPowerText;
-        [SerializeField] protected Outlinable outlinable;
+        [SerializeField] protected GameObject OutlineOb;
         [SerializeField] protected Transform model;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
@@ -74,8 +74,8 @@ namespace HeroTower.Entities
 
         public virtual void SetOutline(bool enabled)
         {
-            if (outlinable != null)
-                outlinable.enabled = enabled;
+            if (OutlineOb != null)
+                OutlineOb.SetActive(enabled);
         }
     }
 }

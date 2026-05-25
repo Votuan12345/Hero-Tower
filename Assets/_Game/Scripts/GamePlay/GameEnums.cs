@@ -29,6 +29,13 @@ namespace HeroTower.Shared
         Bow
     }
     
+    public enum WeaponTier
+    {
+        Tier1 = 1,
+        Tier2 = 2,
+        Tier3 = 3
+    }
+    
     public enum ClothesType
     {
         Original,

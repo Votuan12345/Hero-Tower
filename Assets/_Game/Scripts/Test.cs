@@ -31,15 +31,27 @@ public class Test : MonoBehaviour
     {
         _runtimeSkin = new Skin("runtime_combo");
     }
-
+    
     [Button]
-    private void SetBowSkin()
+    public void SetBowSkin()
     {
         var skeleton = skeletonAnimation.Skeleton;
         _runtimeSkin.Clear();
         
         TryAddSkin(skeleton, SkinClothesOriginal);
         TryAddSkin(skeleton, SkinWeaponBow);
+        skeleton.SetSkin(_runtimeSkin);
+        skeleton.SetSlotsToSetupPose();
+    }
+    
+    [Button]
+    public void SetSwordSkin()
+    {
+        var skeleton = skeletonAnimation.Skeleton;
+        _runtimeSkin.Clear();
+        
+        TryAddSkin(skeleton, SkinClothesOriginal);
+        TryAddSkin(skeleton, SkinWeaponSword);
         skeleton.SetSkin(_runtimeSkin);
         skeleton.SetSlotsToSetupPose();
     }

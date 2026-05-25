@@ -74,17 +74,9 @@ namespace HeroTower.Player
         
         private async UniTask ExecuteWinSequence(EnemyEntity enemy, bool isBoss, CancellationToken ct)
         {
-            bool isBow = player.CurrentWeapon == WeaponType.Bow;
-
-            // Subscribe OnArrowRelease trước khi play
-            if (isBow && player.SpineAnimator != null)
-            {
-                player.SpineAnimator.OnArrowRelease += () =>
-                {
-                    GameLogger.Log("Fire Arrow Release");
-                };
-            }
-
+            bool isAttackA = !player.LastAttackWasA;
+            player.PlayCombatVFXAsync(isAttackA, ct).Forget();
+            
             await player.PlayAttackAsync(ct);
             
             if (enemy != null)
