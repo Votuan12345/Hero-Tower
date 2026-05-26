@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spine.Unity;
 using UnityEngine;
@@ -13,7 +14,8 @@ namespace HeroTower.Entities
         [SerializeField] private SkeletonAnimation dieSkeleton; 
         
         [SerializeField] private float postDieDelay = 0.5f;
-
+        [SerializeField] private List<GameObject> disableObjectsWhenDead;
+        
         private const string AnimIdle  = "idle";
         private const string AnimFight = "fight";
         private const string AnimHurt  = "hurt";
@@ -42,6 +44,8 @@ namespace HeroTower.Entities
 
         public async UniTask PlayDieAsync(CancellationToken ct)
         {
+            ShowDisableObjectsWhenDead(false);
+            
             if (dieSkeleton != null && dieRoot != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
@@ -86,6 +90,20 @@ namespace HeroTower.Entities
             if (dieRoot != null) dieRoot.SetActive(false);
             mainSkeleton.gameObject.SetActive(true);
             PlayIdle();
+
+            ShowDisableObjectsWhenDead(true);
+        }
+        
+        private void ShowDisableObjectsWhenDead(bool show)
+        {
+            if (disableObjectsWhenDead != null && disableObjectsWhenDead.Count > 0)
+            {
+                foreach (var obj in disableObjectsWhenDead)
+                {
+                    if(obj == null) continue;
+                    obj.SetActive(show);
+                }
+            }
         }
     }
 }

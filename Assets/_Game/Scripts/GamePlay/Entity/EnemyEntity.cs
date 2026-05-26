@@ -24,9 +24,9 @@ namespace HeroTower.Entities
             base.Initialize(data);
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
-            _spineAnimator = GetComponentInChildren<EnemySpineAnimator>();
+            _spineAnimator = GetComponent<EnemySpineAnimator>();
 
-            _spineAnimator?.PlayIdle();
+            _spineAnimator?.ResetToIdle();
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
