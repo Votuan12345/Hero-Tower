@@ -66,8 +66,18 @@ namespace HeroTower.Entities
         private static async UniTask PlayOneShotAsync(SkeletonAnimation skeleton,
             string animName, CancellationToken ct)
         {
+            if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
+                return;
+            
+            var anim = skeleton.Skeleton.Data.FindAnimation(animName);
+            if (anim == null)
+            {
+                GameLogger.LogWarning($"Animation not found: {animName}");
+                return;
+            }
+            
             var tcs = new UniTaskCompletionSource();
-
+            
             var trackEntry = skeleton.AnimationState.SetAnimation(0, animName, loop: false);
             trackEntry.Complete  += _ => tcs.TrySetResult();
             trackEntry.Interrupt += _ => tcs.TrySetResult();

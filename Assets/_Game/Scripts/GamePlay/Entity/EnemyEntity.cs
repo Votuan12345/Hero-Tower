@@ -46,7 +46,7 @@ namespace HeroTower.Entities
                 NodeId      = OccupiedNode?.NodeId,
                 PowerGained = _power
             });
-
+            
             OnRemoved();
             PlayDeathAnimation();
         }
@@ -73,8 +73,6 @@ namespace HeroTower.Entities
                 await _spineAnimator.PlayDieAsync(ct);
             else
                 await UniTask.Delay(TimeSpan.FromSeconds(0.6f), cancellationToken: ct);
-            
-            gameObject.SetActive(false);
         }
     }
 }

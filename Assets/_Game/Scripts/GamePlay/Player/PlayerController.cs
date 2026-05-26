@@ -520,10 +520,7 @@ namespace HeroTower.Player
         {
             CurrentWeaponData = weaponData;
             appearanceController?.SetWeapon(weaponData);
-
-            bool isBow = CurrentWeapon == WeaponType.Bow;
-            spineAnimator?.ShowIdleArrow(isBow);
-
+            
             // Swap VFX
             SwapCombatVFX(weaponData);
 

@@ -26,8 +26,8 @@ namespace HeroTower.Map
 
         public string NodeId => nodeId;
         public float ClusterStep => clusterStep;
-        public IReadOnlyList<MapNode> Neighbors  => _neighbors;
-        public IReadOnlyList<IMapEntity> Entities => _entities;
+        [ShowInInspector, ReadOnly] public IReadOnlyList<MapNode> Neighbors  => _neighbors;
+        [ShowInInspector, ReadOnly] public IReadOnlyList<IMapEntity> Entities => _entities;
 
         /// <summary>A node is blocked if there are any entities on it (enemy, item, princess).</summary>
         public bool IsBlocked => _entities.Any(e => e.IsBlocked);

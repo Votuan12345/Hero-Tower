@@ -76,8 +76,16 @@ namespace HeroTower.Player
         {
             bool isAttackA = !player.LastAttackWasA;
             player.PlayCombatVFXAsync(isAttackA, ct).Forget();
+
+            bool isBow = player.CurrentWeaponData != null && player.CurrentWeaponData.weaponType == WeaponType.Bow;
+            if (isBow)
+            {
+                player.SpineAnimator.ShowIdleArrow(true);
+            }
             
             await player.PlayAttackAsync(ct);
+            
+            if(isBow) player.SpineAnimator.ShowIdleArrow(false);
             
             if (enemy != null)
             {

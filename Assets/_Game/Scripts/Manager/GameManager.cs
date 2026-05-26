@@ -170,7 +170,7 @@ public class GameManager : Singleton<GameManager>
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
 
         _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
-
+        
         if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
             TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
     }

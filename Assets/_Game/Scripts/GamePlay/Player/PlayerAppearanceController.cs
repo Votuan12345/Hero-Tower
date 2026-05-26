@@ -62,7 +62,6 @@ namespace HeroTower.Player
                 ? SkinWeaponUnarmed
                 : $"weapon/{_currentWeapon.ToString().ToLower()}";
             
-            Debug.Log(weaponName);
             TryAddSkin(skeleton, skin, clothesName);
             TryAddSkin(skeleton, skin, weaponName);
 

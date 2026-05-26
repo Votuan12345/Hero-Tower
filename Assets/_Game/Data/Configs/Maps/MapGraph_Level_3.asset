@@ -26,6 +26,7 @@ MonoBehaviour:
     - MapNode_(3)
     - MapNode_(5)
     - MapNode_(8)
+    - MapNode_(7)
   - id: MapNode_(1)
     localPosition: {x: -0.02, y: 3.79, z: 0}
     neighborIds:
@@ -72,6 +73,7 @@ MonoBehaviour:
     neighborIds:
     - MapNode_(3)
     - MapNode_(8)
+    - MapNode_(4)
   connections:
   - fromId: MapNode
     toId: MapNode_(1)
@@ -131,12 +133,18 @@ MonoBehaviour:
     toId: MapNode_(4)
     waypoints:
     - {x: 2.7358422, y: 19.214283, z: 0}
-    - {x: 5.8222933, y: 17.64705, z: 0}
+    - {x: 5.7960143, y: 17.594492, z: 0}
   - fromId: MapNode_(1)
     toId: MapNode_(6)
     waypoints: []
   - fromId: MapNode
     toId: MapNode_(5)
     waypoints: []
+  - fromId: MapNode_(7)
+    toId: MapNode_(4)
+    waypoints:
+    - {x: 4.642105, y: 18.23474, z: 0}
+    - {x: 5.797896, y: 17.591322, z: 0}
+    - {x: 7.77079, y: 18.53671, z: 0}
   enemyPool:
   - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
