@@ -15,74 +15,23 @@ MonoBehaviour:
   mapPrefab: {fileID: 2082254259767370568, guid: 8990d99d3993ad143a6d2108eecab2a1,
     type: 3}
   nodes:
-  - id: MapNode_(2)
-    localPosition: {x: -3.43, y: 6.88, z: 0}
-    neighborIds:
-    - MapNode_(6)
-    - MapNode_(5)
-    - MapNode_(3)
-  - id: MapNode_(4)
-    localPosition: {x: -1.12, y: 21.38, z: 0}
-    neighborIds:
-    - MapNode_(3)
-  - id: MapNode_(1)
-    localPosition: {x: -0.5, y: -3.89, z: 0}
-    neighborIds:
-    - MapNode
-    - MapNode_(5)
-  - id: MapNode_(3)
-    localPosition: {x: 5, y: 17.55, z: 0}
-    neighborIds:
-    - MapNode_(2)
-    - MapNode_(4)
-  - id: MapNode
-    localPosition: {x: -3.59, y: -3.44, z: 0}
-    neighborIds:
-    - MapNode_(1)
-    - MapNode_(5)
-  - id: MapNode_(5)
-    localPosition: {x: 2.68, y: 1.65, z: 0}
-    neighborIds:
-    - MapNode
-    - MapNode_(1)
-    - MapNode_(6)
-    - MapNode_(2)
-  - id: MapNode_(6)
-    localPosition: {x: 1.71, y: 5.54, z: 0}
-    neighborIds:
-    - MapNode_(5)
-    - MapNode_(2)
-  connections:
-  - fromId: MapNode
-    toId: MapNode_(1)
-    waypoints: []
-  - fromId: MapNode
-    toId: MapNode_(5)
-    waypoints:
-    - {x: -2.2928267, y: -2.1675, z: 0}
-    - {x: -0.7990517, y: -0.6738238, z: 0}
-    - {x: 0.76844877, y: 0.6724019, z: 0}
-  - fromId: MapNode_(1)
-    toId: MapNode_(5)
-    waypoints:
-    - {x: 0.393301, y: -2.6033006, z: 0}
-    - {x: 1.1882998, y: -1.1445756, z: 0}
-    - {x: 1.9095747, y: 0.19127482, z: 0}
-  - fromId: MapNode_(5)
-    toId: MapNode_(6)
-    waypoints: []
-  - fromId: MapNode_(2)
-    toId: MapNode_(6)
-    waypoints: []
-  - fromId: MapNode_(2)
-    toId: MapNode_(5)
-    waypoints: []
-  - fromId: MapNode_(2)
-    toId: MapNode_(3)
-    waypoints: []
-  - fromId: MapNode_(4)
-    toId: MapNode_(3)
-    waypoints:
-    - {x: 1.94, y: 19.465, z: 0}
-  enemyPool:
-  - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+  - id: Node_2
+    localPosition: {x: 6.74, y: 0, z: 0}
+    neighborIds: []
+  - id: Node_4
+    localPosition: {x: 0, y: 0, z: 0}
+    neighborIds: []
+  - id: Node_3
+    localPosition: {x: 8.6, y: -7.22, z: 0}
+    neighborIds: []
+  - id: Node_1
+    localPosition: {x: -6.71, y: -2.06, z: 0}
+    neighborIds: []
+  - id: Node_6
+    localPosition: {x: 4.9, y: 6.2, z: 0}
+    neighborIds: []
+  - id: Node_5
+    localPosition: {x: 14.33, y: 0, z: 0}
+    neighborIds: []
+  connections: []
+  enemyPool: []

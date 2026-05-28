@@ -102,10 +102,10 @@ namespace HeroTower.Map
         private void OnDrawGizmos()
         {
             Gizmos.color = (Application.isPlaying && IsBlocked) ? Color.red : Color.cyan;
-            Gizmos.DrawSphere(transform.position, 0.12f);
+            Gizmos.DrawSphere(transform.position, 0.5f);
             
             UnityEditor.Handles.color = Color.white;
-            UnityEditor.Handles.Label(transform.position + Vector3.up * 0.35f, nodeId);
+            //UnityEditor.Handles.Label(transform.position + Vector3.up * 0.35f, nodeId);
         }
 
         private void OnDrawGizmosSelected()

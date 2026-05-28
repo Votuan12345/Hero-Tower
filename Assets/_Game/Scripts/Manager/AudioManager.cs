@@ -5,7 +5,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Audio;
-using UnityEngine.Serialization;
 
 public class AudioManager : Singleton<AudioManager>
 {
@@ -31,7 +30,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxCollectItem;
     public AudioClip sfxCollectKey;  
     public AudioClip sfxVictory;     
-    public AudioClip sfxDefeat;      
+    public AudioClip sfxDefeat;   
     
     public PlayerData AudioData { get; private set; }
     public bool IsMusicOn { get; private set; }

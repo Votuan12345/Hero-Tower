@@ -15,119 +15,17 @@ MonoBehaviour:
   mapPrefab: {fileID: 7920852898293119941, guid: 6755dd5c612da384c9a9464c21d68891,
     type: 3}
   nodes:
-  - id: MapNode
-    localPosition: {x: -1.34, y: -13.76, z: 0}
-    neighborIds:
-    - MapNode_(1)
-  - id: MapNode_(1)
-    localPosition: {x: 0.99, y: -15.48, z: 0}
-    neighborIds:
-    - MapNode
-    - MapNode_(2)
-    - MapNode_(7)
-  - id: MapNode_(2)
-    localPosition: {x: 4.6, y: -14.91, z: 0}
-    neighborIds:
-    - MapNode_(1)
-    - MapNode_(3)
-    - MapNode_(4)
-    - MapNode_(5)
-    - MapNode_(7)
-  - id: MapNode_(3)
-    localPosition: {x: 9.57, y: -12.98, z: 0}
-    neighborIds:
-    - MapNode_(2)
-    - MapNode_(5)
-    - MapNode_(4)
-    - MapNode_(6)
-  - id: MapNode_(4)
-    localPosition: {x: 11.22, y: -16.69, z: 0}
-    neighborIds:
-    - MapNode_(2)
-    - MapNode_(3)
-    - MapNode_(5)
-  - id: MapNode_(5)
-    localPosition: {x: 5.42, y: -11.89, z: 0}
-    neighborIds:
-    - MapNode_(2)
-    - MapNode_(3)
-    - MapNode_(6)
-    - MapNode_(4)
-  - id: MapNode_(6)
-    localPosition: {x: 9.76, y: -5.02, z: 0}
-    neighborIds:
-    - MapNode_(5)
-    - MapNode_(3)
-  - id: MapNode_(7)
-    localPosition: {x: -1.37, y: -18.21, z: 0}
-    neighborIds:
-    - MapNode_(1)
-    - MapNode_(2)
-  connections:
-  - fromId: MapNode
-    toId: MapNode_(1)
-    waypoints: []
-  - fromId: MapNode_(1)
-    toId: MapNode_(2)
-    waypoints:
-    - {x: 1.4934163, y: -15.593781, z: 0}
-    - {x: 2.1933334, y: -15.5970335, z: 0}
-    - {x: 2.777569, y: -15.544688, z: 0}
-    - {x: 3.1976352, y: -15.507196, z: 0}
-    - {x: 3.6732748, y: -15.405725, z: 0}
-  - fromId: MapNode_(2)
-    toId: MapNode_(3)
-    waypoints: []
-  - fromId: MapNode_(2)
-    toId: MapNode_(4)
-    waypoints:
-    - {x: 6.255, y: -15.355, z: 0}
-    - {x: 7.91, y: -15.8, z: 0}
-    - {x: 9.565001, y: -16.245, z: 0}
-  - fromId: MapNode_(2)
-    toId: MapNode_(5)
-    waypoints:
-    - {x: 4.4403405, y: -14.077448, z: 0}
-    - {x: 4.5006027, y: -13.399527, z: 0}
-    - {x: 4.7614803, y: -12.695392, z: 0}
-  - fromId: MapNode_(3)
-    toId: MapNode_(5)
-    waypoints:
-    - {x: 8.342151, y: -12.344884, z: 0}
-    - {x: 7.4805107, y: -11.956859, z: 0}
-    - {x: 6.3850536, y: -11.771294, z: 0}
-  - fromId: MapNode_(3)
-    toId: MapNode_(4)
-    waypoints:
-    - {x: 9.845, y: -14.288661, z: 0}
-    - {x: 9.868397, y: -14.807936, z: 0}
-    - {x: 9.891793, y: -15.237567, z: 0}
-    - {x: 10.14989, y: -15.883771, z: 0}
-    - {x: 10.613205, y: -16.367592, z: 0}
-  - fromId: MapNode_(7)
-    toId: MapNode_(1)
-    waypoints:
-    - {x: -0.74274397, y: -17.303965, z: 0}
-    - {x: -0.30176765, y: -16.770489, z: 0}
-    - {x: 0.18888316, y: -16.299105, z: 0}
-  - fromId: MapNode_(7)
-    toId: MapNode_(2)
-    waypoints:
-    - {x: -0.083939075, y: -17.845514, z: 0}
-    - {x: 1.8214387, y: -16.829958, z: 0}
-    - {x: 3.6156573, y: -15.877919, z: 0}
-  - fromId: MapNode_(6)
-    toId: MapNode_(5)
-    waypoints:
-    - {x: 8.84988, y: -6.962346, z: 0}
-    - {x: 7.76488, y: -8.604897, z: 0}
-    - {x: 6.405069, y: -10.547243, z: 0}
-  - fromId: MapNode_(3)
-    toId: MapNode_(6)
-    waypoints: []
-  - fromId: MapNode_(5)
-    toId: MapNode_(4)
-    waypoints:
-    - {x: 7.9138784, y: -14.50273, z: 0}
-  enemyPool:
-  - {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+  - id: Node_3
+    localPosition: {x: 8.6, y: -7.22, z: 0}
+    neighborIds: []
+  - id: Node_4
+    localPosition: {x: 0, y: 0, z: 0}
+    neighborIds: []
+  - id: Node_1
+    localPosition: {x: -6.71, y: -2.06, z: 0}
+    neighborIds: []
+  - id: Node_2
+    localPosition: {x: 6.74, y: 0, z: 0}
+    neighborIds: []
+  connections: []
+  enemyPool: []

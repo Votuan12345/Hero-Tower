@@ -1,0 +1,1074 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using HeroTower.Entities;
+using HeroTower.Level;
+using HeroTower.Map;
+using HeroTower.Shared;
+using UnityEditor;
+using UnityEngine;
+
+namespace HeroTower.Editor
+{
+    public class LevelAuthoringWindow : EditorWindow
+    {
+        private enum AuthoringTab
+        {
+            Terrain,
+            Entities,
+            Player,
+            Validate
+        }
+
+        private enum TerrainTool
+        {
+            None,
+            Paint,
+            Erase
+        }
+
+        private enum TerrainSortMode
+        {
+            Manual,
+            TopLeft,
+            BottomRight,
+            ChunkLike
+        }
+
+        private enum TerrainLayerSlot
+        {
+            Layer1 = 0,
+            Layer2 = 1,
+            Layer3 = 2,
+            Layer4 = 3,
+            Layer5 = 4
+        }
+
+        private enum EntityTool
+        {
+            None,
+            Place,
+            ClearNode
+        }
+
+        [SerializeField] private LevelConfigSO _levelConfig;
+        [SerializeField] private ThemeBlockPaletteSO _themePalette;
+        [SerializeField] private MapLayoutSO _mapLayout;
+        [SerializeField] private Transform _terrainRoot;
+        [SerializeField] private AuthoringTab _tab;
+        [SerializeField] private bool _enableSceneTool = true;
+
+        [SerializeField] private MapBlockType _terrainFilter = MapBlockType.Wall;
+        [SerializeField] private TerrainTool _terrainTool;
+        [SerializeField] private MapBlockDataSO _selectedBlock;
+        [SerializeField] private string _terrainSortingLayer = "Default";
+        [SerializeField] private int _terrainSortingOrder;
+        [SerializeField] private TerrainSortMode _terrainSortMode = TerrainSortMode.TopLeft;
+        [SerializeField] private TerrainLayerSlot _terrainLayerSlot = TerrainLayerSlot.Layer1;
+        [SerializeField] private bool _showGrid = true;
+        [SerializeField] private bool _showHoverOutline = true;
+        [SerializeField] private bool _restrictToBounds = true;
+        [SerializeField] private int _gridPadding = 3;
+        [SerializeField] private bool _useCustomGridSize;
+        [SerializeField] private float _customCellWidth = 1f;
+        [SerializeField] private float _customCellHeight = 0.5f;
+        [SerializeField] private float _mapScale = 5f;
+        [SerializeField] private float _nudgeStep = 0.02f;
+        [SerializeField] private Vector2Int _selectedTerrainCell;
+        [SerializeField] private bool _hasSelectedTerrainCell;
+
+        [SerializeField] private EntityTool _entityTool;
+        [SerializeField] private EntityDataSO _selectedEntityData;
+        [SerializeField] private int _powerOverride = -1;
+        [SerializeField] private bool _faceRight = true;
+        [SerializeField] private bool _useItemTypeOverride;
+        [SerializeField] private ItemType _itemTypeOverride;
+        [SerializeField] private string _selectedNodeId;
+        [SerializeField] private bool _showSceneNodeLabels = true;
+
+        [SerializeField] private int _playerStartPower = 2;
+        [SerializeField] private bool _setPlayerStartMode;
+        [SerializeField] private string _playerStartNodeIdDraft;
+
+        private Vector2 _scroll;
+        private readonly Dictionary<string, GameObject> _terrainInstances = new();
+        private readonly List<EntityDataSO> _entityCatalog = new();
+        private bool _entityCatalogLoaded;
+        private Vector2Int _hoverCell;
+        private bool _hasHoverCell;
+        private Vector2Int _lastEditedCell;
+        private bool _hasLastEditedCell;
+
+        private const string TerrainRootName = "GD_Terrain_Root";
+
+        [MenuItem("HeroTower/Level Authoring Tool")]
+        public static void Open()
+        {
+            var w = GetWindow<LevelAuthoringWindow>("Level Authoring");
+            w.minSize = new Vector2(560f, 520f);
+        }
+
+        private void OnEnable()
+        {
+            SceneView.duringSceneGui += OnSceneGUI;
+            RebuildTerrainCache();
+        }
+
+        private void OnDisable()
+        {
+            SceneView.duringSceneGui -= OnSceneGUI;
+        }
+
+        private void OnGUI()
+        {
+            DrawHeader();
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+
+            switch (_tab)
+            {
+                case AuthoringTab.Terrain:
+                    DrawTerrainTab();
+                    break;
+                case AuthoringTab.Entities:
+                    DrawEntitiesTab();
+                    break;
+                case AuthoringTab.Player:
+                    DrawPlayerTab();
+                    break;
+                case AuthoringTab.Validate:
+                    DrawValidateTab();
+                    break;
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawHeader()
+        {
+            EditorGUILayout.LabelField("Level Authoring Tool", EditorStyles.boldLabel);
+            _levelConfig = (LevelConfigSO)EditorGUILayout.ObjectField("Level Config", _levelConfig, typeof(LevelConfigSO), false);
+            _mapLayout = (MapLayoutSO)EditorGUILayout.ObjectField("Map Layout", _mapLayout, typeof(MapLayoutSO), false);
+            _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
+            _terrainRoot = (Transform)EditorGUILayout.ObjectField("Terrain Root", _terrainRoot, typeof(Transform), true);
+            _enableSceneTool = EditorGUILayout.Toggle("Enable Scene Tool", _enableSceneTool);
+            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Validate" });
+            GUILayout.Space(8);
+        }
+
+        private void DrawTerrainTab()
+        {
+            EditorGUILayout.HelpBox("GD: chọn block rồi click scene để đặt/xóa.", MessageType.Info);
+            _terrainFilter = (MapBlockType)EditorGUILayout.EnumPopup("Group", _terrainFilter);
+            _terrainTool = (TerrainTool)GUILayout.Toolbar((int)_terrainTool, new[] { "None", "Paint", "Erase" });
+            _terrainLayerSlot = (TerrainLayerSlot)EditorGUILayout.EnumPopup("Layer Slot", _terrainLayerSlot);
+            DrawSortingLayerPopup(ref _terrainSortingLayer);
+            _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order", _terrainSortingOrder);
+            _terrainSortMode = (TerrainSortMode)EditorGUILayout.EnumPopup("Sort Mode", _terrainSortMode);
+            _mapScale = Mathf.Max(0.1f, EditorGUILayout.FloatField("Map Scale", _mapScale));
+            _showGrid = EditorGUILayout.Toggle("Show Grid", _showGrid);
+            _showHoverOutline = EditorGUILayout.Toggle("Show Hover Outline", _showHoverOutline);
+            _restrictToBounds = EditorGUILayout.Toggle("Restrict To Bounds", _restrictToBounds);
+            _gridPadding = Mathf.Max(0, EditorGUILayout.IntField("Grid Padding", _gridPadding));
+            _useCustomGridSize = EditorGUILayout.Toggle("Use Custom Grid Size", _useCustomGridSize);
+            if (_useCustomGridSize)
+            {
+                _customCellWidth = Mathf.Max(0.1f, EditorGUILayout.FloatField("Cell Width", _customCellWidth));
+                _customCellHeight = Mathf.Max(0.05f, EditorGUILayout.FloatField("Cell Height", _customCellHeight));
+            }
+            EditorGUILayout.HelpBox("Paint/Erase hỗ trợ kéo chuột (drag).", MessageType.None);
+            DrawNudgeTools();
+
+            if (_themePalette != null)
+            {
+                foreach (var block in _themePalette.GetByType(_terrainFilter))
+                {
+                    if (block == null) continue;
+                    EditorGUILayout.BeginHorizontal("box");
+                    DrawBlockIcon(block.sprite, 24f);
+                    EditorGUILayout.LabelField(block.name);
+                    if (GUILayout.Button(_selectedBlock == block ? "Selected" : "Use", GUILayout.Width(80)))
+                        _selectedBlock = block;
+                    EditorGUILayout.EndHorizontal();
+                }
+            }
+
+            if (_selectedBlock != null && _selectedBlock.sprite == null)
+                EditorGUILayout.HelpBox($"Block '{_selectedBlock.name}' chưa có sprite.", MessageType.Warning);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Create/Bind Terrain Root")) EnsureTerrainRoot();
+            if (GUILayout.Button("Rebuild Terrain From Layout")) RebuildTerrainFromLayout();
+            EditorGUILayout.EndHorizontal();
+            if (GUILayout.Button("Apply Scale To Existing Terrain"))
+                ApplyScaleToExistingTerrain();
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Sync Layout From Scene"))
+                SyncLayoutFromSceneRoot();
+            if (GUILayout.Button("Clear Layout Placements"))
+                ClearLayoutPlacements();
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawEntitiesTab()
+        {
+            EditorGUILayout.HelpBox("GD: chọn quái/vật thể, click vào node để đặt.", MessageType.Info);
+            EnsureEntityCatalog();
+            _showSceneNodeLabels = EditorGUILayout.Toggle("Show Node Labels", _showSceneNodeLabels);
+
+            _entityTool = (EntityTool)GUILayout.Toolbar((int)_entityTool, new[] { "None", "Place", "Clear Node" });
+            _faceRight = EditorGUILayout.Toggle("Face Right", _faceRight);
+            _powerOverride = EditorGUILayout.IntField("Power Override (-1 = default)", _powerOverride);
+
+            var idx = Mathf.Max(0, _entityCatalog.IndexOf(_selectedEntityData));
+            var names = new string[_entityCatalog.Count];
+            for (var i = 0; i < _entityCatalog.Count; i++) names[i] = _entityCatalog[i] ? _entityCatalog[i].name : "None";
+            if (_entityCatalog.Count > 0)
+            {
+                idx = EditorGUILayout.Popup("Entity", idx, names);
+                _selectedEntityData = _entityCatalog[idx];
+            }
+
+            _useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", _useItemTypeOverride);
+            if (_useItemTypeOverride)
+                _itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType Override", _itemTypeOverride);
+
+            GUILayout.Space(8);
+            EditorGUILayout.LabelField("Selected Node", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(string.IsNullOrEmpty(_selectedNodeId) ? "(none)" : _selectedNodeId);
+            DrawSelectedNodeSpawnEditor();
+        }
+
+        private void DrawPlayerTab()
+        {
+            EditorGUILayout.HelpBox("GD: bật Set Start Mode rồi click node để đặt vị trí spawn player.", MessageType.Info);
+            _setPlayerStartMode = EditorGUILayout.Toggle("Set Start Mode", _setPlayerStartMode);
+            _playerStartPower = Mathf.Max(1, EditorGUILayout.IntField("Start Power", _playerStartPower));
+            if (_levelConfig != null)
+            {
+                if (string.IsNullOrEmpty(_playerStartNodeIdDraft))
+                    _playerStartNodeIdDraft = _levelConfig.playerStartNodeId;
+
+                var nodeIds = GetSceneNodeIds();
+                if (nodeIds.Count > 0)
+                {
+                    var currentIndex = Mathf.Max(0, nodeIds.IndexOf(_playerStartNodeIdDraft));
+                    var nextIndex = EditorGUILayout.Popup("Start Node (Dropdown)", currentIndex, nodeIds.ToArray());
+                    _playerStartNodeIdDraft = nodeIds[Mathf.Clamp(nextIndex, 0, nodeIds.Count - 1)];
+                }
+                _playerStartNodeIdDraft = EditorGUILayout.TextField("Start Node Id", _playerStartNodeIdDraft);
+
+                EditorGUILayout.LabelField("Current Start Node", string.IsNullOrEmpty(_levelConfig.playerStartNodeId) ? "(none)" : _levelConfig.playerStartNodeId);
+                if (GUILayout.Button("Apply Player Start To Level"))
+                {
+                    Undo.RecordObject(_levelConfig, "Set player start");
+                    _levelConfig.playerStartNodeId = _playerStartNodeIdDraft;
+                    _levelConfig.playerStartPower = _playerStartPower;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+            }
+        }
+
+        private void DrawValidateTab()
+        {
+            if (_levelConfig == null)
+            {
+                EditorGUILayout.HelpBox("Assign LevelConfig trước.", MessageType.Warning);
+                return;
+            }
+
+            if (GUILayout.Button("Quick Validate"))
+                QuickValidate();
+
+            if (GUILayout.Button("Save Assets"))
+            {
+                EditorUtility.SetDirty(_levelConfig);
+                if (_mapLayout != null) EditorUtility.SetDirty(_mapLayout);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
+        }
+
+        private void OnSceneGUI(SceneView sceneView)
+        {
+            if (!_enableSceneTool) return;
+            UpdateHoverCell();
+            DrawGridOverlay();
+            DrawHoverOutline();
+            DrawSceneNodeOverlays();
+            DrawPlayerSpawnOverlay();
+
+            if (_tab == AuthoringTab.Terrain)
+                HandleTerrainSceneInput();
+            else if (_tab == AuthoringTab.Entities)
+                HandleEntitySceneInput();
+            else if (_tab == AuthoringTab.Player)
+                HandlePlayerSceneInput();
+        }
+
+        private void HandleTerrainSceneInput()
+        {
+            if (_terrainTool == TerrainTool.None || _mapLayout == null) return;
+            var e = Event.current;
+            if (e == null || e.alt) return;
+            if (e.type == EventType.MouseUp && e.button == 0)
+            {
+                _hasLastEditedCell = false;
+                return;
+            }
+
+            var isPaintEvent = (e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0;
+            if (!isPaintEvent) return;
+
+            var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+            if (!TryHitMapPlane(ray, out var world)) return;
+            var cell = WorldToCell(world);
+            if (_restrictToBounds && _mapLayout != null && !_mapLayout.paintBounds.Contains(cell))
+            {
+                e.Use();
+                return;
+            }
+            if (_hasLastEditedCell && _lastEditedCell == cell) return;
+
+            if (_terrainTool == TerrainTool.Paint)
+            {
+                if (_selectedBlock == null) return;
+                PaintTerrainCell(cell, _selectedBlock);
+            }
+            else if (_terrainTool == TerrainTool.Erase)
+            {
+                var marker = PickTerrainMarkerAtMouse(e.mousePosition);
+                if (marker != null)
+                {
+                    if (marker.layerSlot == (int)_terrainLayerSlot)
+                    {
+                        EraseTerrainCell(marker.cell, marker.layerSlot);
+                        cell = marker.cell;
+                    }
+                    else
+                    {
+                        // Clicked a different layer: do not erase.
+                        e.Use();
+                        return;
+                    }
+                }
+                else
+                {
+                    EraseTerrainCell(cell, (int)_terrainLayerSlot);
+                }
+            }
+
+            _lastEditedCell = cell;
+            _hasLastEditedCell = true;
+            _selectedTerrainCell = cell;
+            _hasSelectedTerrainCell = true;
+            e.Use();
+        }
+
+        private void HandleEntitySceneInput()
+        {
+            if (_entityTool == EntityTool.None || _levelConfig == null) return;
+            var e = Event.current;
+            if (e == null || e.alt) return;
+            if (e.type != EventType.MouseDown || e.button != 0) return;
+
+            var node = PickNodeAtMouse(e.mousePosition);
+            if (node == null) return;
+            _selectedNodeId = node.NodeId;
+
+            if (_entityTool == EntityTool.ClearNode)
+            {
+                ClearNodeSpawn(node.NodeId);
+                e.Use();
+                return;
+            }
+
+            if (_selectedEntityData == null) return;
+            AddEntityToNode(node.NodeId);
+            e.Use();
+        }
+
+        private void HandlePlayerSceneInput()
+        {
+            if (!_setPlayerStartMode || _levelConfig == null) return;
+            var e = Event.current;
+            if (e == null || e.alt) return;
+            if (e.type != EventType.MouseDown || e.button != 0) return;
+
+            var node = PickNodeAtMouse(e.mousePosition);
+            if (node == null) return;
+
+            Undo.RecordObject(_levelConfig, "Set player start node");
+            _levelConfig.playerStartNodeId = node.NodeId;
+            _levelConfig.playerStartPower = Mathf.Max(1, _playerStartPower);
+            EditorUtility.SetDirty(_levelConfig);
+            e.Use();
+        }
+
+        private void PaintTerrainCell(Vector2Int cell, MapBlockDataSO block)
+        {
+            EnsureTerrainRoot();
+            Undo.RecordObject(_mapLayout, "Paint terrain");
+
+            var placement = new MapBlockPlacement
+            {
+                cell = cell,
+                layerSlot = (int)_terrainLayerSlot,
+                blockData = block,
+                sortingLayerName = string.IsNullOrEmpty(_terrainSortingLayer) ? "Default" : _terrainSortingLayer,
+                sortingOrder = ComputeTerrainSortingOrder(cell)
+            };
+            _mapLayout.SetPlacement(placement);
+            EditorUtility.SetDirty(_mapLayout);
+            SpawnTerrainInstance(placement);
+        }
+
+        private void EraseTerrainCell(Vector2Int cell, int layerSlot)
+        {
+            Undo.RecordObject(_mapLayout, "Erase terrain");
+            if (_mapLayout.RemovePlacement(cell, layerSlot))
+                EditorUtility.SetDirty(_mapLayout);
+
+            var key = BuildTerrainKey(cell, layerSlot);
+            if (_terrainInstances.TryGetValue(key, out var go) && go != null)
+            {
+                _terrainInstances.Remove(key);
+                Undo.DestroyObjectImmediate(go);
+            }
+        }
+
+        private void SpawnTerrainInstance(MapBlockPlacement placement)
+        {
+            EnsureTerrainRoot();
+            var key = BuildTerrainKey(placement.cell, placement.layerSlot);
+            if (_terrainInstances.TryGetValue(key, out var old) && old != null)
+                Undo.DestroyObjectImmediate(old);
+
+            var go = new GameObject($"Terrain_{placement.cell.x}_{placement.cell.y}_L{placement.layerSlot + 1}_{placement.blockData.name}");
+            Undo.RegisterCreatedObjectUndo(go, "Create terrain block");
+            go.transform.SetParent(_terrainRoot, false);
+            go.transform.position = GetTerrainPlacementWorld(placement);
+            go.transform.localScale = Vector3.one * _mapScale;
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = placement.blockData.sprite;
+            sr.sortingLayerName = string.IsNullOrEmpty(placement.sortingLayerName) ? "Default" : placement.sortingLayerName;
+            sr.sortingOrder = placement.sortingOrder;
+
+            var marker = go.AddComponent<TerrainCellMarker>();
+            marker.cell = placement.cell;
+            marker.layerSlot = placement.layerSlot;
+            marker.blockData = placement.blockData;
+            _terrainInstances[key] = go;
+        }
+
+        private void EnsureTerrainRoot()
+        {
+            if (_terrainRoot != null) return;
+            var existing = GameObject.Find(TerrainRootName);
+            if (existing != null)
+            {
+                _terrainRoot = existing.transform;
+                return;
+            }
+
+            var root = new GameObject(TerrainRootName);
+            Undo.RegisterCreatedObjectUndo(root, "Create terrain root");
+            _terrainRoot = root.transform;
+        }
+
+        private void RebuildTerrainFromLayout()
+        {
+            if (_mapLayout == null) return;
+            EnsureTerrainRoot();
+
+            for (var i = _terrainRoot.childCount - 1; i >= 0; i--)
+                Undo.DestroyObjectImmediate(_terrainRoot.GetChild(i).gameObject);
+            _terrainInstances.Clear();
+
+            foreach (var p in _mapLayout.placements)
+            {
+                if (p == null || p.blockData == null) continue;
+                SpawnTerrainInstance(p);
+            }
+        }
+
+        private void RebuildTerrainCache()
+        {
+            _terrainInstances.Clear();
+            if (_terrainRoot == null) return;
+            for (var i = 0; i < _terrainRoot.childCount; i++)
+            {
+                var child = _terrainRoot.GetChild(i);
+                var marker = child.GetComponent<TerrainCellMarker>();
+                if (marker == null) continue;
+                _terrainInstances[BuildTerrainKey(marker.cell, marker.layerSlot)] = child.gameObject;
+            }
+        }
+
+        private void ApplyScaleToExistingTerrain()
+        {
+            EnsureTerrainRoot();
+            if (_terrainRoot == null) return;
+            Undo.IncrementCurrentGroup();
+            var g = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Apply terrain scale");
+            for (var i = 0; i < _terrainRoot.childCount; i++)
+            {
+                var child = _terrainRoot.GetChild(i);
+                Undo.RecordObject(child, "Apply terrain scale");
+                child.localScale = Vector3.one * _mapScale;
+            }
+            Undo.CollapseUndoOperations(g);
+        }
+
+        private void SyncLayoutFromSceneRoot()
+        {
+            if (_mapLayout == null)
+            {
+                Debug.LogWarning("[LevelAuthoring] Missing MapLayoutSO.");
+                return;
+            }
+            EnsureTerrainRoot();
+            if (_terrainRoot == null)
+            {
+                Debug.LogWarning("[LevelAuthoring] Missing Terrain Root.");
+                return;
+            }
+
+            Undo.RecordObject(_mapLayout, "Sync layout from scene");
+            _mapLayout.placements.Clear();
+
+            for (var i = 0; i < _terrainRoot.childCount; i++)
+            {
+                var child = _terrainRoot.GetChild(i);
+                var marker = child.GetComponent<TerrainCellMarker>();
+                var sr = child.GetComponent<SpriteRenderer>();
+                if (marker == null || marker.blockData == null || sr == null) continue;
+
+                var p = new MapBlockPlacement
+                {
+                    cell = marker.cell,
+                    layerSlot = marker.layerSlot,
+                    blockData = marker.blockData,
+                    sortingLayerName = sr.sortingLayerName,
+                    sortingOrder = sr.sortingOrder,
+                    extraOffset = Vector2.zero,
+                    flipX = sr.flipX,
+                    flipY = sr.flipY,
+                    rotationZ = child.eulerAngles.z
+                };
+
+                _mapLayout.SetPlacement(p);
+            }
+
+            EditorUtility.SetDirty(_mapLayout);
+            RebuildTerrainCache();
+            Debug.Log($"[LevelAuthoring] Synced {_mapLayout.placements.Count} placements from scene root.");
+        }
+
+        private void ClearLayoutPlacements()
+        {
+            if (_mapLayout == null) return;
+            Undo.RecordObject(_mapLayout, "Clear layout placements");
+            _mapLayout.placements.Clear();
+            EditorUtility.SetDirty(_mapLayout);
+        }
+
+        private void DrawNudgeTools()
+        {
+            GUILayout.Space(8);
+            EditorGUILayout.LabelField("Visual Nudge", EditorStyles.boldLabel);
+            _nudgeStep = Mathf.Clamp(EditorGUILayout.FloatField("Nudge Step", _nudgeStep), 0.001f, 1f);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Pick From Scene"))
+                PickSelectedTerrainFromScene();
+            if (GUILayout.Button("Clear Selection"))
+                _hasSelectedTerrainCell = false;
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.LabelField("Selected Cell", _hasSelectedTerrainCell ? $"{_selectedTerrainCell.x}, {_selectedTerrainCell.y}" : "(none)");
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("←")) NudgeSelectedTerrainIso(-_nudgeStep, 0f);
+            if (GUILayout.Button("→")) NudgeSelectedTerrainIso(_nudgeStep, 0f);
+            if (GUILayout.Button("↑")) NudgeSelectedTerrainIso(0f, _nudgeStep);
+            if (GUILayout.Button("↓")) NudgeSelectedTerrainIso(0f, -_nudgeStep);
+            EditorGUILayout.EndHorizontal();
+
+            if (GUILayout.Button("Reset Nudge To Zero"))
+                ResetSelectedTerrainNudge();
+        }
+
+        private void PickSelectedTerrainFromScene()
+        {
+            if (Selection.activeGameObject == null) return;
+            var marker = Selection.activeGameObject.GetComponentInParent<TerrainCellMarker>();
+            if (marker == null) return;
+            _selectedTerrainCell = marker.cell;
+            _terrainLayerSlot = (TerrainLayerSlot)Mathf.Clamp(marker.layerSlot, 0, 4);
+            _hasSelectedTerrainCell = true;
+        }
+
+        private void NudgeSelectedTerrainIso(float axisX, float axisY)
+        {
+            if (!_hasSelectedTerrainCell || _mapLayout == null) return;
+            var placement = FindPlacement(_selectedTerrainCell);
+            if (placement == null) return;
+            var delta = GetIsoNudgeDelta(axisX, axisY);
+
+            Undo.RecordObject(_mapLayout, "Nudge terrain visual");
+            placement.extraOffset += delta;
+            EditorUtility.SetDirty(_mapLayout);
+
+            var key = BuildTerrainKey(_selectedTerrainCell, (int)_terrainLayerSlot);
+            if (_terrainInstances.TryGetValue(key, out var go) && go != null)
+                go.transform.position = GetTerrainPlacementWorld(placement);
+        }
+
+        private void ResetSelectedTerrainNudge()
+        {
+            if (!_hasSelectedTerrainCell || _mapLayout == null) return;
+            var placement = FindPlacement(_selectedTerrainCell);
+            if (placement == null) return;
+
+            Undo.RecordObject(_mapLayout, "Reset terrain visual nudge");
+            placement.extraOffset = Vector2.zero;
+            EditorUtility.SetDirty(_mapLayout);
+
+            var key = BuildTerrainKey(_selectedTerrainCell, (int)_terrainLayerSlot);
+            if (_terrainInstances.TryGetValue(key, out var go) && go != null)
+                go.transform.position = GetTerrainPlacementWorld(placement);
+        }
+
+        private MapBlockPlacement FindPlacement(Vector2Int cell)
+        {
+            if (_mapLayout == null || _mapLayout.placements == null) return null;
+            for (var i = 0; i < _mapLayout.placements.Count; i++)
+            {
+                var p = _mapLayout.placements[i];
+                if (p == null) continue;
+                if (p.cell == cell && p.layerSlot == (int)_terrainLayerSlot) return p;
+            }
+            return null;
+        }
+
+        private TerrainCellMarker PickTerrainMarkerAtMouse(Vector2 mousePos)
+        {
+            var go = HandleUtility.PickGameObject(mousePos, false);
+            if (go == null) return null;
+            return go.GetComponentInParent<TerrainCellMarker>();
+        }
+
+        private void AddEntityToNode(string nodeId)
+        {
+            var cfg = GetOrCreateNodeSpawn(nodeId);
+            Undo.RecordObject(_levelConfig, "Add entity to node");
+
+            if (cfg.entities == null) cfg.entities = new List<EntityEntry>();
+            if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
+            if (cfg.entities.Count >= 3)
+            {
+                Debug.LogWarning($"[LevelAuthoring] Node {nodeId} đã đủ 3 entity.");
+                return;
+            }
+
+            cfg.faceRight = _faceRight;
+            var entry = new EntityEntry
+            {
+                data = _selectedEntityData,
+                powerOverride = _powerOverride,
+                useItemTypeOverride = _useItemTypeOverride,
+                itemTypeOverride = _itemTypeOverride
+            };
+            cfg.entities.Add(entry);
+            cfg.offsets.Add(Vector2.zero);
+            _selectedNodeId = nodeId;
+            EditorUtility.SetDirty(_levelConfig);
+        }
+
+        private void ClearNodeSpawn(string nodeId)
+        {
+            if (_levelConfig == null || _levelConfig.spawnConfigs == null) return;
+            Undo.RecordObject(_levelConfig, "Clear node spawn");
+            _levelConfig.spawnConfigs.RemoveAll(x => x.nodeId == nodeId);
+            if (_selectedNodeId == nodeId) _selectedNodeId = nodeId;
+            EditorUtility.SetDirty(_levelConfig);
+        }
+
+        private NodeSpawnConfig GetOrCreateNodeSpawn(string nodeId)
+        {
+            _levelConfig.spawnConfigs ??= new List<NodeSpawnConfig>();
+            var cfg = _levelConfig.spawnConfigs.Find(x => x.nodeId == nodeId);
+            if (cfg != null) return cfg;
+
+            cfg = new NodeSpawnConfig
+            {
+                nodeId = nodeId,
+                entities = new List<EntityEntry>(),
+                offsets = new List<Vector2>()
+            };
+            _levelConfig.spawnConfigs.Add(cfg);
+            return cfg;
+        }
+
+        private void EnsureEntityCatalog()
+        {
+            if (_entityCatalogLoaded) return;
+            _entityCatalogLoaded = true;
+            _entityCatalog.Clear();
+
+            var guids = AssetDatabase.FindAssets("t:EntityDataSO");
+            foreach (var guid in guids)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var data = AssetDatabase.LoadAssetAtPath<EntityDataSO>(path);
+                if (data != null) _entityCatalog.Add(data);
+            }
+            _entityCatalog.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            if (_selectedEntityData == null && _entityCatalog.Count > 0)
+                _selectedEntityData = _entityCatalog[0];
+        }
+
+        private MapNode PickNodeAtMouse(Vector2 mousePos)
+        {
+            var go = HandleUtility.PickGameObject(mousePos, false);
+            if (go == null) return null;
+            return go.GetComponentInParent<MapNode>();
+        }
+
+        private void QuickValidate()
+        {
+            var errors = new List<string>();
+            if (_levelConfig.mapGraphSO == null) errors.Add("Missing mapGraphSO.");
+            if (string.IsNullOrEmpty(_levelConfig.playerStartNodeId)) errors.Add("Missing playerStartNodeId.");
+            if (_levelConfig.playerStartPower < 1) errors.Add("playerStartPower must be >= 1.");
+
+            if (_levelConfig.spawnConfigs != null)
+            {
+                foreach (var cfg in _levelConfig.spawnConfigs)
+                {
+                    if (string.IsNullOrEmpty(cfg.nodeId))
+                        errors.Add("Spawn config has empty nodeId.");
+                    if (cfg.entities == null || cfg.entities.Count == 0)
+                        errors.Add($"Node {cfg.nodeId}: no entities.");
+                }
+            }
+
+            if (errors.Count == 0)
+                Debug.Log("[LevelAuthoring] Quick validate passed.");
+            else
+                Debug.LogError("[LevelAuthoring] Validate errors:\n- " + string.Join("\n- ", errors));
+        }
+
+        private void DrawSelectedNodeSpawnEditor()
+        {
+            if (_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId))
+            {
+                EditorGUILayout.HelpBox("Click một node trong Scene để chỉnh spawn.", MessageType.None);
+                return;
+            }
+
+            var cfg = GetOrCreateNodeSpawn(_selectedNodeId);
+            cfg.faceRight = EditorGUILayout.Toggle("Node Face Right", cfg.faceRight);
+
+            if (cfg.entities == null) cfg.entities = new List<EntityEntry>();
+            if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
+            while (cfg.offsets.Count < cfg.entities.Count) cfg.offsets.Add(Vector2.zero);
+
+            for (var i = 0; i < cfg.entities.Count; i++)
+            {
+                var entry = cfg.entities[i] ?? (cfg.entities[i] = new EntityEntry());
+                EditorGUILayout.BeginVertical("box");
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.LabelField($"Entity {i + 1}", EditorStyles.boldLabel);
+                if (GUILayout.Button("Remove", GUILayout.Width(70)))
+                {
+                    Undo.RecordObject(_levelConfig, "Remove entity from node");
+                    cfg.entities.RemoveAt(i);
+                    if (i < cfg.offsets.Count) cfg.offsets.RemoveAt(i);
+                    EditorUtility.SetDirty(_levelConfig);
+                    EditorGUILayout.EndHorizontal();
+                    EditorGUILayout.EndVertical();
+                    break;
+                }
+                EditorGUILayout.EndHorizontal();
+
+                entry.data = (EntityDataSO)EditorGUILayout.ObjectField("Data", entry.data, typeof(EntityDataSO), false);
+                entry.powerOverride = EditorGUILayout.IntField("Power Override", entry.powerOverride);
+                entry.useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", entry.useItemTypeOverride);
+                if (entry.useItemTypeOverride)
+                    entry.itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType", entry.itemTypeOverride);
+                cfg.offsets[i] = EditorGUILayout.Vector2Field("Offset", cfg.offsets[i]);
+                EditorGUILayout.EndVertical();
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginDisabledGroup(cfg.entities.Count >= 3 || _selectedEntityData == null);
+            if (GUILayout.Button("Add Selected Entity"))
+            {
+                Undo.RecordObject(_levelConfig, "Add selected entity to node");
+                cfg.entities.Add(new EntityEntry
+                {
+                    data = _selectedEntityData,
+                    powerOverride = _powerOverride,
+                    useItemTypeOverride = _useItemTypeOverride,
+                    itemTypeOverride = _itemTypeOverride
+                });
+                cfg.offsets.Add(Vector2.zero);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+            EditorGUI.EndDisabledGroup();
+            if (GUILayout.Button("Clear Node Spawn"))
+            {
+                ClearNodeSpawn(_selectedNodeId);
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private Vector3 CellToWorld(Vector2Int cell)
+        {
+            var (cw, ch) = GetGridSize();
+            var halfW = cw * 0.5f;
+            var halfH = ch * 0.5f;
+            return new Vector3((cell.x - cell.y) * halfW, (cell.x + cell.y) * halfH, 0f);
+        }
+
+        private Vector3 GetTerrainPlacementWorld(MapBlockPlacement placement)
+        {
+            var basePos = CellToWorld(placement.cell);
+            var block = placement.blockData;
+            if (block == null || block.sprite == null)
+                return basePos;
+
+            var sprite = block.sprite;
+            var spriteSize = sprite.bounds.size;
+            var anchorNorm = new Vector2(Mathf.Clamp01(block.anchorOffset.x), Mathf.Clamp01(block.anchorOffset.y));
+            var pivotNorm = new Vector2(
+                sprite.rect.width > 0f ? sprite.pivot.x / sprite.rect.width : 0.5f,
+                sprite.rect.height > 0f ? sprite.pivot.y / sprite.rect.height : 0.5f);
+            var pivotToAnchor = new Vector3(
+                (pivotNorm.x - anchorNorm.x) * spriteSize.x,
+                (pivotNorm.y - anchorNorm.y) * spriteSize.y,
+                0f) * _mapScale;
+
+            var extra = placement.extraOffset;
+            var visual = (block.visualOffset + extra) * _mapScale;
+            return basePos + pivotToAnchor + new Vector3(visual.x, visual.y, 0f);
+        }
+
+        private Vector2Int WorldToCell(Vector3 world)
+        {
+            var (cw, ch) = GetGridSize();
+            var halfW = cw * 0.5f;
+            var halfH = ch * 0.5f;
+            if (halfW <= 0.0001f || halfH <= 0.0001f) return Vector2Int.zero;
+
+            var sx = world.x / halfW;
+            var sy = world.y / halfH;
+            var x = Mathf.RoundToInt((sx + sy) * 0.5f);
+            var y = Mathf.RoundToInt((sy - sx) * 0.5f);
+            return new Vector2Int(x, y);
+        }
+
+        private Vector2 GetIsoNudgeDelta(float axisX, float axisY)
+        {
+            var origin = CellToWorld(Vector2Int.zero);
+            var axisWorldX = (CellToWorld(new Vector2Int(1, 0)) - origin).normalized;
+            var axisWorldY = (CellToWorld(new Vector2Int(0, 1)) - origin).normalized;
+            var delta3 = axisWorldX * axisX + axisWorldY * axisY;
+            return new Vector2(delta3.x, delta3.y);
+        }
+
+        private static bool TryHitMapPlane(Ray ray, out Vector3 hit)
+        {
+            var plane = new Plane(Vector3.forward, Vector3.zero);
+            if (plane.Raycast(ray, out var distance))
+            {
+                hit = ray.GetPoint(distance);
+                return true;
+            }
+
+            hit = default;
+            return false;
+        }
+
+        private void DrawSceneNodeOverlays()
+        {
+            if (!_showSceneNodeLabels) return;
+            var nodes = Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            Handles.color = new Color(0.95f, 0.95f, 0.95f, 1f);
+            foreach (var node in nodes)
+            {
+                if (node == null) continue;
+                var cfg = _levelConfig?.spawnConfigs?.Find(x => x.nodeId == node.NodeId);
+                var count = cfg?.entities?.Count ?? 0;
+                var total = cfg?.GetEffectivePower() ?? 0;
+                Handles.Label(node.transform.position + Vector3.up * 0.28f, $"{node.NodeId}\nE:{count} P:{total}");
+            }
+        }
+
+        private void DrawPlayerSpawnOverlay()
+        {
+            if (_levelConfig == null || string.IsNullOrEmpty(_levelConfig.playerStartNodeId)) return;
+            var node = FindNodeById(_levelConfig.playerStartNodeId);
+            if (node == null) return;
+
+            Handles.color = new Color(0.2f, 1f, 0.2f, 0.9f);
+            Handles.DrawWireDisc(node.transform.position, Vector3.forward, 0.24f);
+            Handles.Label(node.transform.position + Vector3.up * 0.48f, $"PLAYER START\nP:{_levelConfig.playerStartPower}");
+        }
+
+        private static MapNode FindNodeById(string nodeId)
+        {
+            if (string.IsNullOrEmpty(nodeId)) return null;
+            var nodes = Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            foreach (var node in nodes)
+                if (node != null && node.NodeId == nodeId)
+                    return node;
+            return null;
+        }
+
+        private static List<string> GetSceneNodeIds()
+        {
+            var nodes = Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            var ids = new List<string>();
+            foreach (var node in nodes)
+            {
+                if (node == null || string.IsNullOrEmpty(node.NodeId)) continue;
+                ids.Add(node.NodeId);
+            }
+            ids.Sort();
+            return ids;
+        }
+
+        private static void DrawSortingLayerPopup(ref string currentName)
+        {
+            var layers = SortingLayer.layers;
+            if (layers == null || layers.Length == 0)
+            {
+                currentName = "Default";
+                return;
+            }
+
+            var names = new string[layers.Length];
+            var selected = 0;
+            for (var i = 0; i < layers.Length; i++)
+            {
+                names[i] = layers[i].name;
+                if (names[i] == currentName) selected = i;
+            }
+
+            var next = EditorGUILayout.Popup("Sorting Layer", selected, names);
+            currentName = names[Mathf.Clamp(next, 0, names.Length - 1)];
+        }
+
+        private (float cellWidth, float cellHeight) GetGridSize()
+        {
+            var scale = Mathf.Max(0.1f, _mapScale);
+            if (_useCustomGridSize)
+                return (_customCellWidth * scale, _customCellHeight * scale);
+            if (_mapLayout != null)
+                return (_mapLayout.cellWidth * scale, _mapLayout.cellHeight * scale);
+            return (1f * scale, 0.5f * scale);
+        }
+
+        private int ComputeTerrainSortingOrder(Vector2Int cell)
+        {
+            var layerBase = ((int)_terrainLayerSlot + 1) * 1000;
+            return _terrainSortMode switch
+            {
+                TerrainSortMode.TopLeft => layerBase + _terrainSortingOrder - (cell.x + cell.y) * 10,
+                TerrainSortMode.BottomRight => layerBase + _terrainSortingOrder + (cell.x + cell.y) * 10,
+                TerrainSortMode.ChunkLike => layerBase + _terrainSortingOrder,
+                _ => layerBase + _terrainSortingOrder
+            };
+        }
+
+        private static string BuildTerrainKey(Vector2Int cell, int layerSlot) => $"{cell.x}:{cell.y}:{layerSlot}";
+
+        private void UpdateHoverCell()
+        {
+            _hasHoverCell = false;
+            if (_mapLayout == null) return;
+            var e = Event.current;
+            if (e == null) return;
+            var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+            if (!TryHitMapPlane(ray, out var world)) return;
+            var cell = WorldToCell(world);
+            if (_restrictToBounds && !_mapLayout.paintBounds.Contains(cell)) return;
+            _hoverCell = cell;
+            _hasHoverCell = true;
+        }
+
+        private void DrawGridOverlay()
+        {
+            if (!_showGrid || _mapLayout == null) return;
+            var b = _mapLayout.paintBounds;
+            if (b.width <= 0 || b.height <= 0) return;
+
+            var minX = b.xMin - _gridPadding;
+            var maxX = b.xMax - 1 + _gridPadding;
+            var minY = b.yMin - _gridPadding;
+            var maxY = b.yMax - 1 + _gridPadding;
+
+            Handles.color = new Color(0.35f, 0.8f, 1f, 0.35f);
+            for (var x = minX; x <= maxX; x++)
+            for (var y = minY; y <= maxY; y++)
+            {
+                var c = CellToWorld(new Vector2Int(x, y));
+                var r = CellToWorld(new Vector2Int(x + 1, y));
+                var u = CellToWorld(new Vector2Int(x, y + 1));
+                Handles.DrawLine(c, r);
+                Handles.DrawLine(c, u);
+            }
+        }
+
+        private void DrawHoverOutline()
+        {
+            if (!_showHoverOutline || !_hasHoverCell) return;
+            var p1 = CellToWorld(_hoverCell);
+            var p2 = CellToWorld(new Vector2Int(_hoverCell.x + 1, _hoverCell.y));
+            var p3 = CellToWorld(new Vector2Int(_hoverCell.x + 1, _hoverCell.y + 1));
+            var p4 = CellToWorld(new Vector2Int(_hoverCell.x, _hoverCell.y + 1));
+            Handles.DrawSolidRectangleWithOutline(
+                new[] { p1, p2, p3, p4 },
+                new Color(1f, 0.9f, 0.2f, 0.08f),
+                new Color(1f, 0.9f, 0.2f, 1f));
+        }
+
+        private static void DrawBlockIcon(Sprite sprite, float size)
+        {
+            var rect = GUILayoutUtility.GetRect(size, size, GUILayout.Width(size), GUILayout.Height(size));
+            EditorGUI.DrawRect(rect, new Color(0.15f, 0.15f, 0.15f));
+
+            if (sprite == null || sprite.texture == null)
+            {
+                GUI.Label(rect, "?", EditorStyles.centeredGreyMiniLabel);
+                return;
+            }
+
+            var tr = sprite.textureRect;
+            var uv = new Rect(
+                tr.x / sprite.texture.width,
+                tr.y / sprite.texture.height,
+                tr.width / sprite.texture.width,
+                tr.height / sprite.texture.height);
+            GUI.DrawTextureWithTexCoords(rect, sprite.texture, uv);
+            Handles.color = new Color(1f, 1f, 1f, 0.25f);
+            Handles.DrawAAPolyLine(1f,
+                new Vector3(rect.xMin, rect.yMin),
+                new Vector3(rect.xMax, rect.yMin),
+                new Vector3(rect.xMax, rect.yMax),
+                new Vector3(rect.xMin, rect.yMax),
+                new Vector3(rect.xMin, rect.yMin));
+        }
+    }
+
+    public class TerrainCellMarker : MonoBehaviour
+    {
+        public Vector2Int cell;
+        public int layerSlot;
+        public MapBlockDataSO blockData;
+    }
+}
+#endif

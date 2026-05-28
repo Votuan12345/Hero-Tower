@@ -34,7 +34,7 @@ namespace HeroTower.Entities
             });
 
             OnRemoved();
-            PlayDeathAnimation();
+            DiableGameObject();
         }
 
         // ─── Boss-only Async Anim Stubs ───────────────────────────────────────────

@@ -48,10 +48,10 @@ namespace HeroTower.Entities
             });
             
             OnRemoved();
-            PlayDeathAnimation();
+            DiableGameObject();
         }
 
-        protected virtual void PlayDeathAnimation()
+        protected virtual void DiableGameObject()
         {
             gameObject.SetActive(false);
         }

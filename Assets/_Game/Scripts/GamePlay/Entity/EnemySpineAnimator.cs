@@ -20,8 +20,6 @@ namespace HeroTower.Entities
         private const string AnimFight = "fight";
         private const string AnimHurt  = "hurt";
         private const string AnimDie   = "die";
-
-        private const string AnimDieOverride = "animation";
         
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         private void Awake()
@@ -50,7 +48,7 @@ namespace HeroTower.Entities
             {
                 mainSkeleton.gameObject.SetActive(false);
                 dieRoot.SetActive(true);
-                await PlayOneShotAsync(dieSkeleton, AnimDieOverride, ct);
+                await PlayOneShotAsync(dieSkeleton, AnimDie, ct);
             }
             else
             {
