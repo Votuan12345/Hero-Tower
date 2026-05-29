@@ -22,7 +22,9 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
+    [SerializeField] private int maxRevivesPerLevel = 10;
     
+    private int _reviveCount;
     private const int coinEarned = 200; 
 
     private LevelLoader _levelLoader;
@@ -37,6 +39,7 @@ public class GameManager : Singleton<GameManager>
     private CancellationTokenSource _winFlowCts;
     
     public NodeEffectController NodeEffectController => nodeEffectController;
+    public bool CanRevive => _reviveCount < maxRevivesPerLevel;
     
     protected override void Awake()
     {
@@ -96,7 +99,8 @@ public class GameManager : Singleton<GameManager>
         _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _levelCompleted  = false;
         _levelFailed     = false;
-
+        _reviveCount = 0;
+        
         if (_currentConfig == null)
         {
             Debug.LogError("[GameManager] StartLevel failed: config is null.");
@@ -148,10 +152,31 @@ public class GameManager : Singleton<GameManager>
 
     public void ShowLosePopup()
     {
+        bool canRevive = _reviveCount < maxRevivesPerLevel;
         UIManager.Instance?.ShowLosePopup(
-            onRestart: RestartLevel,
-            onRevive:  OnRevive
+            onRestart:  RestartLevel,
+            onRevive:   ExecuteReviveAsync,   
+            canRevive:  canRevive            
         );
+    }
+    
+    private async void ExecuteReviveAsync()
+    {
+        if (_reviveCount >= maxRevivesPerLevel) return;
+
+        _reviveCount++;
+        _levelFailed = false;
+
+        var deadState   = player.StateMachine.DeadState;
+        int revivePower = deadState.RevivePower;
+        
+        await UIManager.Instance.FadeUI.FadeInAsync();
+        
+        player.Revive(revivePower);
+        
+        await UIManager.Instance.FadeUI.FadeOutAsync();
+        
+        player.ResolveCurrentNode();
     }
 
     public void ShowTreasurePopup()

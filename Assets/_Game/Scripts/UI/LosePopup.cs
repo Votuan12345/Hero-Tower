@@ -21,10 +21,11 @@ namespace HeroTower.UI
             reviveButton.onClick.AddListener(OnClickRevive);
         }
 
-        public void Setup(Action onRestart = null, Action onRevive = null)
+        public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
         {
             _onRestart = onRestart;
             _onRevive  = onRevive;
+            reviveButton.gameObject.SetActive(canRevive);
         }
 
         private void OnClickRestart()
@@ -38,10 +39,11 @@ namespace HeroTower.UI
         private void OnClickRevive()
         {
             if (!canClick) return;
-            //canClick = false;
-        
-            // TODO: Show Reward Ads → onRevive nếu ads xong
-            GameLogger.Log("[LosePopup] Revive Ads — stub");
+            canClick = false;
+
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            
+            Hide(() => _onRevive?.Invoke());
         }
 
         public override void Show(Action callback = null)

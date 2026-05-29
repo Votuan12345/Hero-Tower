@@ -66,8 +66,10 @@ namespace HeroTower.Player
 
             await player.PlayHurtAsync(ct);
             await player.PlayDieAsync(ct);
-
+            
+            sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
             player.SetPower(0);
+            
             EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
             sm.ChangeState(sm.DeadState);
         }

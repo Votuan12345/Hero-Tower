@@ -26,6 +26,7 @@ namespace HeroTower.Gameplay
         public bool KeyCollected;
         public bool IsLethal;      
         public int CoinDelta;
+        public int RevivePower;
         
         public static InteractionResult Empty => new()
         {
@@ -80,13 +81,15 @@ namespace HeroTower.Gameplay
                 {
                     ResultType = InteractionResultType.CombatWin,
                     PowerDelta = enemyPower,
-                    ShouldDefeatNode = true
+                    ShouldDefeatNode = true,
+                    RevivePower      = enemyPower + 1
                 };
             }
 
             return new InteractionResult
             {
-                ResultType = InteractionResultType.CombatLose
+                ResultType = InteractionResultType.CombatLose,
+                RevivePower = enemyPower + 1
             };
         }
 
@@ -104,7 +107,8 @@ namespace HeroTower.Gameplay
                 {
                     ResultType = InteractionResultType.DeBuffCollected,
                     PowerDelta = -item.Value,                       
-                    IsLethal = playerPower - item.Value <= 0         
+                    IsLethal = playerPower - item.Value <= 0,
+                    RevivePower = item.Value + 1
                 },
 
                 ItemType.Multiplier => new InteractionResult

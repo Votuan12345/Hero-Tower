@@ -454,10 +454,11 @@ namespace HeroTower.Player
             UpdateCurrentPowerTxt(oldPower, true);
         }
 
-        public void Revive(float revivePower)
+        public void Revive(int revivePower) 
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
-            SetPower(Mathf.RoundToInt(revivePower));
+            ResetInteractionCts();       
+            SetPower(revivePower);
             StateMachine.DeadState.OnRevived();
         }
 
@@ -531,6 +532,11 @@ namespace HeroTower.Player
         {
             appearanceController?.SetClothes(ClothesType.Armor);
         }
+        
+        public void ResolveCurrentNode()
+        {
+            ResolveDestinationInteraction();
+        }
         #endregion
 
         // ─── Helpers ─────────────────────────────────────────────────────────────
@@ -577,6 +583,7 @@ namespace HeroTower.Player
             // IsLethal check (DeBuff Dead)
             if (result.IsLethal)
             {
+                StateMachine.DeadState.SetDeathContext(result.RevivePower, CurrentNode);
                 SetPower(0);
                 EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
                 StateMachine.ChangeState(StateMachine.DeadState);

@@ -186,7 +186,13 @@ namespace HeroTower.Editor
                     DrawBlockIcon(block.sprite, 24f);
                     EditorGUILayout.LabelField(block.name);
                     if (GUILayout.Button(_selectedBlock == block ? "Selected" : "Use", GUILayout.Width(80)))
+                    {
                         _selectedBlock = block;
+                        _tab = AuthoringTab.Terrain;
+                        _terrainTool = TerrainTool.Paint;
+                        Repaint();
+                        SceneView.RepaintAll();
+                    }
                     EditorGUILayout.EndHorizontal();
                 }
             }
@@ -340,7 +346,7 @@ namespace HeroTower.Editor
                 {
                     if (marker.layerSlot == (int)_terrainLayerSlot)
                     {
-                        EraseTerrainCell(marker.cell, marker.layerSlot);
+                        EraseTerrainCellHard(marker);
                         cell = marker.cell;
                     }
                     else
@@ -424,8 +430,8 @@ namespace HeroTower.Editor
         private void EraseTerrainCell(Vector2Int cell, int layerSlot)
         {
             Undo.RecordObject(_mapLayout, "Erase terrain");
-            if (_mapLayout.RemovePlacement(cell, layerSlot))
-                EditorUtility.SetDirty(_mapLayout);
+            var removedAny = RemoveAllPlacementsAt(cell, layerSlot);
+            if (removedAny) EditorUtility.SetDirty(_mapLayout);
 
             var key = BuildTerrainKey(cell, layerSlot);
             if (_terrainInstances.TryGetValue(key, out var go) && go != null)
@@ -433,6 +439,54 @@ namespace HeroTower.Editor
                 _terrainInstances.Remove(key);
                 Undo.DestroyObjectImmediate(go);
             }
+            else
+            {
+                // Cache may be stale after long editor sessions/sync. Fallback: scan scene root.
+                EnsureTerrainRoot();
+                if (_terrainRoot != null)
+                {
+                    for (var i = _terrainRoot.childCount - 1; i >= 0; i--)
+                    {
+                        var child = _terrainRoot.GetChild(i);
+                        var marker = child.GetComponent<TerrainCellMarker>();
+                        if (marker == null) continue;
+                        if (marker.layerSlot != layerSlot || marker.cell != cell) continue;
+                        Undo.DestroyObjectImmediate(child.gameObject);
+                    }
+                    RebuildTerrainCache();
+                }
+            }
+        }
+
+        private void EraseTerrainCellHard(TerrainCellMarker marker)
+        {
+            if (marker == null) return;
+            var cell = marker.cell;
+            var layer = marker.layerSlot;
+
+            // Destroy exactly the clicked object first.
+            Undo.DestroyObjectImmediate(marker.gameObject);
+            RebuildTerrainCache();
+
+            // Then sanitize data source (remove all duplicates of same cell+layer).
+            Undo.RecordObject(_mapLayout, "Erase terrain hard");
+            var removedAny = RemoveAllPlacementsAt(cell, layer);
+            if (removedAny) EditorUtility.SetDirty(_mapLayout);
+        }
+
+        private bool RemoveAllPlacementsAt(Vector2Int cell, int layerSlot)
+        {
+            if (_mapLayout == null || _mapLayout.placements == null) return false;
+            var removed = false;
+            for (var i = _mapLayout.placements.Count - 1; i >= 0; i--)
+            {
+                var p = _mapLayout.placements[i];
+                if (p == null) continue;
+                if (p.cell != cell || p.layerSlot != layerSlot) continue;
+                _mapLayout.placements.RemoveAt(i);
+                removed = true;
+            }
+            return removed;
         }
 
         private void SpawnTerrainInstance(MapBlockPlacement placement)

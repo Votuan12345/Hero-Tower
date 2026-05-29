@@ -8,7 +8,8 @@ public class UIManager : Singleton<UIManager>
     [Header("Canvases")]
     [SerializeField] private HomePanel homeUI;
     [SerializeField] private InGameUI gameplayUI;
-
+    [SerializeField] private GameObject popupUI;
+    
     [Header("Panels")]
     [SerializeField] private HomePanel homePanel;
 
@@ -17,6 +18,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private LosePopup losePopup;
     [SerializeField] private TreasurePopup treasurePopup;
     [SerializeField] private SettingPopup settingPopup;
+    [SerializeField] private FadeUI  fadeUI;
+    
+    public FadeUI FadeUI => fadeUI;
     
     protected override void Awake()
     {
@@ -28,6 +32,8 @@ public class UIManager : Singleton<UIManager>
     {
         // Init
         treasurePopup.Init();
+        
+        if(!popupUI.activeSelf) popupUI.SetActive(true);
         
         // Show
         ShowHome();
@@ -54,10 +60,10 @@ public class UIManager : Singleton<UIManager>
         winPopup.Show();
     }
 
-    public void ShowLosePopup(Action onRestart = null, Action onRevive = null)
+    public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
     {
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxDefeat);
-        losePopup.Setup(onRestart, onRevive);
+        losePopup.Setup(onRestart, onRevive, canRevive);
         losePopup.Show();
     }
 
