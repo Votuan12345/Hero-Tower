@@ -8,10 +8,10 @@ namespace HeroTower.Map
     {
         [Header("Dot Settings")]
         [SerializeField] private GameObject dotPrefab;
-        [SerializeField] private float dotSpacing = 0.55f;
+        [SerializeField] private float dotSpacing = 1;
         [SerializeField] private float dotYOffset = 0.05f;
         [SerializeField] private int maxDots = 40;
-        [SerializeField] private float dotBaseScale = 0.18f;
+        [SerializeField] private float dotBaseScale = 0.5f;
 
         [Header("Animation")]
         [SerializeField] private float fadeInDuration = 0.15f;

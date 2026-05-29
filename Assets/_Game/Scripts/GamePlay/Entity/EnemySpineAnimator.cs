@@ -28,6 +28,15 @@ namespace HeroTower.Entities
                 dieRoot.SetActive(false);
         }
 
+        public void SetFaceRight(bool faceRight)
+        {
+            if (dieRoot == null) return;
+            
+            Vector3 s = dieRoot.transform.localScale;
+            s.x = faceRight ? -Mathf.Abs(s.x) : Mathf.Abs(s.x);
+            dieRoot.transform.localScale = s;
+        }
+
         // ─── Public API ──────────────────────────────────────────────────────────
         public void PlayIdle()
         {
@@ -79,10 +88,20 @@ namespace HeroTower.Entities
             var trackEntry = skeleton.AnimationState.SetAnimation(0, animName, loop: false);
             trackEntry.Complete  += _ => tcs.TrySetResult();
             trackEntry.Interrupt += _ => tcs.TrySetResult();
+            trackEntry.End       += _ => tcs.TrySetResult();
 
             try
             {
-                await tcs.Task.AttachExternalCancellation(ct);
+                // Fallback timeout: avoid hard-lock if Spine event callback is missed.
+                var timeoutSec = Mathf.Max(0.1f, anim.Duration + 0.35f);
+                var timeoutTask = UniTask.Delay(
+                    System.TimeSpan.FromSeconds(timeoutSec),
+                    cancellationToken: ct);
+                var completed = await UniTask.WhenAny(
+                    tcs.Task.AttachExternalCancellation(ct),
+                    timeoutTask);
+                if (completed != 0)
+                    GameLogger.LogWarning($"[EnemySpineAnimator] Timeout waiting '{animName}' on {skeleton.name}");
             }
             catch (System.OperationCanceledException)
             {

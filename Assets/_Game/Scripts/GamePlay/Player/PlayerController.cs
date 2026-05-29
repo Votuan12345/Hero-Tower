@@ -81,6 +81,8 @@ namespace HeroTower.Player
         private Quaternion _initialRotation;
         private Vector3[] _currentWorldPath;
         private Vector3 _lastPosition;
+        private Vector3 _currentMoveAnchorWorld;
+        private const float PathPointEpsilon = 0.001f;
         
         private GameObject _vfxInstanceA;
         private GameObject _vfxInstanceB;
@@ -128,6 +130,7 @@ namespace HeroTower.Player
             SetStartPower(startPower);
             transform.position = startNode.transform.position;
             _lastPosition = transform.position;
+            _currentMoveAnchorWorld = transform.position;
             
             _lastAttackWasA = false;
             CurrentWeaponData = null;
@@ -265,12 +268,15 @@ namespace HeroTower.Player
                 node.MarkVisited();
 
             var destination = nodePath[^1];
+            _currentMoveAnchorWorld = transform.position;
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
+            AlignPathStartToCurrentAnchor(ref worldPath);
 
             ApplyDestinationStopOffset(destination, ref worldPath);
             _currentWorldPath = worldPath;
 
-            pathVisualizer?.ShowPath(worldPath);
+            var visualPath = BuildVisualPath(transform.position, worldPath);
+            pathVisualizer?.ShowPath(visualPath);
 
             if (worldPath.Length <= 1)
             {
@@ -303,7 +309,52 @@ namespace HeroTower.Player
         {
             transform.rotation = _initialRotation;
             CurrentNode = destination;
+            _currentMoveAnchorWorld = transform.position;
             ResolveDestinationInteraction();
+        }
+
+        private static Vector3[] BuildVisualPath(Vector3 startPos, Vector3[] worldPath)
+        {
+            if (worldPath == null || worldPath.Length == 0)
+                return new[] { startPos };
+
+            var result = new Vector3[worldPath.Length + 1];
+            result[0] = startPos;
+            worldPath.CopyTo(result, 1);
+            return result;
+        }
+        
+        private void AlignPathStartToCurrentAnchor(ref Vector3[] worldPath)
+        {
+            if (worldPath == null || worldPath.Length == 0) return;
+
+            var anchor = _currentMoveAnchorWorld;
+            if (Vector3.Distance(worldPath[0], anchor) <= PathPointEpsilon)
+            {
+                worldPath[0] = anchor;
+                return;
+            }
+
+            var adjusted = new Vector3[worldPath.Length + 1];
+            adjusted[0] = anchor;
+            Array.Copy(worldPath, 0, adjusted, 1, worldPath.Length);
+            worldPath = adjusted;
+
+            CompactConsecutivePathPoints(ref worldPath);
+        }
+
+        private static void CompactConsecutivePathPoints(ref Vector3[] path)
+        {
+            if (path == null || path.Length <= 1) return;
+
+            var compact = new List<Vector3>(path.Length) { path[0] };
+            for (int i = 1; i < path.Length; i++)
+            {
+                if (Vector3.Distance(path[i], compact[^1]) <= PathPointEpsilon) continue;
+                compact.Add(path[i]);
+            }
+
+            path = compact.ToArray();
         }
         
         private void ApplyDestinationStopOffset(MapNode destination, ref Vector3[] worldPath)

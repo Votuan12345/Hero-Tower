@@ -159,7 +159,7 @@ namespace HeroTower.Map
             if (nodePath == null || nodePath.Count == 0) return System.Array.Empty<Vector3>();
             if (nodePath.Count == 1) return new[] { nodePath[0].transform.position };
 
-            var points = new List<Vector3> { nodePath[0].transform.position };
+            var points = new List<Vector3>();
 
             for (int i = 0; i < nodePath.Count - 1; i++)
             {

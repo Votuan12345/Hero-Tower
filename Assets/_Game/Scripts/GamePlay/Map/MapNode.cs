@@ -11,7 +11,7 @@ namespace HeroTower.Map
         [BoxGroup("Config")]
         [SerializeField] private string nodeId;
         [BoxGroup("Config")]
-        [SerializeField] private float clusterStep = 0.3f;
+        [SerializeField] private float clusterStep = 1f;
     
         // ─── Runtime State ───────────────────────────────────────────────────────
         private readonly List<IMapEntity> _entities = new();
