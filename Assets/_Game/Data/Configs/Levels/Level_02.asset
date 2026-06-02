@@ -13,9 +13,68 @@ MonoBehaviour:
   m_Name: Level_02
   m_EditorClassIdentifier: 
   levelId: 1
-  levelType: 0
+  levelType: 2
   mapGraphSO: {fileID: 11400000, guid: b78983117cbaaad45961f1163850af0b, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
-  playerStartPower: 2
-  spawnConfigs: []
+  playerStartPower: 15
+  spawnConfigs:
+  - nodeId: Node_6
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
+      powerOverride: 30
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    - data: {fileID: 11400000, guid: 8bc5cffc37cc2124b8dd4cab5a81d991, type: 2}
+      powerOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: -1, y: 0}
+    - {x: 1, y: 0}
+  - nodeId: Node_5
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
+      powerOverride: 40
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_4
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+      powerOverride: 80
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_3
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_2
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
+      powerOverride: 14
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_7
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 7cc046ef568522e4d8af35bc53240c69, type: 2}
+      powerOverride: 150
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}

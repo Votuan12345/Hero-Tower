@@ -35,7 +35,7 @@ public class GameManager : Singleton<GameManager>
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
-    private CancellationTokenSource _winFlowCts;
+    private CancellationTokenSource _gameStateFlowCts;
     
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
@@ -71,9 +71,9 @@ public class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Unsubscribe(HandleEndRoomRescued);
         
-        _winFlowCts?.Cancel();
-        _winFlowCts?.Dispose();
-        _winFlowCts = null;
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = null;
     }
 
     // ─── Level Loading ───────────────────────────────────────────────────────
@@ -234,6 +234,17 @@ public class GameManager : Singleton<GameManager>
     {
         if (_levelCompleted || _levelFailed) return;
         _levelFailed = true;
+        
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
+        
+        LoseFlowAsync(_gameStateFlowCts.Token).Forget();
+    }
+    
+    private async UniTask LoseFlowAsync(CancellationToken token)
+    {
+        await UniTask.WaitForSeconds(1f, cancellationToken: token);
         ShowLosePopup();
     }
 
@@ -272,11 +283,11 @@ public class GameManager : Singleton<GameManager>
             ResultType = resultType
         });
 
-        _winFlowCts?.Cancel();
-        _winFlowCts?.Dispose();
-        _winFlowCts = new CancellationTokenSource();
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
 
-        WinFlowAsync(_winFlowCts.Token).Forget();
+        WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
     
     private async UniTaskVoid WinFlowAsync(CancellationToken ct)

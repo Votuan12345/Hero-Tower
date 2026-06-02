@@ -517,6 +517,7 @@ namespace HeroTower.Player
             if (power > 0 && levelUp != null)
             {
                 levelUp.SetActive(true);
+                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
             }
             
             var oldPower = CurrentPower;

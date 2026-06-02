@@ -46,8 +46,10 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxCollectItem;
     public AudioClip sfxCollectKey;  
     public AudioClip sfxVictory;     
-    public AudioClip sfxDefeat;   
-
+    public AudioClip sfxDefeat;
+    public AudioClip sfxUseBooster;
+    public AudioClip sfxGetPoint;
+    
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;
     [SerializeField] private AudioClip[] playerHurtClips;

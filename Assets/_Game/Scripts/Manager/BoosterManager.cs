@@ -108,6 +108,8 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private void Activate(BoosterDataSO data)
     {
+        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxUseBooster);
+        
         switch (data.BoosterId)
         {
             case GodBlessingDataSO.ID:
