@@ -88,12 +88,32 @@ namespace HeroTower.Level
 
         public void UnloadCurrentLevel()
         {
+            var releaseSet = new HashSet<BaseEntity>();
+
             if (MapController.Current != null)
+            {
                 foreach (var node in MapController.Current.GetAllNodes())
+                {
                     node.ResetVisited();
-            
+
+                    foreach (var entity in node.BaseEntities)
+                    {
+                         releaseSet.Add(entity);
+                    }
+                }
+            }
+
             foreach (var entity in _spawnedEntities)
+            {
+                if (entity != null)
+                    releaseSet.Add(entity);
+            }
+
+            foreach (var entity in releaseSet)
+            {
+                entity.OnRemoved();
                 _poolManager.Release(entity);
+            }
 
             _spawnedEntities.Clear();
 
@@ -102,6 +122,14 @@ namespace HeroTower.Level
                 Object.Destroy(_currentMapInstance.gameObject);
                 _currentMapInstance = null;
             }
+        }
+
+        public void DespawnEntity(BaseEntity entity)
+        {
+            if (entity == null) return;
+
+            _poolManager.Release(entity);
+            _spawnedEntities.Remove(entity);
         }
 
         private void SpawnEntities(LevelConfigSO config)
@@ -134,22 +162,25 @@ namespace HeroTower.Level
 
                     Vector3 spawnPos = node.transform.position + new Vector3(offset.x, offset.y, 0f);
 
-                    var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight);
+                    var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight, i);
                     if (entity != null)
                         _spawnedEntities.Add(entity);
                 }
+
+                node.RefreshPowerDisplay();
             }
         }
 
-        private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight)
+        private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
         {
             return entry.data switch
             {
-                BossEntityDataSO boss       => _spawner.SpawnBoss(boss, node, spawnPos, faceRight, entry.GetEffectivePower()),
-                EnemyDataSO enemy           => _spawner.SpawnEnemy(enemy, node, spawnPos, faceRight, entry.GetEffectivePower()),
-                ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType()),
-                PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight),
-                CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue()),
+                BossEntityDataSO boss       => _spawner.SpawnBoss(boss, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex),
+                EnemyDataSO enemy           => _spawner.SpawnEnemy(enemy, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex),
+                ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType(), spawnIndex),
+                PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex),
+                CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex),
+                EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, spawnIndex),
                 _                           => null
             };
         }

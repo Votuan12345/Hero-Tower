@@ -39,18 +39,20 @@ namespace HeroTower.Entities
         
         protected override void UpdateCurrentPowerText()
         {
-            if(currentPowerText == null) return;
-            
-            if(Power <= 0) currentPowerText.text = string.Empty;
-            else if (currentPowerText != null)
-            {
-                string txt = string.Empty;
+            if(_powerDisplay == null) return;
 
-                if (ItemType == ItemType.Multiplier) txt = "x";
-                else if (ItemType == ItemType.Buff) txt = "+";
-                
-                currentPowerText.SetText(ZString.Concat(txt, Power));
+            if (Power <= 0)
+            {
+                _powerDisplay.Show(string.Empty);
+                return;
             }
+            
+            string txt = string.Empty;
+
+            if (ItemType == ItemType.Multiplier) txt = "x";
+            else if (ItemType == ItemType.Buff) txt = "+";
+                
+            _powerDisplay.Show(ZString.Concat(txt, Power));
         }
 
         // ─── Collection ──────────────────────────────────────────────────────────
@@ -73,7 +75,7 @@ namespace HeroTower.Entities
         private void PlayCollectEffect()
         {
             // TODO: play collect animation/VFX → return to ObjectPool
-            gameObject.SetActive(false);
+            RequestDespawn();
         }
     }
 }

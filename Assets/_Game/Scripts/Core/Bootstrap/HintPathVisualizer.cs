@@ -8,7 +8,7 @@ namespace HeroTower.Map
     {
         [Header("Arrow")]
         [SerializeField] private GameObject arrowPrefab;
-        [SerializeField] private float arrowYOffset = 0.1f;
+        [SerializeField] private float arrowYOffset = 0.25f;
         
         private float _arrowSpacing;
         private int   _minArrows;

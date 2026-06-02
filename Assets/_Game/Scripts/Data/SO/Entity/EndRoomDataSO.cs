@@ -1,0 +1,10 @@
+﻿using UnityEngine;
+
+namespace HeroTower.Entities
+{
+    [CreateAssetMenu(fileName = "EndRoom_Data", menuName = "HeroTower/Entity/End Room")]
+    public class EndRoomDataSO : EntityDataSO
+    {
+
+    }
+}

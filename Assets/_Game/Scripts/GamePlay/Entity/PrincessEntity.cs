@@ -23,20 +23,7 @@ namespace HeroTower.Entities
             MapController.Current?.RegisterEntity(node, this);
             PlayScaredLoop();
         }
-
-        // ─── Rescue ──────────────────────────────────────────────────────────────
-        public void Rescue()
-        {
-            if (!IsActive) return;
-
-            EventBus<PrincessRescuedEvent>.Raise(new PrincessRescuedEvent
-            {
-                NodeId = OccupiedNode?.NodeId
-            });
-
-            OnRemoved();
-        }
-
+        
         // ─── Async Anim Stubs ─────────────────────────────────────────────────────
         public void PlayScaredLoop()
         {

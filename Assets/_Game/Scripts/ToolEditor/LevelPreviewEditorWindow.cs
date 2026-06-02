@@ -72,6 +72,9 @@ namespace HeroTower.Editor
             DrawNodeList();
 
             EditorGUILayout.Space(8);
+            DrawTools();
+
+            EditorGUILayout.Space(8);
             DrawTotalPowerSummary();
         }
 
@@ -239,6 +242,15 @@ namespace HeroTower.Editor
             var totalStyle = new GUIStyle(EditorStyles.boldLabel)
                 { normal = { textColor = new Color(1f, 0.75f, 0.1f) }, fontSize = 13 };
             EditorGUILayout.LabelField($"⚡ Total Map Power  : {grandTotal}", totalStyle);
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawTools()
+        {
+            EditorGUILayout.BeginVertical(GUI.skin.box);
+            EditorGUILayout.LabelField("Tools", EditorStyles.boldLabel);
+            if (GUILayout.Button("Resize Node Colliders"))
+                ResizeNodeColliders();
             EditorGUILayout.EndVertical();
         }
 
@@ -477,6 +489,65 @@ namespace HeroTower.Editor
                 if (!string.IsNullOrEmpty(n.NodeId))
                     dict[n.NodeId] = n;
             return dict;
+        }
+
+        private void ResizeNodeColliders()
+        {
+            if (_config?.spawnConfigs == null)
+            {
+                Debug.LogWarning("[LevelPreview] Missing config/spawnConfigs.");
+                return;
+            }
+
+            var nodeById = BuildNodeLookup();
+            if (nodeById == null || nodeById.Count == 0)
+            {
+                Debug.LogWarning("[LevelPreview] No MapNode found in scene.");
+                return;
+            }
+
+            int updated = 0;
+            foreach (var cfg in _config.spawnConfigs)
+            {
+                if (!nodeById.TryGetValue(cfg.nodeId, out var node) || node == null) continue;
+                if (cfg.entities == null || cfg.entities.Count == 0) continue;
+
+                var center = node.transform.position;
+                float radius = 0f;
+
+                for (int i = 0; i < cfg.entities.Count; i++)
+                {
+                    var entry = cfg.entities[i];
+                    if (entry?.data == null) continue;
+
+                    var offset = (cfg.offsets != null && i < cfg.offsets.Count) ? cfg.offsets[i] : Vector2.zero;
+                    var spawnPos = center + new Vector3(offset.x, offset.y, 0f);
+                    var dist = Vector2.Distance(new Vector2(center.x, center.y), new Vector2(spawnPos.x, spawnPos.y));
+                    var candidate = dist + Mathf.Max(0f, entry.data.stopOffset);
+                    if (candidate > radius) radius = candidate;
+                }
+
+                radius = Mathf.Max(0.05f, radius);
+                var collider = node.GetComponent<CircleCollider2D>();
+                if (collider == null)
+                    collider = Undo.AddComponent<CircleCollider2D>(node.gameObject);
+
+                Undo.RecordObject(collider, "Resize Node Collider");
+                collider.radius = radius;
+                EditorUtility.SetDirty(collider);
+                updated++;
+            }
+
+            if (updated > 0)
+            {
+                if (PrefabStageUtility.GetCurrentPrefabStage() == null)
+                    EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+                Debug.Log($"[LevelPreview] Resized {updated} node colliders.");
+            }
+            else
+            {
+                Debug.LogWarning("[LevelPreview] No node collider updated.");
+            }
         }
 
         private Texture2D GetIconTexture(EntityDataSO data)

@@ -47,7 +47,7 @@ namespace HeroTower.Map
             {
                 FindAllNodes();
             }
-            
+
             foreach (var node in allNodes)
             {
                 if (string.IsNullOrEmpty(node.NodeId))
@@ -195,14 +195,22 @@ namespace HeroTower.Map
             _nodeMap.TryGetValue(id, out node);
 
         public IEnumerable<MapNode> GetAllNodes() => allNodes;
-        
+
+#if UNITY_EDITOR
         [Button("Find All Nodes")]
         private void FindAllNodes()
         {
             allNodes.Clear();
             allNodes = GetComponentsInChildren<MapNode>(true).ToList();
-            
+
+            foreach (var node in allNodes)
+            {
+                node.FindPowerDisplay();
+                UnityEditor.EditorUtility.SetDirty(node);
+            }
+
             GameLogger.Log("[MapController] Find All Nodes");
         }
+#endif
     }
 }

@@ -6,6 +6,7 @@ namespace HeroTower.Player
 
         public override void OnEnter()
         {
+            player.ClearProjectedPower();
             player.SetInputEnabled(true);
         }
     }

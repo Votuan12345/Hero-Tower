@@ -8,7 +8,9 @@ namespace HeroTower.Player
         public readonly PlayerMovingState MovingState;
         public readonly PlayerAttackState AttackState;
         public readonly PlayerDeadState DeadState;
-
+        public readonly PlayerEndRoomState EndRoomState;
+        public readonly PlayerSaveTheGirlState SaveTheGirlState;
+        
         public readonly PlayerController Player;
 
         public event Action OnStateChanged;
@@ -21,6 +23,8 @@ namespace HeroTower.Player
             MovingState = new PlayerMovingState(this);
             AttackState = new PlayerAttackState(this);
             DeadState = new PlayerDeadState(this);
+            EndRoomState = new PlayerEndRoomState(this);
+            SaveTheGirlState = new PlayerSaveTheGirlState(this);
         }
 
         public override void ChangeState(IState state, bool force = false)

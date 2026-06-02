@@ -16,42 +16,56 @@ namespace HeroTower.Level
 
         // ─────────────────────────────────────────────────
         public EnemyEntity SpawnEnemy(EnemyDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectivePower = -1)
+            bool faceRight, int effectivePower = -1, int spawnIndex = 0)
         {
             var entity = GetEntity<EnemyEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node, effectivePower);
+            entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 
         public BossEntity SpawnBoss(BossEntityDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectivePower = -1)
+            bool faceRight, int effectivePower = -1, int spawnIndex = 0)
         {
             var entity = GetEntity<BossEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node, effectivePower);
+            entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 
         public ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectiveValue = -1, ItemType? itemType = null)
+            bool faceRight, int effectiveValue = -1, ItemType? itemType = null, int spawnIndex = 0)
         {
             var entity = GetEntity<ItemEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node, effectiveValue, itemType);
+            entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 
         public CoinEntity SpawnCoin(CoinEntityDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int overrideValue = -1)
+            bool faceRight, int overrideValue = -1, int spawnIndex = 0)
         {
             var entity = GetEntity<CoinEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node, overrideValue);
+            entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 
         public PrincessEntity SpawnPrincess(PrincessDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight)
+            bool faceRight, int spawnIndex = 0)
         {
             var entity = GetEntity<PrincessEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node);
+            entity?.SetOrderSorting(spawnIndex);
+            return entity;
+        }
+        
+        public EndRoomEntity SpawnEndRoom(EndRoomDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int spawnIndex = 0)
+        {
+            var entity = GetEntity<EndRoomEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node);
+            entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 

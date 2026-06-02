@@ -1,25 +1,36 @@
 using EPOOutline;
+using HeroTower.Core;
+using HeroTower.Events;
 using HeroTower.Map;
+using Sirenix.OdinInspector;
+using Spine.Unity;
 using TMPro;
 using UnityEngine;
 
 namespace HeroTower.Entities
 {
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
-    {
-        [SerializeField] protected TextMeshPro currentPowerText;
+    { 
         [SerializeField] protected GameObject OutlineOb;
         [SerializeField] protected Transform model;
+        [SerializeField] protected PowerDisplay _powerDisplay;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
         public float StopOffset => _data != null ? _data.stopOffset : 0.4f;
+        public string AudioProfileId => _data != null && !string.IsNullOrWhiteSpace(_data.audioProfileId)
+            ? _data.audioProfileId
+            : "default_enemy";
+        public string EntityId => _data != null ? _data.entityId : string.Empty;
         public MapNode OccupiedNode { get; set; }
         public bool IsBlocked => _data != null && _data.isBlocked;
+        public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
+        private bool _despawnRequested;
+        
         public bool IsActive { get; private set; }
 
         // ─── Init ────────────────────────────────────────────────────────────────
@@ -28,8 +39,11 @@ namespace HeroTower.Entities
         {
             _data = data;
             IsActive = true;
+            _despawnRequested = false;
 
             SetOutline(false);
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
         }
         
         public virtual void SetFacing(bool faceRight)
@@ -55,6 +69,17 @@ namespace HeroTower.Entities
             MapController.Current?.UnregisterEntity(this);
         }
 
+        public void RequestDespawn()
+        {
+            if (_despawnRequested) return;
+            _despawnRequested = true;
+
+            EventBus<EntityDespawnRequestedEvent>.Raise(new EntityDespawnRequestedEvent
+            {
+                Entity = this
+            });
+        }
+
         protected virtual void OnDisable()
         {
             // Safety: Unregister if suddenly disabled (e.g., ObjectPool recycle)
@@ -64,18 +89,46 @@ namespace HeroTower.Entities
             SetOutline(false);
         }
 
+        public virtual void SetOrderSorting(int order)
+        {
+
+        }
+        
         protected virtual void UpdateCurrentPowerText()
         {
-            if(currentPowerText == null) return;
-            
-            if(Power <= 0) currentPowerText.text = string.Empty;
-            else currentPowerText.SetText(Power.ToString());
+            if(_powerDisplay == null) return;
+
+            if (Power <= 0) _powerDisplay.Show(string.Empty);
+            else _powerDisplay.Show(Power.ToString());
+        }
+
+        public void SetPowerTextVisible(bool visible)
+        {
+            if (_powerDisplay == null) return;
+            _powerDisplay.gameObject.SetActive(visible);
+        }
+
+        public float GetDisplayHeight() => _data != null ? Mathf.Max(0.1f, _data.powerTextOffsetY) : 1f;
+
+        public void RefreshPowerTextVisual()
+        {
+            if (_powerDisplay == null) return;
+            var p = _powerDisplay.transform.position;
+            p.y = model.position.y + GetDisplayHeight();
+            _powerDisplay.SetPosition(p);
         }
 
         public virtual void SetOutline(bool enabled)
         {
             if (OutlineOb != null)
                 OutlineOb.SetActive(enabled);
+        }
+        
+        [Button("Find PowerDisplay")]
+        public void FindPowerDisplay()
+        {
+            _powerDisplay = GetComponentInChildren<PowerDisplay>(true);
+            _powerDisplay.gameObject.SetActive(false);
         }
     }
 }

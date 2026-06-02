@@ -10,7 +10,6 @@ using HeroTower.Gameplay;
 using HeroTower.Map;
 using HeroTower.Shared;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace HeroTower.Player
 {
@@ -66,9 +65,13 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteLoseSequence(CancellationToken ct)
         {
-            // Enemy attack → player hurt → player die
+            // Enemy attack => player hurt → player die
+            
             if (enemies.Count > 0)
             {
+                foreach (var e in enemies)
+                    AudioManager.Instance.PlayEnemyAttack(e.AudioProfileId);
+
                 var tasks = new List<UniTask>();
                 
                 foreach (var e in enemies)
@@ -80,7 +83,10 @@ namespace HeroTower.Player
             }
             
             await player.PlayHurtAsync(ct);
+            AudioManager.Instance.PlayPlayerHurt();
+            
             await player.PlayDieAsync(ct);
+            AudioManager.Instance.PlayPlayerDie();
             
             sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
             player.SetPower(0);
@@ -99,6 +105,8 @@ namespace HeroTower.Player
             {
                 player.SpineAnimator.ShowIdleArrow(true);
             }
+
+            AudioManager.Instance.PlayPlayerAttack(player.CurrentWeapon);
             
             await player.PlayAttackAsync(ct);
             
@@ -106,29 +114,17 @@ namespace HeroTower.Player
             
             if (enemies.Count > 0)
             {
-                var tasks1 = new List<UniTask>();
-                var tasks2 = new List<UniTask>();
+                await UniTask.WhenAll(enemies.Select(e => e.PlayHurtAsync(ct)));
                 
-                foreach (var e in enemies)
-                {
-                    tasks1.Add(e.PlayHurtAsync(ct));
-                    tasks2.Add(e.PlayDieAsync(ct));
-                }
-                
-                await UniTask.WhenAll(tasks1);
-                await UniTask.WhenAll(tasks2);
+                await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
             }
-
+            
             ApplyPower();
-            DefeatEntities(_targetNode);
-
-            if (isBoss)
-            {
-                var boss = enemies[0] as BossEntity;
-                if (boss != null) await boss.PlayChestAsync(ct);
-            }
 
             player.SpineAnimator?.PlayIdle();
+            
+            DefeatEntities(_targetNode); 
+            
             sm.ChangeState(sm.IdleState);
         }
 
