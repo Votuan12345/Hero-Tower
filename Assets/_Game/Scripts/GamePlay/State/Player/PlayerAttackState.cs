@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -17,7 +18,7 @@ namespace HeroTower.Player
     {
         private InteractionResult _pendingResult;
         private MapNode _targetNode;
-
+        private readonly List<EnemyEntity> enemies = new();
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
         public void Setup(InteractionResult result, MapNode targetNode)
@@ -28,6 +29,7 @@ namespace HeroTower.Player
 
         public override void OnEnter()
         {
+            enemies.Clear();
             player.SetInputEnabled(false);
             player.SpineAnimator?.PlayIdle();
             ExecuteAsync(player.InteractionToken).Forget();
@@ -39,31 +41,44 @@ namespace HeroTower.Player
             try
             {
                 bool isWin  = _pendingResult.ResultType == InteractionResultType.CombatWin;
-                var  enemy  = _targetNode.Entities.OfType<EnemyEntity>().FirstOrDefault();
-                bool isBoss = enemy is BossEntity;
+                enemies.AddRange(_targetNode.Entities.OfType<EnemyEntity>());
+                bool isBoss = enemies.Count == 1 && enemies[0] is BossEntity;
 
                 // ── Boss Roar ─────────────────────────────────────────────────────
-                enemy?.FaceTarget(player.transform.position);
-                
-                if (isBoss && enemy is BossEntity boss)
+                foreach (var e in enemies)
                 {
-                    await boss.PlayRoarAsync(ct);
+                    e.FaceTarget(player.transform.position);
+                }
+                
+                if (isBoss)
+                {
+                    var boss = enemies[0] as BossEntity;
+                    if (boss != null) await boss.PlayRoarAsync(ct);
                 }
 
                 if (isWin)
-                    await ExecuteWinSequence(enemy, isBoss, ct);
+                    await ExecuteWinSequence(isBoss, ct);
                 else
-                    await ExecuteLoseSequence(enemy, ct);
+                    await ExecuteLoseSequence(ct);
             }
             catch (OperationCanceledException) { }
         }
 
-        private async UniTask ExecuteLoseSequence(EnemyEntity enemy, CancellationToken ct)
+        private async UniTask ExecuteLoseSequence(CancellationToken ct)
         {
             // Enemy attack → player hurt → player die
-            if (enemy != null)
-                await enemy.PlayAttackAsync(ct);
-
+            if (enemies.Count > 0)
+            {
+                var tasks = new List<UniTask>();
+                
+                foreach (var e in enemies)
+                {
+                    tasks.Add(e.PlayAttackAsync(ct));
+                }
+                
+                await UniTask.WhenAll(tasks);
+            }
+            
             await player.PlayHurtAsync(ct);
             await player.PlayDieAsync(ct);
             
@@ -74,7 +89,7 @@ namespace HeroTower.Player
             sm.ChangeState(sm.DeadState);
         }
         
-        private async UniTask ExecuteWinSequence(EnemyEntity enemy, bool isBoss, CancellationToken ct)
+        private async UniTask ExecuteWinSequence(bool isBoss, CancellationToken ct)
         {
             bool isAttackA = !player.LastAttackWasA;
             player.PlayCombatVFXAsync(isAttackA, ct).Forget();
@@ -89,17 +104,29 @@ namespace HeroTower.Player
             
             if(isBow) player.SpineAnimator.ShowIdleArrow(false);
             
-            if (enemy != null)
+            if (enemies.Count > 0)
             {
-                await enemy.PlayHurtAsync(ct);
-                await enemy.PlayDieAsync(ct);
+                var tasks1 = new List<UniTask>();
+                var tasks2 = new List<UniTask>();
+                
+                foreach (var e in enemies)
+                {
+                    tasks1.Add(e.PlayHurtAsync(ct));
+                    tasks2.Add(e.PlayDieAsync(ct));
+                }
+                
+                await UniTask.WhenAll(tasks1);
+                await UniTask.WhenAll(tasks2);
             }
 
             ApplyPower();
             DefeatEntities(_targetNode);
 
-            if (isBoss && enemy is BossEntity boss)
-                await boss.PlayChestAsync(ct);
+            if (isBoss)
+            {
+                var boss = enemies[0] as BossEntity;
+                if (boss != null) await boss.PlayChestAsync(ct);
+            }
 
             player.SpineAnimator?.PlayIdle();
             sm.ChangeState(sm.IdleState);

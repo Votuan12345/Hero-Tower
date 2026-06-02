@@ -34,7 +34,7 @@ namespace HeroTower.Entities
         // ─── Combat ──────────────────────────────────────────────────────────────
         public void FaceTarget(Vector3 targetPosition)
         {
-            bool targetIsRight = targetPosition.x <= transform.position.x;
+            bool targetIsRight = targetPosition.x >= transform.position.x;
             SetFacing(targetIsRight);
         }
 
@@ -54,6 +54,13 @@ namespace HeroTower.Entities
         protected virtual void DiableGameObject()
         {
             gameObject.SetActive(false);
+        }
+
+        public override void SetFacing(bool faceRight)
+        {
+            base.SetFacing(faceRight);
+            
+            _spineAnimator?.SetFaceRight(faceRight);
         }
 
         // ─── Async Anim ──────────────────────────────────────────────────────────

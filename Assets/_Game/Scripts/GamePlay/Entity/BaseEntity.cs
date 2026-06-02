@@ -37,7 +37,7 @@ namespace HeroTower.Entities
             if(model == null) return;
             
             Vector3 s = model.localScale;
-            s.x = faceRight ? Mathf.Abs(s.x) : -Mathf.Abs(s.x);
+            s.x = faceRight ? -Mathf.Abs(s.x) : Mathf.Abs(s.x);
             model.localScale = s;
         }
         
