@@ -90,6 +90,8 @@ namespace HeroTower.Editor
         [SerializeField] private string _playerStartNodeIdDraft;
 
         private Vector2 _scroll;
+        private Vector2 _entityCatalogScroll;
+        private Vector2 _nodeEntityScroll;
         private readonly Dictionary<string, GameObject> _terrainInstances = new();
         private readonly List<EntityDataSO> _entityCatalog = new();
         private bool _entityCatalogLoaded;
@@ -129,7 +131,7 @@ namespace HeroTower.Editor
                     DrawTerrainTab();
                     break;
                 case AuthoringTab.Entities:
-                    DrawEntitiesTab();
+                    DrawEntitiesTabV2();
                     break;
                 case AuthoringTab.Player:
                     DrawPlayerTab();
@@ -146,6 +148,16 @@ namespace HeroTower.Editor
         {
             EditorGUILayout.LabelField("Level Authoring Tool", EditorStyles.boldLabel);
             _levelConfig = (LevelConfigSO)EditorGUILayout.ObjectField("Level Config", _levelConfig, typeof(LevelConfigSO), false);
+            if (_levelConfig != null)
+            {
+                var nextLevelType = (LevelType)EditorGUILayout.EnumPopup("Level Type", _levelConfig.levelType);
+                if (nextLevelType != _levelConfig.levelType)
+                {
+                    Undo.RecordObject(_levelConfig, "Change level type");
+                    _levelConfig.levelType = nextLevelType;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+            }
             _mapLayout = (MapLayoutSO)EditorGUILayout.ObjectField("Map Layout", _mapLayout, typeof(MapLayoutSO), false);
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
             _terrainRoot = (Transform)EditorGUILayout.ObjectField("Terrain Root", _terrainRoot, typeof(Transform), true);
@@ -218,6 +230,8 @@ namespace HeroTower.Editor
 
         private void DrawEntitiesTab()
         {
+            DrawEntitiesTabV2();
+            if (_tab == AuthoringTab.Entities) return;
             EditorGUILayout.HelpBox("GD: chọn quái/vật thể, click vào node để đặt.", MessageType.Info);
             EnsureEntityCatalog();
             _showSceneNodeLabels = EditorGUILayout.Toggle("Show Node Labels", _showSceneNodeLabels);
@@ -243,6 +257,126 @@ namespace HeroTower.Editor
             EditorGUILayout.LabelField("Selected Node", EditorStyles.boldLabel);
             EditorGUILayout.LabelField(string.IsNullOrEmpty(_selectedNodeId) ? "(none)" : _selectedNodeId);
             DrawSelectedNodeSpawnEditor();
+        }
+
+        private void DrawEntitiesTabV2()
+        {
+            EditorGUILayout.HelpBox("GD: choose Node Id, choose entity, then Add. Scene click is no longer required for adding entities.", MessageType.Info);
+            EnsureEntityCatalog();
+            _showSceneNodeLabels = EditorGUILayout.Toggle("Show Node Labels", _showSceneNodeLabels);
+
+            DrawEntityNodeSelector();
+
+            if (_levelConfig != null && !string.IsNullOrEmpty(_selectedNodeId) &&
+                _selectedNodeId == _levelConfig.playerStartNodeId)
+            {
+                EditorGUILayout.HelpBox("Selected node is Player Start. Avoid placing enemies/items here unless intentional.", MessageType.Warning);
+            }
+
+            DrawEntityNodeActions();
+
+            GUILayout.Space(8);
+            DrawSelectedNodeSpawnEditorV2();
+        }
+
+        private void DrawEntityNodeSelector()
+        {
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Node Selection", EditorStyles.boldLabel);
+
+            var nodeIds = GetEditableNodeIds();
+            if (nodeIds.Count > 0)
+            {
+                if (string.IsNullOrEmpty(_selectedNodeId) || !nodeIds.Contains(_selectedNodeId))
+                    _selectedNodeId = nodeIds[0];
+
+                var currentIndex = Mathf.Max(0, nodeIds.IndexOf(_selectedNodeId));
+                var nextIndex = EditorGUILayout.Popup("Node Id", currentIndex, nodeIds.ToArray());
+                _selectedNodeId = nodeIds[Mathf.Clamp(nextIndex, 0, nodeIds.Count - 1)];
+            }
+            else
+            {
+                _selectedNodeId = EditorGUILayout.TextField("Node Id", _selectedNodeId);
+                EditorGUILayout.HelpBox("No MapNode found in Scene. You can still type Node Id manually.", MessageType.Warning);
+            }
+
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawEntityAddPanel()
+        {
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Add Entity", EditorStyles.boldLabel);
+            _faceRight = EditorGUILayout.Toggle("Face Right", _faceRight);
+            _powerOverride = EditorGUILayout.IntField("Power Override (-1 = default)", _powerOverride);
+
+            DrawEntityDataPopup(ref _selectedEntityData, "Entity");
+
+            _useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", _useItemTypeOverride);
+            if (_useItemTypeOverride)
+                _itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType Override", _itemTypeOverride);
+
+            GUILayout.Space(8);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUI.BeginDisabledGroup(_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId) || _selectedEntityData == null);
+                if (GUILayout.Button("Add Entity To Node", GUILayout.Height(28)))
+                    AddEntityToNode(_selectedNodeId);
+                EditorGUI.EndDisabledGroup();
+
+                EditorGUI.BeginDisabledGroup(_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId));
+                if (GUILayout.Button("Clear Node", GUILayout.Height(28), GUILayout.Width(110)))
+                    ClearNodeSpawn(_selectedNodeId);
+                EditorGUI.EndDisabledGroup();
+            }
+
+            GUILayout.Space(4);
+            EditorGUILayout.LabelField("Entity Catalog", EditorStyles.miniBoldLabel);
+            _entityCatalogScroll = EditorGUILayout.BeginScrollView(_entityCatalogScroll, GUILayout.MinHeight(70), GUILayout.MaxHeight(130));
+            foreach (var data in _entityCatalog)
+            {
+                if (data == null) continue;
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.ObjectField(data, typeof(EntityDataSO), false);
+                    if (GUILayout.Button("Use", GUILayout.Width(58)))
+                        _selectedEntityData = data;
+                }
+            }
+            EditorGUILayout.EndScrollView();
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawEntityNodeActions()
+        {
+            EditorGUILayout.BeginVertical("box");
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUI.BeginDisabledGroup(_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId));
+                if (GUILayout.Button("Add Entity", GUILayout.Height(28)))
+                    AddEmptyEntityToNode(_selectedNodeId);
+                if (GUILayout.Button("Clear Node", GUILayout.Height(28), GUILayout.Width(110)))
+                    ClearNodeSpawn(_selectedNodeId);
+                EditorGUI.EndDisabledGroup();
+            }
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawEntityDataPopup(ref EntityDataSO selected, string label)
+        {
+            if (_entityCatalog.Count == 0)
+            {
+                EditorGUILayout.Popup(label, 0, new[] { "No EntityDataSO found" });
+                return;
+            }
+
+            var idx = Mathf.Max(0, _entityCatalog.IndexOf(selected));
+            var names = new string[_entityCatalog.Count];
+            for (var i = 0; i < _entityCatalog.Count; i++)
+                names[i] = _entityCatalog[i] ? _entityCatalog[i].name : "None";
+
+            idx = EditorGUILayout.Popup(label, idx, names);
+            selected = _entityCatalog[Mathf.Clamp(idx, 0, _entityCatalog.Count - 1)];
         }
 
         private void DrawPlayerTab()
@@ -306,8 +440,6 @@ namespace HeroTower.Editor
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
-            else if (_tab == AuthoringTab.Entities)
-                HandleEntitySceneInput();
             else if (_tab == AuthoringTab.Player)
                 HandlePlayerSceneInput();
         }
@@ -813,6 +945,31 @@ namespace HeroTower.Editor
             EditorUtility.SetDirty(_levelConfig);
         }
 
+        private void AddEmptyEntityToNode(string nodeId)
+        {
+            EnsureEntityCatalog();
+
+            var cfg = GetOrCreateNodeSpawn(nodeId);
+            Undo.RecordObject(_levelConfig, "Add entity to node");
+
+            if (cfg.entities == null) cfg.entities = new List<EntityEntry>();
+            if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
+            if (cfg.entities.Count >= 3)
+            {
+                Debug.LogWarning($"[LevelAuthoring] Node {nodeId} đã đủ 3 entity.");
+                return;
+            }
+
+            cfg.entities.Add(new EntityEntry
+            {
+                data = _entityCatalog.Count > 0 ? _entityCatalog[0] : null,
+                powerOverride = -1
+            });
+            cfg.offsets.Add(Vector2.zero);
+            _selectedNodeId = nodeId;
+            EditorUtility.SetDirty(_levelConfig);
+        }
+
         private void ClearNodeSpawn(string nodeId)
         {
             if (_levelConfig == null || _levelConfig.spawnConfigs == null) return;
@@ -838,22 +995,50 @@ namespace HeroTower.Editor
             return cfg;
         }
 
+        private NodeSpawnConfig FindNodeSpawn(string nodeId)
+        {
+            if (_levelConfig == null || _levelConfig.spawnConfigs == null || string.IsNullOrEmpty(nodeId))
+                return null;
+
+            return _levelConfig.spawnConfigs.Find(x => x.nodeId == nodeId);
+        }
+
+        private void RemoveEmptyNodeSpawn(NodeSpawnConfig cfg)
+        {
+            if (_levelConfig == null || _levelConfig.spawnConfigs == null || cfg == null) return;
+            if (cfg.entities != null && cfg.entities.Count > 0) return;
+            _levelConfig.spawnConfigs.Remove(cfg);
+        }
+
         private void EnsureEntityCatalog()
         {
             if (_entityCatalogLoaded) return;
             _entityCatalogLoaded = true;
             _entityCatalog.Clear();
 
-            var guids = AssetDatabase.FindAssets("t:EntityDataSO");
+            AddEntityAssetsToCatalog("t:EnemyDataSO");
+            AddEntityAssetsToCatalog("t:BossEntityDataSO");
+            AddEntityAssetsToCatalog("t:ItemDataSO");
+            AddEntityAssetsToCatalog("t:PrincessDataSO");
+            AddEntityAssetsToCatalog("t:CoinEntityDataSO");
+            AddEntityAssetsToCatalog("t:EndRoomDataSO");
+            AddEntityAssetsToCatalog("t:EntityDataSO");
+
+            _entityCatalog.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            if (_selectedEntityData == null && _entityCatalog.Count > 0)
+                _selectedEntityData = _entityCatalog[0];
+        }
+
+        private void AddEntityAssetsToCatalog(string filter)
+        {
+            var guids = AssetDatabase.FindAssets(filter);
             foreach (var guid in guids)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var data = AssetDatabase.LoadAssetAtPath<EntityDataSO>(path);
-                if (data != null) _entityCatalog.Add(data);
+                if (data == null || _entityCatalog.Contains(data)) continue;
+                _entityCatalog.Add(data);
             }
-            _entityCatalog.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-            if (_selectedEntityData == null && _entityCatalog.Count > 0)
-                _selectedEntityData = _entityCatalog[0];
         }
 
         private MapNode PickNodeAtMouse(Vector2 mousePos)
@@ -950,6 +1135,85 @@ namespace HeroTower.Editor
                 ClearNodeSpawn(_selectedNodeId);
             }
             EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawSelectedNodeSpawnEditorV2()
+        {
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Entities In Selected Node", EditorStyles.boldLabel);
+
+            if (_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId))
+            {
+                EditorGUILayout.HelpBox("Select a Node Id first.", MessageType.None);
+                EditorGUILayout.EndVertical();
+                return;
+            }
+
+            var cfg = FindNodeSpawn(_selectedNodeId);
+            if (cfg == null || cfg.entities == null || cfg.entities.Count == 0)
+            {
+                EditorGUILayout.HelpBox($"Node '{_selectedNodeId}' has no entities.", MessageType.None);
+                EditorGUILayout.EndVertical();
+                return;
+            }
+
+            if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
+            while (cfg.offsets.Count < cfg.entities.Count) cfg.offsets.Add(Vector2.zero);
+
+            var nextFaceRight = EditorGUILayout.Toggle("NodeFaceRight", cfg.faceRight);
+            if (nextFaceRight != cfg.faceRight)
+            {
+                Undo.RecordObject(_levelConfig, "Edit node face direction");
+                cfg.faceRight = nextFaceRight;
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            _nodeEntityScroll = EditorGUILayout.BeginScrollView(_nodeEntityScroll, GUILayout.MinHeight(130), GUILayout.MaxHeight(280));
+            for (var i = 0; i < cfg.entities.Count; i++)
+            {
+                var entry = cfg.entities[i] ?? (cfg.entities[i] = new EntityEntry());
+                EditorGUILayout.BeginVertical("box");
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField($"Entity {i + 1}", EditorStyles.boldLabel);
+                    GUILayout.FlexibleSpace();
+                    if (GUILayout.Button("Remove", GUILayout.Width(76)))
+                    {
+                        Undo.RecordObject(_levelConfig, "Remove entity from node");
+                        cfg.entities.RemoveAt(i);
+                        if (i < cfg.offsets.Count) cfg.offsets.RemoveAt(i);
+                        RemoveEmptyNodeSpawn(cfg);
+                        EditorUtility.SetDirty(_levelConfig);
+                        EditorGUILayout.EndVertical();
+                        break;
+                    }
+                }
+
+                var nextData = entry.data;
+                var nextPowerOverride = entry.powerOverride;
+                var nextOffset = cfg.offsets[i];
+
+                DrawEntityDataPopup(ref nextData, "Entity");
+                nextPowerOverride = EditorGUILayout.IntField("Power Override", nextPowerOverride);
+                nextOffset = EditorGUILayout.Vector2Field("Offset", nextOffset);
+                EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
+
+                if (nextData != entry.data ||
+                    nextPowerOverride != entry.powerOverride ||
+                    nextOffset != cfg.offsets[i])
+                {
+                    Undo.RecordObject(_levelConfig, "Edit node entity");
+                    entry.data = nextData;
+                    entry.powerOverride = nextPowerOverride;
+                    cfg.offsets[i] = nextOffset;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+                EditorGUILayout.EndVertical();
+            }
+            EditorGUILayout.EndScrollView();
+
+            EditorGUILayout.LabelField("Total Power", cfg.GetEffectivePower().ToString(), EditorStyles.boldLabel);
+            EditorGUILayout.EndVertical();
         }
 
         private Vector3 CellToWorld(Vector2Int cell)
@@ -1064,6 +1328,31 @@ namespace HeroTower.Editor
                 if (node == null || string.IsNullOrEmpty(node.NodeId)) continue;
                 ids.Add(node.NodeId);
             }
+            ids.Sort();
+            return ids;
+        }
+
+        private List<string> GetEditableNodeIds()
+        {
+            var ids = GetSceneNodeIds();
+
+            if (_levelConfig != null)
+            {
+                if (!string.IsNullOrEmpty(_levelConfig.playerStartNodeId) &&
+                    !ids.Contains(_levelConfig.playerStartNodeId))
+                    ids.Add(_levelConfig.playerStartNodeId);
+
+                if (_levelConfig.spawnConfigs != null)
+                {
+                    foreach (var cfg in _levelConfig.spawnConfigs)
+                    {
+                        if (cfg == null || string.IsNullOrEmpty(cfg.nodeId) || ids.Contains(cfg.nodeId))
+                            continue;
+                        ids.Add(cfg.nodeId);
+                    }
+                }
+            }
+
             ids.Sort();
             return ids;
         }
