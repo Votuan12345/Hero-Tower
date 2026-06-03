@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Core;
@@ -14,7 +15,6 @@ namespace HeroTower.Entities
     public class EnemyAttackVFXConfig
     {
         public GameObject vfxObj;
-        public Vector3 offset;
         public float delay;
     }
 
@@ -23,7 +23,7 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation _skeletonAnimation;
 
         [Header("Attack VFX")]
-        [SerializeField] private EnemyAttackVFXConfig attackVFX;
+        [SerializeField] private List<EnemyAttackVFXConfig> attackVFXs = new();
         
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;
@@ -44,7 +44,7 @@ namespace HeroTower.Entities
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
             
-            if(attackVFX?.vfxObj != null) attackVFX.vfxObj.SetActive(false);
+            DisableAttackVFX();
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
@@ -123,18 +123,42 @@ namespace HeroTower.Entities
 
         private async UniTaskVoid PlayAttackVFXAsync(CancellationToken ct)
         {
-            if (attackVFX?.vfxObj == null) return;
-            
-            if(attackVFX.vfxObj.activeSelf) attackVFX.vfxObj.SetActive(false);
-            
             try
             {
-                if (attackVFX.delay > 0f)
-                    await UniTask.Delay(TimeSpan.FromSeconds(attackVFX.delay), cancellationToken: ct);
+                DisableAttackVFX();
 
-                attackVFX.vfxObj.SetActive(true);
+                if (attackVFXs != null && attackVFXs.Count > 0)
+                {
+                    foreach (var hit in attackVFXs)
+                        PlayAttackVFXHitAsync(hit, ct).Forget(); 
+                }
             }
             catch (OperationCanceledException) { }
+        }
+
+        private async UniTask PlayAttackVFXHitAsync(EnemyAttackVFXConfig config, CancellationToken ct)
+        {
+            if (config?.vfxObj == null) return;
+
+            try
+            {
+                if (config.delay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(config.delay), cancellationToken: ct);
+
+                config.vfxObj.SetActive(false);
+                config.vfxObj.SetActive(true);
+            }
+            catch (OperationCanceledException) { }
+        }
+
+        private void DisableAttackVFX()
+        {
+            if (attackVFXs == null) return;
+            foreach (var hit in attackVFXs)
+            {
+                if (hit?.vfxObj == null) continue;
+                hit.vfxObj.SetActive(false);
+            }
         }
     }
 }

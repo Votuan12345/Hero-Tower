@@ -71,7 +71,8 @@ namespace HeroTower.Player
                 throw;
             }
 
-            skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+            if (animName != AnimDie)
+                skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
         
         public void PlayDanceWinLoop()

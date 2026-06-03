@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using HeroTower.Entities;
 using Sirenix.OdinInspector;
 using Spine.Unity;
 using UnityEngine;
@@ -16,11 +18,12 @@ public class EnemyAttackVFXTester : MonoBehaviour
     [SerializeField] private GameObject attackVFX;
     [SerializeField] private Vector3 attackVFXOffset;
     [SerializeField] private float attackVFXDelay;
+    [SerializeField] private List<EnemyAttackVFXConfig> comboAttackVFXs = new();
 
     [Header("VFX Slot")]
     [SerializeField] private Transform vfxSlot;
     
-    private Coroutine _delayRoutine;
+    private readonly List<Coroutine> _delayRoutines = new();
 
     [Button("Play Attack"), GUIColor(0.4f, 0.8f, 0.4f)]
     private void PlayAttack()
@@ -39,48 +42,86 @@ public class EnemyAttackVFXTester : MonoBehaviour
                 skeletonAnimation.AnimationState.AddAnimation(0, idleAnim, loop: true, delay: 0f);
         }
 
-        TriggerVFX();
+        TriggerVFXs();
     }
 
     [Button("Reset Idle"), GUIColor(1f, 0.6f, 0.3f)]
     private void ResetIdle()
     {
-        StopDelayRoutine();
+        StopDelayRoutines();
+        DisableVFXs();
 
         if (skeletonAnimation != null && !string.IsNullOrEmpty(idleAnim))
             skeletonAnimation.AnimationState.SetAnimation(0, idleAnim, loop: true);
     }
 
-    private void TriggerVFX()
+    private void TriggerVFXs()
     {
-        if (attackVFXDelay <= 0f)
+        StopDelayRoutines();
+        DisableVFXs();
+
+        if (comboAttackVFXs != null && comboAttackVFXs.Count > 0)
         {
-            attackVFX.SetActive(true);
+            foreach (var hit in comboAttackVFXs)
+                TriggerVFX(hit?.vfxObj, hit != null ? hit.delay : 0f);
             return;
         }
 
-        StopDelayRoutine();
-        _delayRoutine = StartCoroutine(DelayedActivate());
+        TriggerVFX(attackVFX, attackVFXDelay);
     }
 
-    private IEnumerator DelayedActivate()
+    private void TriggerVFX(GameObject vfxGO, float delay)
     {
-        attackVFX.SetActive(false);
-        yield return new WaitForSeconds(attackVFXDelay);
-        _delayRoutine = null;
-        attackVFX.SetActive(true);
+        if (vfxGO == null) return;
+
+        var parent = vfxSlot != null ? vfxSlot : transform;
+        vfxGO.transform.SetParent(parent, false);
+
+        vfxGO.SetActive(false);
+
+        if (delay <= 0f)
+        {
+            vfxGO.SetActive(true);
+            return;
+        }
+
+        _delayRoutines.Add(StartCoroutine(DelayedActivate(vfxGO, delay)));
+    }
+
+    private IEnumerator DelayedActivate(GameObject vfxGO, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        _delayRoutines.RemoveAll(r => r == null);
+        vfxGO.SetActive(false);
+        vfxGO.SetActive(true);
     }
     
 
-    private void StopDelayRoutine()
+    private void StopDelayRoutines()
     {
-        if (_delayRoutine == null) return;
-        StopCoroutine(_delayRoutine);
-        _delayRoutine = null;
+        foreach (var routine in _delayRoutines)
+        {
+            if (routine == null) continue;
+            StopCoroutine(routine);
+        }
+        _delayRoutines.Clear();
+    }
+
+    private void DisableVFXs()
+    {
+        if (attackVFX != null)
+            attackVFX.SetActive(false);
+
+        if (comboAttackVFXs == null) return;
+        foreach (var hit in comboAttackVFXs)
+        {
+            if (hit?.vfxObj == null) continue;
+            hit.vfxObj.SetActive(false);
+        }
     }
 
     private void OnDestroy()
     {
-        StopDelayRoutine();
+        StopDelayRoutines();
     }
 }

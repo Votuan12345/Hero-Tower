@@ -60,6 +60,7 @@ namespace HeroTower.Player
         [SerializeField] private ParticleSystem vfxArmor;
         [SerializeField] private ParticleSystem vfxKey;
         [SerializeField] private ParticleSystem vfxCoin;
+        [SerializeField] private GameObject vfxRevive;
         
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
@@ -286,6 +287,8 @@ namespace HeroTower.Player
             AlignPathStartToCurrentAnchor(ref worldPath);
 
             ApplyDestinationStopOffset(destination, ref worldPath);
+            AlignFinalPointYToDestination(destination, ref worldPath);
+            
             _currentWorldPath = worldPath;
 
             var visualPath = BuildVisualPath(transform.position, worldPath);
@@ -415,6 +418,16 @@ namespace HeroTower.Player
                 accumulated += segLen;
             }
         }
+        
+        private static void AlignFinalPointYToDestination(MapNode destination, ref Vector3[] worldPath)
+        {
+            if (destination == null || worldPath == null || worldPath.Length == 0) return;
+
+            int lastIndex = worldPath.Length - 1;
+            var finalPos = worldPath[lastIndex];
+            finalPos.y = destination.transform.position.y;
+            worldPath[lastIndex] = finalPos;
+        }
 
         private static void TrimWorldPath(ref Vector3[] path, int newLastIndex)
         {
@@ -512,9 +525,9 @@ namespace HeroTower.Player
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
-        public void SetPower(int power)
+        public void SetPower(int power, bool isVFX = true)
         {
-            if (power > 0 && levelUp != null)
+            if (power > 0 && levelUp != null && isVFX)
             {
                 levelUp.SetActive(true);
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
@@ -543,8 +556,10 @@ namespace HeroTower.Player
         public void Revive(int revivePower) 
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
-            ResetInteractionCts();       
-            SetPower(revivePower);
+            ResetInteractionCts();
+            if (vfxRevive != null) vfxRevive.SetActive(true);
+            
+            SetPower(revivePower, false);
             StateMachine.DeadState.OnRevived();
         }
 

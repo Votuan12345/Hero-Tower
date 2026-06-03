@@ -172,10 +172,10 @@ public class GameManager : Singleton<GameManager>
         var deadState   = player.StateMachine.DeadState;
         int revivePower = deadState.RevivePower;
         
-        await UIManager.Instance.FadeUI.FadeInAsync();
+        await UIManager.Instance.FadeUI.FadeInAsync(delay: 0.2f);
         
         player.Revive(revivePower);
-        
+        Debug.Log("Check Fade");
         await UIManager.Instance.FadeUI.FadeOutAsync();
         
         player.ResolveCurrentNode();

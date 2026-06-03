@@ -203,9 +203,12 @@ namespace HeroTower.Map
             allNodes.Clear();
             allNodes = GetComponentsInChildren<MapNode>(true).ToList();
 
+            int i = 1;
             foreach (var node in allNodes)
             {
                 node.FindPowerDisplay();
+                node.gameObject.name = $"Node_{i++}";
+                node.GenerateIdFromName();
                 UnityEditor.EditorUtility.SetDirty(node);
             }
 

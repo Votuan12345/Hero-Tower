@@ -145,7 +145,7 @@ namespace HeroTower.Map
 #if UNITY_EDITOR
         [BoxGroup("Config")]
         [Button("Generate ID from Name")]
-        private void GenerateIdFromName()
+        public void GenerateIdFromName()
         {
             nodeId = gameObject.name.Replace(" ", "_");
             UnityEditor.EditorUtility.SetDirty(this);
