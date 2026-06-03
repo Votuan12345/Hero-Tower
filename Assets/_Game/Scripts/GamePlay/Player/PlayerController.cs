@@ -557,10 +557,15 @@ namespace HeroTower.Player
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
             ResetInteractionCts();
-            if (vfxRevive != null) vfxRevive.SetActive(true);
             
             SetPower(revivePower, false);
             StateMachine.DeadState.OnRevived();
+        }
+        
+        public void ShowRevivePowerVFX()
+        {
+            if (vfxRevive == null) return;
+            vfxRevive.SetActive(true);
         }
 
         public void ForceStop()
