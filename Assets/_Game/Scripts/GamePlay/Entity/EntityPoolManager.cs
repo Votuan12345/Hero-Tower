@@ -32,8 +32,7 @@ namespace HeroTower.Level
             _instanceMap[entity] = data.prefab;
 
             if (entity is T typed) return typed;
-
-            GameLogger.LogError($"[EntityPoolManager] Entity is not {typeof(T).Name}, releasing back.");
+            
             pool.Release(entity);
             return null;
         }
@@ -50,7 +49,6 @@ namespace HeroTower.Level
             }
             else
             {
-                GameLogger.LogWarning($"[EntityPoolManager] No mapping for '{entity.name}'. Destroying.");
                 Object.Destroy(entity.gameObject);
             }
         }
@@ -75,7 +73,6 @@ namespace HeroTower.Level
             );
 
             _pools[prefab] = pool;
-            GameLogger.Log($"[EntityPoolManager] Created pool for '{prefab.name}'");
             return pool;
         }
     }

@@ -31,8 +31,10 @@ namespace HeroTower.Camera
         private Vector2 _lastScreenPosition;
         private float _accumulatedDrag;
         private Tween _returnTween;
-
+        private UnityEngine.Camera _mainCamera;
+        
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
+        private const float DefaultPanSensitivity = 0.01f;
 
         private void Awake()
         {
@@ -102,8 +104,15 @@ namespace HeroTower.Camera
             }
             
             var direction = invertPan ? -1f : 1f;
-            var panDelta = new Vector3(frameDelta.x, frameDelta.y, 0f) * (panSensitivity * direction);
 
+            if (_mainCamera == null)
+                _mainCamera = UnityEngine.Camera.main;
+
+            if (_mainCamera == null) return;
+
+            float pixelToWorld = (_mainCamera.orthographicSize * 2f) / Screen.height;
+            float sensitivityMultiplier = panSensitivity / DefaultPanSensitivity;
+            var panDelta = new Vector3(frameDelta.x, frameDelta.y, 0f) * pixelToWorld * sensitivityMultiplier * direction;
             Anchor.localPosition += panDelta;
         }
 
@@ -121,8 +130,12 @@ namespace HeroTower.Camera
             _returnTween = Anchor
                 .DOLocalMove(Vector3.zero, returnDuration)
                 .SetEase(Ease.OutCubic)
-                .OnComplete(() => _state = CameraState.Following);
+                .OnComplete(() =>
+                {
+                    _state = CameraState.Following;
+                });
         }
+        
         
         [Button("Play Shake")]
         public void PlayShake(float force = 1f)

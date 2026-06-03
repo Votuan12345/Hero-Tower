@@ -12,20 +12,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Level_1
   m_EditorClassIdentifier: 
-  mapPrefab: {fileID: 7920852898293119941, guid: 6755dd5c612da384c9a9464c21d68891,
-    type: 3}
+  mapPrefab: {fileID: 34032432681091348, guid: bafbd080c510e3a4a9a14940148ea53e, type: 3}
   nodes:
   - id: Node_3
     localPosition: {x: 8.6, y: -7.22, z: 0}
-    neighborIds: []
+    neighborIds:
+    - Node_2
+    - Node_4
   - id: Node_4
     localPosition: {x: 0, y: 0, z: 0}
-    neighborIds: []
+    neighborIds:
+    - Node_3
   - id: Node_1
     localPosition: {x: -6.71, y: -2.06, z: 0}
-    neighborIds: []
+    neighborIds:
+    - Node_2
   - id: Node_2
     localPosition: {x: 6.74, y: 0, z: 0}
-    neighborIds: []
-  connections: []
+    neighborIds:
+    - Node_1
+    - Node_3
+  connections:
+  - fromId: Node_1
+    toId: Node_2
+    waypoints:
+    - {x: -13.508213, y: -1.0461063, z: 0}
+    - {x: -8.65036, y: -0.19281673, z: 0}
+    - {x: -4.2098994, y: 1.8013601, z: 0}
+    - {x: 0.07284355, y: 6.9036427, z: 0}
+    - {x: 2.9118605, y: 10.996943, z: 0}
+  - fromId: Node_2
+    toId: Node_3
+    waypoints:
+    - {x: 3.0295067, y: 11.053354, z: 0}
+    - {x: 8.485289, y: 6.666562, z: 0}
+  - fromId: Node_3
+    toId: Node_4
+    waypoints:
+    - {x: 7.771466, y: 6.7537413, z: 0}
+    - {x: 3.1053877, y: 7.0562844, z: 0}
+    - {x: -1.0030918, y: 3.5950148, z: 0}
+    - {x: -4.939848, y: -1.9192634, z: 0}
+    - {x: 2.534834, y: -6.466111, z: 0}
   enemyPool: []

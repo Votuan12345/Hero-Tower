@@ -1,0 +1,46 @@
+﻿using System;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using HeroTower.Core;
+using HeroTower.Entities;
+using HeroTower.Events;
+using HeroTower.Map;
+using HeroTower.Shared;
+
+namespace HeroTower.Player
+{
+    public class PlayerSaveTheGirlState : PlayerBaseState
+    {
+        private MapNode _targetNode;
+
+        public PlayerSaveTheGirlState(PlayerStateMachine sm) : base(sm) { }
+
+        public void Setup(MapNode node) => _targetNode = node;
+
+        public override void OnEnter()
+        {
+            player.SetInputEnabled(false);
+            ExecuteAsync(player.InteractionToken).Forget();
+        }
+
+        private async UniTaskVoid ExecuteAsync(CancellationToken ct)
+        {
+            try
+            {
+                var princess = _targetNode.Entities
+                    .OfType<PrincessEntity>()
+                    .FirstOrDefault();
+                
+                if (princess != null)
+                    princess.PlayDanceLoop();
+                
+                EventBus<PrincessRescuedEvent>.Raise(new PrincessRescuedEvent
+                {
+                    NodeId = _targetNode.NodeId
+                });
+            }
+            catch (OperationCanceledException) { }
+        }
+    }
+}

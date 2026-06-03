@@ -3,11 +3,27 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using HeroTower.Shared;
 using UnityEngine;
 using UnityEngine.Audio;
 
 public class AudioManager : Singleton<AudioManager>
 {
+    [Serializable]
+    private class EnemyAudioProfile
+    {
+        public string profileId = "default_enemy";
+        public AudioClip[] attackClips;
+        public AudioClip[] dieClips;
+    }
+
+    [Serializable]
+    private class WeaponAttackAudioProfile
+    {
+        public WeaponType weaponType = WeaponType.Unarmed;
+        public AudioClip[] attackClips;
+    }
+
     [Header("Music")]
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioMixerGroup musicMixer;
@@ -30,7 +46,19 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxCollectItem;
     public AudioClip sfxCollectKey;  
     public AudioClip sfxVictory;     
-    public AudioClip sfxDefeat;   
+    public AudioClip sfxDefeat;
+    public AudioClip sfxUseBooster;
+    public AudioClip sfxGetPoint;
+    
+    [Header("Gameplay - Player")]
+    [SerializeField] private AudioClip playerDieClip;
+    [SerializeField] private AudioClip[] playerHurtClips;
+    [SerializeField] private WeaponAttackAudioProfile[] playerAttackProfiles;
+
+    [Header("Gameplay - Enemy Profiles")]
+    [SerializeField] private EnemyAudioProfile[] enemyAudioProfiles;
+    [SerializeField] private AudioClip[] defaultEnemyAttackClips;
+    [SerializeField] private AudioClip[] defaultEnemyDieClips;
     
     public PlayerData AudioData { get; private set; }
     public bool IsMusicOn { get; private set; }
@@ -162,6 +190,89 @@ public class AudioManager : Singleton<AudioManager>
         
         var source = sfxSources[soundIndex];
         source.Stop();
+    }
+    #endregion
+
+    #region Gameplay Audio API
+    public void PlayPlayerAttack(WeaponType weaponType, float volume = 1f)
+    {
+        var profile = FindPlayerAttackProfile(weaponType);
+        var clip = GetRandomClip(profile?.attackClips);
+        if (clip != null) PlaySFX(clip, volume);
+    }
+
+    public void PlayPlayerHurt(float volume = 1f)
+    {
+        var clip = GetRandomClip(playerHurtClips);
+        if (clip != null) PlaySFX(clip, volume);
+    }
+
+    public void PlayPlayerDie(float volume = 1f)
+    {
+        if (playerDieClip != null) PlaySFX(playerDieClip, volume);
+    }
+
+    public void PlayEnemyAttack(string audioProfileId, float volume = 1f)
+    {
+        var profile = FindEnemyProfile(audioProfileId);
+        var clip = GetRandomClip(profile?.attackClips) ?? GetRandomClip(defaultEnemyAttackClips);
+        if (clip != null) PlaySFX(clip, volume);
+    }
+
+    public void PlayEnemyDie(string audioProfileId, float volume = 1f)
+    {
+        var profile = FindEnemyProfile(audioProfileId);
+        var clip = GetRandomClip(profile?.dieClips) ?? GetRandomClip(defaultEnemyDieClips);
+        if (clip != null) PlaySFX(clip, volume);
+    }
+
+    private EnemyAudioProfile FindEnemyProfile(string profileId)
+    {
+        if (enemyAudioProfiles == null || enemyAudioProfiles.Length == 0) return null;
+        var key = string.IsNullOrWhiteSpace(profileId) ? "default_enemy" : profileId;
+
+        foreach (var p in enemyAudioProfiles)
+        {
+            if (p == null || string.IsNullOrWhiteSpace(p.profileId)) continue;
+            if (string.Equals(p.profileId, key, StringComparison.OrdinalIgnoreCase))
+                return p;
+        }
+
+        return null;
+    }
+
+    private WeaponAttackAudioProfile FindPlayerAttackProfile(WeaponType weaponType)
+    {
+        if (playerAttackProfiles == null || playerAttackProfiles.Length == 0) return null;
+
+        foreach (var p in playerAttackProfiles)
+        {
+            if (p != null && p.weaponType == weaponType)
+                return p;
+        }
+
+        return null;
+    }
+
+    private static AudioClip GetRandomClip(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return null;
+
+        int validCount = 0;
+        for (int i = 0; i < clips.Length; i++)
+            if (clips[i] != null) validCount++;
+
+        if (validCount == 0) return null;
+
+        int target = UnityEngine.Random.Range(0, validCount);
+        for (int i = 0; i < clips.Length; i++)
+        {
+            if (clips[i] == null) continue;
+            if (target == 0) return clips[i];
+            target--;
+        }
+
+        return null;
     }
     #endregion
 

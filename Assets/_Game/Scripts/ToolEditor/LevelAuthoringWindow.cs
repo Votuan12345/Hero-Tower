@@ -163,17 +163,19 @@ namespace HeroTower.Editor
             DrawSortingLayerPopup(ref _terrainSortingLayer);
             _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order", _terrainSortingOrder);
             _terrainSortMode = (TerrainSortMode)EditorGUILayout.EnumPopup("Sort Mode", _terrainSortMode);
-            _mapScale = Mathf.Max(0.1f, EditorGUILayout.FloatField("Map Scale", _mapScale));
+            DrawGridScaleControls();
             _showGrid = EditorGUILayout.Toggle("Show Grid", _showGrid);
             _showHoverOutline = EditorGUILayout.Toggle("Show Hover Outline", _showHoverOutline);
             _restrictToBounds = EditorGUILayout.Toggle("Restrict To Bounds", _restrictToBounds);
             _gridPadding = Mathf.Max(0, EditorGUILayout.IntField("Grid Padding", _gridPadding));
-            _useCustomGridSize = EditorGUILayout.Toggle("Use Custom Grid Size", _useCustomGridSize);
+            _useCustomGridSize = EditorGUILayout.Toggle("Override Cell Spacing", _useCustomGridSize);
             if (_useCustomGridSize)
             {
-                _customCellWidth = Mathf.Max(0.1f, EditorGUILayout.FloatField("Cell Width", _customCellWidth));
-                _customCellHeight = Mathf.Max(0.05f, EditorGUILayout.FloatField("Cell Height", _customCellHeight));
+                _customCellWidth = Mathf.Max(0.1f, EditorGUILayout.FloatField("Spacing Width", _customCellWidth));
+                _customCellHeight = Mathf.Max(0.05f, EditorGUILayout.FloatField("Spacing Height", _customCellHeight));
+                EditorGUILayout.HelpBox("Giảm spacing nếu các block cùng scale nhưng khoảng cách snap đang bị thưa.", MessageType.None);
             }
+            DrawSelectedBlockPlacementControls();
             EditorGUILayout.HelpBox("Paint/Erase hỗ trợ kéo chuột (drag).", MessageType.None);
             DrawNudgeTools();
 
@@ -574,6 +576,49 @@ namespace HeroTower.Editor
             Undo.CollapseUndoOperations(g);
         }
 
+        private void DrawGridScaleControls()
+        {
+            EditorGUILayout.BeginVertical("box");
+            _mapScale = Mathf.Max(0.1f, EditorGUILayout.FloatField("Cell Scale", _mapScale));
+
+            var (cellWidth, cellHeight) = GetGridSize();
+            EditorGUILayout.LabelField("Effective Cell Size", $"{cellWidth:0.###} x {cellHeight:0.###}");
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.PrefixLabel("Quick Scale");
+            if (GUILayout.Button("1x", EditorStyles.miniButtonLeft)) _mapScale = 1f;
+            if (GUILayout.Button("2x", EditorStyles.miniButtonMid)) _mapScale = 2f;
+            if (GUILayout.Button("5x", EditorStyles.miniButtonRight)) _mapScale = 5f;
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawSelectedBlockPlacementControls()
+        {
+            if (_selectedBlock == null) return;
+
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Selected Block Placement", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            var nextOffset = EditorGUILayout.Vector2Field("Default Visual Offset", _selectedBlock.visualOffset);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(_selectedBlock, "Edit block placement");
+                _selectedBlock.visualOffset = nextOffset;
+                EditorUtility.SetDirty(_selectedBlock);
+                RebuildTerrainFromLayout();
+                SceneView.RepaintAll();
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Reset Block Offset"))
+                ResetSelectedBlockOffset();
+            if (GUILayout.Button("Bake Selected Nudge To Block"))
+                BakeSelectedNudgeToBlock();
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+        }
+
         private void SyncLayoutFromSceneRoot()
         {
             if (_mapLayout == null)
@@ -692,6 +737,34 @@ namespace HeroTower.Editor
             var key = BuildTerrainKey(_selectedTerrainCell, (int)_terrainLayerSlot);
             if (_terrainInstances.TryGetValue(key, out var go) && go != null)
                 go.transform.position = GetTerrainPlacementWorld(placement);
+        }
+
+        private void ResetSelectedBlockOffset()
+        {
+            if (_selectedBlock == null) return;
+            Undo.RecordObject(_selectedBlock, "Reset block visual offset");
+            _selectedBlock.visualOffset = Vector2.zero;
+            EditorUtility.SetDirty(_selectedBlock);
+            RebuildTerrainFromLayout();
+            SceneView.RepaintAll();
+        }
+
+        private void BakeSelectedNudgeToBlock()
+        {
+            if (!_hasSelectedTerrainCell || _mapLayout == null) return;
+            var placement = FindPlacement(_selectedTerrainCell);
+            if (placement == null || placement.blockData == null) return;
+
+            Undo.RecordObject(placement.blockData, "Bake terrain nudge to block");
+            Undo.RecordObject(_mapLayout, "Reset baked terrain nudge");
+            placement.blockData.visualOffset += placement.extraOffset;
+            placement.extraOffset = Vector2.zero;
+            EditorUtility.SetDirty(placement.blockData);
+            EditorUtility.SetDirty(_mapLayout);
+
+            _selectedBlock = placement.blockData;
+            RebuildTerrainFromLayout();
+            SceneView.RepaintAll();
         }
 
         private MapBlockPlacement FindPlacement(Vector2Int cell)

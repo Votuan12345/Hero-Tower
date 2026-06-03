@@ -48,9 +48,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d13fa07b434adf140a297e95b2618cf3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentPowerText: {fileID: 6067141645775567141}
   OutlineOb: {fileID: 3809939651708860620}
   model: {fileID: 2076829774237727942}
+  _skeletonAnimation: {fileID: 4406202124481417615}
+  _powerDisplay: {fileID: 3181944107663987378}
 --- !u!114 &4779062434278458589
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -195,7 +196,7 @@ Transform:
   m_GameObject: {fileID: 6478412167593269832}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.16, y: 0, z: 0}
+  m_LocalPosition: {x: -0.16, y: 0.05, z: 0}
   m_LocalScale: {x: 5.5, y: 5.5, z: 5.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -394,6 +395,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Power
       objectReference: {fileID: 0}
+    - target: {fileID: 45869126051991785, guid: 4b6691a565b07784099046d9bdcb0a4b,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -455,15 +461,15 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 6441290913952618389}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &6067141645775567141 stripped
+--- !u!114 &3181944107663987378 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 961200606754025136, guid: 4b6691a565b07784099046d9bdcb0a4b,
+  m_CorrespondingSourceObject: {fileID: 8452278742099510567, guid: 4b6691a565b07784099046d9bdcb0a4b,
     type: 3}
   m_PrefabInstance: {fileID: 6441290913952618389}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
+  m_Script: {fileID: 11500000, guid: 0ba911d6b669cc544a2e06ff633509af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 

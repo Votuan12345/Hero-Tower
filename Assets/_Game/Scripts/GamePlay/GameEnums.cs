@@ -17,7 +17,7 @@ namespace HeroTower.Shared
 
     public enum LevelResultType
     {
-        AllEnemiesDefeated,
+        EndRoomRescued,
         PrincessRescued,
         BossDefeated,
     }

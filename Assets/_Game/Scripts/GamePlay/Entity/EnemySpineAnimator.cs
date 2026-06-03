@@ -8,27 +8,44 @@ namespace HeroTower.Entities
 {
     public class EnemySpineAnimator : MonoBehaviour
     {
-        [SerializeField] private SkeletonAnimation mainSkeleton;
+        [SerializeField] protected SkeletonAnimation mainSkeleton;
         
-        [SerializeField] private GameObject dieRoot;         
-        [SerializeField] private SkeletonAnimation dieSkeleton; 
+        [SerializeField] protected GameObject dieRoot;         
+        [SerializeField] protected SkeletonAnimation dieSkeleton; 
         
-        [SerializeField] private float postDieDelay = 0.5f;
-        [SerializeField] private List<GameObject> disableObjectsWhenDead;
+        [SerializeField] protected float postDieDelay = 0.5f;
+        [SerializeField] protected List<GameObject> disableObjectsWhenDead;
         
-        private const string AnimIdle  = "idle";
-        private const string AnimFight = "fight";
-        private const string AnimHurt  = "hurt";
-        private const string AnimDie   = "die";
+        protected const string AnimIdle  = "idle";
+        protected const string AnimFight = "fight";
+        protected const string AnimHurt  = "hurt";
+        protected const string AnimDie   = "die";
+        
+        protected readonly List<MeshRenderer> _renderers = new();
         
         // ─── Lifecycle ───────────────────────────────────────────────────────────
-        private void Awake()
+        protected virtual void Awake()
         {
             if (dieRoot != null)
                 dieRoot.SetActive(false);
         }
-
-        public void SetFaceRight(bool faceRight)
+        
+        public virtual void SetOrderSorting(int orderInLayer)
+        {
+            if (_renderers.Count == 0)
+            {
+                _renderers.Add(mainSkeleton?.GetComponent<MeshRenderer>());
+                _renderers.Add(dieSkeleton?.GetComponent<MeshRenderer>());
+            }
+            
+            foreach (var r in _renderers)
+            {
+                if (r == null) continue;
+                r.sortingOrder = orderInLayer;
+            }
+        }
+        
+        public virtual void SetFaceRight(bool faceRight)
         {
             if (dieRoot == null) return;
             
@@ -38,7 +55,7 @@ namespace HeroTower.Entities
         }
 
         // ─── Public API ──────────────────────────────────────────────────────────
-        public void PlayIdle()
+        public virtual void PlayIdle()
         {
             mainSkeleton.AnimationState.SetAnimation(0, AnimIdle, loop: true);
         }
@@ -49,7 +66,7 @@ namespace HeroTower.Entities
         public UniTask PlayHurtAsync(CancellationToken ct)
             => PlayOneShotAsync(mainSkeleton, AnimHurt, ct);
 
-        public async UniTask PlayDieAsync(CancellationToken ct)
+        public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
             ShowDisableObjectsWhenDead(false);
             
@@ -69,8 +86,12 @@ namespace HeroTower.Entities
                 cancellationToken: ct);
         }
 
+        
+        protected UniTask PlayOneShotAsync(string animName, CancellationToken ct)
+            => PlayOneShotAsync(mainSkeleton, animName, ct);
+        
         // ─── Internal ────────────────────────────────────────────────────────────
-        private static async UniTask PlayOneShotAsync(SkeletonAnimation skeleton,
+        protected static async UniTask PlayOneShotAsync(SkeletonAnimation skeleton,
             string animName, CancellationToken ct)
         {
             if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
@@ -112,7 +133,7 @@ namespace HeroTower.Entities
                 skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
 
-        public void ResetToIdle()
+        public virtual void ResetToIdle()
         {
             if (dieRoot != null) dieRoot.SetActive(false);
             mainSkeleton.gameObject.SetActive(true);
@@ -121,7 +142,7 @@ namespace HeroTower.Entities
             ShowDisableObjectsWhenDead(true);
         }
         
-        private void ShowDisableObjectsWhenDead(bool show)
+        protected virtual void ShowDisableObjectsWhenDead(bool show)
         {
             if (disableObjectsWhenDead != null && disableObjectsWhenDead.Count > 0)
             {

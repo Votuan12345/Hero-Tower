@@ -27,8 +27,8 @@ namespace HeroTower.Entities
 
         protected override void UpdateCurrentPowerText()
         {
-            if (currentPowerText == null) return;
-            currentPowerText.SetText(_value <= 0 ? string.Empty : ZString.Concat("+", _value));
+            if (_powerDisplay == null) return;
+            _powerDisplay.Show(_value <= 0 ? string.Empty : ZString.Concat("+", _value));
         }
 
         public void Collect()
@@ -47,7 +47,7 @@ namespace HeroTower.Entities
         private void PlayCollectEffect()
         {
             // TODO: VFX → ObjectPool
-            gameObject.SetActive(false);
+            RequestDespawn();
         }
     }
 }

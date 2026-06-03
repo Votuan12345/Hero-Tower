@@ -1,4 +1,5 @@
 using HeroTower.Shared;
+using HeroTower.Entities;
 
 namespace HeroTower.Events
 {
@@ -19,6 +20,18 @@ namespace HeroTower.Events
         public int PowerGained;
     }
 
+    /// <summary></summary>
+    public struct PrincessRescuedEvent
+    {
+        public string NodeId;
+    }
+
+    /// <summary></summary>
+    public struct EndRoomRescuedEvent
+    {
+        public string NodeId;
+    }
+    
     /// <summary>Item picked up — Buff, DeBuff, Multiplier, or Key.</summary>
     public struct ItemCollectedEvent
     {
@@ -31,6 +44,11 @@ namespace HeroTower.Events
     {
         public int Value;
     }
+
+    public struct EntityDespawnRequestedEvent
+    {
+        public BaseEntity Entity;
+    }
     
     public struct AllKeysCollectedEvent
     {
@@ -41,11 +59,6 @@ namespace HeroTower.Events
     {
         public int OldValue;
         public int NewValue;
-    }
-    
-    public struct PrincessRescuedEvent
-    {
-        public string NodeId;
     }
 
     // ─── Player Events ───────────────────────────────────────────────────────────

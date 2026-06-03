@@ -14,43 +14,40 @@ namespace HeroTower.Entities
 
         [Header("Boss Anim Duration (Phase 1 stub)")]
         [SerializeField] private float roarDuration  = 1f;
-        [SerializeField] private float chestDuration = 1.5f;
 
         private BossEntityDataSO _bossData;
-
+        private BossSpineAnimator _bossSpineAnimator;
+        
         public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1)
         {
             base.Initialize(data, node, overridePower);
             _bossData = data;
+            
+            _bossSpineAnimator = GetComponent<BossSpineAnimator>();
+            _bossSpineAnimator?.ResetToIdle();
         }
 
-        public override void OnDefeated()
+        public override void OnDefeated(bool raiseEvent = true)
         {
-            EventBus<BossDefeatedEvent>.Raise(new BossDefeatedEvent
+            if (raiseEvent)
             {
-                BossId      = _bossData != null ? _bossData.entityId : string.Empty,
-                NodeId      = OccupiedNode?.NodeId,
-                PowerGained = _power
-            });
+                EventBus<BossDefeatedEvent>.Raise(new BossDefeatedEvent
+                {
+                    BossId      = _bossData != null ? _bossData.entityId : string.Empty,
+                    NodeId      = OccupiedNode?.NodeId,
+                    PowerGained = _power
+                });
+            }
 
             OnRemoved();
-            DiableGameObject();
+            RequestDespawn();
         }
 
         // ─── Boss-only Async Anim Stubs ───────────────────────────────────────────
 
-        public async UniTask PlayRoarAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Roar"), await AnimationEventReceiver
-            GameLogger.Log($"[BossEntity] PlayRoarAsync stub — {name}");
-            await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
-        }
-
-        public async UniTask PlayChestAsync(CancellationToken ct)
-        {
-            // TODO Phase 2: animator.SetTrigger("Chest"), await AnimationEventReceiver
-            GameLogger.Log($"[BossEntity] PlayChestAsync stub — {name}");
-            await UniTask.Delay(TimeSpan.FromSeconds(chestDuration), cancellationToken: ct);
-        }
+        public UniTask PlayRoarAsync(CancellationToken ct) =>
+            _bossSpineAnimator != null
+                ? _bossSpineAnimator.PlayRoarAsync(ct)
+                : UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: ct);
     }
 }

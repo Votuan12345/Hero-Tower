@@ -13,245 +13,276 @@ using UnityEngine;
 using HeroTower.Map;
 
 public class BoosterManager : Singleton<BoosterManager>
+{
+    [SerializeField] private BoosterDatabaseSO database;
+    [SerializeField] private PlayerController player;
+    [SerializeField] private HintPathVisualizer hintPathVisualizer;
+    [SerializeField] private DivineSwordTargeting divineSwordTargeting;
+
+    // ─── Runtime flags ───────────────────────────────────────────────────────
+    public bool IsGodBlessingActive { get; private set; }
+    public bool IsGodGuidesActive { get; private set; }
+    public bool IsDivineSwordActive { get; private set; }
+
+    private LevelConfigSO _currentConfig;
+    private DivineSwordDataSO _divineSwordData;
+    private MapNode _divineSwordHoveredNode;
+    private CancellationTokenSource _divineSwordCts;
+    private bool _isExecutingBooster;
+
+    private void OnEnable()
     {
-        [SerializeField] private BoosterDatabaseSO database;
-        [SerializeField] private PlayerController player;
-        [SerializeField] private HintPathVisualizer hintPathVisualizer;
-        [SerializeField] private DivineSwordTargeting divineSwordTargeting;
-        
-        // ─── Runtime flags ───────────────────────────────────────────────────────
-        public bool IsGodBlessingActive { get; private set; }
-        public bool IsGodGuidesActive   { get; private set; }
-        public bool IsDivineSwordActive  { get; private set; }
-        
-        private LevelConfigSO _currentConfig;
-        private DivineSwordDataSO _divineSwordData;
-        private MapNode _divineSwordHoveredNode;
-        private CancellationTokenSource _divineSwordCts;
+        EventBus<BoosterRequestedEvent>.Subscribe(HandleBoosterRequested);
+        EventBus<LevelStartedEvent>.Subscribe(HandleLevelStarted);
+    }
 
-        private void OnEnable()
+    private void OnDisable()
+    {
+        EventBus<BoosterRequestedEvent>.Unsubscribe(HandleBoosterRequested);
+        EventBus<LevelStartedEvent>.Unsubscribe(HandleLevelStarted);
+    }
+
+    // ─── Level Context ───────────────────────────────────────────────────────
+    public void SetLevelContext(LevelConfigSO config)
+    {
+        _currentConfig = config;
+    }
+
+    // ─── Event Handlers ──────────────────────────────────────────────────────
+
+    private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
+
+    private void HandleBoosterRequested(BoosterRequestedEvent evt)
+    {
+        var data = database?.Get(evt.BoosterId);
+        if (data == null)
         {
-            EventBus<BoosterRequestedEvent>.Subscribe(HandleBoosterRequested);
-            EventBus<LevelStartedEvent>.Subscribe(HandleLevelStarted);
+            GameLogger.LogError($"[BoosterManager] Booster not found: {evt.BoosterId}");
+            return;
         }
 
-        private void OnDisable()
+        if (_isExecutingBooster)
         {
-            EventBus<BoosterRequestedEvent>.Unsubscribe(HandleBoosterRequested);
-            EventBus<LevelStartedEvent>.Unsubscribe(HandleLevelStarted);
+            GameLogger.Log("[BoosterManager] Booster is executing. Request ignored.");
+            return;
         }
 
-        // ─── Level Context ───────────────────────────────────────────────────────
-        public void SetLevelContext(LevelConfigSO config)
+        if (IsBoosterActive(evt.BoosterId))
         {
-            _currentConfig  = config;
+            GameLogger.Log($"[BoosterManager] {evt.BoosterId} already active.");
+            return;
         }
+
+        var dataManager = DataManager.Instance;
+
+        if (dataManager.HasBooster(evt.BoosterId))
+        {
+            UseAndActivate(data);
+        }
+        else if (dataManager.PlayerData.Currency >= data.coinCost)
+            SpendAndActivate(data);
+        else
+            ShowAdsAndActivate(data);
+    }
+
+    // ─── Activation ──────────────────────────────────────────────────────────
+
+    private void UseAndActivate(BoosterDataSO data)
+    {
+        DataManager.Instance.UseBooster(data.BoosterId);
+        Activate(data);
+    }
+
+    private void SpendAndActivate(BoosterDataSO data)
+    {
+        DataManager.Instance.SpendCurrency(data.coinCost);
+        Activate(data);
+    }
+
+    private void ShowAdsAndActivate(BoosterDataSO data)
+    {
+        // TODO: AdsManager.ShowRewarded(() => Activate(data), "BOOSTER_" + data.boosterId);
+        GameLogger.Log($"[BoosterManager] Show Ads for {data.BoosterId} — stub");
+        Activate(data);
+    }
+
+    private void Activate(BoosterDataSO data)
+    {
+        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxUseBooster);
         
-        // ─── Event Handlers ──────────────────────────────────────────────────────
-
-        private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
-
-        private void HandleBoosterRequested(BoosterRequestedEvent evt)
+        switch (data.BoosterId)
         {
-            var data = database?.Get(evt.BoosterId);
-            if (data == null)
-            {
-                GameLogger.LogError($"[BoosterManager] Booster not found: {evt.BoosterId}");
+            case GodBlessingDataSO.ID:
+                ActivateGodBlessing(data as GodBlessingDataSO);
+                break;
+            case GodGuidesDataSO.ID:
+                ActivateGodGuides(data as GodGuidesDataSO);
+                break;
+            case DivineSwordDataSO.ID:
+                ActivateDivineSword(data as DivineSwordDataSO);
+                break;
+            default:
+                GameLogger.LogError($"[BoosterManager] No handler for: {data.BoosterId}");
                 return;
-            }
-            
-            if (IsBoosterActive(evt.BoosterId))
-            {
-                GameLogger.Log($"[BoosterManager] {evt.BoosterId} already active.");
-                return;
-            }
-
-            var dataManager = DataManager.Instance;
-            
-            if(dataManager.HasBooster(evt.BoosterId))
-            {
-                UseAndActivate(data);
-            }
-            else if (dataManager.PlayerData.Currency >= data.coinCost)
-                SpendAndActivate(data);
-            else
-                ShowAdsAndActivate(data);
         }
 
-        // ─── Activation ──────────────────────────────────────────────────────────
-
-        private void UseAndActivate(BoosterDataSO data)
+        EventBus<BoosterActivatedEvent>.Raise(new BoosterActivatedEvent
         {
-            DataManager.Instance.UseBooster(data.BoosterId);
-            Activate(data);
-        }
-        
-        private void SpendAndActivate(BoosterDataSO data)
+            BoosterId = data.BoosterId
+        });
+    }
+
+    // ─── God Blessing ────────────────────────────────────────────────────────
+
+    private void ActivateGodBlessing(GodBlessingDataSO data)
+    {
+        if (data == null) return;
+
+        IsGodBlessingActive = true;
+        int newPower = player.CurrentPower * data.powerMultiplier;
+        player.SetPower(newPower);
+        ApplyGodBlessingVisual();
+
+        GameLogger.Log($"[BoosterManager] God Blessing activated. Power x{data.powerMultiplier} = {newPower}");
+    }
+
+    private void ApplyGodBlessingVisual()
+    {
+        player.ShowGodBlessingVFX(true);
+        player.SetGodBlessingSkin();
+    }
+
+    private void ResetGodBlessingVisual()
+    {
+        // TODO: restore original sprite / stop VFX
+    }
+
+    // ─── God Guides ──────────────────────────────────────────────────────────
+
+    private void ActivateGodGuides(GodGuidesDataSO data)
+    {
+        if (data == null) return;
+        if (_currentConfig == null || player == null || player.CurrentNode == null)
         {
-            DataManager.Instance.SpendCurrency(data.coinCost);
-            Activate(data);
+            GameLogger.LogError("[BoosterManager] GodGuides: missing level context.");
+            return;
         }
 
-        private void ShowAdsAndActivate(BoosterDataSO data)
+        if (MapController.Current == null)
         {
-            // TODO: AdsManager.ShowRewarded(() => Activate(data), "BOOSTER_" + data.boosterId);
-            GameLogger.Log($"[BoosterManager] Show Ads for {data.BoosterId} — stub");
-            Activate(data);
+            GameLogger.LogError("[BoosterManager] GodGuides: MapController not ready.");
+            return;
         }
 
-        private void Activate(BoosterDataSO data)
+        bool isMoving = player.StateMachine.IsState<PlayerMovingState>();
+        MapNode startNode = isMoving
+            ? player.StateMachine.MovingState.Destination
+            : player.CurrentNode;
+
+        var hintNodes = GodGuidesPathfinder.FindHintPath(
+            startNode,
+            player.GodGuidesPower,
+            _currentConfig.levelType,
+            MapController.Current);
+
+        if (hintNodes.Count == 0)
         {
-            switch (data.BoosterId)
-            {
-                case GodBlessingDataSO.ID:
-                    ActivateGodBlessing(data as GodBlessingDataSO);
-                    break;
-                case GodGuidesDataSO.ID:
-                    ActivateGodGuides(data as GodGuidesDataSO);
-                    break;
-                case DivineSwordDataSO.ID:
-                    ActivateDivineSword(data as DivineSwordDataSO);
-                    break;
-                default:
-                    GameLogger.LogError($"[BoosterManager] No handler for: {data.BoosterId}");
-                    return;
-            }
-
-            EventBus<BoosterActivatedEvent>.Raise(new BoosterActivatedEvent
-            {
-                BoosterId = data.BoosterId
-            });
+            GameLogger.LogWarning("[BoosterManager] GodGuides: no path found.");
+            return;
         }
 
-        // ─── God Blessing ────────────────────────────────────────────────────────
+        // Convert node path → world path
+        var worldPath = BuildHintWorldPath(startNode, hintNodes);
+        if (worldPath == null || worldPath.Length < 2) return;
 
-        private void ActivateGodBlessing(GodBlessingDataSO data)
-        {
-            if (data == null) return;
-            
-            IsGodBlessingActive = true;
-            int newPower = player.CurrentPower * data.powerMultiplier;
-            player.SetPower(newPower);
-            ApplyGodBlessingVisual();
+        // Setup + show
+        hintPathVisualizer.Setup(
+            data.arrowSpacing,
+            data.minArrows,
+            data.maxArrows,
+            data.flowSpeed,
+            data.arrowScale);
 
-            GameLogger.Log($"[BoosterManager] God Blessing activated. Power x{data.powerMultiplier} = {newPower}");
-        }
+        hintPathVisualizer.ShowPath(worldPath);
 
-        private void ApplyGodBlessingVisual()
-        {
-            player.ShowGodBlessingVFX(true);
-            player.SetGodBlessingSkin();
-        }
+        IsGodGuidesActive = true;
 
-        private void ResetGodBlessingVisual()
-        {
-            // TODO: restore original sprite / stop VFX
-        }
-        
-        // ─── God Guides ──────────────────────────────────────────────────────────
+        GameLogger.Log($"[BoosterManager] God Guides activated. Path: {hintNodes.Count} nodes.");
+    }
 
-        private void ActivateGodGuides(GodGuidesDataSO data)
-        {
-            if (data == null) return;
-            if (_currentConfig == null || player == null || player.CurrentNode == null)
-            {
-                GameLogger.LogError("[BoosterManager] GodGuides: missing level context.");
-                return;
-            }
+    private Vector3[] BuildHintWorldPath(MapNode startNode,
+        List<MapNode> hintNodes)
+    {
+        var fullNodes = new List<MapNode> { startNode };
+        fullNodes.AddRange(hintNodes);
 
-            if (MapController.Current == null)
-            {
-                GameLogger.LogError("[BoosterManager] GodGuides: MapController not ready.");
-                return;
-            }
-            
-            var hintNodes = GodGuidesPathfinder.FindHintPath(
-                player.CurrentNode,
-                player.CurrentPower,
-                _currentConfig.levelType,
-                MapController.Current);
-
-            if (hintNodes.Count == 0)
-            {
-                GameLogger.LogWarning("[BoosterManager] GodGuides: no path found.");
-                return;
-            }
-
-            // Convert node path → world path
-            var fullHintNodes = new List<MapNode> { player.CurrentNode };
-            fullHintNodes.AddRange(hintNodes);
-
-            var worldPath = MapController.Current.GetFullMovePath(fullHintNodes);
-            if (worldPath == null || worldPath.Length < 2) return;
-
-            // Setup + show
-            hintPathVisualizer.Setup(
-                data.arrowSpacing,
-                data.minArrows,
-                data.maxArrows,
-                data.flowSpeed,
-                data.arrowScale);
-
-            hintPathVisualizer.ShowPath(worldPath);
-
-            IsGodGuidesActive = true;
-
-            GameLogger.Log($"[BoosterManager] God Guides activated. Path: {hintNodes.Count} nodes.");
-        }
-        
-            // ─── Divine Sword ────────────────────────────────────────────────────────
+        return MapController.Current.GetFullMovePath(fullNodes);
+    }
+    
+    // ─── Divine Sword ────────────────────────────────────────────────────────
 
     private void ActivateDivineSword(DivineSwordDataSO data)
     {
         if (data == null) return;
 
-        _divineSwordData        = data;
+        _divineSwordData = data;
         _divineSwordHoveredNode = null;
-        IsDivineSwordActive     = true;
-        
+        IsDivineSwordActive = true;
+
         divineSwordTargeting?.Show(player.transform.position);
 
         GameLogger.Log("[BoosterManager] Divine Sword activated — waiting for target.");
     }
-    
-    public void OnDivineSwordHover(MapNode node)
-    {
-        if (!IsDivineSwordActive) return;
 
-        if (node != null && HasCombatEntities(node))
+    public bool OnDivineSwordHover(MapNode node)
+    {
+        if (!IsDivineSwordActive) return false;
+
+        if (IsValidDivineSwordTarget(node))
         {
             _divineSwordHoveredNode = node;
+
+            float divineSwordMaxOffsetY = 0f;
+
+            foreach (var entity in node.BaseEntities)
+            {
+                if (entity != null && entity.DivineSwordOffsetY > divineSwordMaxOffsetY)
+                    divineSwordMaxOffsetY = entity.DivineSwordOffsetY;
+            }
+
+            divineSwordTargeting?.UpdateDivineSwordOffsetY(divineSwordMaxOffsetY);
             divineSwordTargeting?.TweenToEnemy(
                 node.transform.position,
                 _divineSwordData?.indicatorTweenDuration ?? 0.15f);
+
+            return true;
         }
-        else
-        {
-            _divineSwordHoveredNode = null;
-            divineSwordTargeting?.ReturnToPlayer();
-        }
+
+        _divineSwordHoveredNode = null;
+        divineSwordTargeting?.ReturnToPlayer(player.transform.position);
+        return false;
     }
-    
+
     public void OnDivineSwordHoverEnd()
     {
         if (!IsDivineSwordActive) return;
-        
+
         _divineSwordHoveredNode = null;
-        divineSwordTargeting?.ReturnToPlayer();
+        divineSwordTargeting?.ReturnToPlayer(player.transform.position);
     }
-    
+
     public void OnDivineSwordTap(MapNode node)
     {
         if (!IsDivineSwordActive) return;
 
-        if (node != null && HasCombatEntities(node))
+        if (IsValidDivineSwordTarget(node))
         {
             ExecuteDivineSword(node);
         }
         else
         {
             _divineSwordHoveredNode = null;
-            divineSwordTargeting?.ReturnToPlayer();
+            divineSwordTargeting?.ReturnToPlayer(player.transform.position);
             GameLogger.Log("[BoosterManager] Divine Sword: invalid target, waiting...");
         }
     }
@@ -259,85 +290,190 @@ public class BoosterManager : Singleton<BoosterManager>
     private void ExecuteDivineSword(MapNode targetNode)
     {
         if (targetNode == null) return;
-        
+
         _divineSwordCts?.Cancel();
         _divineSwordCts = new CancellationTokenSource();
         ExecuteDivineSwordAsync(targetNode, _divineSwordCts.Token).Forget();
     }
-    
+
     private async UniTaskVoid ExecuteDivineSwordAsync(MapNode targetNode, CancellationToken token)
     {
+        _isExecutingBooster = true;
         player.SetInputEnabled(false);
-    
-        if(divineSwordTargeting != null)
-            await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
-        
-        player.SetPower(player.CurrentPower + targetNode.TotalPower);
-        
-        var enemies = targetNode.Entities.OfType<EnemyEntity>().ToList();
-        foreach (var enemy in enemies) enemy.OnDefeated();
-        
-        GameManager.Instance.PlayShake();
-        
-        if(divineSwordTargeting != null)
-            await divineSwordTargeting.PlayerSwordVFXAsync(token);
-        
-        IsDivineSwordActive     = false;
-        _divineSwordHoveredNode = null;
-        _divineSwordData        = null;
-        divineSwordTargeting?.Hide();
-        
-        player.SetInputEnabled(true);
+
+        try
+        {
+            var enemies = targetNode.Entities.OfType<EnemyEntity>().ToList();
+            if (enemies.Count == 0) return;
+
+            int powerReward = enemies.Sum(enemy => enemy != null ? enemy.Power : 0);
+            string nodeId = targetNode.NodeId;
+            var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
+
+            foreach (var enemy in enemies)
+            {
+                defeatedEvents.Add(new DivineSwordDefeatInfo(
+                    enemy is BossEntity,
+                    enemy.EntityId,
+                    nodeId,
+                    enemy.Power));
+            }
+
+            if (divineSwordTargeting != null)
+                await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
+
+            GameManager.Instance.PlayShake();
+            
+            if (divineSwordTargeting != null)
+                divineSwordTargeting.PlayerSwordVFXAsync(token).Forget();
+            
+            var dieTasks = new List<UniTask>(enemies.Count);
+            foreach (var enemy in enemies)
+                if (enemy != null && enemy.IsActive)
+                    dieTasks.Add(enemy.PlayDieAsync(token));
+
+            if (dieTasks.Count > 0)
+                await UniTask.WhenAll(dieTasks);
+
+            foreach (var enemy in enemies)
+                if (enemy != null)
+                    enemy.OnDefeated(raiseEvent: false);
+
+            var path = MapController.Current.FindPath(player.CurrentNode, targetNode);
+            if (path == null || path.Count == 0)
+            {
+                GameLogger.LogWarning("[BoosterManager] Divine Sword: target defeated, but player path was not found.");
+                return;
+            }
+
+            var movementComplete = new UniTaskCompletionSource();
+            player.StartMovement(path, resolveOnComplete: false, onComplete: () => movementComplete.TrySetResult());
+            await movementComplete.Task.AttachExternalCancellation(token);
+
+            player.SetPower(player.CurrentPower + powerReward);
+            RaiseDelayedDefeatEvents(defeatedEvents);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            IsDivineSwordActive = false;
+            _divineSwordHoveredNode = null;
+            _divineSwordData = null;
+            _isExecutingBooster = false;
+            divineSwordTargeting?.Hide();
+
+            if (player.StateMachine.IsState<PlayerMovingState>())
+                player.StateMachine.ChangeState(player.StateMachine.IdleState);
+
+            player.SetInputEnabled(true);
+        }
     }
-    
+
     public void CancelDivineSword()
     {
         if (!IsDivineSwordActive) return;
 
-        IsDivineSwordActive     = false;
+        _divineSwordCts?.Cancel();
+        IsDivineSwordActive = false;
         _divineSwordHoveredNode = null;
-        _divineSwordData        = null;
+        _divineSwordData = null;
+        _isExecutingBooster = false;
         divineSwordTargeting?.Hide();
 
         GameLogger.Log("[BoosterManager] Divine Sword cancelled.");
     }
 
-        // ─── Reset ───────────────────────────────────────────────────────────────
+    // ─── Reset ───────────────────────────────────────────────────────────────
 
-        private void ResetAll()
+    private void ResetAll()
+    {
+        IsGodBlessingActive = false;
+        IsGodGuidesActive = false;
+
+        if (IsDivineSwordActive) CancelDivineSword();
+
+        ResetGodBlessingVisual();
+        hintPathVisualizer?.HidePath();
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────
+
+    private bool IsBoosterActive(string boosterId) =>
+        boosterId switch
         {
-            IsGodBlessingActive = false;
-            IsGodGuidesActive = false;
-            
-            if (IsDivineSwordActive) CancelDivineSword();
-            
-            ResetGodBlessingVisual();
-            hintPathVisualizer?.HidePath();
-        }
+            GodBlessingDataSO.ID => IsGodBlessingActive,
+            GodGuidesDataSO.ID => IsGodGuidesActive,
+            DivineSwordDataSO.ID => IsDivineSwordActive,
+            _ => false
+        };
 
-        // ─── Helpers ─────────────────────────────────────────────────────────────
+    private bool IsValidDivineSwordTarget(MapNode node)
+    {
+        if (node == null) return false;
+        if (player == null || player.CurrentNode == null) return false;
+        if (MapController.Current == null) return false;
+        if (!player.StateMachine.IsState<PlayerIdleState>()) return false;
+        if (!HasCombatEntities(node)) return false;
 
-        private bool IsBoosterActive(string boosterId) =>
-            boosterId switch
+        var neighbors = MapController.Current.GetNeighbors(player.CurrentNode);
+        if (!neighbors.Contains(node)) return false;
+
+        return MapController.Current.HasValidPath(player.CurrentNode, node);
+    }
+
+    private static bool HasCombatEntities(MapNode node)
+    {
+        foreach (var e in node.Entities)
+            if (e.EntityType is EntityType.Enemy
+                or EntityType.Boss)
+                return true;
+        return false;
+    }
+
+    private static void RaiseDelayedDefeatEvents(List<DivineSwordDefeatInfo> defeatedEvents)
+    {
+        foreach (var evt in defeatedEvents)
+        {
+            if (evt.IsBoss)
             {
-                GodBlessingDataSO.ID => IsGodBlessingActive,
-                GodGuidesDataSO.ID   => IsGodGuidesActive,
-                DivineSwordDataSO.ID => IsDivineSwordActive,
-                _                    => false
-            };
-
-        private static bool HasCombatEntities(MapNode node)
-        {
-            foreach (var e in node.Entities)
-                if (e.EntityType is EntityType.Enemy
-                    or EntityType.Boss) return true;
-            return false;
-        }
-
-        private void OnDestroy()
-        {
-            _divineSwordCts?.Cancel();
-            _divineSwordCts?.Dispose();
-            _divineSwordCts = null;
+                EventBus<BossDefeatedEvent>.Raise(new BossDefeatedEvent
+                {
+                    BossId = evt.EntityId,
+                    NodeId = evt.NodeId,
+                    PowerGained = evt.PowerGained
+                });
+            }
+            else
+            {
+                EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent
+                {
+                    NodeId = evt.NodeId,
+                    PowerGained = evt.PowerGained
+                });
+            }
         }
     }
+
+    private readonly struct DivineSwordDefeatInfo
+    {
+        public readonly bool IsBoss;
+        public readonly string EntityId;
+        public readonly string NodeId;
+        public readonly int PowerGained;
+
+        public DivineSwordDefeatInfo(bool isBoss, string entityId, string nodeId, int powerGained)
+        {
+            IsBoss = isBoss;
+            EntityId = entityId;
+            NodeId = nodeId;
+            PowerGained = powerGained;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        _divineSwordCts?.Cancel();
+        _divineSwordCts?.Dispose();
+        _divineSwordCts = null;
+    }
+}

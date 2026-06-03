@@ -29,7 +29,7 @@ namespace HeroTower.Player
         [Header("References")] 
         [SerializeField] private PathVisualizer pathVisualizer;
         [SerializeField] private Transform visualRoot;
-        [SerializeField] private TextMeshPro currentPowerTxt;
+        [SerializeField] private PowerDisplay powerDisplay;
 
         [Header("Input")] 
         [SerializeField] private LayerMask nodeLayerMask = ~0;
@@ -45,9 +45,15 @@ namespace HeroTower.Player
 
         [Header("Bow")]
         [SerializeField] private float bowStopOffsetBonus = 1.2f;
+
+        [Header("Default Weapon")]
+        [SerializeField] private WeaponDataSO unarmedWeaponData;
         
         [Header("VFX Booster")]
         [SerializeField] private GameObject godBlessingVFX;
+        
+        [Header("VFX Level Up")]
+        [SerializeField] private GameObject levelUp;
         
         [Header("VFX Collected")]
         [SerializeField] private ParticleSystem vfxWeapon;
@@ -71,6 +77,7 @@ namespace HeroTower.Player
         public MapNode CurrentNode { get; private set; }
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
+        public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _moveTween;
         private Tween _powerTween;
@@ -83,6 +90,8 @@ namespace HeroTower.Player
         private Vector3 _lastPosition;
         private Vector3 _currentMoveAnchorWorld;
         private const float PathPointEpsilon = 0.001f;
+        private int _projectedPower;
+        private bool _hasProjectedPower;
         
         private GameObject _vfxInstanceA;
         private GameObject _vfxInstanceB;
@@ -110,6 +119,8 @@ namespace HeroTower.Player
         private void Start()
         {
             NodeEffectController = GameManager.Instance?.NodeEffectController;
+            levelUp.SetActive(false);
+            godBlessingVFX.SetActive(false);
         }
 
         private void OnDestroy()
@@ -127,14 +138,16 @@ namespace HeroTower.Player
         public void Initialize(MapNode startNode, int startPower)
         {
             CurrentNode = startNode;
+            ClearProjectedPower();
             SetStartPower(startPower);
             transform.position = startNode.transform.position;
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             
             _lastAttackWasA = false;
-            CurrentWeaponData = null;
+            CurrentWeaponData = unarmedWeaponData;
             appearanceController?.Initialize();
+            SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             
             SetFacing(true);
@@ -172,9 +185,8 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 if (node == null) return;
-                BoosterManager.Instance.OnDivineSwordHover(node);
 
-                if (node.HasCombatEntity())
+                if (BoosterManager.Instance.OnDivineSwordHover(node))
                     BeginHover(node);
 
                 return;
@@ -260,7 +272,7 @@ namespace HeroTower.Player
             visualRoot.localScale = scale;
         }
         
-        public void StartMovement(List<MapNode> nodePath)
+        public void StartMovement(List<MapNode> nodePath, bool resolveOnComplete = true, Action onComplete = null)
         {
             StateMachine.MovingState.Setup(nodePath);
             StateMachine.ChangeState(StateMachine.MovingState);
@@ -268,6 +280,7 @@ namespace HeroTower.Player
                 node.MarkVisited();
 
             var destination = nodePath[^1];
+            SetProjectedPower(CalculateProjectedPower(destination, CurrentPower));
             _currentMoveAnchorWorld = transform.position;
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
             AlignPathStartToCurrentAnchor(ref worldPath);
@@ -280,7 +293,7 @@ namespace HeroTower.Player
 
             if (worldPath.Length <= 1)
             {
-                OnMovementComplete(destination);
+                OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
 
@@ -302,15 +315,25 @@ namespace HeroTower.Player
 
                     _lastPosition = transform.position;
                 })
-                .OnComplete(() => OnMovementComplete(destination));
+                .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
         }
 
-        private void OnMovementComplete(MapNode destination)
+        private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
         {
             transform.rotation = _initialRotation;
             CurrentNode = destination;
             _currentMoveAnchorWorld = transform.position;
-            ResolveDestinationInteraction();
+
+            if (resolveInteraction)
+            {
+                ResolveDestinationInteraction();
+                onComplete?.Invoke();
+                return;
+            }
+
+            spineAnimator?.PlayIdle();
+            pathVisualizer?.HidePath();
+            onComplete?.Invoke();
         }
 
         private static Vector3[] BuildVisualPath(Vector3 startPos, Vector3[] worldPath)
@@ -419,13 +442,13 @@ namespace HeroTower.Player
 
         private void UpdateCurrentPowerTxt(int oldPower, bool isAnimated = false)
         {
-            if (currentPowerTxt == null) return;
+            if (powerDisplay == null) return;
 
             _powerTween?.Kill();
 
             if (!isAnimated)
             {
-                currentPowerTxt.SetText(CurrentPower.ToString());
+                powerDisplay.Show(CurrentPower.ToString());
                 return;
             }
 
@@ -433,7 +456,7 @@ namespace HeroTower.Player
             _powerTween = DOTween.To(() => from, x =>
                 {
                     from = x;
-                    currentPowerTxt.SetText(x.ToString());
+                    powerDisplay.Show(x.ToString());
                 }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
         }
@@ -491,6 +514,12 @@ namespace HeroTower.Player
 
         public void SetPower(int power)
         {
+            if (power > 0 && levelUp != null)
+            {
+                levelUp.SetActive(true);
+                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
+            }
+            
             var oldPower = CurrentPower;
             CurrentPower = Mathf.Max(0, power);
 
@@ -503,6 +532,12 @@ namespace HeroTower.Player
             });
 
             UpdateCurrentPowerTxt(oldPower, true);
+        }
+
+        public void ClearProjectedPower()
+        {
+            _hasProjectedPower = false;
+            _projectedPower = 0;
         }
 
         public void Revive(int revivePower) 
@@ -570,13 +605,11 @@ namespace HeroTower.Player
         
         public void SetWeapon(WeaponDataSO weaponData)
         {
-            CurrentWeaponData = weaponData;
+            CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
             appearanceController?.SetWeapon(weaponData);
             
             // Swap VFX
             SwapCombatVFX(weaponData);
-
-            GameLogger.Log($"[Player] SetWeapon: {CurrentWeapon} Tier{(int)(weaponData?.tier ?? WeaponTier.Tier1)}");
         }
 
         public void SetArmor()
@@ -651,7 +684,14 @@ namespace HeroTower.Player
 
                 // Combat: delegate toàn bộ sang AttackState
                 case InteractionResultType.CombatWin:
+                    SetProjectedPower(CurrentPower + result.PowerDelta);
+                    ResetInteractionCts();
+                    StateMachine.AttackState.Setup(result, CurrentNode);
+                    StateMachine.ChangeState(StateMachine.AttackState);
+                    break;
+
                 case InteractionResultType.CombatLose:
+                    SetProjectedPower(0);
                     ResetInteractionCts();
                     StateMachine.AttackState.Setup(result, CurrentNode);
                     StateMachine.ChangeState(StateMachine.AttackState);
@@ -661,29 +701,26 @@ namespace HeroTower.Player
                 case InteractionResultType.BuffCollected:
                 case InteractionResultType.DeBuffCollected:
                 case InteractionResultType.MultiplierCollected:
-                    CollectItem(CurrentNode, result);
+                    CollectItems(CurrentNode);
                     break;
 
                 case InteractionResultType.KeyCollected:
-                    CollectItem(CurrentNode, result);
+                    CollectItems(CurrentNode);
                     break;
 
                 case InteractionResultType.PrincessRescued:
-                    RescuePrincess(CurrentNode);
-                    StateMachine.ChangeState(StateMachine.IdleState);
+                    ResetInteractionCts();
+                    StateMachine.SaveTheGirlState.Setup(CurrentNode);
+                    StateMachine.ChangeState(StateMachine.SaveTheGirlState);
+                    break;
+                case InteractionResultType.EndRoomReached:
+                    ResetInteractionCts();
+                    StateMachine.EndRoomState.Setup(CurrentNode);
+                    StateMachine.ChangeState(StateMachine.EndRoomState);
                     break;
             }
         }
-
-        private static void DefeatCombatEntities(MapNode node)
-        {
-            var targets = node.Entities
-                .OfType<EnemyEntity>()
-                .ToList();
-
-            foreach (var enemy in targets)
-                enemy.OnDefeated();
-        }
+       
         
         #region Collected
 
@@ -694,53 +731,144 @@ namespace HeroTower.Player
                 coin.Collect();
         }
 
-        private void CollectItem(MapNode node, InteractionResult result)
+        private void CollectItems(MapNode node)
         {
-            var item = node.Entities.OfType<ItemEntity>().FirstOrDefault();
-            if (item == null) return;
-            
-            var itemData = item.GetData<ItemDataSO>();
-            item.Collect();
-            CollectItemAsync(itemData, result, InteractionToken).Forget();
+            var items = node.Entities.OfType<ItemEntity>().ToList();
+            if (items.Count == 0)
+            {
+                StateMachine.ChangeState(StateMachine.IdleState);
+                return;
+            }
+
+            CollectItemsAsync(items, InteractionToken).Forget();
+        }
+
+        private void SetProjectedPower(int power)
+        {
+            _projectedPower = Mathf.Max(0, power);
+            _hasProjectedPower = true;
+        }
+
+        private int CalculateProjectedPower(MapNode node, int startPower)
+        {
+            if (node == null || !node.IsInteractable)
+                return startPower;
+
+            var result = InteractionResolver.Resolve(node, startPower);
+            if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
+                return 0;
+
+            if (result.ResultType == InteractionResultType.CombatWin)
+                return startPower + result.PowerDelta;
+
+            var power = startPower;
+            foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
+            {
+                if (item == null || !item.IsActive) continue;
+
+                var itemResult = InteractionResolver.ResolveItem(item, power);
+                if (itemResult.IsLethal)
+                    return 0;
+
+                if (itemResult.PowerMultiplier > 0f)
+                    power = Mathf.RoundToInt(power * itemResult.PowerMultiplier);
+                else if (itemResult.PowerDelta != 0)
+                    power += itemResult.PowerDelta;
+            }
+
+            return power;
         }
         
-        private async UniTaskVoid CollectItemAsync(ItemDataSO itemData, InteractionResult result,
+        private async UniTaskVoid CollectItemsAsync(List<ItemEntity> items,
             CancellationToken ct)
         {
+            bool weaponEquipped = false;
+            int virtualPower = CurrentPower;
+            int finalPower = CurrentPower;
+            bool hasLethal = false;
+            int lethalRevivePower = 0;
+            bool hasSpecialEffect = false;
+            InteractionResultType vfxType = InteractionResultType.BuffCollected;
+            ItemDataSO vfxItemData = null;
+
             try
             {
-                bool isSpecial = itemData != null && (itemData.IsWeapon || itemData.isArmor)
-                                 || result.ResultType == InteractionResultType.KeyCollected;
+                foreach (var item in items)
+                {
+                    if (item == null || !item.IsActive) continue;
 
-                // VFX
-                PlayCollectVFX(result.ResultType, itemData);
-                
-                if (isSpecial)
-                {
-                    await spineAnimator.PlayDanceRewardAsync(ct);
-                }
-                else
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+                    var itemData = item.GetData<ItemDataSO>();
+                    var result = InteractionResolver.ResolveItem(item, virtualPower);
+
+                    item.Collect();
+
+                    if (result.IsLethal)
+                    {
+                        hasLethal = true;
+                        lethalRevivePower = result.RevivePower;
+                        break;
+                    }
+
+                    if (result.PowerMultiplier > 0f)
+                    {
+                        virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
+                    }
+                    else if (result.PowerDelta != 0)
+                    {
+                        virtualPower += result.PowerDelta;
+                    }
+
+                    finalPower = virtualPower;
+
+                    if (vfxItemData == null)
+                    {
+                        vfxType = result.ResultType;
+                        vfxItemData = itemData;
+                    }
+
+                    hasSpecialEffect |= (itemData != null && (itemData.IsWeapon || itemData.isArmor))
+                                        || result.ResultType == InteractionResultType.KeyCollected;
+
+                    if (itemData == null) continue;
+
+                    if (itemData.IsWeapon)
+                    {
+                        if (weaponEquipped) continue;
+                        weaponEquipped = true;
+                        SetWeapon(itemData.weaponData);
+                    }
+                    else if (itemData.isArmor)
+                    {
+                        SetArmor();
+                    }
                 }
 
-                // Apply power sau anim
-                if (result.PowerMultiplier > 0f)
-                    SetPower(Mathf.RoundToInt(CurrentPower * result.PowerMultiplier));
-                else if (result.PowerDelta != 0)
-                    SetPower(CurrentPower + result.PowerDelta);
-                
-                // Appearance
-                if (itemData != null)
+                if (hasLethal)
                 {
-                    if (itemData.IsWeapon) SetWeapon(itemData.weaponData);
-                    else if (itemData.isArmor) SetArmor();
+                    SetProjectedPower(0);
+                    StateMachine.DeadState.SetDeathContext(lethalRevivePower, CurrentNode);
+                    SetPower(0);
+                    EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                    StateMachine.ChangeState(StateMachine.DeadState);
+                    return;
                 }
+
+                SetProjectedPower(finalPower);
+
+                if (vfxItemData != null)
+                    PlayCollectVFX(vfxType, vfxItemData);
+
+                if (hasSpecialEffect) await spineAnimator.PlayDanceRewardAsync(ct);
+                else await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+
+                if (finalPower != CurrentPower)
+                    SetPower(finalPower);
             }
             catch (OperationCanceledException) { }
             finally
             {
-                StateMachine.ChangeState(StateMachine.IdleState);
+                if (!StateMachine.IsState<PlayerDeadState>())
+                    StateMachine.ChangeState(StateMachine.IdleState);
             }
         }
 
@@ -750,6 +878,7 @@ namespace HeroTower.Player
             {
                 if (itemData.IsWeapon || itemData.isArmor)
                 {
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
                     var vfx = itemData.isArmor ? vfxArmor : vfxWeapon;
                     vfx?.Play();
                     return;
@@ -759,22 +888,15 @@ namespace HeroTower.Player
             switch (type)
             {
                 case InteractionResultType.KeyCollected:
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
                     vfxKey?.Play();
                     break;
                 default:
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
                     vfxCoin?.Play();
                     break;
             }
         }
         #endregion
-
-        private static void RescuePrincess(MapNode node)
-        {
-            var princess = node.Entities
-                .OfType<PrincessEntity>()
-                .FirstOrDefault();
-
-            princess?.Rescue();
-        }
     }
 }

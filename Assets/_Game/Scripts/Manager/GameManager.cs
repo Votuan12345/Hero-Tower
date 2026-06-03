@@ -32,11 +32,10 @@ public class GameManager : Singleton<GameManager>
     private int _currentLevelId;
     private int _enemyRemaining;
     private bool _bossDefeated;
-    private bool _princessRescued;
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
-    private CancellationTokenSource _winFlowCts;
+    private CancellationTokenSource _gameStateFlowCts;
     
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
@@ -53,24 +52,28 @@ public class GameManager : Singleton<GameManager>
     {
         EventBus<EnemyDefeatedEvent>.Subscribe(HandleEnemyDefeated);
         EventBus<BossDefeatedEvent>.Subscribe(HandleBossDefeated);
-        EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessRescued);
         EventBus<ItemCollectedEvent>.Subscribe(HandleItemCollected);
         EventBus<LevelFailedEvent>.Subscribe(HandleLevelFailed);
         EventBus<CoinCollectedEvent>.Subscribe(HandleCoinCollected);
+        EventBus<EntityDespawnRequestedEvent>.Subscribe(HandleEntityDespawnRequested);
+        EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessSaved);
+        EventBus<EndRoomRescuedEvent>.Subscribe(HandleEndRoomRescued);
     }
 
     private void OnDisable()
     {
         EventBus<EnemyDefeatedEvent>.Unsubscribe(HandleEnemyDefeated);
         EventBus<BossDefeatedEvent>.Unsubscribe(HandleBossDefeated);
-        EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessRescued);
         EventBus<ItemCollectedEvent>.Unsubscribe(HandleItemCollected);
         EventBus<LevelFailedEvent>.Unsubscribe(HandleLevelFailed);
         EventBus<CoinCollectedEvent>.Unsubscribe(HandleCoinCollected);
+        EventBus<EntityDespawnRequestedEvent>.Unsubscribe(HandleEntityDespawnRequested);
+        EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessSaved);
+        EventBus<EndRoomRescuedEvent>.Unsubscribe(HandleEndRoomRescued);
         
-        _winFlowCts?.Cancel();
-        _winFlowCts?.Dispose();
-        _winFlowCts = null;
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = null;
     }
 
     // ─── Level Loading ───────────────────────────────────────────────────────
@@ -95,7 +98,6 @@ public class GameManager : Singleton<GameManager>
         _currentConfig   = config;
         _enemyRemaining  = CountEnemyTargets(config);
         _bossDefeated    = false;
-        _princessRescued = false;
         _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _levelCompleted  = false;
         _levelFailed     = false;
@@ -193,11 +195,7 @@ public class GameManager : Singleton<GameManager>
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
-
-        _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
-        
-        if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
-            TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
+        _enemyRemaining = Mathf.Max(0, _enemyRemaining - 1);
     }
 
     private void HandleBossDefeated(BossDefeatedEvent evt)
@@ -212,19 +210,6 @@ public class GameManager : Singleton<GameManager>
             TriggerLevelComplete(LevelResultType.BossDefeated);
             return;
         }
-
-        if (_currentConfig.levelType == LevelType.Normal && _enemyRemaining <= 0)
-            TriggerLevelComplete(LevelResultType.AllEnemiesDefeated);
-    }
-
-    private void HandlePrincessRescued(PrincessRescuedEvent evt)
-    {
-        if (_currentConfig == null || _levelCompleted || _levelFailed) return;
-
-        _princessRescued = true;
-
-        if (_currentConfig.levelType == LevelType.SaveTheGirl)
-            TriggerLevelComplete(LevelResultType.PrincessRescued);
     }
 
     private void HandleItemCollected(ItemCollectedEvent evt)
@@ -249,6 +234,17 @@ public class GameManager : Singleton<GameManager>
     {
         if (_levelCompleted || _levelFailed) return;
         _levelFailed = true;
+        
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
+        
+        LoseFlowAsync(_gameStateFlowCts.Token).Forget();
+    }
+    
+    private async UniTask LoseFlowAsync(CancellationToken token)
+    {
+        await UniTask.WaitForSeconds(1f, cancellationToken: token);
         ShowLosePopup();
     }
 
@@ -256,6 +252,24 @@ public class GameManager : Singleton<GameManager>
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
         DataManager.Instance.AddCurrency(evt.Value);
+    }
+
+    private void HandlePrincessSaved(PrincessRescuedEvent evt)
+    {
+        if (_currentConfig == null || _levelCompleted || _levelFailed) return;
+        TriggerLevelComplete(LevelResultType.PrincessRescued);
+    }
+    
+    private void HandleEndRoomRescued(EndRoomRescuedEvent evt)
+    {
+        if (_currentConfig == null || _levelCompleted || _levelFailed) return;
+        TriggerLevelComplete(LevelResultType.EndRoomRescued);
+    }
+
+    private void HandleEntityDespawnRequested(EntityDespawnRequestedEvent evt)
+    {
+        if (evt.Entity == null) return;
+        _levelLoader?.DespawnEntity(evt.Entity);
     }
 
     // ─── Win Flow ────────────────────────────────────────────────────────────
@@ -269,27 +283,17 @@ public class GameManager : Singleton<GameManager>
             ResultType = resultType
         });
 
-        _winFlowCts?.Cancel();
-        _winFlowCts?.Dispose();
-        _winFlowCts = new CancellationTokenSource();
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
 
-        WinFlowAsync(resultType, _winFlowCts.Token).Forget();
+        WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
     
-    private async UniTaskVoid WinFlowAsync(LevelResultType resultType, CancellationToken ct)
+    private async UniTaskVoid WinFlowAsync(CancellationToken ct)
     {
         try
         {
-            // SaveTheGirl: princess dance trước
-            if (resultType == LevelResultType.PrincessRescued)
-            {
-                var princess = FindPrincess();
-                if (princess != null)
-                {
-                    princess.PlayDanceLoop();
-                }
-            }
-            
             player.PlayDanceWinLoop();
             
             await UniTask.Delay(
@@ -339,17 +343,5 @@ public class GameManager : Singleton<GameManager>
         }
 
         return result;
-    }
-    
-    private static PrincessEntity FindPrincess()
-    {
-        if (MapController.Current == null) return null;
-
-        foreach (var node in MapController.Current.GetAllNodes())
-        foreach (var entity in node.Entities)
-            if (entity is PrincessEntity princess)
-                return princess;
-
-        return null;
     }
 }

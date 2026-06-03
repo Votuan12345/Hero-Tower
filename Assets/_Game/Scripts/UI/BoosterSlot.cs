@@ -57,7 +57,7 @@ using UnityEngine.UI;
         private void OnClick()
         {
             if (_data == null) return;
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            // AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
             EventBus<BoosterRequestedEvent>.Raise(new BoosterRequestedEvent
             {
                 BoosterId = _data.BoosterId
