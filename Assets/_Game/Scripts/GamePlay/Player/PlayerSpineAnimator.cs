@@ -16,7 +16,7 @@ namespace HeroTower.Player
 
         [Header("Arrow")]
         [SerializeField] private GameObject idleArrow;
-        [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
 
         // Anim name constants
         private const string AnimIdle  = "idle";
@@ -89,6 +89,15 @@ namespace HeroTower.Player
         {
             if (idleArrow != null)
                 idleArrow.SetActive(show);
+        }
+
+        public async UniTask ShowIdleArrowAync(CancellationToken ct)
+        {
+            ShowIdleArrow(true);
+            
+            await UniTask.Delay(TimeSpan.FromSeconds(arrowReleaseFraction), cancellationToken: ct);
+            
+            ShowIdleArrow(false);
         }
         
         public UniTask PlayDanceRewardAsync(CancellationToken ct)

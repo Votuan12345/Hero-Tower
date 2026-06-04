@@ -79,6 +79,18 @@ public class GameManager : Singleton<GameManager>
     // ─── Level Loading ───────────────────────────────────────────────────────
     public void LoadLevel(int levelId)
     {
+        LoadLevelFlowAsync(levelId).Forget();
+    }
+    
+    private async UniTaskVoid LoadLevelFlowAsync(int levelId)
+    {
+        LoadLevelImmediate(levelId);
+
+        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
+    }
+    
+    private void LoadLevelImmediate(int levelId)
+    {
         _currentLevelId = levelId;
 
         if (_levelLoader == null)
@@ -86,12 +98,12 @@ public class GameManager : Singleton<GameManager>
 
         var config = _levelLoader.LoadLevel(levelId);
         if (config == null) return;
-        
-        var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
+
         BoosterManager.Instance?.SetLevelContext(config);
-        
+
         StartLevel(config);
     }
+    
 
     public void StartLevel(LevelConfigSO config)
     {
@@ -135,7 +147,7 @@ public class GameManager : Singleton<GameManager>
 
     public void OnRevive()
     {
-        _levelFailed = false;
+        _levelFailed = false; 
         // TODO: Respawn player
     }
 
@@ -173,11 +185,14 @@ public class GameManager : Singleton<GameManager>
         int revivePower = deadState.RevivePower;
         
         player.Revive(revivePower);
+        player.SetInputEnabled(false);
+        player.ShowRevivePowerVFX();
         
         await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.3f);
         
+        await UniTask.Delay(System.TimeSpan.FromSeconds(1f));
+
         player.ResolveCurrentNode();
-        player.ShowRevivePowerVFX();
     }
 
     public void ShowTreasurePopup()

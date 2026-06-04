@@ -12,17 +12,17 @@ namespace HeroTower.Entities
     {
         public override EntityType EntityType => EntityType.Boss;
 
-        [Header("Boss Anim Duration (Phase 1 stub)")]
-        [SerializeField] private float roarDuration  = 1f;
+        [Header("Boss Anim Duration (Phase 1 stub)")] [SerializeField]
+        private float roarDuration = 1f;
 
         private BossEntityDataSO _bossData;
         private BossSpineAnimator _bossSpineAnimator;
-        
+
         public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1)
         {
             base.Initialize(data, node, overridePower);
             _bossData = data;
-            
+
             _bossSpineAnimator = GetComponent<BossSpineAnimator>();
             _bossSpineAnimator?.ResetToIdle();
         }
@@ -33,8 +33,8 @@ namespace HeroTower.Entities
             {
                 EventBus<BossDefeatedEvent>.Raise(new BossDefeatedEvent
                 {
-                    BossId      = _bossData != null ? _bossData.entityId : string.Empty,
-                    NodeId      = OccupiedNode?.NodeId,
+                    BossId = _bossData != null ? _bossData.entityId : string.Empty,
+                    NodeId = OccupiedNode?.NodeId,
                     PowerGained = _power
                 });
             }
@@ -45,9 +45,16 @@ namespace HeroTower.Entities
 
         // ─── Boss-only Async Anim Stubs ───────────────────────────────────────────
 
-        public UniTask PlayRoarAsync(CancellationToken ct) =>
-            _bossSpineAnimator != null
-                ? _bossSpineAnimator.PlayRoarAsync(ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: ct);
+        public async UniTask PlayRoarAsync(CancellationToken ct)
+        {
+            if(_bossData.isMale) AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxMaleBossRoar);
+            else AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxFemaleBossRoar);
+            
+            if (_bossSpineAnimator != null)
+            {
+                await _bossSpineAnimator.PlayRoarAsync(ct);
+            }
+            else await UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: ct);
+        }
     }
 }

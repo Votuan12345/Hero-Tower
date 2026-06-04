@@ -77,7 +77,7 @@ namespace HeroTower.Camera
             _startScreenPosition = finger.ScreenPosition;
             _lastScreenPosition = finger.ScreenPosition;
             _accumulatedDrag = 0f;
-
+            
             if (_state == CameraState.Returning)
             {
                 _returnTween?.Kill();

@@ -101,6 +101,12 @@ namespace HeroTower.Editor
         private bool _hasLastEditedCell;
 
         private const string TerrainRootName = "GD_Terrain_Root";
+        private const string PrefPrefix = "HeroTower.LevelAuthoring.";
+        private const string PrefMapScale = PrefPrefix + "MapScale";
+        private const string PrefGridPadding = PrefPrefix + "GridPadding";
+        private const string PrefUseCustomGridSize = PrefPrefix + "UseCustomGridSize";
+        private const string PrefCustomCellWidth = PrefPrefix + "CustomCellWidth";
+        private const string PrefCustomCellHeight = PrefPrefix + "CustomCellHeight";
 
         [MenuItem("HeroTower/Level Authoring Tool")]
         public static void Open()
@@ -111,13 +117,33 @@ namespace HeroTower.Editor
 
         private void OnEnable()
         {
+            LoadEditorPrefs();
             SceneView.duringSceneGui += OnSceneGUI;
             RebuildTerrainCache();
         }
 
         private void OnDisable()
         {
+            SaveEditorPrefs();
             SceneView.duringSceneGui -= OnSceneGUI;
+        }
+
+        private void LoadEditorPrefs()
+        {
+            _mapScale = Mathf.Max(0.1f, EditorPrefs.GetFloat(PrefMapScale, _mapScale));
+            _gridPadding = Mathf.Max(0, EditorPrefs.GetInt(PrefGridPadding, _gridPadding));
+            _useCustomGridSize = EditorPrefs.GetBool(PrefUseCustomGridSize, _useCustomGridSize);
+            _customCellWidth = Mathf.Max(0.1f, EditorPrefs.GetFloat(PrefCustomCellWidth, _customCellWidth));
+            _customCellHeight = Mathf.Max(0.05f, EditorPrefs.GetFloat(PrefCustomCellHeight, _customCellHeight));
+        }
+
+        private void SaveEditorPrefs()
+        {
+            EditorPrefs.SetFloat(PrefMapScale, Mathf.Max(0.1f, _mapScale));
+            EditorPrefs.SetInt(PrefGridPadding, Mathf.Max(0, _gridPadding));
+            EditorPrefs.SetBool(PrefUseCustomGridSize, _useCustomGridSize);
+            EditorPrefs.SetFloat(PrefCustomCellWidth, Mathf.Max(0.1f, _customCellWidth));
+            EditorPrefs.SetFloat(PrefCustomCellHeight, Mathf.Max(0.05f, _customCellHeight));
         }
 
         private void OnGUI()
