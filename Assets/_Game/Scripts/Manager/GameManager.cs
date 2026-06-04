@@ -172,13 +172,12 @@ public class GameManager : Singleton<GameManager>
         var deadState   = player.StateMachine.DeadState;
         int revivePower = deadState.RevivePower;
         
-        await UIManager.Instance.FadeUI.FadeInAsync();
-        
         player.Revive(revivePower);
         
-        await UIManager.Instance.FadeUI.FadeOutAsync();
+        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.3f);
         
         player.ResolveCurrentNode();
+        player.ShowRevivePowerVFX();
     }
 
     public void ShowTreasurePopup()

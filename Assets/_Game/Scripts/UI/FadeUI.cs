@@ -87,6 +87,7 @@ public class FadeUI : MonoBehaviour
 
             currentTween?.Kill();
 
+            canvasGroup.gameObject.SetActive(true);
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
             canvasGroup.alpha = 1f;

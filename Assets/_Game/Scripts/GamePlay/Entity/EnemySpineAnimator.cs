@@ -69,7 +69,7 @@ namespace HeroTower.Entities
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
             ShowDisableObjectsWhenDead(false);
-            
+              
             if (dieSkeleton != null && dieRoot != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
@@ -83,7 +83,7 @@ namespace HeroTower.Entities
             
             await UniTask.Delay(
                 System.TimeSpan.FromSeconds(postDieDelay),
-                cancellationToken: ct);
+                cancellationToken: ct); 
         }
 
         

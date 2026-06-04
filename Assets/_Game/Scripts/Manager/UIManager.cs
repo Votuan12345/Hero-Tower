@@ -34,6 +34,7 @@ public class UIManager : Singleton<UIManager>
         treasurePopup.Init();
         
         if(!popupUI.activeSelf) popupUI.SetActive(true);
+        if(fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
         
         // Show
         ShowHome();
