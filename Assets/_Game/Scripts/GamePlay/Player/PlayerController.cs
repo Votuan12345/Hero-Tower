@@ -57,8 +57,8 @@ namespace HeroTower.Player
         
         [Header("VFX Collected")]
         [SerializeField] private GameObject vfxWeaponCollected;
-        [SerializeField] private ParticleSystem vfxKey;
-        [SerializeField] private ParticleSystem vfxCoin;
+        [SerializeField] private GameObject vfxKey;
+        [SerializeField] private GameObject vfxCoin;
         [SerializeField] private GameObject vfxRevive;
         
         [Header("Slot VFX")]
@@ -122,6 +122,9 @@ namespace HeroTower.Player
             vfxPowerUp?.SetActive(false);
             vfxRevive?.SetActive(false);
             godBlessingVFX?.SetActive(false);
+            vfxKey?.SetActive(false);
+            vfxCoin?.SetActive(false);
+            vfxWeaponCollected?.SetActive(false);
         }
 
         private void OnDestroy()
@@ -908,7 +911,7 @@ namespace HeroTower.Player
                 if (itemData.IsWeapon || itemData.isArmor)
                 {
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
-                    vfxWeaponCollected.SetActive(true);
+                    vfxWeaponCollected?.SetActive(true);
                     return;
                 }
             }
@@ -917,11 +920,11 @@ namespace HeroTower.Player
             {
                 case InteractionResultType.KeyCollected:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
-                    vfxKey?.Play();
+                    vfxKey?.SetActive(true);
                     break;
                 default:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
-                    vfxCoin?.Play();
+                    vfxCoin?.SetActive(true);
                     break;
             }
         }
