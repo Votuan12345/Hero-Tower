@@ -82,7 +82,7 @@ namespace HeroTower.Level
                 return null;
             }
 
-            _player.Initialize(startNode, config.playerStartPower);
+            _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
             return config;
         }
 

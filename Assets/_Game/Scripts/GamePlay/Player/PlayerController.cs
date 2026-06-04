@@ -136,7 +136,7 @@ namespace HeroTower.Player
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public void Initialize(MapNode startNode, int startPower)
+        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
         {
             CurrentNode = startNode;
             ClearProjectedPower();
@@ -151,7 +151,7 @@ namespace HeroTower.Player
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             
-            SetFacing(true);
+            SetFacing(isPlayerFaceRight);
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false); 
             
