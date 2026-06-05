@@ -12,10 +12,63 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 971ae1f0547a8db4e88e0a4ebd046ed5, type: 3}
   m_Name: Level_5
   m_EditorClassIdentifier: 
-  levelId: 0
+  levelId: 5
   levelType: 1
-  mapGraphSO: {fileID: 11400000, guid: c8648089af92f4e488962c46f5c47d4b, type: 2}
+  mapGraphSO: {fileID: 11400000, guid: a3a1f8a4dd6edb24cb5fd00ac80c594d, type: 2}
   enemyPoolOverride: []
-  playerStartNodeId: 
-  playerStartPower: 2
-  spawnConfigs: []
+  playerStartNodeId: Node_1
+  playerStartPower: 15
+  isPlayerFaceRight: 1
+  spawnConfigs:
+  - nodeId: Node_2
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 10
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_3
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 20
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_4
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 19
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 20
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 1, y: 0}
+    - {x: -1, y: 0}
+  - nodeId: Node_5
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
+      powerOverride: 0
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    - data: {fileID: 11400000, guid: 62d46e147e4787448a029d8eac11667e, type: 2}
+      powerOverride: 70
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 1, y: 0}
+    - {x: -1, y: 0}
