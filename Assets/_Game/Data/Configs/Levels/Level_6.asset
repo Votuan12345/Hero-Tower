@@ -14,8 +14,67 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   levelId: 0
   levelType: 0
-  mapGraphSO: {fileID: 11400000, guid: c8648089af92f4e488962c46f5c47d4b, type: 2}
+  mapGraphSO: {fileID: 11400000, guid: 604c756b91b90654c9814a4be5bca399, type: 2}
   enemyPoolOverride: []
-  playerStartNodeId: 
-  playerStartPower: 2
-  spawnConfigs: []
+  playerStartNodeId: Node_1
+  playerStartPower: 20
+  spawnConfigs:
+  - nodeId: Node_2
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 15
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_3
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
+      powerOverride: 25
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_4
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 60
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_5
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 3acef9007306c0f44acb9cbff9d3a886, type: 2}
+      powerOverride: 0
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_6
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
+      powerOverride: 25
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_7
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 15
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
+      powerOverride: 10
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    offsets:
+    - {x: 1, y: 0}
+    - {x: -1, y: 0}
