@@ -176,7 +176,10 @@ namespace HeroTower.Map
         public void FindPowerDisplay()
         {
             powerDisplay = GetComponentInChildren<PowerDisplay>(true);
+            if (powerDisplay == null) return;
+            
             powerDisplay.gameObject.SetActive(false);
+            UnityEditor.EditorUtility.SetDirty(powerDisplay);
         }
 #endif
     }
