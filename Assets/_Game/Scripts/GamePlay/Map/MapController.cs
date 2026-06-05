@@ -45,7 +45,8 @@ namespace HeroTower.Map
 
             if (allNodes.Count == 0)
             {
-                FindAllNodes();
+                allNodes.Clear();
+                allNodes = GetComponentsInChildren<MapNode>().ToList();
             }
 
             foreach (var node in allNodes)

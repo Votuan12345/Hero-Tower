@@ -51,6 +51,8 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxGetPoint;
     public AudioClip sfxMaleBossRoar;
     public AudioClip sfxFemaleBossRoar;
+    public AudioClip sfxClaimItem;
+    public AudioClip sfxOpenChest;
     
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;

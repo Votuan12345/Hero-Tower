@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
@@ -82,6 +81,8 @@ namespace HeroTower.Player
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
+        public bool MockRewardedAdSuccess => mockRewardedAdSuccess;
+        public float MockRewardedAdDelay => mockRewardedAdDelay;
 
         private Tween _moveTween;
         private Tween _powerTween;
@@ -107,6 +108,7 @@ namespace HeroTower.Player
         // CancellationToken cho combat sequence
         private CancellationTokenSource _interactionCts;
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
+        private PlayerInteractionHandler _interactionHandler;
         // ─── Helper — Divine Sword mode check ────────────────────────────────────
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
@@ -118,6 +120,7 @@ namespace HeroTower.Player
         {
             _initialRotation = transform.rotation;
             StateMachine = new PlayerStateMachine(this);
+            _interactionHandler = new PlayerInteractionHandler(this);
         }
 
         private void Start()
@@ -154,6 +157,7 @@ namespace HeroTower.Player
             
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
+            SetInputEnabled(true);
             appearanceController?.Initialize();
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
@@ -701,103 +705,12 @@ namespace HeroTower.Player
 
         private void ResolveDestinationInteraction()
         {
-            var result = InteractionResolver.Resolve(CurrentNode, CurrentPower);
-            
-            FaceTarget(CurrentNode.transform.position);
-            
-            // ── Auto collect coins ────────────────────────────────────────────────────
-            if (result.CoinDelta > 0)
-            {
-                CollectAllCoins(CurrentNode);
-            }
-
-            // IsLethal check (DeBuff Dead)
-            if (result.IsLethal)
-            {
-                StateMachine.DeadState.SetDeathContext(result.RevivePower, CurrentNode);
-                SetPower(0);
-                EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
-                StateMachine.ChangeState(StateMachine.DeadState);
-                return;
-            }
-
-            // ── Resolve interaction ───────────────────────────────────────────────────
-            if (IsItemResult(result.ResultType) && TryGetRewardedAdItem(CurrentNode, out var rewardedAdItem))
-            {
-                ResetInteractionCts();
-                CollectRewardedAdItemAsync(rewardedAdItem, InteractionToken).Forget();
-                return;
-            }
-
-            switch (result.ResultType)
-            {
-                case InteractionResultType.Empty:
-                    spineAnimator?.PlayIdle();
-                    StateMachine.ChangeState(StateMachine.IdleState);
-                    break;
-
-                // Combat: delegate toàn bộ sang AttackState
-                case InteractionResultType.CombatWin:
-                    SetProjectedPower(CurrentPower + result.PowerDelta);
-                    ResetInteractionCts();
-                    StateMachine.AttackState.Setup(result, CurrentNode);
-                    StateMachine.ChangeState(StateMachine.AttackState);
-                    break;
-
-                case InteractionResultType.CombatLose:
-                    SetProjectedPower(0);
-                    ResetInteractionCts();
-                    StateMachine.AttackState.Setup(result, CurrentNode);
-                    StateMachine.ChangeState(StateMachine.AttackState);
-                    break;
-
-                // Item: apply power ngay (không có anim), check weapon/armor
-                case InteractionResultType.BuffCollected:
-                case InteractionResultType.DeBuffCollected:
-                case InteractionResultType.MultiplierCollected:
-                    CollectItems(CurrentNode);
-                    break;
-
-                case InteractionResultType.KeyCollected:
-                    CollectItems(CurrentNode);
-                    break;
-
-                case InteractionResultType.PrincessRescued:
-                    ResetInteractionCts();
-                    StateMachine.SaveTheGirlState.Setup(CurrentNode);
-                    StateMachine.ChangeState(StateMachine.SaveTheGirlState);
-                    break;
-                case InteractionResultType.EndRoomReached:
-                    ResetInteractionCts();
-                    StateMachine.EndRoomState.Setup(CurrentNode);
-                    StateMachine.ChangeState(StateMachine.EndRoomState);
-                    break;
-            }
+            _interactionHandler.ResolveDestinationInteraction();
         }
        
         
-        #region Collected
-
-        private static void CollectAllCoins(MapNode node)
-        {
-            var coins = node.Entities.OfType<CoinEntity>().ToList();
-            foreach (var coin in coins)
-                coin.Collect();
-        }
-
-        private void CollectItems(MapNode node)
-        {
-            var items = node.Entities.OfType<ItemEntity>().ToList();
-            if (items.Count == 0)
-            {
-                StateMachine.ChangeState(StateMachine.IdleState);
-                return;
-            }
-
-            CollectItemsAsync(items, InteractionToken).Forget();
-        }
-
-        private void SetProjectedPower(int power)
+        #region Interaction API
+        public void SetProjectedPower(int power)
         {
             _projectedPower = Mathf.Max(0, power);
             _hasProjectedPower = true;
@@ -805,199 +718,10 @@ namespace HeroTower.Player
 
         private int CalculateProjectedPower(MapNode node, int startPower)
         {
-            if (node == null || !node.IsInteractable)
-                return startPower;
-
-            var result = InteractionResolver.Resolve(node, startPower);
-            if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
-                return 0;
-
-            if (result.ResultType == InteractionResultType.CombatWin)
-                return startPower + result.PowerDelta;
-
-            var power = startPower;
-            foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
-            {
-                if (item == null || !item.IsActive) continue;
-                if (item.RequireRewardedAd) continue;
-
-                var itemResult = InteractionResolver.ResolveItem(item, power);
-                if (itemResult.IsLethal)
-                    return 0;
-
-                if (itemResult.PowerMultiplier > 0f)
-                    power = Mathf.RoundToInt(power * itemResult.PowerMultiplier);
-                else if (itemResult.PowerDelta != 0)
-                    power += itemResult.PowerDelta;
-            }
-
-            return power;
-        }
-        
-        private async UniTask CollectItemsAsync(List<ItemEntity> items,
-            CancellationToken ct)
-        {
-            bool weaponEquipped = false;
-            int virtualPower = CurrentPower;
-            int finalPower = CurrentPower;
-            bool hasLethal = false;
-            int lethalRevivePower = 0;
-            bool hasSpecialEffect = false;
-            InteractionResultType vfxType = InteractionResultType.BuffCollected;
-            ItemDataSO vfxItemData = null;
-
-            try
-            {
-                foreach (var item in items)
-                {
-                    if (item == null || !item.IsActive) continue;
-
-                    var itemData = item.GetData<ItemDataSO>();
-                    var result = InteractionResolver.ResolveItem(item, virtualPower);
-
-                    item.Collect();
-
-                    if (result.IsLethal)
-                    {
-                        hasLethal = true;
-                        lethalRevivePower = result.RevivePower;
-                        break;
-                    }
-
-                    if (result.PowerMultiplier > 0f)
-                    {
-                        virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
-                    }
-                    else if (result.PowerDelta != 0)
-                    {
-                        virtualPower += result.PowerDelta;
-                    }
-
-                    finalPower = virtualPower;
-
-                    if (vfxItemData == null)
-                    {
-                        vfxType = result.ResultType;
-                        vfxItemData = itemData;
-                    }
-
-                    hasSpecialEffect |= (itemData != null && (itemData.IsWeapon || itemData.isArmor))
-                                        || result.ResultType == InteractionResultType.KeyCollected;
-
-                    if (itemData == null) continue;
-
-                    if (itemData.IsWeapon)
-                    {
-                        if (weaponEquipped) continue;
-                        weaponEquipped = true;
-                        SetWeapon(itemData.weaponData);
-                    }
-                    else if (itemData.isArmor)
-                    {
-                        SetArmor();
-                    }
-                }
-
-                if (hasLethal)
-                {
-                    SetProjectedPower(0);
-                    StateMachine.DeadState.SetDeathContext(lethalRevivePower, CurrentNode);
-                    SetPower(0);
-                    EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
-                    StateMachine.ChangeState(StateMachine.DeadState);
-                    return;
-                }
-
-                SetProjectedPower(finalPower);
-
-                if (vfxItemData != null)
-                    PlayCollectVFX(vfxType, vfxItemData);
-
-                if (hasSpecialEffect) await spineAnimator.PlayDanceRewardAsync(ct);
-                else await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
-
-                if (finalPower != CurrentPower)
-                    SetPower(finalPower);
-            }
-            catch (OperationCanceledException) { }
-            finally
-            {
-                if (!StateMachine.IsState<PlayerDeadState>())
-                    StateMachine.ChangeState(StateMachine.IdleState);
-            }
+            return _interactionHandler.CalculateProjectedPower(node, startPower);
         }
 
-        private static bool IsItemResult(InteractionResultType resultType)
-        {
-            return resultType is InteractionResultType.BuffCollected
-                or InteractionResultType.DeBuffCollected
-                or InteractionResultType.MultiplierCollected
-                or InteractionResultType.KeyCollected;
-        }
-
-        private static bool TryGetRewardedAdItem(MapNode node, out ItemEntity rewardedAdItem)
-        {
-            rewardedAdItem = node?.Entities
-                .OfType<ItemEntity>()
-                .FirstOrDefault(item => item != null && item.IsActive && item.RequireRewardedAd);
-
-            return rewardedAdItem != null;
-        }
-
-        private async UniTaskVoid CollectRewardedAdItemAsync(ItemEntity item, CancellationToken ct)
-        {
-            SetInputEnabled(false);
-
-            try
-            {
-                var success = await ShowRewardedItemAdAsync(item, ct);
-                if (!success)
-                {
-                    SetProjectedPower(CurrentPower);
-                    RemoveSkippedRewardedAdItem(item);
-                    GameLogger.Log("[RewardedAd] Item reward skipped. Reward was not granted.");
-                    return;
-                }
-
-                if (item == null || !item.IsActive)
-                {
-                    SetProjectedPower(CurrentPower);
-                    return;
-                }
-
-                await CollectItemsAsync(new List<ItemEntity> { item }, ct);
-            }
-            catch (OperationCanceledException) { }
-            finally
-            {
-                if (!StateMachine.IsState<PlayerDeadState>())
-                {
-                    SetInputEnabled(true);
-                    StateMachine.ChangeState(StateMachine.IdleState);
-                }
-            }
-        }
-
-        private async UniTask<bool> ShowRewardedItemAdAsync(ItemEntity item, CancellationToken ct)
-        {
-            GameLogger.Log($"[RewardedAd] Show item reward ad placeholder. Item={item?.EntityId}");
-
-            if (mockRewardedAdDelay > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(mockRewardedAdDelay), cancellationToken: ct);
-
-            GameLogger.Log($"[RewardedAd] Placeholder result: {(mockRewardedAdSuccess ? "success" : "failed")}");
-            return mockRewardedAdSuccess;
-        }
-
-        private static void RemoveSkippedRewardedAdItem(ItemEntity item)
-        {
-            if (item == null || !item.IsActive) return;
-
-            item.OnRemoved();
-            item.RequestDespawn();
-        }
-
-        private void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData)
+        public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData)
         {
             if (itemData != null)
             {

@@ -1,0 +1,450 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using HeroTower.Core;
+using HeroTower.Entities;
+using HeroTower.Events;
+using HeroTower.Gameplay;
+using HeroTower.Map;
+using HeroTower.Shared;
+using UnityEngine;
+
+namespace HeroTower.Player
+{
+    public class PlayerInteractionHandler
+    {
+        private readonly PlayerController _player;
+
+        public PlayerInteractionHandler(PlayerController player)
+        {
+            _player = player;
+        }
+
+        public void ResolveDestinationInteraction()
+        {
+            var node = _player.CurrentNode;
+            var result = InteractionResolver.Resolve(node, _player.CurrentPower);
+
+            _player.FaceTarget(node.transform.position);
+
+            if (result.CoinDelta > 0)
+                CollectAllCoins(node);
+
+            if (result.IsLethal)
+            {
+                _player.StateMachine.DeadState.SetDeathContext(result.RevivePower, node);
+                _player.SetPower(0);
+                EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
+                return;
+            }
+
+            if (IsItemResult(result.ResultType) && TryGetRewardedAdItem(node, out var rewardedAdItem))
+            {
+                _player.ResetInteractionCts();
+                CollectRewardedAdItemAsync(rewardedAdItem, _player.InteractionToken).Forget();
+                return;
+            }
+
+            switch (result.ResultType)
+            {
+                case InteractionResultType.Empty:
+                    _player.SpineAnimator?.PlayIdle();
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    break;
+
+                case InteractionResultType.CombatWin:
+                    _player.SetProjectedPower(_player.CurrentPower + result.PowerDelta);
+                    _player.ResetInteractionCts();
+                    _player.StateMachine.AttackState.Setup(result, node);
+                    _player.StateMachine.ChangeState(_player.StateMachine.AttackState);
+                    break;
+
+                case InteractionResultType.CombatLose:
+                    _player.SetProjectedPower(0);
+                    _player.ResetInteractionCts();
+                    _player.StateMachine.AttackState.Setup(result, node);
+                    _player.StateMachine.ChangeState(_player.StateMachine.AttackState);
+                    break;
+
+                case InteractionResultType.BuffCollected:
+                case InteractionResultType.DeBuffCollected:
+                case InteractionResultType.MultiplierCollected:
+                case InteractionResultType.KeyCollected:
+                    CollectItems(node);
+                    break;
+
+                case InteractionResultType.RewardRoomCollected:
+                    CollectRewardRoom(node);
+                    break;
+
+                case InteractionResultType.PrincessRescued:
+                    _player.ResetInteractionCts();
+                    _player.StateMachine.SaveTheGirlState.Setup(node);
+                    _player.StateMachine.ChangeState(_player.StateMachine.SaveTheGirlState);
+                    break;
+
+                case InteractionResultType.EndRoomReached:
+                    _player.ResetInteractionCts();
+                    _player.StateMachine.EndRoomState.Setup(node);
+                    _player.StateMachine.ChangeState(_player.StateMachine.EndRoomState);
+                    break;
+            }
+        }
+
+        public int CalculateProjectedPower(MapNode node, int startPower)
+        {
+            if (node == null || !node.IsInteractable)
+                return startPower;
+
+            var result = InteractionResolver.Resolve(node, startPower);
+            if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
+                return 0;
+
+            if (result.ResultType == InteractionResultType.CombatWin)
+                return startPower + result.PowerDelta;
+
+            if (result.ResultType == InteractionResultType.RewardRoomCollected)
+                return CalculateRewardRoomPower(node.Entities.OfType<RewardRoomEntity>().FirstOrDefault(), startPower);
+
+            var power = startPower;
+            foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
+            {
+                if (item == null || !item.IsActive) continue;
+                if (item.RequireRewardedAd) continue;
+
+                var itemResult = InteractionResolver.ResolveItem(item, power);
+                if (itemResult.IsLethal)
+                    return 0;
+
+                if (itemResult.PowerMultiplier > 0f)
+                    power = Mathf.RoundToInt(power * itemResult.PowerMultiplier);
+                else if (itemResult.PowerDelta != 0)
+                    power += itemResult.PowerDelta;
+            }
+
+            return power;
+        }
+
+        private static void CollectAllCoins(MapNode node)
+        {
+            var coins = node.Entities.OfType<CoinEntity>().ToList();
+            foreach (var coin in coins)
+                coin.Collect();
+        }
+
+        private void CollectItems(MapNode node)
+        {
+            var items = node.Entities.OfType<ItemEntity>().ToList();
+            if (items.Count == 0)
+            {
+                _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                return;
+            }
+
+            CollectItemsAsync(items, _player.InteractionToken).Forget();
+        }
+
+        private void CollectRewardRoom(MapNode node)
+        {
+            var rewardRoom = node.Entities.OfType<RewardRoomEntity>().FirstOrDefault();
+            if (rewardRoom == null || !rewardRoom.IsActive)
+            {
+                _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                return;
+            }
+
+            _player.ResetInteractionCts();
+            CollectRewardRoomAsync(rewardRoom, _player.InteractionToken).Forget();
+        }
+
+        private async UniTask CollectItemsAsync(List<ItemEntity> items, CancellationToken ct)
+        {
+            bool weaponEquipped = false;
+            int virtualPower = _player.CurrentPower;
+            int finalPower = _player.CurrentPower;
+            bool hasLethal = false;
+            int lethalRevivePower = 0;
+            bool hasSpecialEffect = false;
+            InteractionResultType vfxType = InteractionResultType.BuffCollected;
+            ItemDataSO vfxItemData = null;
+
+            try
+            {
+                foreach (var item in items)
+                {
+                    if (item == null || !item.IsActive) continue;
+
+                    var itemData = item.GetData<ItemDataSO>();
+                    var result = InteractionResolver.ResolveItem(item, virtualPower);
+
+                    item.Collect();
+
+                    if (result.IsLethal)
+                    {
+                        hasLethal = true;
+                        lethalRevivePower = result.RevivePower;
+                        break;
+                    }
+
+                    if (result.PowerMultiplier > 0f)
+                        virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
+                    else if (result.PowerDelta != 0)
+                        virtualPower += result.PowerDelta;
+
+                    finalPower = virtualPower;
+
+                    if (vfxItemData == null)
+                    {
+                        vfxType = result.ResultType;
+                        vfxItemData = itemData;
+                    }
+
+                    hasSpecialEffect |= (itemData != null && (itemData.IsWeapon || itemData.isArmor))
+                                        || result.ResultType == InteractionResultType.KeyCollected;
+
+                    if (itemData == null) continue;
+
+                    if (itemData.IsWeapon)
+                    {
+                        if (weaponEquipped) continue;
+                        weaponEquipped = true;
+                        _player.SetWeapon(itemData.weaponData);
+                        PlayClaimItemSfx();
+                    }
+                    else if (itemData.isArmor)
+                    {
+                        _player.SetArmor();
+                        PlayClaimItemSfx();
+                    }
+                }
+
+                if (hasLethal)
+                {
+                    _player.SetProjectedPower(0);
+                    _player.StateMachine.DeadState.SetDeathContext(lethalRevivePower, _player.CurrentNode);
+                    _player.SetPower(0);
+                    EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+                    _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
+                    return;
+                }
+                
+                _player.SetProjectedPower(finalPower);
+
+                if (vfxItemData != null)
+                    _player.PlayCollectVFX(vfxType, vfxItemData);
+
+                if (hasSpecialEffect && _player.SpineAnimator != null)
+                    await _player.SpineAnimator.PlayDanceRewardAsync(ct);
+                else
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+
+                if (finalPower != _player.CurrentPower)
+                    _player.SetPower(finalPower);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+            }
+        }
+
+        private async UniTaskVoid CollectRewardRoomAsync(RewardRoomEntity rewardRoom, CancellationToken ct)
+        {
+            _player.SetInputEnabled(false);
+            _player.SpineAnimator?.PlayIdle();
+
+            try
+            {
+                await rewardRoom.PlayOpenAsync(ct);
+
+                int finalPower = CalculateRewardRoomPower(rewardRoom, _player.CurrentPower);
+                bool hasPowerReward = finalPower != _player.CurrentPower;
+                bool hasSpecialReward = false;
+                ItemDataSO firstItemReward = null;
+
+                foreach (var reward in rewardRoom.Rewards)
+                {
+                    if (reward == null) continue;
+
+                    ApplyRewardRoomEntry(reward, ref hasSpecialReward, ref firstItemReward);
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.12f), cancellationToken: ct);
+                }
+                
+                rewardRoom.Collect();
+                _player.SetProjectedPower(finalPower);
+
+                if (hasSpecialReward)
+                    _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward);
+
+                if (hasSpecialReward && _player.SpineAnimator != null)
+                    await _player.SpineAnimator.PlayDanceRewardAsync(ct);
+                else
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+
+                if (hasPowerReward)
+                    _player.SetPower(finalPower);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                _player.SetInputEnabled(true);
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+            }
+        }
+
+        private static int CalculateRewardRoomPower(RewardRoomEntity rewardRoom, int startPower)
+        {
+            if (rewardRoom == null)
+                return startPower;
+
+            var power = startPower;
+            foreach (var reward in rewardRoom.Rewards)
+            {
+                if (reward == null) continue;
+                power = reward.ApplyPower(power);
+            }
+
+            return Mathf.Max(1, power);
+        }
+
+        private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, ref bool hasSpecialReward,
+            ref ItemDataSO firstItemReward)
+        {
+            switch (reward.rewardType)
+            {
+                case RewardRoomRewardType.Coin:
+                    EventBus<CoinCollectedEvent>.Raise(new CoinCollectedEvent
+                    {
+                        Value = Mathf.Max(0, reward.value)
+                    });
+                    break;
+                case RewardRoomRewardType.Key:
+                    EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
+                    {
+                        ItemType = ItemType.Key,
+                        Value = Mathf.Max(0, reward.value),
+                        NodeId = _player.CurrentNode?.NodeId
+                    });
+                    hasSpecialReward = true;
+                    break;
+                case RewardRoomRewardType.Power:
+                    EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
+                    {
+                        ItemType = reward.powerMode == RewardRoomPowerMode.Multiply
+                            ? ItemType.Multiplier
+                            : ItemType.Buff,
+                        Value = reward.powerMode == RewardRoomPowerMode.Multiply
+                            ? Mathf.Max(1, reward.value)
+                            : Mathf.Max(0, reward.value),
+                        NodeId = _player.CurrentNode?.NodeId
+                    });
+                    hasSpecialReward = true;
+                    break;
+                case RewardRoomRewardType.Item:
+                    if (reward.itemData == null) return;
+
+                    if (reward.itemData.IsWeapon)
+                    {
+                        _player.SetWeapon(reward.itemData.weaponData);
+                        PlayClaimItemSfx();
+                    }
+                    else if (reward.itemData.isArmor)
+                    {
+                        _player.SetArmor();
+                        PlayClaimItemSfx();
+                    }
+
+                    EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
+                    {
+                        ItemType = reward.itemData.itemType,
+                        Value = reward.IsPowerReward ? Mathf.Max(0, reward.value) : reward.itemData.value,
+                        NodeId = _player.CurrentNode?.NodeId
+                    });
+                    firstItemReward ??= reward.itemData;
+                    hasSpecialReward = true;
+                    break;
+            }
+        }
+
+        private static bool IsItemResult(InteractionResultType resultType)
+        {
+            return resultType is InteractionResultType.BuffCollected
+                or InteractionResultType.DeBuffCollected
+                or InteractionResultType.MultiplierCollected
+                or InteractionResultType.KeyCollected;
+        }
+
+        private static void PlayClaimItemSfx()
+        {
+            if (AudioManager.Instance == null) return;
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxClaimItem);
+        }
+
+        private static bool TryGetRewardedAdItem(MapNode node, out ItemEntity rewardedAdItem)
+        {
+            rewardedAdItem = node?.Entities
+                .OfType<ItemEntity>()
+                .FirstOrDefault(item => item != null && item.IsActive && item.RequireRewardedAd);
+
+            return rewardedAdItem != null;
+        }
+
+        private async UniTaskVoid CollectRewardedAdItemAsync(ItemEntity item, CancellationToken ct)
+        {
+            _player.SetInputEnabled(false);
+
+            try
+            {
+                var success = await ShowRewardedItemAdAsync(item, ct);
+                if (!success)
+                {
+                    _player.SetProjectedPower(_player.CurrentPower);
+                    RemoveSkippedRewardedAdItem(item);
+                    GameLogger.Log("[RewardedAd] Item reward skipped. Reward was not granted.");
+                    return;
+                }
+
+                if (item == null || !item.IsActive)
+                {
+                    _player.SetProjectedPower(_player.CurrentPower);
+                    return;
+                }
+
+                await CollectItemsAsync(new List<ItemEntity> { item }, ct);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                }
+            }
+        }
+
+        private async UniTask<bool> ShowRewardedItemAdAsync(ItemEntity item, CancellationToken ct)
+        {
+            GameLogger.Log($"[RewardedAd] Show item reward ad placeholder. Item={item?.EntityId}");
+
+            if (_player.MockRewardedAdDelay > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(_player.MockRewardedAdDelay), cancellationToken: ct);
+
+            GameLogger.Log($"[RewardedAd] Placeholder result: {(_player.MockRewardedAdSuccess ? "success" : "failed")}");
+            return _player.MockRewardedAdSuccess;
+        }
+
+        private static void RemoveSkippedRewardedAdItem(ItemEntity item)
+        {
+            if (item == null || !item.IsActive) return;
+
+            item.OnRemoved();
+            item.RequestDespawn();
+        }
+    }
+}

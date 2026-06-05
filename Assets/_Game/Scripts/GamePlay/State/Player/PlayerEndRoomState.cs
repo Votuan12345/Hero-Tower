@@ -35,7 +35,10 @@ namespace HeroTower.Player
                     .FirstOrDefault();
                 
                 if (endRoom != null)
+                {
                     await endRoom.PlayOpenAsync(ct);
+                    endRoom.GrantReward();
+                }
                 
                 EventBus<EndRoomRescuedEvent>.Raise(new EndRoomRescuedEvent
                 {

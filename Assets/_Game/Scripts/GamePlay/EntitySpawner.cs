@@ -62,15 +62,24 @@ namespace HeroTower.Level
         }
         
         public EndRoomEntity SpawnEndRoom(EndRoomDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int spawnIndex = 0)
+            bool faceRight, int coinRewardOverride = -1, int spawnIndex = 0)
         {
             var entity = GetEntity<EndRoomEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node);
+            entity?.Initialize(data, node, coinRewardOverride);
             entity?.SetOrderSorting(spawnIndex);
             return entity;
         }
 
         // ─────────────────────────────────────────────────
+        public RewardRoomEntity SpawnRewardRoom(RewardRoomDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int spawnIndex = 0)
+        {
+            var entity = GetEntity<RewardRoomEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node);
+            entity?.SetOrderSorting(spawnIndex);
+            return entity;
+        }
+
         private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight) where T : BaseEntity
         {
             if (data?.prefab == null)

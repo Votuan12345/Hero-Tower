@@ -15,7 +15,8 @@ namespace HeroTower.Gameplay
         MultiplierCollected,
         KeyCollected,
         PrincessRescued,
-        EndRoomReached
+        EndRoomReached,
+        RewardRoomCollected
     }
 
     public struct InteractionResult
@@ -59,6 +60,8 @@ namespace HeroTower.Gameplay
                 result = ResolveCombat(node, playerPower);
             else if (node.Entities.OfType<ItemEntity>().FirstOrDefault() is { } item)
                 result = ResolveItem(item, playerPower);
+            else if (node.Entities.OfType<RewardRoomEntity>().Any())
+                result = new InteractionResult { ResultType = InteractionResultType.RewardRoomCollected };
             else if (node.Entities.OfType<PrincessEntity>().Any())
                 result = new InteractionResult { ResultType = InteractionResultType.PrincessRescued };
             else if (node.Entities.OfType<EndRoomEntity>().Any())

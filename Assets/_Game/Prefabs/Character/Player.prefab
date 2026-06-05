@@ -72,6 +72,8 @@ MonoBehaviour:
   vfxKey: {fileID: 1803637590135434675}
   vfxCoin: {fileID: 1803637590135434675}
   vfxRevive: {fileID: 7107740225746798987}
+  mockRewardedAdSuccess: 1
+  mockRewardedAdDelay: 0.25
   vfxSlot: {fileID: 6291690928748880270}
 --- !u!58 &3370182235359028988
 CircleCollider2D:
@@ -570,15 +572,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.42261827
-      objectReference: {fileID: 0}
-    - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
-      propertyPath: m_LocalRotation.z
       value: 0.9063079
       objectReference: {fileID: 0}
     - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.42261827
+      objectReference: {fileID: 0}
+    - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 130
+      value: -50
       objectReference: {fileID: 0}
     - target: {fileID: 607415592357496637, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
