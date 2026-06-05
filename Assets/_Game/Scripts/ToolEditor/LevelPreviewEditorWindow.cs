@@ -18,13 +18,15 @@ namespace HeroTower.Editor
 
         // ─── State ───────────────────────────────────────────────────────────────
 
+        private float _minScaleCollider = 4f;
         private LevelConfigSO _config;
         private Vector2       _scrollPos;
         private bool          _showOffsetHandles = true;
         private bool          _showIcons         = true;
         private bool          _showPowerLabels   = true;
         private bool          _showStopOffset    = true;
-
+        private float _stopOffsetRingOffsetY = 0f;
+        
         /// <summary>
         /// Kích thước icon tính bằng world unit.
         /// 1.0 = đúng bằng scale (1,1,1) của GameObject.
@@ -138,13 +140,26 @@ namespace HeroTower.Editor
                 _iconWorldSize = 1f;
 
             EditorGUILayout.EndHorizontal();
-
+            
             EditorGUILayout.HelpBox(
                 $"Icon = {_iconWorldSize:F2} world unit. Zoom in/out → icon scale cùng scene (giống GameObject thật).",
                 MessageType.None);
-
+            
             if (EditorGUI.EndChangeCheck())
                 SceneView.RepaintAll();
+            
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("Ring Offset Y", GUILayout.Width(148));
+            var newOffsetY = EditorGUILayout.Slider(_stopOffsetRingOffsetY, -2f, 2f);
+            if (GUILayout.Button("0", GUILayout.Width(32)))
+                newOffsetY = 0f;
+            EditorGUILayout.EndHorizontal();
+
+            if (!Mathf.Approximately(newOffsetY, _stopOffsetRingOffsetY))
+            {
+                _stopOffsetRingOffsetY = newOffsetY;
+                SceneView.RepaintAll();
+            }
         }
 
         private void DrawNodeList()
@@ -249,6 +264,9 @@ namespace HeroTower.Editor
         {
             EditorGUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.LabelField("Tools", EditorStyles.boldLabel);
+            
+            _minScaleCollider = EditorGUILayout.FloatField("Min Scale Collider", _minScaleCollider);
+            
             if (GUILayout.Button("Resize Node Colliders"))
                 ResizeNodeColliders();
             EditorGUILayout.EndVertical();
@@ -309,7 +327,7 @@ namespace HeroTower.Editor
         ///   baseOffset = max(entity.stopOffset)
         ///   bonus      = max(0, count - 1) * clusterStep
         /// </summary>
-        private static void DrawStopOffsetRingEditTime(NodeSpawnConfig cfg, MapNode node, Vector3 nodePos)
+        private void DrawStopOffsetRingEditTime(NodeSpawnConfig cfg, MapNode node, Vector3 nodePos)
         {
             if (cfg.entities == null || cfg.entities.Count == 0) return;
 
@@ -327,28 +345,30 @@ namespace HeroTower.Editor
             float clusterBonus = Mathf.Max(0, cfg.entities.Count - 1) * clusterStep;
             float totalRadius  = baseOffset + clusterBonus;
 
+            Vector3 ringCenter = nodePos + Vector3.up * _stopOffsetRingOffsetY;
+            
             // Vòng tròn vàng chính
             Handles.color = new Color(1f, 0.85f, 0f, 0.7f);
-            Handles.DrawWireDisc(nodePos, Vector3.forward, totalRadius);
+            Handles.DrawWireDisc(ringCenter, Vector3.forward, totalRadius);
 
             // Nếu có cluster bonus → vẽ thêm ring base offset mờ hơn để phân biệt
             if (clusterBonus > 0.001f)
             {
                 Handles.color = new Color(1f, 0.85f, 0f, 0.25f);
-                Handles.DrawWireDisc(nodePos, Vector3.forward, baseOffset);
+                Handles.DrawWireDisc(ringCenter, Vector3.forward, baseOffset);
             }
 
             // 4 điểm cardinal
             float dotR = Mathf.Max(0.03f, totalRadius * 0.08f);
             Handles.color = new Color(1f, 0.85f, 0f, 0.45f);
-            Handles.DrawSolidDisc(nodePos + Vector3.up    * totalRadius, Vector3.forward, dotR);
-            Handles.DrawSolidDisc(nodePos + Vector3.down  * totalRadius, Vector3.forward, dotR);
-            Handles.DrawSolidDisc(nodePos + Vector3.right * totalRadius, Vector3.forward, dotR);
-            Handles.DrawSolidDisc(nodePos + Vector3.left  * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.up    * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.down  * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.right * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.left  * totalRadius, Vector3.forward, dotR);
 
             // Label
             Handles.Label(
-                nodePos + Vector3.right * totalRadius + Vector3.up * (dotR * 2.5f),
+                ringCenter + Vector3.right * totalRadius + Vector3.up * (dotR * 2.5f),
                 clusterBonus > 0.001f
                     ? $"stop: {totalRadius:F2}  (base {baseOffset:F2} + cluster {clusterBonus:F2})"
                     : $"stop: {totalRadius:F2}",
@@ -533,7 +553,7 @@ namespace HeroTower.Editor
                     collider = Undo.AddComponent<CircleCollider2D>(node.gameObject);
 
                 Undo.RecordObject(collider, "Resize Node Collider");
-                collider.radius = radius;
+                collider.radius = Mathf.Max(radius, _minScaleCollider);
                 EditorUtility.SetDirty(collider);
                 updated++;
             }

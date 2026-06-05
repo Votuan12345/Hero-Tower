@@ -53,13 +53,12 @@ namespace HeroTower.Player
         [SerializeField] private GameObject godBlessingVFX;
         
         [Header("VFX Level Up")]
-        [SerializeField] private GameObject levelUp;
+        [SerializeField] private GameObject vfxPowerUp;
         
         [Header("VFX Collected")]
-        [SerializeField] private ParticleSystem vfxWeapon;
-        [SerializeField] private ParticleSystem vfxArmor;
-        [SerializeField] private ParticleSystem vfxKey;
-        [SerializeField] private ParticleSystem vfxCoin;
+        [SerializeField] private GameObject vfxWeaponCollected;
+        [SerializeField] private GameObject vfxKey;
+        [SerializeField] private GameObject vfxCoin;
         [SerializeField] private GameObject vfxRevive;
         
         [Header("Slot VFX")]
@@ -120,8 +119,12 @@ namespace HeroTower.Player
         private void Start()
         {
             NodeEffectController = GameManager.Instance?.NodeEffectController;
-            levelUp.SetActive(false);
-            godBlessingVFX.SetActive(false);
+            vfxPowerUp?.SetActive(false);
+            vfxRevive?.SetActive(false);
+            godBlessingVFX?.SetActive(false);
+            vfxKey?.SetActive(false);
+            vfxCoin?.SetActive(false);
+            vfxWeaponCollected?.SetActive(false);
         }
 
         private void OnDestroy()
@@ -136,7 +139,7 @@ namespace HeroTower.Player
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public void Initialize(MapNode startNode, int startPower)
+        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
         {
             CurrentNode = startNode;
             ClearProjectedPower();
@@ -151,7 +154,7 @@ namespace HeroTower.Player
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             
-            SetFacing(true);
+            SetFacing(isPlayerFaceRight);
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false); 
             
@@ -271,6 +274,12 @@ namespace HeroTower.Player
             Vector3 scale = visualRoot.localScale;
             scale.x = Mathf.Abs(scale.x) * (_isFacingRight ? -1 : 1);
             visualRoot.localScale = scale;
+        }
+        
+        public void FaceTarget(Vector3 targetPosition)
+        {
+            bool targetIsRight = targetPosition.x >= transform.position.x;
+            SetFacing(targetIsRight);
         }
         
         public void StartMovement(List<MapNode> nodePath, bool resolveOnComplete = true, Action onComplete = null)
@@ -527,9 +536,9 @@ namespace HeroTower.Player
 
         public void SetPower(int power, bool isVFX = true)
         {
-            if (power > 0 && levelUp != null && isVFX)
+            if (power > 0 && vfxPowerUp != null && isVFX)
             {
-                levelUp.SetActive(true);
+                vfxPowerUp.SetActive(true);
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
             }
             
@@ -560,6 +569,7 @@ namespace HeroTower.Player
             
             SetPower(revivePower, false);
             StateMachine.DeadState.OnRevived();
+            spineAnimator.PlayIdle();
         }
         
         public void ShowRevivePowerVFX()
@@ -677,7 +687,9 @@ namespace HeroTower.Player
         private void ResolveDestinationInteraction()
         {
             var result = InteractionResolver.Resolve(CurrentNode, CurrentPower);
-
+            
+            FaceTarget(CurrentNode.transform.position);
+            
             // ── Auto collect coins ────────────────────────────────────────────────────
             if (result.CoinDelta > 0)
             {
@@ -899,8 +911,7 @@ namespace HeroTower.Player
                 if (itemData.IsWeapon || itemData.isArmor)
                 {
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
-                    var vfx = itemData.isArmor ? vfxArmor : vfxWeapon;
-                    vfx?.Play();
+                    vfxWeaponCollected?.SetActive(true);
                     return;
                 }
             }
@@ -909,11 +920,11 @@ namespace HeroTower.Player
             {
                 case InteractionResultType.KeyCollected:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
-                    vfxKey?.Play();
+                    vfxKey?.SetActive(true);
                     break;
                 default:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
-                    vfxCoin?.Play();
+                    vfxCoin?.SetActive(true);
                     break;
             }
         }

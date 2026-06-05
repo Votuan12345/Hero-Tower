@@ -42,6 +42,9 @@ namespace HeroTower.Level
         [Tooltip("Power khởi đầu của player trong level này.")]
         public int playerStartPower = 2;
 
+        [BoxGroup("Player")]
+        public bool isPlayerFaceRight = true;
+        
         // ─── Spawn ───────────────────────────────────────────────────────────────
 
         [Title("Spawn Configs")]

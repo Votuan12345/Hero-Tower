@@ -103,14 +103,12 @@ namespace HeroTower.Player
             bool isBow = player.CurrentWeaponData != null && player.CurrentWeaponData.weaponType == WeaponType.Bow;
             if (isBow)
             {
-                player.SpineAnimator.ShowIdleArrow(true);
+                player.SpineAnimator.ShowIdleArrowAync(ct).Forget();
             }
 
             AudioManager.Instance.PlayPlayerAttack(player.CurrentWeapon);
             
             await player.PlayAttackAsync(ct);
-            
-            if(isBow) player.SpineAnimator.ShowIdleArrow(false);
             
             if (enemies.Count > 0)
             {

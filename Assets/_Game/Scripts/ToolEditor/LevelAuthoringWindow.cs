@@ -85,9 +85,10 @@ namespace HeroTower.Editor
         [SerializeField] private string _selectedNodeId;
         [SerializeField] private bool _showSceneNodeLabels = true;
 
-        [SerializeField] private int _playerStartPower = 2;
-        [SerializeField] private bool _setPlayerStartMode;
-        [SerializeField] private string _playerStartNodeIdDraft;
+        private int _playerStartPower = 2;
+        private bool _setPlayerStartMode;
+        private string _playerStartNodeIdDraft;
+        private bool _isPlayerFaceRight = true;
 
         private Vector2 _scroll;
         private Vector2 _entityCatalogScroll;
@@ -101,6 +102,12 @@ namespace HeroTower.Editor
         private bool _hasLastEditedCell;
 
         private const string TerrainRootName = "GD_Terrain_Root";
+        private const string PrefPrefix = "HeroTower.LevelAuthoring.";
+        private const string PrefMapScale = PrefPrefix + "MapScale";
+        private const string PrefGridPadding = PrefPrefix + "GridPadding";
+        private const string PrefUseCustomGridSize = PrefPrefix + "UseCustomGridSize";
+        private const string PrefCustomCellWidth = PrefPrefix + "CustomCellWidth";
+        private const string PrefCustomCellHeight = PrefPrefix + "CustomCellHeight";
 
         [MenuItem("HeroTower/Level Authoring Tool")]
         public static void Open()
@@ -111,13 +118,33 @@ namespace HeroTower.Editor
 
         private void OnEnable()
         {
+            LoadEditorPrefs();
             SceneView.duringSceneGui += OnSceneGUI;
             RebuildTerrainCache();
         }
 
         private void OnDisable()
         {
+            SaveEditorPrefs();
             SceneView.duringSceneGui -= OnSceneGUI;
+        }
+
+        private void LoadEditorPrefs()
+        {
+            _mapScale = Mathf.Max(0.1f, EditorPrefs.GetFloat(PrefMapScale, _mapScale));
+            _gridPadding = Mathf.Max(0, EditorPrefs.GetInt(PrefGridPadding, _gridPadding));
+            _useCustomGridSize = EditorPrefs.GetBool(PrefUseCustomGridSize, _useCustomGridSize);
+            _customCellWidth = Mathf.Max(0.1f, EditorPrefs.GetFloat(PrefCustomCellWidth, _customCellWidth));
+            _customCellHeight = Mathf.Max(0.05f, EditorPrefs.GetFloat(PrefCustomCellHeight, _customCellHeight));
+        }
+
+        private void SaveEditorPrefs()
+        {
+            EditorPrefs.SetFloat(PrefMapScale, Mathf.Max(0.1f, _mapScale));
+            EditorPrefs.SetInt(PrefGridPadding, Mathf.Max(0, _gridPadding));
+            EditorPrefs.SetBool(PrefUseCustomGridSize, _useCustomGridSize);
+            EditorPrefs.SetFloat(PrefCustomCellWidth, Mathf.Max(0.1f, _customCellWidth));
+            EditorPrefs.SetFloat(PrefCustomCellHeight, Mathf.Max(0.05f, _customCellHeight));
         }
 
         private void OnGUI()
@@ -134,7 +161,7 @@ namespace HeroTower.Editor
                     DrawEntitiesTabV2();
                     break;
                 case AuthoringTab.Player:
-                    DrawPlayerTab();
+                    DrawPlayerTabV2();
                     break;
                 case AuthoringTab.Validate:
                     DrawValidateTab();
@@ -379,11 +406,52 @@ namespace HeroTower.Editor
             selected = _entityCatalog[Mathf.Clamp(idx, 0, _entityCatalog.Count - 1)];
         }
 
+        private void DrawPlayerTabV2()
+        {
+            if (_levelConfig == null)
+            {
+                EditorGUILayout.HelpBox("Assign LevelConfig first.", MessageType.Warning);
+                return;
+            }
+
+            var nodeIds = GetEditableNodeIds();
+            var nextStartNodeId = _levelConfig.playerStartNodeId;
+            if (nodeIds.Count > 0)
+            {
+                if (string.IsNullOrEmpty(nextStartNodeId) || !nodeIds.Contains(nextStartNodeId))
+                    nextStartNodeId = nodeIds[0];
+
+                var currentIndex = Mathf.Max(0, nodeIds.IndexOf(nextStartNodeId));
+                var nextIndex = EditorGUILayout.Popup("Start Node Id", currentIndex, nodeIds.ToArray());
+                nextStartNodeId = nodeIds[Mathf.Clamp(nextIndex, 0, nodeIds.Count - 1)];
+            }
+            else
+            {
+                nextStartNodeId = EditorGUILayout.TextField("Start Node Id", nextStartNodeId);
+            }
+
+            var nextStartPower = Mathf.Max(1, EditorGUILayout.IntField("Start Power", _levelConfig.playerStartPower));
+            var nextFaceRight = EditorGUILayout.Toggle("Is Player Face Right", _levelConfig.isPlayerFaceRight);
+
+            if (nextStartNodeId != _levelConfig.playerStartNodeId ||
+                nextStartPower != _levelConfig.playerStartPower ||
+                nextFaceRight != _levelConfig.isPlayerFaceRight)
+            {
+                Undo.RecordObject(_levelConfig, "Edit player start");
+                _levelConfig.playerStartNodeId = nextStartNodeId;
+                _levelConfig.playerStartPower = nextStartPower;
+                _levelConfig.isPlayerFaceRight = nextFaceRight;
+                EditorUtility.SetDirty(_levelConfig);
+            }
+        }
+
         private void DrawPlayerTab()
         {
             EditorGUILayout.HelpBox("GD: bật Set Start Mode rồi click node để đặt vị trí spawn player.", MessageType.Info);
             _setPlayerStartMode = EditorGUILayout.Toggle("Set Start Mode", _setPlayerStartMode);
             _playerStartPower = Mathf.Max(1, EditorGUILayout.IntField("Start Power", _playerStartPower));
+            _isPlayerFaceRight = EditorGUILayout.Toggle("Is Player Face Right", _isPlayerFaceRight);
+            
             if (_levelConfig != null)
             {
                 if (string.IsNullOrEmpty(_playerStartNodeIdDraft))
@@ -404,6 +472,7 @@ namespace HeroTower.Editor
                     Undo.RecordObject(_levelConfig, "Set player start");
                     _levelConfig.playerStartNodeId = _playerStartNodeIdDraft;
                     _levelConfig.playerStartPower = _playerStartPower;
+                    _levelConfig.isPlayerFaceRight = _isPlayerFaceRight;
                     EditorUtility.SetDirty(_levelConfig);
                 }
             }
@@ -440,8 +509,6 @@ namespace HeroTower.Editor
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
-            else if (_tab == AuthoringTab.Player)
-                HandlePlayerSceneInput();
         }
 
         private void HandleTerrainSceneInput()
@@ -539,6 +606,7 @@ namespace HeroTower.Editor
             Undo.RecordObject(_levelConfig, "Set player start node");
             _levelConfig.playerStartNodeId = node.NodeId;
             _levelConfig.playerStartPower = Mathf.Max(1, _playerStartPower);
+            _levelConfig.isPlayerFaceRight = _isPlayerFaceRight;
             EditorUtility.SetDirty(_levelConfig);
             e.Use();
         }

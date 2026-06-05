@@ -44,7 +44,7 @@ namespace HeroTower.Entities
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
             
-            DisableAttackVFX();
+            DisableVFX();
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ namespace HeroTower.Entities
         {
             try
             {
-                DisableAttackVFX();
+                DisableVFX();
 
                 if (attackVFXs != null && attackVFXs.Count > 0)
                 {
@@ -151,7 +151,7 @@ namespace HeroTower.Entities
             catch (OperationCanceledException) { }
         }
 
-        private void DisableAttackVFX()
+        private void DisableVFX()
         {
             if (attackVFXs == null) return;
             foreach (var hit in attackVFXs)
