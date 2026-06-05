@@ -17,13 +17,13 @@ MonoBehaviour:
   mapGraphSO: {fileID: 11400000, guid: c8648089af92f4e488962c46f5c47d4b, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
-  playerStartPower: 5
+  playerStartPower: 15
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
-      powerOverride: 12
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 10
       useItemTypeOverride: 0
       itemTypeOverride: 0
     offsets:
@@ -31,11 +31,16 @@ MonoBehaviour:
   - nodeId: Node_3
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
-      powerOverride: 7
+    - data: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
+      powerOverride: 0
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+    - data: {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
+      powerOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
     offsets:
+    - {x: 0, y: 0}
     - {x: 0, y: 0}
   - nodeId: Node_4
     faceRight: 1
