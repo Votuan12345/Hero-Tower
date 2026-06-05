@@ -100,15 +100,16 @@ namespace HeroTower.Player
             bool isAttackA = !player.LastAttackWasA;
             player.PlayCombatVFXAsync(isAttackA, ct).Forget();
 
-            bool isBow = player.CurrentWeaponData != null && player.CurrentWeaponData.weaponType == WeaponType.Bow;
-            if (isBow)
-            {
-                player.SpineAnimator.ShowIdleArrowAync(ct).Forget();
-            }
+            // bool isBow = player.CurrentWeaponData != null && player.CurrentWeaponData.weaponType == WeaponType.Bow;
+            // if (isBow)
+            // {
+            //     player.SpineAnimator.ShowIdleArrow(true);
+            // }
 
             AudioManager.Instance.PlayPlayerAttack(player.CurrentWeapon);
             
-            await player.PlayAttackAsync(ct);
+            var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
+            await player.PlayAttackAsync(ct, targetPos);
             
             if (enemies.Count > 0)
             {

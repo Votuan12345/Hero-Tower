@@ -17,6 +17,7 @@ namespace HeroTower.Entities
 
         public ItemType ItemType    => _type;
         public int Value            => _value;
+        public bool RequireRewardedAd { get; private set; }
         
         public bool AutoCollect     => _itemData?.autoCollect ?? false;
 
@@ -26,12 +27,14 @@ namespace HeroTower.Entities
         
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null)
+        public void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
+            bool requireRewardedAd = false)
         {
             base.Initialize(data);
             _itemData = data;
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
+            RequireRewardedAd = requireRewardedAd;
             
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
@@ -63,8 +66,8 @@ namespace HeroTower.Entities
 
             EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
             {
-                ItemType = _itemData.itemType,
-                Value    = _itemData.value,
+                ItemType = _type,
+                Value    = _value,
                 NodeId   = OccupiedNode?.NodeId
             });
 

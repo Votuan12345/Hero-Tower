@@ -34,10 +34,11 @@ namespace HeroTower.Level
         }
 
         public ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectiveValue = -1, ItemType? itemType = null, int spawnIndex = 0)
+            bool faceRight, int effectiveValue = -1, ItemType? itemType = null, int spawnIndex = 0,
+            bool requireRewardedAd = false)
         {
             var entity = GetEntity<ItemEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, effectiveValue, itemType);
+            entity?.Initialize(data, node, effectiveValue, itemType, requireRewardedAd);
             entity?.SetOrderSorting(spawnIndex);
             return entity;
         }

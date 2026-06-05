@@ -223,6 +223,9 @@ namespace HeroTower.Booster
                         power += enemy.Power;
                         break;
                     case ItemEntity item:
+                        if (item.RequireRewardedAd)
+                            break;
+
                         power = item.ItemType switch
                         {
                             ItemType.Buff       => power + item.Value,
@@ -254,7 +257,7 @@ namespace HeroTower.Booster
         private static ItemEntity GetItemEntity(MapNode node)
         {
             foreach (var e in node.Entities)
-                if (e is ItemEntity item) return item;
+                if (e is ItemEntity item && !item.RequireRewardedAd) return item;
             return null;
         }
 

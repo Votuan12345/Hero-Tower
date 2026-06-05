@@ -82,6 +82,7 @@ namespace HeroTower.Editor
         [SerializeField] private bool _faceRight = true;
         [SerializeField] private bool _useItemTypeOverride;
         [SerializeField] private ItemType _itemTypeOverride;
+        [SerializeField] private bool _requireRewardedAd;
         [SerializeField] private string _selectedNodeId;
         [SerializeField] private bool _showSceneNodeLabels = true;
 
@@ -279,6 +280,10 @@ namespace HeroTower.Editor
             _useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", _useItemTypeOverride);
             if (_useItemTypeOverride)
                 _itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType Override", _itemTypeOverride);
+            if (CanRequireRewardedAd(_selectedEntityData))
+                _requireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", _requireRewardedAd);
+            else
+                _requireRewardedAd = false;
 
             GUILayout.Space(8);
             EditorGUILayout.LabelField("Selected Node", EditorStyles.boldLabel);
@@ -342,6 +347,10 @@ namespace HeroTower.Editor
             _useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", _useItemTypeOverride);
             if (_useItemTypeOverride)
                 _itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType Override", _itemTypeOverride);
+            if (CanRequireRewardedAd(_selectedEntityData))
+                _requireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", _requireRewardedAd);
+            else
+                _requireRewardedAd = false;
 
             GUILayout.Space(8);
             using (new EditorGUILayout.HorizontalScope())
@@ -404,6 +413,11 @@ namespace HeroTower.Editor
 
             idx = EditorGUILayout.Popup(label, idx, names);
             selected = _entityCatalog[Mathf.Clamp(idx, 0, _entityCatalog.Count - 1)];
+        }
+
+        private static bool CanRequireRewardedAd(EntityDataSO data)
+        {
+            return data is ItemDataSO item && (item.IsWeapon || item.isArmor);
         }
 
         private void DrawPlayerTabV2()
@@ -1005,7 +1019,8 @@ namespace HeroTower.Editor
                 data = _selectedEntityData,
                 powerOverride = _powerOverride,
                 useItemTypeOverride = _useItemTypeOverride,
-                itemTypeOverride = _itemTypeOverride
+                itemTypeOverride = _itemTypeOverride,
+                requireRewardedAd = _requireRewardedAd
             };
             cfg.entities.Add(entry);
             cfg.offsets.Add(Vector2.zero);
@@ -1178,6 +1193,10 @@ namespace HeroTower.Editor
                 entry.useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", entry.useItemTypeOverride);
                 if (entry.useItemTypeOverride)
                     entry.itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType", entry.itemTypeOverride);
+                if (CanRequireRewardedAd(entry.data))
+                    entry.requireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", entry.requireRewardedAd);
+                else
+                    entry.requireRewardedAd = false;
                 cfg.offsets[i] = EditorGUILayout.Vector2Field("Offset", cfg.offsets[i]);
                 EditorGUILayout.EndVertical();
             }
@@ -1192,7 +1211,8 @@ namespace HeroTower.Editor
                     data = _selectedEntityData,
                     powerOverride = _powerOverride,
                     useItemTypeOverride = _useItemTypeOverride,
-                    itemTypeOverride = _itemTypeOverride
+                    itemTypeOverride = _itemTypeOverride,
+                    requireRewardedAd = _requireRewardedAd
                 });
                 cfg.offsets.Add(Vector2.zero);
                 EditorUtility.SetDirty(_levelConfig);
@@ -1259,20 +1279,48 @@ namespace HeroTower.Editor
 
                 var nextData = entry.data;
                 var nextPowerOverride = entry.powerOverride;
+                var nextUseItemTypeOverride = entry.useItemTypeOverride;
+                var nextItemTypeOverride = entry.itemTypeOverride;
+                var nextRequireRewardedAd = entry.requireRewardedAd;
                 var nextOffset = cfg.offsets[i];
 
                 DrawEntityDataPopup(ref nextData, "Entity");
                 nextPowerOverride = EditorGUILayout.IntField("Power Override", nextPowerOverride);
+                if (nextData is ItemDataSO)
+                {
+                    nextUseItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", nextUseItemTypeOverride);
+                    if (nextUseItemTypeOverride)
+                        nextItemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType", nextItemTypeOverride);
+                }
+                else
+                {
+                    nextUseItemTypeOverride = false;
+                }
+
+                if (CanRequireRewardedAd(nextData))
+                {
+                    nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
+                }
+                else
+                {
+                    nextRequireRewardedAd = false;
+                }
                 nextOffset = EditorGUILayout.Vector2Field("Offset", nextOffset);
                 EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
 
                 if (nextData != entry.data ||
                     nextPowerOverride != entry.powerOverride ||
+                    nextUseItemTypeOverride != entry.useItemTypeOverride ||
+                    nextItemTypeOverride != entry.itemTypeOverride ||
+                    nextRequireRewardedAd != entry.requireRewardedAd ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
                     entry.data = nextData;
                     entry.powerOverride = nextPowerOverride;
+                    entry.useItemTypeOverride = nextUseItemTypeOverride;
+                    entry.itemTypeOverride = nextItemTypeOverride;
+                    entry.requireRewardedAd = nextRequireRewardedAd;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }

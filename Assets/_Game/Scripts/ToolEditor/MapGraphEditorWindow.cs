@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using HeroTower.Map;
 
 namespace HeroTower.Editor
@@ -91,15 +92,53 @@ namespace HeroTower.Editor
 
             if (_targetGraph == null)
                 EditorGUILayout.HelpBox("Assign a MapGraphSO to start editing.", MessageType.Info);
+            else
+                DrawSourceStatus();
         }
 
         private void DrawActions()
         {
             EditorGUILayout.LabelField("Actions", EditorStyles.boldLabel);
+            
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Sync Nodes from Scene"))   SyncNodesFromScene();
+            EditorGUI.BeginDisabledGroup(_targetGraph.MapPrefab == null);
+            if (GUILayout.Button("Open Graph Map Prefab"))
+                OpenGraphMapPrefab();
+            EditorGUI.EndDisabledGroup();
+            if (GUILayout.Button("Ping Map Prefab", GUILayout.Width(120)))
+                EditorGUIUtility.PingObject(_targetGraph.MapPrefab);
+            EditorGUILayout.EndHorizontal();
+            
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Sync Nodes from Current Source"))   SyncNodesFromCurrentSource();
             if (GUILayout.Button("Bake Positions"))          BakePositions();
             EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawSourceStatus()
+        {
+            var source = GetCurrentSourceInfo();
+            var graphPrefabPath = GetGraphMapPrefabPath();
+
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.LabelField("Source", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Current Source", source.Label);
+            EditorGUILayout.LabelField("Graph Map Prefab", string.IsNullOrEmpty(graphPrefabPath) ? "(none)" : graphPrefabPath);
+
+            if (_targetGraph.MapPrefab == null)
+            {
+                EditorGUILayout.HelpBox("Target Graph SO has no Map Prefab assigned.", MessageType.Warning);
+            }
+            else if (source.IsPrefabMode && !string.IsNullOrEmpty(graphPrefabPath) && source.PrefabAssetPath != graphPrefabPath)
+            {
+                EditorGUILayout.HelpBox("Current Prefab Mode does not match this graph's Map Prefab.", MessageType.Warning);
+            }
+            else if (!source.IsPrefabMode)
+            {
+                EditorGUILayout.HelpBox("Current source is the active Scene. Open Graph Map Prefab to edit/sync the prefab nodes directly.", MessageType.Info);
+            }
+
+            EditorGUILayout.EndVertical();
         }
 
         private void DrawConnectingMode()
@@ -432,27 +471,67 @@ namespace HeroTower.Editor
             Debug.Log($"[MapEditor] Baked {count} node positions.");
         }
 
-        private void SyncNodesFromScene()
+        private void SyncNodesFromCurrentSource()
         {
             var nodes = GetMapNodesInScene();
-            Undo.RecordObject(_targetGraph, "Sync Nodes from Scene");
+            Undo.RecordObject(_targetGraph, "Sync Nodes from Current Source");
             int added = 0;
+            int updated = 0;
             foreach (var node in nodes)
             {
                 if (string.IsNullOrEmpty(node.NodeId)) continue;
-                if (_targetGraph.HasNode(node.NodeId))  continue;
+                bool exists = _targetGraph.HasNode(node.NodeId);
                 _targetGraph.AddOrUpdateNode(node.NodeId, node.transform.localPosition);
-                added++;
+                if (exists) updated++;
+                else added++;
             }
             EditorUtility.SetDirty(_targetGraph);
             AssetDatabase.SaveAssetIfDirty(_targetGraph);
             Repaint();
-            Debug.Log(added > 0
-                ? $"[MapEditor] Synced {added} new node(s)."
-                : "[MapEditor] No new nodes found.");
+            Debug.Log($"[MapEditor] Synced nodes from current source. Added={added}, Updated={updated}.");
         }
 
         // ─── Helpers ─────────────────────────────────────────────────────────────
+
+        private void OpenGraphMapPrefab()
+        {
+            var prefabPath = GetGraphMapPrefabPath();
+            if (string.IsNullOrEmpty(prefabPath))
+            {
+                Debug.LogWarning("[MapEditor] Target Graph has no valid Map Prefab.");
+                return;
+            }
+
+            PrefabStageUtility.OpenPrefab(prefabPath);
+            SceneView.RepaintAll();
+            Repaint();
+        }
+
+        private string GetGraphMapPrefabPath()
+        {
+            if (_targetGraph == null || _targetGraph.MapPrefab == null)
+                return string.Empty;
+
+            return AssetDatabase.GetAssetPath(_targetGraph.MapPrefab.gameObject);
+        }
+
+        private static SourceInfo GetCurrentSourceInfo()
+        {
+            var prefabStage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (prefabStage != null)
+            {
+                return new SourceInfo(
+                    true,
+                    prefabStage.assetPath,
+                    $"Prefab Mode - {prefabStage.prefabContentsRoot.name}");
+            }
+
+            var scene = SceneManager.GetActiveScene();
+            return new SourceInfo(
+                false,
+                string.Empty,
+                string.IsNullOrEmpty(scene.name) ? "Active Scene" : $"Active Scene - {scene.name}");
+        }
 
         private static MapNode[] GetMapNodesInScene()
         {
@@ -479,6 +558,20 @@ namespace HeroTower.Editor
             tex.SetPixels(pix);
             tex.Apply();
             return tex;
+        }
+
+        private readonly struct SourceInfo
+        {
+            public readonly bool IsPrefabMode;
+            public readonly string PrefabAssetPath;
+            public readonly string Label;
+
+            public SourceInfo(bool isPrefabMode, string prefabAssetPath, string label)
+            {
+                IsPrefabMode = isPrefabMode;
+                PrefabAssetPath = prefabAssetPath;
+                Label = label;
+            }
         }
     }
 }
