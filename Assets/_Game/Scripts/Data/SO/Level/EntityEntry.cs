@@ -21,6 +21,10 @@ namespace HeroTower.Level
         
         [HideIf(nameof(HideItemTypeField))]
         public ItemType itemTypeOverride;
+
+        [HideIf(nameof(HideRewardedAdFlag))]
+        [Tooltip("Nếu bật, player phải xem rewarded ads thành công mới nhận item này.")]
+        public bool requireRewardedAd = false;
         
         public int GetEffectivePower()
         {
@@ -50,5 +54,10 @@ namespace HeroTower.Level
         }
         
         private bool HideItemTypeField() => HideItemTypeOverride() || !useItemTypeOverride;
+
+        private bool HideRewardedAdFlag()
+        {
+            return data is not ItemDataSO item || (!item.IsWeapon && !item.isArmor);
+        }
     }
 }

@@ -60,6 +60,10 @@ namespace HeroTower.Player
         [SerializeField] private GameObject vfxKey;
         [SerializeField] private GameObject vfxCoin;
         [SerializeField] private GameObject vfxRevive;
+
+        [Header("Rewarded Ads Mock")]
+        [SerializeField] private bool mockRewardedAdSuccess = true;
+        [SerializeField] private float mockRewardedAdDelay = 0.25f;
         
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
@@ -610,11 +614,22 @@ namespace HeroTower.Player
             spineAnimator?.PlayDanceWinLoop();
         }
         
-        public UniTask PlayAttackAsync(CancellationToken ct)
+        public UniTask PlayAttackAsync(CancellationToken ct, Vector3? arrowTarget = null)
         {
-            var trigger = spineAnimator != null
-                ? spineAnimator.PlayAttackAsync(CurrentWeapon, !_lastAttackWasA, ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
+            UniTask trigger;
+
+            if (spineAnimator != null)
+            {
+                bool isA = !_lastAttackWasA;
+                trigger = (CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue)
+                    ? spineAnimator.PlayBowAttackAsync(isA, arrowTarget.Value, ct)
+                    : spineAnimator.PlayAttackAsync(CurrentWeapon, isA, ct);
+            }
+            else
+            {
+                trigger = UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
+            }
+
             _lastAttackWasA = !_lastAttackWasA;
             return trigger;
         }
@@ -707,6 +722,13 @@ namespace HeroTower.Player
             }
 
             // ── Resolve interaction ───────────────────────────────────────────────────
+            if (IsItemResult(result.ResultType) && TryGetRewardedAdItem(CurrentNode, out var rewardedAdItem))
+            {
+                ResetInteractionCts();
+                CollectRewardedAdItemAsync(rewardedAdItem, InteractionToken).Forget();
+                return;
+            }
+
             switch (result.ResultType)
             {
                 case InteractionResultType.Empty:
@@ -797,6 +819,7 @@ namespace HeroTower.Player
             foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
             {
                 if (item == null || !item.IsActive) continue;
+                if (item.RequireRewardedAd) continue;
 
                 var itemResult = InteractionResolver.ResolveItem(item, power);
                 if (itemResult.IsLethal)
@@ -811,7 +834,7 @@ namespace HeroTower.Player
             return power;
         }
         
-        private async UniTaskVoid CollectItemsAsync(List<ItemEntity> items,
+        private async UniTask CollectItemsAsync(List<ItemEntity> items,
             CancellationToken ct)
         {
             bool weaponEquipped = false;
@@ -902,6 +925,76 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerDeadState>())
                     StateMachine.ChangeState(StateMachine.IdleState);
             }
+        }
+
+        private static bool IsItemResult(InteractionResultType resultType)
+        {
+            return resultType is InteractionResultType.BuffCollected
+                or InteractionResultType.DeBuffCollected
+                or InteractionResultType.MultiplierCollected
+                or InteractionResultType.KeyCollected;
+        }
+
+        private static bool TryGetRewardedAdItem(MapNode node, out ItemEntity rewardedAdItem)
+        {
+            rewardedAdItem = node?.Entities
+                .OfType<ItemEntity>()
+                .FirstOrDefault(item => item != null && item.IsActive && item.RequireRewardedAd);
+
+            return rewardedAdItem != null;
+        }
+
+        private async UniTaskVoid CollectRewardedAdItemAsync(ItemEntity item, CancellationToken ct)
+        {
+            SetInputEnabled(false);
+
+            try
+            {
+                var success = await ShowRewardedItemAdAsync(item, ct);
+                if (!success)
+                {
+                    SetProjectedPower(CurrentPower);
+                    RemoveSkippedRewardedAdItem(item);
+                    GameLogger.Log("[RewardedAd] Item reward skipped. Reward was not granted.");
+                    return;
+                }
+
+                if (item == null || !item.IsActive)
+                {
+                    SetProjectedPower(CurrentPower);
+                    return;
+                }
+
+                await CollectItemsAsync(new List<ItemEntity> { item }, ct);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (!StateMachine.IsState<PlayerDeadState>())
+                {
+                    SetInputEnabled(true);
+                    StateMachine.ChangeState(StateMachine.IdleState);
+                }
+            }
+        }
+
+        private async UniTask<bool> ShowRewardedItemAdAsync(ItemEntity item, CancellationToken ct)
+        {
+            GameLogger.Log($"[RewardedAd] Show item reward ad placeholder. Item={item?.EntityId}");
+
+            if (mockRewardedAdDelay > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(mockRewardedAdDelay), cancellationToken: ct);
+
+            GameLogger.Log($"[RewardedAd] Placeholder result: {(mockRewardedAdSuccess ? "success" : "failed")}");
+            return mockRewardedAdSuccess;
+        }
+
+        private static void RemoveSkippedRewardedAdItem(ItemEntity item)
+        {
+            if (item == null || !item.IsActive) return;
+
+            item.OnRemoved();
+            item.RequestDespawn();
         }
 
         private void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData)

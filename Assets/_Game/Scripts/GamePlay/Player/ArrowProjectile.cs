@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Player
@@ -11,6 +12,7 @@ namespace HeroTower.Player
 
         // ─── Public API ──────────────────────────────────────────────────────────
         
+        [Button]
         public async UniTask FlyToAsync(Vector3 targetPos, CancellationToken ct)
         {
             gameObject.SetActive(true);

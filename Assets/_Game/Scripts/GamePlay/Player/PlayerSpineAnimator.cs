@@ -17,7 +17,8 @@ namespace HeroTower.Player
         [Header("Arrow")]
         [SerializeField] private GameObject idleArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
-
+        [SerializeField] private ArrowProjectile  arrowProjectile;
+        
         // Anim name constants
         private const string AnimIdle  = "idle";
         private const string AnimMove  = "move";
@@ -84,11 +85,47 @@ namespace HeroTower.Player
         {
             skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: true);
         }
+
+        public async UniTask PlayBowAttackAsync(bool isA, Vector3 targetPos, CancellationToken ct)
+        {
+            var animName = GetAttackAnim(WeaponType.Bow, isA);
+            ShowIdleArrow(true);
+            ShowFlyArrow(false);
+            
+            void OnSpineEvent(TrackEntry entry, Spine.Event e)
+            {
+                if (e.Data.Name != "arrow_release") return;
+                ShowIdleArrow(false);
+                arrowProjectile.transform.position = idleArrow.transform.position;
+                arrowProjectile.transform.rotation = idleArrow.transform.rotation;
+                
+                arrowProjectile?.FlyToAsync(targetPos, ct).Forget();
+            }
+            
+            skeletonAnimation.AnimationState.Event += OnSpineEvent;
+
+            try
+            {
+                await PlayOneShotAsync(animName, ct);
+            }
+            finally
+            {
+                skeletonAnimation.AnimationState.Event -= OnSpineEvent;
+            }
+        }
         
         public void ShowIdleArrow(bool show)
         {
             if (idleArrow != null)
                 idleArrow.SetActive(show);
+        }
+
+        public void ShowFlyArrow(bool show)
+        {
+            if (arrowProjectile != null)
+            {
+                arrowProjectile.gameObject.SetActive(show);
+            }
         }
 
         public async UniTask ShowIdleArrowAync(CancellationToken ct)
