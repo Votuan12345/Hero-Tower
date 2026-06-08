@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using HeroTower.Map;
+using UnityEngine;
+
+namespace HeroTower.Entities
+{
+    public class RewardRoomEntity : BaseEntity
+    {
+        [SerializeField] private float openDelay = 0.35f;
+        [SerializeField] private RewardRoomVisual visual;
+
+        private RewardRoomDataSO _rewardRoomData;
+
+        public override EntityType EntityType => EntityType.RewardRoom;
+        public override int Power => 0;
+        public IReadOnlyList<RewardRoomRewardEntry> Rewards => _rewardRoomData != null
+            ? _rewardRoomData.rewards
+            : System.Array.Empty<RewardRoomRewardEntry>();
+
+        public void Initialize(RewardRoomDataSO data, MapNode node)
+        {
+            base.Initialize(data);
+            _rewardRoomData = data;
+            visual?.ResetVisual();
+            MapController.Current?.RegisterEntity(node, this);
+        }
+
+        public async UniTask PlayOpenAsync(CancellationToken ct)
+        {
+            if (visual != null)
+            {
+                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+                await visual.PlayOpenAsync(Rewards, ct);
+                return;
+            }
+
+            if (openDelay > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
+        }
+
+        public void Collect()
+        {
+            if (!IsActive) return;
+
+            OnRemoved();
+            RequestDespawn();
+        }
+    }
+}

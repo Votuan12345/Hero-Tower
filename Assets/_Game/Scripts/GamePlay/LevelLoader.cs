@@ -180,7 +180,8 @@ namespace HeroTower.Level
                 ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveItemType(), spawnIndex, entry.requireRewardedAd),
                 PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex),
                 CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex),
-                EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, spawnIndex),
+                EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, entry.powerOverride, spawnIndex),
+                RewardRoomDataSO rewardRoom => _spawner.SpawnRewardRoom(rewardRoom, node, spawnPos, faceRight, spawnIndex),
                 _                           => null
             };
         }

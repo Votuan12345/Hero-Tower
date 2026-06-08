@@ -170,10 +170,25 @@ namespace HeroTower.Booster
             {
                 if (HasCombatEntities(node)) continue;
 
+                var rewardRoom = GetRewardRoomEntity(node);
+                if (rewardRoom != null)
+                {
+                    int score1 = SimulatePowerChange(currentPower, node) - currentPower;
+                    if (score1 <= 0) score1 = 1;
+
+                    if (score1 > bestScore)
+                    {
+                        bestScore = score1;
+                        best = node;
+                    }
+
+                    continue;
+                }
+
                 var item = GetItemEntity(node);
                 if (item == null) continue;
 
-                int score = item.ItemType switch
+                int score2 = item.ItemType switch
                 {
                     ItemType.Buff        => item.Value,
                     ItemType.Multiplier  => currentPower * item.Value - currentPower,
@@ -182,9 +197,9 @@ namespace HeroTower.Booster
                     _                    => 0
                 };
 
-                if (score > bestScore)
+                if (score2 > bestScore)
                 {
-                    bestScore = score;
+                    bestScore = score2;
                     best      = node;
                 }
             }
@@ -234,10 +249,27 @@ namespace HeroTower.Booster
                             _                   => power
                         };
                         break;
+                    case RewardRoomEntity rewardRoom:
+                        power = SimulateRewardRoomPower(power, rewardRoom);
+                        break;
                 }
             }
 
             return power;
+        }
+
+        private static int SimulateRewardRoomPower(int power, RewardRoomEntity rewardRoom)
+        {
+            if (rewardRoom == null)
+                return power;
+
+            foreach (var reward in rewardRoom.Rewards)
+            {
+                if (reward == null) continue;
+                power = reward.ApplyPower(power);
+            }
+
+            return Mathf.Max(1, power);
         }
 
         private static bool HasCombatEntities(MapNode node)
@@ -258,6 +290,13 @@ namespace HeroTower.Booster
         {
             foreach (var e in node.Entities)
                 if (e is ItemEntity item && !item.RequireRewardedAd) return item;
+            return null;
+        }
+
+        private static RewardRoomEntity GetRewardRoomEntity(MapNode node)
+        {
+            foreach (var e in node.Entities)
+                if (e is RewardRoomEntity rewardRoom) return rewardRoom;
             return null;
         }
 

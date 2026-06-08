@@ -145,6 +145,41 @@ public class GameManager : Singleton<GameManager>
 
     public void RestartLevel() => LoadLevel(_currentLevelId);
 
+    public void GoHome()
+    {
+        GoHomeFlowAsync().Forget();
+    }
+    
+    private async UniTaskVoid GoHomeFlowAsync()
+    {
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
+
+        try
+        {
+            player?.SetInputEnabled(false);
+
+            if (UIManager.Instance?.FadeUI != null)
+                await UIManager.Instance.FadeUI.FadeInAsync();
+
+            _levelLoader?.UnloadCurrentLevel();
+            _currentConfig = null;
+            _enemyRemaining = 0;
+            _bossDefeated = false;
+            _pendingTreasure = false;
+            _levelCompleted = false;
+            _levelFailed = false;
+            _reviveCount = 0;
+
+            UIManager.Instance?.ShowHome();
+
+            if (UIManager.Instance?.FadeUI != null)
+                await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.1f);
+        }
+        catch (System.OperationCanceledException) { }
+    }
+
     public void OnRevive()
     {
         _levelFailed = false; 
@@ -232,7 +267,7 @@ public class GameManager : Singleton<GameManager>
         if (evt.ItemType != ItemType.Key) return;
         
         var dataManager = DataManager.Instance;
-        dataManager?.AddKeyCollected(1);
+        dataManager?.AddKeyCollected(Mathf.Max(1, evt.Value));
 
         if (dataManager?.HasEnoughKeys() == true)
         {

@@ -30,7 +30,7 @@ public class LoadingScene : MonoBehaviour
 
     private async UniTaskVoid RunLoading(CancellationToken token)
     {
-        var sceneOp = SceneManager.LoadSceneAsync(SceneId.Home.ToString());
+        var sceneOp = SceneManager.LoadSceneAsync(SceneId.Main.ToString());
         sceneOp.allowSceneActivation = false; 
         
         await UniTask.WhenAll(

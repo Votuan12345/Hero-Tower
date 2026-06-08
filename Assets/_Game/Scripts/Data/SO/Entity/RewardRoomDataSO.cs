@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using Sirenix.OdinInspector;
+using UnityEngine;
+
+namespace HeroTower.Entities
+{
+    public enum RewardRoomRewardType
+    {
+        Coin,
+        Key,
+        Power,
+        Item
+    }
+
+    public enum RewardRoomPowerMode
+    {
+        None,
+        Add,
+        Multiply
+    }
+
+    [Serializable]
+    public class RewardRoomRewardEntry
+    {
+        public RewardRoomRewardType rewardType;
+
+        [ShowIf(nameof(ShowItemData))]
+        [AssetsOnly]
+        public ItemDataSO itemData;
+
+        [ShowIf(nameof(ShowPowerMode))]
+        public RewardRoomPowerMode powerMode = RewardRoomPowerMode.None;
+
+        [ShowIf(nameof(ShowValue))]
+        [Tooltip("Coin: amount. Key: amount. Power Add: +power. Power Multiply: x value.")]
+        public int value = 1;
+
+        public bool IsPowerReward => powerMode != RewardRoomPowerMode.None;
+        public bool IsItemReward => rewardType == RewardRoomRewardType.Item;
+
+        public int ApplyPower(int currentPower)
+        {
+            return powerMode switch
+            {
+                RewardRoomPowerMode.Add => currentPower + value,
+                RewardRoomPowerMode.Multiply => Mathf.RoundToInt(currentPower * Mathf.Max(1, value)),
+                _ => currentPower
+            };
+        }
+
+        private bool ShowValue()
+        {
+            return rewardType is RewardRoomRewardType.Coin
+                or RewardRoomRewardType.Key
+                || powerMode != RewardRoomPowerMode.None;
+        }
+
+        private bool ShowPowerMode()
+        {
+            return rewardType is RewardRoomRewardType.Power or RewardRoomRewardType.Item;
+        }
+
+        private bool ShowItemData()
+        {
+            return rewardType == RewardRoomRewardType.Item;
+        }
+    }
+
+    [CreateAssetMenu(fileName = "RewardRoom_", menuName = "HeroTower/Entities/Reward Room")]
+    public class RewardRoomDataSO : EntityDataSO
+    {
+        [Header("Reward Room")]
+        public List<RewardRoomRewardEntry> rewards = new();
+
+        public int GetPreviewPower(int startPower = 1)
+        {
+            var power = Mathf.Max(1, startPower);
+            foreach (var reward in rewards)
+            {
+                if (reward == null) continue;
+                power = reward.ApplyPower(power);
+            }
+
+            return power;
+        }
+    }
+}

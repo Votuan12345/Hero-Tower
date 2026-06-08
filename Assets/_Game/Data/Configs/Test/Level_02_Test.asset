@@ -18,21 +18,17 @@ MonoBehaviour:
   enemyPoolOverride: []
   playerStartNodeId: Node_1
   playerStartPower: 15
+  isPlayerFaceRight: 1
   spawnConfigs:
   - nodeId: Node_6
-    faceRight: 0
+    faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
-      powerOverride: 30
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-    - data: {fileID: 11400000, guid: 8bc5cffc37cc2124b8dd4cab5a81d991, type: 2}
+    - data: {fileID: 11400000, guid: f3a0ec156bc0d5149bf3bf045d1f12fd, type: 2}
       powerOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
-    offsets:
-    - {x: -1, y: 0}
-    - {x: 1, y: 0}
+      requireRewardedAd: 0
+    offsets: []
   - nodeId: Node_5
     faceRight: 0
     entities:
@@ -40,6 +36,7 @@ MonoBehaviour:
       powerOverride: 40
       useItemTypeOverride: 0
       itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_4
@@ -49,6 +46,7 @@ MonoBehaviour:
       powerOverride: 80
       useItemTypeOverride: 0
       itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_3
@@ -58,6 +56,7 @@ MonoBehaviour:
       powerOverride: 1
       useItemTypeOverride: 0
       itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_2
@@ -67,14 +66,16 @@ MonoBehaviour:
       powerOverride: 14
       useItemTypeOverride: 0
       itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_7
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 7cc046ef568522e4d8af35bc53240c69, type: 2}
       powerOverride: 150
       useItemTypeOverride: 0
       itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
     - {x: 0, y: 0}

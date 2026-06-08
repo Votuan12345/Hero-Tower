@@ -266,7 +266,7 @@ namespace HeroTower.Editor
 
             _entityTool = (EntityTool)GUILayout.Toolbar((int)_entityTool, new[] { "None", "Place", "Clear Node" });
             _faceRight = EditorGUILayout.Toggle("Face Right", _faceRight);
-            _powerOverride = EditorGUILayout.IntField("Power Override (-1 = default)", _powerOverride);
+            _powerOverride = EditorGUILayout.IntField($"{GetOverrideLabel(_selectedEntityData)} (-1 = default)", _powerOverride);
 
             var idx = Mathf.Max(0, _entityCatalog.IndexOf(_selectedEntityData));
             var names = new string[_entityCatalog.Count];
@@ -340,7 +340,7 @@ namespace HeroTower.Editor
             EditorGUILayout.BeginVertical("box");
             EditorGUILayout.LabelField("Add Entity", EditorStyles.boldLabel);
             _faceRight = EditorGUILayout.Toggle("Face Right", _faceRight);
-            _powerOverride = EditorGUILayout.IntField("Power Override (-1 = default)", _powerOverride);
+            _powerOverride = EditorGUILayout.IntField($"{GetOverrideLabel(_selectedEntityData)} (-1 = default)", _powerOverride);
 
             DrawEntityDataPopup(ref _selectedEntityData, "Entity");
 
@@ -418,6 +418,18 @@ namespace HeroTower.Editor
         private static bool CanRequireRewardedAd(EntityDataSO data)
         {
             return data is ItemDataSO item && (item.IsWeapon || item.isArmor);
+        }
+
+        private static string GetOverrideLabel(EntityDataSO data)
+        {
+            return data switch
+            {
+                EndRoomDataSO => "Coin Reward Override",
+                CoinEntityDataSO => "Coin Override",
+                ItemDataSO => "Value Override",
+                EnemyDataSO => "Power Override",
+                _ => "Power Override"
+            };
         }
 
         private void DrawPlayerTabV2()
@@ -1105,6 +1117,7 @@ namespace HeroTower.Editor
             AddEntityAssetsToCatalog("t:PrincessDataSO");
             AddEntityAssetsToCatalog("t:CoinEntityDataSO");
             AddEntityAssetsToCatalog("t:EndRoomDataSO");
+            AddEntityAssetsToCatalog("t:RewardRoomDataSO");
             AddEntityAssetsToCatalog("t:EntityDataSO");
 
             _entityCatalog.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
@@ -1285,7 +1298,7 @@ namespace HeroTower.Editor
                 var nextOffset = cfg.offsets[i];
 
                 DrawEntityDataPopup(ref nextData, "Entity");
-                nextPowerOverride = EditorGUILayout.IntField("Power Override", nextPowerOverride);
+                nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 if (nextData is ItemDataSO)
                 {
                     nextUseItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", nextUseItemTypeOverride);
@@ -1306,7 +1319,15 @@ namespace HeroTower.Editor
                     nextRequireRewardedAd = false;
                 }
                 nextOffset = EditorGUILayout.Vector2Field("Offset", nextOffset);
-                EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
+                if (nextData is EndRoomDataSO endRoomData)
+                {
+                    var coinReward = nextPowerOverride >= 0 ? nextPowerOverride : endRoomData.coinReward;
+                    EditorGUILayout.LabelField("Coin Reward", coinReward.ToString(), EditorStyles.miniLabel);
+                }
+                else
+                {
+                    EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
+                }
 
                 if (nextData != entry.data ||
                     nextPowerOverride != entry.powerOverride ||

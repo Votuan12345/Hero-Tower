@@ -8,37 +8,35 @@ namespace HeroTower.Map
 {
     public class MapNode : MonoBehaviour
     {
-        [BoxGroup("Config")]
-        [SerializeField] private string nodeId;
-        [BoxGroup("Config")]
-        [SerializeField] private float clusterStep = 1f;
-        [BoxGroup("Config")]
-        [SerializeField] private PowerDisplay powerDisplay;
-    
+        [BoxGroup("Config")] [SerializeField] private string nodeId;
+        [BoxGroup("Config")] [SerializeField] private float clusterStep = 1f;
+        [BoxGroup("Config")] [SerializeField] private PowerDisplay powerDisplay;
+
         // ─── Runtime State ───────────────────────────────────────────────────────
         private readonly List<IMapEntity> _entities = new();
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
-        
+
         public bool IsVisited { get; private set; }
 
         public void MarkVisited() => IsVisited = true;
         public void ResetVisited() => IsVisited = false;
-        
+
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public string NodeId => nodeId;
         public float ClusterStep => clusterStep;
-        [ShowInInspector, ReadOnly] public IReadOnlyList<MapNode> Neighbors  => _neighbors;
+        [ShowInInspector, ReadOnly] public IReadOnlyList<MapNode> Neighbors => _neighbors;
         [ShowInInspector, ReadOnly] public IReadOnlyList<IMapEntity> Entities => _entities;
         public IReadOnlyList<BaseEntity> BaseEntities => baseEntities;
-        
+
         /// <summary>A node is blocked if there are any entities on it (enemy, item, princess).</summary>
         public bool IsBlocked => _entities.Any(e => e.IsBlocked);
+
         public bool IsInteractable => _entities.Count > 0;
         public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
-        
+
         public int TotalPower => _entities.Sum(e => e.Power);
 
         public float GetStopOffset()
@@ -66,7 +64,7 @@ namespace HeroTower.Map
                 _entities.Add(entity);
                 baseEntities.Add(entity as BaseEntity);
             }
-            
+
             RefreshPowerDisplay();
         }
 
@@ -120,13 +118,14 @@ namespace HeroTower.Map
                     e.SetPowerTextVisible(true);
                     e.RefreshPowerTextVisual();
                 }
+
                 powerDisplay?.Hide();
             }
         }
 
         public bool HasEntityOfType(EntityType type) =>
             _entities.Any(e => e.EntityType == type);
-        
+
         public bool HasCombatEntity()
         {
             if (Entities == null)
@@ -156,12 +155,12 @@ namespace HeroTower.Map
         {
             Debug.Log("TotalPower: " + TotalPower);
         }
-        
+
         private void OnDrawGizmos()
         {
             Gizmos.color = (Application.isPlaying && IsBlocked) ? Color.red : Color.cyan;
             Gizmos.DrawSphere(transform.position, 0.5f);
-            
+
             UnityEditor.Handles.color = Color.white;
             //UnityEditor.Handles.Label(transform.position + Vector3.up * 0.35f, nodeId);
         }
@@ -176,8 +175,11 @@ namespace HeroTower.Map
         public void FindPowerDisplay()
         {
             powerDisplay = GetComponentInChildren<PowerDisplay>(true);
+            if (powerDisplay == null) return;
+
             powerDisplay.gameObject.SetActive(false);
+            UnityEditor.EditorUtility.SetDirty(powerDisplay);
         }
 #endif
     }
-}
+} 
