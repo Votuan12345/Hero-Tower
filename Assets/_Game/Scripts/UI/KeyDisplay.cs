@@ -1,4 +1,5 @@
-﻿using Cysharp.Text;
+﻿using System.Collections.Generic;
+using Cysharp.Text;
 using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -7,10 +8,16 @@ using UnityEngine;
 
 namespace HeroTower.UI
 {
+    [System.Serializable]
+    public struct KeyItem
+    {
+        public GameObject keyOn;
+        public GameObject keyOff;
+    }
+    
     public class KeyDisplay : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI keyText;
-        [SerializeField] private float punchDuration = 0.3f;
+        [SerializeField] private List<KeyItem> keyItems;
 
         private void OnEnable()
         {
@@ -25,29 +32,23 @@ namespace HeroTower.UI
 
         private void OnKeyCountChanged(KeyCountChangedEvent evt)
         {
-            UpdateText(evt.NewValue, animate: true);
+            UpdateUI(evt.NewValue);
         }
 
         private void Refresh()
         {
             if (DataManager.Instance == null) return;
-            UpdateText(DataManager.Instance.GetKeyCollected(), animate: false);
+            UpdateUI(DataManager.Instance.GetKeyCollected());
         }
 
-        private void UpdateText(int value, bool animate)
+        private void UpdateUI(int value)
         {
-            keyText.SetText(ZString.Concat(value, "/3"));
-
-            if (animate)
+            for (int i = 0; i < keyItems.Count; i++)
             {
-                keyText.transform.DOKill();
-                keyText.transform
-                    .DOPunchScale(Vector3.one * 0.3f, punchDuration, vibrato: 5)
-                    .SetUpdate(true)
-                    .SetLink(keyText.gameObject);
+                bool isOn = i < value;
+                keyItems[i].keyOn.SetActive(isOn);
+                keyItems[i].keyOff.SetActive(!isOn);
             }
         }
-
-        private void OnDestroy() => keyText.transform.DOKill();
     }
 }

@@ -46,7 +46,7 @@ namespace HeroTower.Player
         public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
         public UniTask PlayDieAsync(CancellationToken ct)  => PlayOneShotAsync(AnimDie, ct);
 
-        // ─── Internal ────────────────────────────────────────────────────────────
+        // ─── Internal ───────────────────────────────────────────────────────────
         private void PlayLoop(string animName)
         {
             skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: true);

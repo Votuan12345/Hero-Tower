@@ -180,6 +180,19 @@ namespace HeroTower.Map
             powerDisplay.gameObject.SetActive(false);
             UnityEditor.EditorUtility.SetDirty(powerDisplay);
         }
+
+        public bool HasPowerDisplay() => powerDisplay != null || GetComponentInChildren<PowerDisplay>(true) != null;
+
+        public void AssignPowerDisplay(PowerDisplay display)
+        {
+            powerDisplay = display;
+            if (powerDisplay != null)
+                powerDisplay.gameObject.SetActive(false);
+
+            UnityEditor.EditorUtility.SetDirty(this);
+            if (powerDisplay != null)
+                UnityEditor.EditorUtility.SetDirty(powerDisplay);
+        }
 #endif
     }
-} 
+}

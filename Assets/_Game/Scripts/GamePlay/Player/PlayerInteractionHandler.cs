@@ -170,7 +170,9 @@ namespace HeroTower.Player
             bool hasSpecialEffect = false;
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
-
+            
+            _player.SpineAnimator?.PlayIdle();
+            
             try
             {
                 foreach (var item in items)
@@ -248,7 +250,9 @@ namespace HeroTower.Player
             finally
             {
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                }
             }
         }
 

@@ -6,6 +6,7 @@ using HeroTower.Core;
 using Sirenix.OdinInspector;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace HeroTower.UI
@@ -18,15 +19,10 @@ namespace HeroTower.UI
 
         [Header("Ref")]
         [SerializeField] private TreasurePoolSO treasurePool;
-        
-        [Header("Result Panel")]
-        [SerializeField] private RewardResultPanel rewardResultPanel;
-        [SerializeField] private int revealResultDelayMs = 600;
 
         [Header("Buttons")]
-        [SerializeField] private Button watchAdsButton;
-        [SerializeField] private Button noThanksButton;
-        [SerializeField] private Button returnButton;
+        [FormerlySerializedAs("returnButton")]
+        [SerializeField] private Button continueButton;
         
         private Action _onClosed;
         private CancellationTokenSource _cts;
@@ -43,9 +39,7 @@ namespace HeroTower.UI
         private new void Start()
         {
             base.Start();
-            watchAdsButton.onClick.AddListener(OnClickWatchAds);
-            noThanksButton.onClick.AddListener(OnClickNoThanks);
-            returnButton.onClick.AddListener(OnClickNoThanks);
+            continueButton.onClick.AddListener(OnClickContinue);
         }
         
         public void Init()
@@ -74,15 +68,15 @@ namespace HeroTower.UI
             _revealedCount = 0;
             _isRevealing   = false;
 
-            watchAdsButton.gameObject.SetActive(false);
-            noThanksButton.gameObject.SetActive(false);
-            returnButton.gameObject.SetActive(false);
+            continueButton.gameObject.SetActive(false);
             
             for (int i = 0; i < slots.Count; i++)
             {
                 var prize = i < _prizes.Count ? _prizes[i] : new TreasurePrize();
                 slots[i].Setup(prize, OnSlotTapped);
             }
+
+            RefreshButtonState();
         }
 
         public override void Show(Action callback = null)
@@ -111,15 +105,30 @@ namespace HeroTower.UI
         {
             _isRevealing = true;
             SetAllSlotsInteractable(false);
+            SetAllSlotAdsVisible(false);
 
             try
             {
+                if (!TrySpendTreasureKey())
+                {
+                    var success = await ShowRewardedAdAsync(ct);
+                    if (!success)
+                    {
+                        RefreshButtonState();
+                        return;
+                    }
+
+                    DataManager.Instance?.AddKeyCollected(KeyGrantAmount);
+
+                    if (!TrySpendTreasureKey())
+                    {
+                        RefreshButtonState();
+                        return;
+                    }
+                }
+
                 await slot.RevealAsync(ct);
                 GrantPrize(slot.GetPrize());
-                
-                DataManager.Instance?.UseKeyCollected();
-                
-                await rewardResultPanel.ShowAndWaitAsync(slot.GetPrize(), revealResultDelayMs, ct);
 
                 _revealedCount++;
 
@@ -133,22 +142,15 @@ namespace HeroTower.UI
         }
 
         // ─────────────────────────────────────────────────
-        private void OnClickWatchAds()
+        private static async UniTask<bool> ShowRewardedAdAsync(CancellationToken ct)
         {
-            if (_isRevealing || !canClick) return;
-
             // TODO: AdsManager.ShowRewarded(onSuccess: () => { ... })
-            GameLogger.Log("[TreasurePopup] Watch Ads +3 keys — stub");
-
-            DataManager.Instance?.AddKeyCollected(KeyGrantAmount);
-
-            watchAdsButton.gameObject.SetActive(false);
-            noThanksButton.gameObject.SetActive(false);
-            returnButton.gameObject.SetActive(false);
-            SetUnrevealedSlotsInteractable(true);
+            GameLogger.Log("[TreasurePopup] Watch Ads +3 keys - stub success");
+            await UniTask.Yield(cancellationToken: ct);
+            return true;
         }
 
-        private void OnClickNoThanks()
+        private void OnClickContinue()
         {
             if (_isRevealing || !canClick) return;
             canClick = false;
@@ -178,6 +180,18 @@ namespace HeroTower.UI
             foreach (var s in slots)
                 if (!s.IsRevealed) s.SetInteractable(value);
         }
+
+        private void SetAllSlotAdsVisible(bool value)
+        {
+            foreach (var s in slots)
+                s.SetAdsVisible(value);
+        }
+
+        private void SetUnrevealedSlotAdsVisible(bool value)
+        {
+            foreach (var s in slots)
+                if (!s.IsRevealed) s.SetAdsVisible(value);
+        }
         
         private void RefreshButtonState()
         {
@@ -185,28 +199,31 @@ namespace HeroTower.UI
 
             if (allRevealed)
             {
-                watchAdsButton.gameObject.SetActive(false);
-                noThanksButton.gameObject.SetActive(false);
-
-                returnButton.gameObject.SetActive(true);
+                continueButton.gameObject.SetActive(true);
+                SetUnrevealedSlotsInteractable(false);
+                SetUnrevealedSlotAdsVisible(false);
                 return;
             }
 
-            bool hasKeys = DataManager.Instance?.HasEnoughKeys() ?? false;
-
-            if(returnButton.gameObject.activeSelf) returnButton.gameObject.SetActive(false);
+            bool hasKeys = DataManager.Instance?.HasAnyKey() ?? false;
             
             if (hasKeys)
             {
-                watchAdsButton.gameObject.SetActive(false);
-                noThanksButton.gameObject.SetActive(false);
+                continueButton.gameObject.SetActive(false);
                 SetUnrevealedSlotsInteractable(true);
+                SetUnrevealedSlotAdsVisible(false);
             }
             else
             {
-                watchAdsButton.gameObject.SetActive(true);
-                noThanksButton.gameObject.SetActive(true);
+                continueButton.gameObject.SetActive(true);
+                SetUnrevealedSlotsInteractable(true);
+                SetUnrevealedSlotAdsVisible(true);
             }
+        }
+
+        private static bool TrySpendTreasureKey()
+        {
+            return DataManager.Instance?.UseKeyCollected(1) == true;
         }
 
         // ─────────────────────────────────────────────────
@@ -216,7 +233,6 @@ namespace HeroTower.UI
             _cts.Cancel();
             _cts.Dispose();
             _cts = null;
-            rewardResultPanel?.Hide();
         }
 
         private void OnDisable() => StopAll();
@@ -225,9 +241,7 @@ namespace HeroTower.UI
         {
             base.OnDestroy();
             StopAll();
-            watchAdsButton.onClick.RemoveListener(OnClickWatchAds);
-            noThanksButton.onClick.RemoveListener(OnClickNoThanks);
-            returnButton.onClick.RemoveListener(OnClickNoThanks);
+            continueButton.onClick.RemoveListener(OnClickContinue);
         }
     }
 }

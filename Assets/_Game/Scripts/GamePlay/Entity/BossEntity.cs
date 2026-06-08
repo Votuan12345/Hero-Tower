@@ -54,7 +54,7 @@ namespace HeroTower.Entities
             {
                 await _bossSpineAnimator.PlayRoarAsync(ct);
             }
-            else await UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: ct);
+            else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
         }
     }
 }

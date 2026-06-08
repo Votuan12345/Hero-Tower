@@ -10,9 +10,6 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private InGameUI gameplayUI;
     [SerializeField] private GameObject popupUI;
     
-    [Header("Panels")]
-    [SerializeField] private HomePanel homePanel;
-
     [Header("Popups")]
     [SerializeField] private WinPopup winPopup;
     [SerializeField] private LosePopup losePopup;
@@ -43,6 +40,7 @@ public class UIManager : Singleton<UIManager>
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
+        homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
         gameplayUI.gameObject.SetActive(false);
     }

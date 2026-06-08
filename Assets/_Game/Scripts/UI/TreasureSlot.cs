@@ -19,6 +19,9 @@ namespace HeroTower.UI
         [SerializeField] private Image prizeIcon;
         [SerializeField] private TextMeshProUGUI prizeText;
 
+        [Header("Ads Visual")]
+        [SerializeField] private GameObject adsObject;
+
         [Header("Button")]
         [SerializeField] private Button button;
 
@@ -46,6 +49,7 @@ namespace HeroTower.UI
             chestImage.transform.localScale = Vector3.one;
             chestImage.gameObject.SetActive(true);
             prizeRoot.SetActive(false);
+            SetAdsVisible(false);
 
             button.interactable = true;
             button.onClick.RemoveAllListeners();
@@ -54,12 +58,19 @@ namespace HeroTower.UI
 
         public void SetInteractable(bool value) => button.interactable = value;
 
+        public void SetAdsVisible(bool value)
+        {
+            if (adsObject != null)
+                adsObject.SetActive(value && !IsRevealed);
+        }
+
         public TreasurePrize GetPrize() => _prize;
 
         // ─────────────────────────────────────────────────
         public async UniTask RevealAsync(CancellationToken ct)
         {
             button.interactable = false;
+            SetAdsVisible(false);
 
             // Phase 1 — chest shake
             await chestImage.transform
@@ -96,7 +107,7 @@ namespace HeroTower.UI
             if (_prize.IsBooster)
             {
                 prizeIcon.sprite = _prize.booster.icon;
-                prizeText.SetText(_prize.booster.displayName);
+                prizeText.SetText(1);
             }
             else
             {

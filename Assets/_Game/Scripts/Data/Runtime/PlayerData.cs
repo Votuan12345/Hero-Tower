@@ -7,6 +7,8 @@ public class PlayerData
     [SerializeField] private bool isSoundOn;
     [SerializeField] private bool isMusicOn;
     [SerializeField] private bool isVibrateOn;
+    [SerializeField] private float soundVolume;
+    [SerializeField] private float musicVolume;
     
     [SerializeField] private int currentLevelId;
     [SerializeField] private int currency;
@@ -16,14 +18,34 @@ public class PlayerData
     
     public bool IsSoundOn
     {
-        get => isSoundOn;
-        set => isSoundOn = value;
+        get => SoundVolume > 0f;
+        set => SoundVolume = value ? 1f : 0f;
     }
 
     public bool IsMusicOn
     {
-        get => isMusicOn;
-        set => isMusicOn = value;
+        get => MusicVolume > 0f;
+        set => MusicVolume = value ? 1f : 0f;
+    }
+
+    public float SoundVolume
+    {
+        get => Mathf.Clamp01(soundVolume);
+        set
+        {
+            soundVolume = Mathf.Clamp01(value);
+            isSoundOn = soundVolume > 0f;
+        }
+    }
+
+    public float MusicVolume
+    {
+        get => Mathf.Clamp01(musicVolume);
+        set
+        {
+            musicVolume = Mathf.Clamp01(value);
+            isMusicOn = musicVolume > 0f;
+        }
     }
 
     public bool IsVibrateOn
@@ -36,6 +58,7 @@ public class PlayerData
     
     public int Currency => currency;
     public int KeyCollected => keyCollected;
+    public bool HasAnyKey() => keyCollected > 0;
     public bool HasEnoughKeys() => keyCollected >= 3;
     public bool IsTutorialDone
     {
@@ -48,6 +71,8 @@ public class PlayerData
         isSoundOn = true;
         isMusicOn = true;
         isVibrateOn = true;
+        soundVolume = 1f;
+        musicVolume = 1f;
         currentLevelId = 0;
         currency = 0;
         isTutorialDone = false;
@@ -105,8 +130,14 @@ public class PlayerData
     
     public bool UseKeyCollected()
     {
-        if (keyCollected < 3) return false;
-        keyCollected -= 3;
+        return UseKeyCollected(3);
+    }
+
+    public bool UseKeyCollected(int amount)
+    {
+        amount = Mathf.Max(1, amount);
+        if (keyCollected < amount) return false;
+        keyCollected -= amount;
         return true;
     }
 }

@@ -21,7 +21,7 @@ namespace HeroTower.Player
         // ─── Inspector ───────────────────────────────────────────────────────────
         #region Inspector Fields
         [Header("Movement")] 
-        [SerializeField] private float moveSpeed = 5f;
+        [SerializeField] private float moveSpeed = 7.25f;
         [SerializeField] private PathType pathType = PathType.Linear;
         [SerializeField] private float powerDuration = 0.35f;
         
@@ -620,6 +620,8 @@ namespace HeroTower.Player
         
         public UniTask PlayAttackAsync(CancellationToken ct, Vector3? arrowTarget = null)
         {
+            AudioManager.Instance.PlayPlayerAttack(CurrentWeapon);
+            
             UniTask trigger;
 
             if (spineAnimator != null)
@@ -638,15 +640,29 @@ namespace HeroTower.Player
             return trigger;
         }
 
-        public UniTask PlayHurtAsync(CancellationToken ct) =>
-            spineAnimator != null
-                ? spineAnimator.PlayHurtAsync(ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: ct);
+        public async UniTask PlayHurtAsync(CancellationToken ct)
+        {
+            AudioManager.Instance.PlayPlayerHurt();
 
-        public UniTask PlayDieAsync(CancellationToken ct) =>
-            spineAnimator != null
-                ? spineAnimator.PlayDieAsync(ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(playerDieDuration), cancellationToken: ct);
+            if (spineAnimator != null)
+            {
+                await spineAnimator.PlayHurtAsync(ct);
+            }
+            else await UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: ct);
+        }
+
+        public async UniTask PlayDieAsync(CancellationToken ct)
+        {
+            AudioManager.Instance.PlayPlayerDie();
+            if (spineAnimator != null)
+            {
+                await spineAnimator.PlayDieAsync(ct);
+            }
+            else
+            {
+                await UniTask.Delay(TimeSpan.FromSeconds(playerDieDuration), cancellationToken: ct);
+            }
+        }
         
         #region SetItem: Weapon/Armor
         public float GetBowStopOffsetBonus() =>

@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 public class SettingPopup : PopupUI
 {
-    [SerializeField] private SettingsButton musicButton;
-    [SerializeField] private SettingsButton soundButton;
+    [SerializeField] private Slider musicSlider;
+    [SerializeField] private Slider soundSlider;
     [SerializeField] private SettingsButton vibrateButton;
     [SerializeField] private TextMeshProUGUI versionTxt;
 
@@ -30,16 +30,28 @@ public class SettingPopup : PopupUI
 
     private void RegisterEvents()
     {
-        soundButton.OnValueChanged += OnSoundChanged;
-        musicButton.OnValueChanged += OnMusicChanged;
-        vibrateButton.OnValueChanged += OnVibrateChanged;
+        ConfigureSlider(soundSlider);
+        ConfigureSlider(musicSlider);
+
+        if (soundSlider != null) soundSlider.onValueChanged.AddListener(OnSoundChanged);
+        if (musicSlider != null) musicSlider.onValueChanged.AddListener(OnMusicChanged);
+        if (vibrateButton != null) vibrateButton.OnValueChanged += OnVibrateChanged;
+    }
+
+    private static void ConfigureSlider(Slider slider)
+    {
+        if (slider == null) return;
+
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.wholeNumbers = false;
     }
 
     private void UnregisterEvents()
     {
-        soundButton.OnValueChanged -= OnSoundChanged;
-        musicButton.OnValueChanged -= OnMusicChanged;
-        vibrateButton.OnValueChanged -= OnVibrateChanged;
+        if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundChanged);
+        if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(OnMusicChanged);
+        if (vibrateButton != null) vibrateButton.OnValueChanged -= OnVibrateChanged;
     }
 
     private void OnClickExit()
@@ -57,30 +69,32 @@ public class SettingPopup : PopupUI
     {
         AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxPopup);
         
-        soundButton.SetState(PlayerData.IsSoundOn);
-        musicButton.SetState(PlayerData.IsMusicOn);
-        vibrateButton.SetState(PlayerData.IsVibrateOn);
+        if (soundSlider != null) soundSlider.SetValueWithoutNotify(PlayerData.SoundVolume);
+        if (musicSlider != null) musicSlider.SetValueWithoutNotify(PlayerData.MusicVolume);
+        if (vibrateButton != null) vibrateButton.SetStateWithoutNotify(PlayerData.IsVibrateOn);
         
         base.Show(callback);
     }
 
     #region Callbacks
 
-    private void OnSoundChanged(bool isOn)
+    private void OnSoundChanged(float volume)
     {
-        ButtonSfx();
-        AudioManager.Instance.SetSound(isOn);
+        AudioManager.Instance.SetSound(volume);
+        DataManager.Instance.SavePlayerData();
     }
 
-    private void OnMusicChanged(bool isOn)
+    private void OnMusicChanged(float volume)
     {
-        ButtonSfx();
-        AudioManager.Instance.SetMusic(isOn);
+        AudioManager.Instance.SetMusic(volume);
+        DataManager.Instance.SavePlayerData();
     }
 
     private void OnVibrateChanged(bool isOn)
     {
         ButtonSfx();
+        PlayerData.IsVibrateOn = isOn;
+        DataManager.Instance.SavePlayerData();
         //GameManager.Instance.VibrationManager.VibateChanged(isOn);
     }
 
