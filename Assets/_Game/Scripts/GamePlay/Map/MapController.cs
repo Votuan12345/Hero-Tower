@@ -9,6 +9,11 @@ namespace HeroTower.Map
     {
         [SerializeField] private List<MapNode> allNodes = new();
 
+#if UNITY_EDITOR
+        [BoxGroup("Editor Tools")]
+        [SerializeField, AssetsOnly] private PowerDisplay powerDisplayPrefab;
+#endif
+
         private readonly Dictionary<string, MapNode> _nodeMap = new();
         private MapGraphSO graphData;
 
@@ -214,6 +219,65 @@ namespace HeroTower.Map
             }
 
             GameLogger.Log("[MapController] Find All Nodes");
+        }
+
+        [BoxGroup("Editor Tools")]
+        [Button("Ensure Node Power Displays")]
+        private void EnsureNodePowerDisplays()
+        {
+            if (powerDisplayPrefab == null)
+            {
+                UnityEditor.EditorUtility.DisplayDialog(
+                    "Missing Power Display Prefab",
+                    "Assign a PowerDisplay prefab from Project assets first.",
+                    "OK");
+                return;
+            }
+
+            allNodes = GetComponentsInChildren<MapNode>(true).ToList();
+
+            var createdCount = 0;
+            var assignedCount = 0;
+
+            UnityEditor.Undo.IncrementCurrentGroup();
+            var undoGroup = UnityEditor.Undo.GetCurrentGroup();
+            UnityEditor.Undo.SetCurrentGroupName("Ensure node power displays");
+
+            foreach (var node in allNodes)
+            {
+                if (node == null) continue;
+
+                var existing = node.GetComponentInChildren<PowerDisplay>(true);
+                if (existing != null)
+                {
+                    node.AssignPowerDisplay(existing);
+                    assignedCount++;
+                    continue;
+                }
+
+                var instanceGo = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(powerDisplayPrefab.gameObject, node.transform);
+                var instance = instanceGo != null ? instanceGo.GetComponent<PowerDisplay>() : null;
+                if (instance == null)
+                {
+                    GameLogger.LogWarning($"[MapController] Cannot instantiate PowerDisplay for node {node.name}.");
+                    continue;
+                }
+
+                instance.name = powerDisplayPrefab.name;
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                instance.transform.localScale = Vector3.one;
+
+                UnityEditor.Undo.RegisterCreatedObjectUndo(instance.gameObject, "Create node power display");
+                node.AssignPowerDisplay(instance);
+                createdCount++;
+            }
+
+            UnityEditor.Undo.CollapseUndoOperations(undoGroup);
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+
+            GameLogger.Log($"[MapController] PowerDisplay check done. Created={createdCount}, Assigned={assignedCount}.");
         }
 #endif
     }

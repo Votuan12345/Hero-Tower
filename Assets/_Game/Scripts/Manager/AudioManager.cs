@@ -65,11 +65,14 @@ public class AudioManager : Singleton<AudioManager>
     [SerializeField] private AudioClip[] defaultEnemyDieClips;
     
     public PlayerData AudioData { get; private set; }
-    public bool IsMusicOn { get; private set; }
-    public bool IsSoundOn { get; private set; }
+    public float MusicVolume { get; private set; } = 1f;
+    public float SoundVolume { get; private set; } = 1f;
+    public bool IsMusicOn => MusicVolume > 0f;
+    public bool IsSoundOn => SoundVolume > 0f;
     
     private int bgIndex;
     private CancellationTokenSource cts;
+    private float musicBaseVolume = 1f;
     
     protected override void Awake()
     {
@@ -84,8 +87,8 @@ public class AudioManager : Singleton<AudioManager>
 
         musicSource.outputAudioMixerGroup = musicMixer;
         
-        SetMusic(AudioData.IsMusicOn);
-        SetSound(AudioData.IsSoundOn);
+        SetMusic(AudioData.MusicVolume);
+        SetSound(AudioData.SoundVolume);
 
         if(bg.Length > 0)
             PlayMusics().Forget();
@@ -138,8 +141,9 @@ public class AudioManager : Singleton<AudioManager>
     public void PlayMusic(AudioClip clip, float volume = 1f, bool loop = true)
     {
         if (clip == null) return;
+        musicBaseVolume = Mathf.Clamp01(volume);
         musicSource.clip = clip;
-        musicSource.volume = volume;
+        musicSource.volume = musicBaseVolume * MusicVolume;
         musicSource.loop = loop;
         musicSource.Play();
     }
@@ -158,10 +162,11 @@ public class AudioManager : Singleton<AudioManager>
     public void PlaySFX(AudioClip clip, float volume = 1f)
     {
         if (clip == null) return;
+        if (SoundVolume <= 0f) return;
         
         AudioSource source = GetNextSfxSource();
         source.clip = clip;
-        source.volume = volume;
+        source.volume = Mathf.Clamp01(volume) * SoundVolume;
         source.loop = false;
         source.PlayOneShot(clip);
     }
@@ -176,12 +181,13 @@ public class AudioManager : Singleton<AudioManager>
     public int PlaySFXStoppable(AudioClip clip, float volume = 1f)
     {
         if (clip == null) return -1;
+        if (SoundVolume <= 0f) return -1;
 
         int index = nextSfxIndex;
         AudioSource source = GetNextSfxSource();
         
         source.clip   = clip;
-        source.volume = volume;
+        source.volume = Mathf.Clamp01(volume) * SoundVolume;
         source.loop   = false;
         source.Play();
 
@@ -280,29 +286,35 @@ public class AudioManager : Singleton<AudioManager>
     }
     #endregion
 
-    public void SetMusic(bool isOn)
+    public void SetMusic(float volume)
     {
-        IsMusicOn = isOn;
-        AudioData.IsMusicOn = isOn;
-        SetMusicMute(!isOn);
+        MusicVolume = Mathf.Clamp01(volume);
+        if (AudioData != null)
+            AudioData.MusicVolume = MusicVolume;
+
+        if (musicSource != null)
+        {
+            musicSource.mute = false;
+            musicSource.volume = musicBaseVolume * MusicVolume;
+        }
     }
 
-    public void SetSound(bool isOn)
+    public void SetSound(float volume)
     {
-        IsSoundOn = isOn;
-        AudioData.IsSoundOn = isOn;
-        SetSfxMute(!isOn);
-    }
+        SoundVolume = Mathf.Clamp01(volume);
+        if (AudioData != null)
+            AudioData.SoundVolume = SoundVolume;
 
-    private void SetMusicMute(bool mute)
-    {
-        musicSource.mute = mute;
-    }
-
-    private void SetSfxMute(bool mute)
-    {
         foreach (var src in sfxSources)
-            src.mute = mute;
+        {
+            if (src == null) continue;
+            src.mute = false;
+            src.volume = SoundVolume;
+        }
     }
+
+    public void SetMusic(bool isOn) => SetMusic(isOn ? 1f : 0f);
+
+    public void SetSound(bool isOn) => SetSound(isOn ? 1f : 0f);
     
 }

@@ -117,8 +117,13 @@ public class DataManager : Singleton<DataManager>
 
     public bool UseKeyCollected()
     {
+        return UseKeyCollected(3);
+    }
+
+    public bool UseKeyCollected(int amount)
+    {
         var old = PlayerData.KeyCollected;
-        var success = PlayerData.UseKeyCollected();
+        var success = PlayerData.UseKeyCollected(amount);
         if (success)
         {
             RaiseKeyCountChanged(old, PlayerData.KeyCollected);
@@ -136,6 +141,7 @@ public class DataManager : Singleton<DataManager>
     }
 
     public bool HasEnoughKeys() => PlayerData.HasEnoughKeys();
+    public bool HasAnyKey() => PlayerData.HasAnyKey();
     public int GetKeyCollected() => PlayerData.KeyCollected;
     
 #if UNITY_EDITOR

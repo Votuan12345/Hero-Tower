@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using HeroTower.Editor;
 
 public class RemoveMissingScriptsTool : EditorWindow
 {
@@ -18,6 +19,7 @@ public class RemoveMissingScriptsTool : EditorWindow
         GUILayout.Label("Remove Missing Scripts The Selected objects", EditorStyles.boldLabel);
 
         DrawRemoveMissingScripts();
+        DrawRemoveTerrainCellMarkers();
     }
 
     private void DrawRemoveMissingScripts()
@@ -56,6 +58,43 @@ public class RemoveMissingScriptsTool : EditorWindow
         }
         
         Debug.Log($"A total of {totalRemovedCount} missing scripts were removed from {parentObj.name} and its child objects.");
+    }
+
+    private void DrawRemoveTerrainCellMarkers()
+    {
+        EditorGUILayout.Space(12);
+        GUILayout.Label("Remove Terrain Cell Markers", EditorStyles.boldLabel);
+
+        GameObject[] selectedObjects = Selection.gameObjects;
+        if (selectedObjects == null || selectedObjects.Length == 0)
+        {
+            EditorGUILayout.HelpBox("Select GD_Terrain_Root or a parent object first.", MessageType.None);
+            return;
+        }
+
+        EditorGUILayout.HelpBox("TerrainCellMarker is a valid component, not a missing script. Use this if you want to strip marker data from selected objects.", MessageType.Info);
+
+        if (GUILayout.Button("Remove TerrainCellMarker Components"))
+        {
+            foreach (GameObject parentObj in selectedObjects)
+                RemoveTerrainCellMarkers(parentObj);
+        }
+    }
+
+    private void RemoveTerrainCellMarkers(GameObject parentObj)
+    {
+        Undo.RegisterFullObjectHierarchyUndo(parentObj, "Remove TerrainCellMarker Components");
+
+        int totalRemovedCount = 0;
+        var markers = parentObj.GetComponentsInChildren<TerrainCellMarker>(true);
+        foreach (var marker in markers)
+        {
+            Undo.DestroyObjectImmediate(marker);
+            totalRemovedCount++;
+        }
+
+        EditorUtility.SetDirty(parentObj);
+        Debug.Log($"A total of {totalRemovedCount} TerrainCellMarker components were removed from {parentObj.name} and its child objects.");
     }
     
     private void OnSelectionChange()

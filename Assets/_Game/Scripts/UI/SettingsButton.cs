@@ -27,14 +27,32 @@ public class SettingsButton : MonoBehaviour
 
     public void SetState(bool value)
     {
+        SetState(value, true);
+    }
+
+    public void SetStateWithoutNotify(bool value)
+    {
+        SetState(value, false);
+    }
+
+    private void SetState(bool value, bool notify)
+    {
         if (isOn == value)
+        {
+            ApplyVisual();
             return;
+        }
 
         isOn = value;
+        ApplyVisual();
 
+        if (notify)
+            OnValueChanged?.Invoke(isOn);
+    }
+
+    private void ApplyVisual()
+    {
         onObj.SetActive(isOn);
         offObj.SetActive(!isOn);
-
-        OnValueChanged?.Invoke(isOn);
     }
 }

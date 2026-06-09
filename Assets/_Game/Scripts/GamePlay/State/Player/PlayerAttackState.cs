@@ -18,6 +18,8 @@ namespace HeroTower.Player
         private InteractionResult _pendingResult;
         private MapNode _targetNode;
         private readonly List<EnemyEntity> enemies = new();
+        private const float hurtDelay = 0.4f;
+        
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
         public void Setup(InteractionResult result, MapNode targetNode)
@@ -65,32 +67,18 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteLoseSequence(CancellationToken ct)
         {
-            // Enemy attack => player hurt → player die
-            
             if (enemies.Count > 0)
             {
-                foreach (var e in enemies)
-                    AudioManager.Instance.PlayEnemyAttack(e.AudioProfileId);
-
-                var tasks = new List<UniTask>();
-                
-                foreach (var e in enemies)
-                {
-                    tasks.Add(e.PlayAttackAsync(ct));
-                }
-                
-                await UniTask.WhenAll(tasks);
+                await UniTask.WhenAll(
+                    UniTask.WhenAll(enemies.Select(e => e.PlayAttackAsync(ct))),
+                    DelayThenAsync(hurtDelay, () => player.PlayHurtAsync(ct), ct)
+                );
             }
             
-            await player.PlayHurtAsync(ct);
-            AudioManager.Instance.PlayPlayerHurt();
-            
             await player.PlayDieAsync(ct);
-            AudioManager.Instance.PlayPlayerDie();
-            
+
             sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
             player.SetPower(0);
-            
             EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
             sm.ChangeState(sm.DeadState);
         }
@@ -99,24 +87,16 @@ namespace HeroTower.Player
         {
             bool isAttackA = !player.LastAttackWasA;
             player.PlayCombatVFXAsync(isAttackA, ct).Forget();
-
-            // bool isBow = player.CurrentWeaponData != null && player.CurrentWeaponData.weaponType == WeaponType.Bow;
-            // if (isBow)
-            // {
-            //     player.SpineAnimator.ShowIdleArrow(true);
-            // }
-
-            AudioManager.Instance.PlayPlayerAttack(player.CurrentWeapon);
             
             var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
-            await player.PlayAttackAsync(ct, targetPos);
             
-            if (enemies.Count > 0)
-            {
-                await UniTask.WhenAll(enemies.Select(e => e.PlayHurtAsync(ct)));
-                
-                await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
-            }
+            await UniTask.WhenAll(
+                player.PlayAttackAsync(ct, targetPos),
+                DelayThenAsync(hurtDelay, 
+                    () => UniTask.WhenAll(enemies.Select(e => e.PlayHurtAsync(ct))), ct)
+            );
+
+            await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
             
             ApplyPower();
 
@@ -141,6 +121,16 @@ namespace HeroTower.Player
             var targets = node.Entities.OfType<EnemyEntity>().ToList();
             foreach (var e in targets)
                 e.OnDefeated();
+        }
+        
+        private static async UniTask DelayThenAsync(
+            float delay, Func<UniTask> action, CancellationToken ct)
+        {
+            if (delay > 0f)
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(delay), 
+                    cancellationToken: ct);
+            await action();
         }
     }
 }

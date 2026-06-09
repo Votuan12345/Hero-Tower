@@ -18,7 +18,7 @@ namespace HeroTower.Editor
 
         // ─── State ───────────────────────────────────────────────────────────────
 
-        private float _minScaleCollider = 4f;
+        private float _minScaleCollider = 3f;
         private LevelConfigSO _config;
         private Vector2       _scrollPos;
         private bool          _showOffsetHandles = true;

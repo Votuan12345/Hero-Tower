@@ -13,7 +13,7 @@ using UnityEngine.UI;
         [SerializeField] private TextMeshProUGUI costText;
         [SerializeField] private GameObject coinCostRoot; 
         [SerializeField] private GameObject adsCostRoot; 
-        [SerializeField] private GameObject usedOverlay;  
+        [SerializeField] private Image bg;  
         [SerializeField] private GameObject lockedOverlay;
         [SerializeField] private GameObject collectedRoot;
         [SerializeField] private TextMeshProUGUI collectedText;
@@ -33,8 +33,8 @@ using UnityEngine.UI;
             bool isUnlocked = currentLevelId + 1 >= data.unlockAtLevel;
             lockedOverlay.SetActive(!isUnlocked);
             button.interactable = isUnlocked;
-
-            usedOverlay.SetActive(false);
+            
+            SetAlpha(bg, 1);
             RefreshCostDisplay();
         }
 
@@ -69,7 +69,7 @@ using UnityEngine.UI;
             if (_data == null || evt.BoosterId != _data.BoosterId || _isUsed) return;
             _isUsed = true;
             
-            usedOverlay.SetActive(true);
+            SetAlpha(bg, 0.7f);
             button.interactable = false;
             
             if(collectedRoot.activeSelf) collectedRoot.SetActive(false);
@@ -105,6 +105,16 @@ using UnityEngine.UI;
             else if (canAfford)
             {
                 costText.SetText(_data.coinCost.ToString());
+            }
+        }
+
+        private void SetAlpha(Image img, float alpha)
+        {
+            if (img != null)
+            {
+                Color color = img.color;
+                color.a = alpha;
+                img.color = color;
             }
         }
     }

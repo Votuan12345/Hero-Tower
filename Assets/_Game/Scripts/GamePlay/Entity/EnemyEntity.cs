@@ -97,19 +97,30 @@ namespace HeroTower.Entities
 
         // ─── Async Anim ──────────────────────────────────────────────────────────
         [Button("Attack")]
-        public virtual UniTask PlayAttackAsync(CancellationToken ct)
+        public virtual async UniTask PlayAttackAsync(CancellationToken ct)
         {
             PlayAttackVFXAsync(ct).Forget();
-
-            return _spineAnimator != null
-                ? _spineAnimator.PlayAttackAsync(ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
+            
+            AudioManager.Instance.PlayEnemyAttack(AudioProfileId);
+            
+            if (_spineAnimator != null)
+            {
+                _spineAnimator.PlayAttackAsync(ct);
+            }
+            else
+            {
+                await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
+            }
         }
 
-        public virtual UniTask PlayHurtAsync(CancellationToken ct) =>
-            _spineAnimator != null
-                ? _spineAnimator.PlayHurtAsync(ct)
-                : UniTask.Delay(TimeSpan.FromSeconds(0.3f), cancellationToken: ct);
+        public virtual async UniTask PlayHurtAsync(CancellationToken ct)
+        {
+            if (_spineAnimator != null)
+            {
+                await _spineAnimator.PlayHurtAsync(ct);
+            }
+            else await UniTask.Delay(TimeSpan.FromSeconds(0.3f), cancellationToken: ct);
+        }
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
