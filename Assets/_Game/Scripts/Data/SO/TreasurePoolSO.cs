@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using HeroTower.Entities;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace HeroTower.UI
         [ListDrawerSettings(ShowIndexLabels = true)]
         [RequiredListLength(9)]
         [SerializeField] private List<TreasurePrize> prizes = new();
-        [SerializeField] private Sprite coinSprite;
+        [SerializeField] private CoinEntityDataSO coinEntityDataSo;
         [SerializeField] private Sprite chestClosed;
         [SerializeField] private Sprite chestOpen;
         
@@ -37,7 +38,7 @@ namespace HeroTower.UI
             return result;
         }
         
-        public Sprite CoinSprite => coinSprite;
+        public Sprite CoinSprite => coinEntityDataSo != null && coinEntityDataSo.icon != null ? coinEntityDataSo.icon : null;
         public Sprite ChestClosed => chestClosed;
         public Sprite ChestOpen => chestOpen;
     }

@@ -13,7 +13,9 @@ namespace HeroTower.UI
     {
         [Header("Chest")]
         [SerializeField] private Image chestImage;
-
+        [SerializeField] private RectTransform chestRect;
+        [SerializeField] private float adsOffsetY = 38f;
+        
         [Header("Prize Display")]
         [SerializeField] private GameObject prizeRoot;
         [SerializeField] private Image prizeIcon;
@@ -60,8 +62,17 @@ namespace HeroTower.UI
 
         public void SetAdsVisible(bool value)
         {
+            bool isAdsVisible = value && !IsRevealed;
+            
             if (adsObject != null)
-                adsObject.SetActive(value && !IsRevealed);
+                adsObject.SetActive(isAdsVisible);
+
+            if (chestRect != null)
+            {
+                Vector3 pos = chestRect.anchoredPosition;
+                pos.y = isAdsVisible ? adsOffsetY : 0f;
+                chestRect.anchoredPosition = pos;
+            }
         }
 
         public TreasurePrize GetPrize() => _prize;

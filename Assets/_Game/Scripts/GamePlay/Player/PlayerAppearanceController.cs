@@ -14,6 +14,7 @@ namespace HeroTower.Player
         private ClothesType _currentClothes = ClothesType.Original;
         private WeaponType  _currentWeapon  = WeaponType.Unarmed;
         private WeaponTier  _currentTier    = WeaponTier.Tier1;
+        private string      _currentWeaponSkinName;
         private bool        _isGodBlessing;
 
         private const string SkinClothesOriginal = "clothes/original";
@@ -25,6 +26,7 @@ namespace HeroTower.Player
             _currentClothes = ClothesType.Original;
             _currentWeapon  = WeaponType.Unarmed;
             _currentTier    = WeaponTier.Tier1;
+            _currentWeaponSkinName = SkinWeaponUnarmed;
             _isGodBlessing  = false;
             RebuildSkin();
         }
@@ -33,6 +35,9 @@ namespace HeroTower.Player
         {
             _currentWeapon = weaponData?.weaponType ?? WeaponType.Unarmed;
             _currentTier   = weaponData?.tier ?? WeaponTier.Tier1;
+            _currentWeaponSkinName = !string.IsNullOrWhiteSpace(weaponData?.skinName)
+                ? weaponData.skinName
+                : SkinWeaponUnarmed;
             RebuildSkin();
         }
 
@@ -58,9 +63,9 @@ namespace HeroTower.Player
                 ? SkinClothesArmor
                 : SkinClothesOriginal;
             
-            string weaponName = _currentWeapon == WeaponType.Unarmed
+            string weaponName = string.IsNullOrWhiteSpace(_currentWeaponSkinName)
                 ? SkinWeaponUnarmed
-                : $"weapon/{_currentWeapon.ToString().ToLower()}";
+                : _currentWeaponSkinName;
             
             TryAddSkin(skeleton, skin, clothesName);
             TryAddSkin(skeleton, skin, weaponName);

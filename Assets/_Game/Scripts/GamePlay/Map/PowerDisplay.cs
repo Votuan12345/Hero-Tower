@@ -18,15 +18,15 @@ namespace HeroTower.Map
             }
         }        
 
-        public void SetPosition(Vector3 position)
+        public void SetLocalPosition(Vector3 localPosition)
         {
-            transform.position = position;
+            transform.localPosition = localPosition;
         }
         
-        public void Show(string value, Vector3 position)
+        public void Show(string value, Vector3 localPosition)
         {
             if (text == null) return;
-            transform.position = position;
+            transform.localPosition = localPosition;
             
             if(!gameObject.activeSelf) gameObject.SetActive(true);
             text.SetText(value);

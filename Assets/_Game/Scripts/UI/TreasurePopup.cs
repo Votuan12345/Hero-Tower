@@ -2,11 +2,8 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using HeroTower.Core;
 using Sirenix.OdinInspector;
-using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace HeroTower.UI
@@ -21,7 +18,6 @@ namespace HeroTower.UI
         [SerializeField] private TreasurePoolSO treasurePool;
 
         [Header("Buttons")]
-        [FormerlySerializedAs("returnButton")]
         [SerializeField] private Button continueButton;
         
         private Action _onClosed;
@@ -243,5 +239,22 @@ namespace HeroTower.UI
             StopAll();
             continueButton.onClick.RemoveListener(OnClickContinue);
         }
+        
+        #if UNITY_EDITOR
+        [Button]
+        private void FindSlotItem()
+        {
+            slots = new  List<TreasureSlot>();
+            slots.AddRange(GetComponentsInChildren<TreasureSlot>());
+
+            int i = 1;
+            
+            foreach (var slot in slots)
+            {
+                slot.name = "SlotItem_" + (i++);
+                UnityEditor.EditorUtility.SetDirty(slot);
+            }
+        }
+        #endif
     }
 }

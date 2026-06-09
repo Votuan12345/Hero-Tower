@@ -108,7 +108,7 @@ namespace HeroTower.Map
                     powerTextOffsetY = Mathf.Max(powerTextOffsetY, e.GetDisplayHeight());
                 }
 
-                var pos = transform.position + Vector3.up * Mathf.Max(0.1f, powerTextOffsetY);
+                var pos = Vector3.up * Mathf.Max(0.1f, powerTextOffsetY);
                 powerDisplay?.Show(TotalPower.ToString(), pos);
             }
             else
@@ -162,7 +162,7 @@ namespace HeroTower.Map
             Gizmos.DrawSphere(transform.position, 0.5f);
 
             UnityEditor.Handles.color = Color.white;
-            //UnityEditor.Handles.Label(transform.position + Vector3.up * 0.35f, nodeId);
+            UnityEditor.Handles.Label(transform.position + Vector3.up * 0.35f, nodeId);
         }
 
         private void OnDrawGizmosSelected()

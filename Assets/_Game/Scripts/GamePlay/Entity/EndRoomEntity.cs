@@ -12,7 +12,8 @@ namespace HeroTower.Entities
     {
         [SerializeField] private GameObject vfxCoin;
         [SerializeField] private RewardRoomVisual visual;
-
+        [SerializeField] private EPOOutline.Outlinable outline;
+        
         private readonly List<RewardRoomRewardEntry> _coinRewardViewData = new()
         {
             new RewardRoomRewardEntry
@@ -58,6 +59,12 @@ namespace HeroTower.Entities
             {
                 Value = _coinReward
             });
+        }
+        
+        public override void SetOutline(bool enabled)
+        {
+            base.SetOutline(enabled);
+            if (outline != null) outline.enabled = enabled;
         }
     }
 }

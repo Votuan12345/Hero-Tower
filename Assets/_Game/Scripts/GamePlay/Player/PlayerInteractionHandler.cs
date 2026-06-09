@@ -35,7 +35,7 @@ namespace HeroTower.Player
             if (result.IsLethal)
             {
                 _player.StateMachine.DeadState.SetDeathContext(result.RevivePower, node);
-                _player.SetPower(0);
+                _player.SetPower(0, false);
                 EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
                 _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                 return;
@@ -182,6 +182,11 @@ namespace HeroTower.Player
                     var itemData = item.GetData<ItemDataSO>();
                     var result = InteractionResolver.ResolveItem(item, virtualPower);
 
+                    if (item is TrapEntity trap)
+                        await trap.PlayInteractVisualAsync(ct);
+                    else if (item.ItemType == ItemType.DeBuff)
+                        await item.PlayInteractVisualAsync(ct);
+
                     item.Collect();
 
                     if (result.IsLethal)
@@ -227,7 +232,7 @@ namespace HeroTower.Player
                 {
                     _player.SetProjectedPower(0);
                     _player.StateMachine.DeadState.SetDeathContext(lethalRevivePower, _player.CurrentNode);
-                    _player.SetPower(0);
+                    _player.SetPower(0, false);
                     EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
                     _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                     return;
@@ -244,7 +249,7 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
 
                 if (finalPower != _player.CurrentPower)
-                    _player.SetPower(finalPower);
+                    _player.SetPower(finalPower, vfxType != InteractionResultType.Empty && vfxType != InteractionResultType.DeBuffCollected);
             }
             catch (OperationCanceledException) { }
             finally

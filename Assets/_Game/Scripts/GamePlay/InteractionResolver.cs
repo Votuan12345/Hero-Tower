@@ -2,6 +2,7 @@ using System.Linq;
 using HeroTower.Entities;
 using HeroTower.Map;
 using HeroTower.Shared;
+using UnityEngine;
 
 namespace HeroTower.Gameplay
 {
@@ -106,21 +107,21 @@ namespace HeroTower.Gameplay
                 ItemType.Buff => new InteractionResult
                 {
                     ResultType = InteractionResultType.BuffCollected,
-                    PowerDelta = item.Value
+                    PowerDelta = Mathf.Abs(item.Value)
                 },
 
                 ItemType.DeBuff => new InteractionResult
                 {
                     ResultType = InteractionResultType.DeBuffCollected,
-                    PowerDelta = -item.Value,                       
-                    IsLethal = playerPower - item.Value <= 0,
+                    PowerDelta = -Mathf.Abs(item.Value),                       
+                    IsLethal = playerPower - Mathf.Abs(item.Value) <= 0,
                     RevivePower = item.Value + 1
                 },
 
                 ItemType.Multiplier => new InteractionResult
                 {
                     ResultType = InteractionResultType.MultiplierCollected,
-                    PowerMultiplier = item.Value                    
+                    PowerMultiplier = Mathf.Abs(item.Value)                    
                 },
 
                 ItemType.Key => new InteractionResult
