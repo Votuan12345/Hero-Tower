@@ -339,16 +339,8 @@ public class BoosterManager : Singleton<BoosterManager>
                 if (enemy != null)
                     enemy.OnDefeated(raiseEvent: false);
 
-            var path = MapController.Current.FindPath(player.CurrentNode, targetNode);
-            if (path == null || path.Count == 0)
-            {
-                GameLogger.LogWarning("[BoosterManager] Divine Sword: target defeated, but player path was not found.");
-                return;
-            }
-
-            var movementComplete = new UniTaskCompletionSource();
-            player.StartMovement(path, resolveOnComplete: false, onComplete: () => movementComplete.TrySetResult());
-            await movementComplete.Task.AttachExternalCancellation(token);
+            player.TeleportToNode(targetNode);
+            GameManager.Instance?.SnapCameraToPlayer();
 
             player.SetPower(player.CurrentPower + powerReward);
             RaiseDelayedDefeatEvents(defeatedEvents);

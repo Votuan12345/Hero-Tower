@@ -100,6 +100,7 @@ namespace HeroTower.Player
         
         private GameObject _vfxInstanceA;
         private GameObject _vfxInstanceB;
+        private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
         
         // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
@@ -159,6 +160,7 @@ namespace HeroTower.Player
             CurrentWeaponData = unarmedWeaponData;
             SetInputEnabled(true);
             appearanceController?.Initialize();
+            appearanceController?.SetWeapon(CurrentWeaponData);
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             
@@ -338,6 +340,30 @@ namespace HeroTower.Player
                 .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
         }
 
+        public void TeleportToNode(MapNode node, bool forceIdle = true)
+        {
+            if (node == null) return;
+
+            _moveTween?.Kill();
+            pathVisualizer?.HidePath();
+            ClearHover();
+            ClearProjectedPower();
+
+            CurrentNode = node;
+            node.MarkVisited();
+
+            transform.position = node.transform.position;
+            transform.rotation = _initialRotation;
+            _lastPosition = transform.position;
+            _currentMoveAnchorWorld = transform.position;
+            _currentWorldPath = Array.Empty<Vector3>();
+
+            spineAnimator?.PlayIdle();
+
+            if (forceIdle && !StateMachine.IsState<PlayerDeadState>())
+                StateMachine.ChangeState(StateMachine.IdleState, force: true);
+        }
+
         private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
         {
             transform.rotation = _initialRotation;
@@ -496,11 +522,18 @@ namespace HeroTower.Player
             // Destroy cũ
             DestroyVFX(ref _vfxInstanceA);
             DestroyVFX(ref _vfxInstanceB);
+            DestroySequenceVFX();
 
             if (weaponData == null) return;
             
-            _vfxInstanceA = SpawnVFX(weaponData.vfxAttackA);
-            _vfxInstanceB = SpawnVFX(weaponData.vfxAttackB);
+            if (weaponData.attackA?.HasSteps != true)
+                _vfxInstanceA = SpawnVFX(weaponData.vfxAttackA);
+
+            if (weaponData.attackB?.HasSteps != true)
+                _vfxInstanceB = SpawnVFX(weaponData.vfxAttackB);
+
+            SpawnSequenceVFX(weaponData.attackA);
+            SpawnSequenceVFX(weaponData.attackB);
         }
         
         private GameObject SpawnVFX(WeaponVFXConfig config)
@@ -519,7 +552,70 @@ namespace HeroTower.Player
             go = null;
         }
 
-        public async UniTaskVoid PlayCombatVFXAsync(bool isAttackA, CancellationToken ct)
+        private void SpawnSequenceVFX(WeaponAttackSequence sequence)
+        {
+            if (sequence?.steps == null) return;
+
+            foreach (var step in sequence.steps)
+            {
+                if (step?.vfxEvents == null) continue;
+
+                foreach (var evt in step.vfxEvents)
+                {
+                    if (evt?.vfxPrefab == null || _weaponVfxInstances.ContainsKey(evt)) continue;
+
+                    var go = Instantiate(evt.vfxPrefab, vfxSlot);
+                    go.transform.localPosition = evt.offset;
+                    go.SetActive(false);
+                    _weaponVfxInstances.Add(evt, go);
+                }
+            }
+        }
+
+        private void DestroySequenceVFX()
+        {
+            foreach (var pair in _weaponVfxInstances)
+            {
+                if (pair.Value != null)
+                    Destroy(pair.Value);
+            }
+
+            _weaponVfxInstances.Clear();
+        }
+
+        private void PlayAttackStepVFX(WeaponAttackStep step, bool hasSequenceData, bool isAttackA, CancellationToken ct)
+        {
+            if (hasSequenceData)
+            {
+                if (step?.vfxEvents == null) return;
+
+                foreach (var evt in step.vfxEvents)
+                    PlaySequenceVFXAsync(evt, ct).Forget();
+
+                return;
+            }
+
+            PlayLegacyCombatVFXAsync(isAttackA, ct).Forget();
+        }
+
+        private async UniTaskVoid PlaySequenceVFXAsync(WeaponAttackVFXEvent evt, CancellationToken ct)
+        {
+            if (evt == null || !_weaponVfxInstances.TryGetValue(evt, out var instance) || instance == null)
+                return;
+
+            try
+            {
+                if (evt.delay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(evt.delay), cancellationToken: ct);
+
+                instance.transform.localPosition = evt.offset;
+                instance.SetActive(false);
+                instance.SetActive(true);
+            }
+            catch (OperationCanceledException) { }
+        }
+
+        private async UniTaskVoid PlayLegacyCombatVFXAsync(bool isAttackA, CancellationToken ct)
         {
             var config   = isAttackA ? CurrentWeaponData?.vfxAttackA : CurrentWeaponData?.vfxAttackB;
             var instance = isAttackA ? _vfxInstanceA : _vfxInstanceB;
@@ -532,8 +628,8 @@ namespace HeroTower.Player
                         TimeSpan.FromSeconds(config.delay),
                         cancellationToken: ct);
                 
+                instance.SetActive(false);
                 instance.SetActive(true);
-                // ParticleSystem Stop Action = Disable → tự tắt
             }
             catch (OperationCanceledException) { }
         }
@@ -627,9 +723,16 @@ namespace HeroTower.Player
             if (spineAnimator != null)
             {
                 bool isA = !_lastAttackWasA;
+                bool hasSequenceData = CurrentWeaponData?.GetAttackSequence(isA)?.HasSteps == true;
+
+                void OnStepStarted(WeaponAttackStep step, CancellationToken token)
+                {
+                    PlayAttackStepVFX(step, hasSequenceData, isA, token);
+                }
+
                 trigger = (CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue)
-                    ? spineAnimator.PlayBowAttackAsync(isA, arrowTarget.Value, ct)
-                    : spineAnimator.PlayAttackAsync(CurrentWeapon, isA, ct);
+                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, OnStepStarted)
+                    : spineAnimator.PlayAttackAsync(CurrentWeaponData, isA, ct, OnStepStarted);
             }
             else
             {
@@ -671,10 +774,10 @@ namespace HeroTower.Player
         public void SetWeapon(WeaponDataSO weaponData)
         {
             CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
-            appearanceController?.SetWeapon(weaponData);
+            appearanceController?.SetWeapon(CurrentWeaponData);
             
             // Swap VFX
-            SwapCombatVFX(weaponData);
+            SwapCombatVFX(CurrentWeaponData);
         }
 
         public void SetArmor()
@@ -754,6 +857,9 @@ namespace HeroTower.Player
                 case InteractionResultType.KeyCollected:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
                     vfxKey?.SetActive(true);
+                    break;
+                case InteractionResultType.DeBuffCollected:
+                case InteractionResultType.Empty:
                     break;
                 default:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);

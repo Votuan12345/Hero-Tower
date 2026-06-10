@@ -17,6 +17,7 @@ namespace HeroTower.Camera
 
         [Header("References")]
         [SerializeField] private Transform cameraAnchor;
+        [SerializeField] private CinemachineVirtualCamera virtualCamera;
         [SerializeField] private CinemachineImpulseSource impulseSource;
 
         [Header("Pan")]
@@ -44,6 +45,9 @@ namespace HeroTower.Camera
                 if (childAnchor != null)
                     cameraAnchor = childAnchor;
             }
+
+            if (virtualCamera == null)
+                virtualCamera = FindFirstObjectByType<CinemachineVirtualCamera>();
         }
 
         private void OnEnable()
@@ -144,6 +148,17 @@ namespace HeroTower.Camera
                 return;
 
             impulseSource.GenerateImpulse(force);
+        }
+
+        public void SnapToFollowTarget()
+        {
+            _returnTween?.Kill();
+            _activeFinger = null;
+            _state = CameraState.Following;
+            Anchor.localPosition = Vector3.zero;
+
+            if (virtualCamera != null)
+                virtualCamera.PreviousStateIsValid = false;
         }
     }
 }

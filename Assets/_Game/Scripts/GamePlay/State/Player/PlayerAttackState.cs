@@ -85,9 +85,6 @@ namespace HeroTower.Player
         
         private async UniTask ExecuteWinSequence(bool isBoss, CancellationToken ct)
         {
-            bool isAttackA = !player.LastAttackWasA;
-            player.PlayCombatVFXAsync(isAttackA, ct).Forget();
-            
             var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
             
             await UniTask.WhenAll(

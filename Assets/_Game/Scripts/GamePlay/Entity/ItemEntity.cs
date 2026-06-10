@@ -1,16 +1,22 @@
+using System.Threading;
 using Cysharp.Text;
+using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
 using UnityEngine;
+using EPOOutline;
 
 namespace HeroTower.Entities
 {
     public class ItemEntity : BaseEntity
     {
+        [SerializeField] protected Outlinable outline;
+
         protected int _value;
         protected ItemType _type;
+        protected IItemInteractVisual _interactVisual;
         
         public override EntityType EntityType => EntityType.Item;
         public override int Power => _value;
@@ -21,7 +27,7 @@ namespace HeroTower.Entities
         
         public bool AutoCollect     => _itemData?.autoCollect ?? false;
 
-        private ItemDataSO _itemData;
+        protected ItemDataSO _itemData;
         
         public T GetData<T>() where T : EntityDataSO => _itemData as T;
         
@@ -35,6 +41,8 @@ namespace HeroTower.Entities
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
             RequireRewardedAd = requireRewardedAd;
+            CacheInteractVisual();
+            _interactVisual?.ResetInteractVisual();
             
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
@@ -60,7 +68,7 @@ namespace HeroTower.Entities
 
         // ─── Collection ──────────────────────────────────────────────────────────
         
-        public void Collect()
+        public virtual void Collect()
         {
             if (!IsActive) return;
 
@@ -75,10 +83,28 @@ namespace HeroTower.Entities
             PlayCollectEffect();
         }
 
-        private void PlayCollectEffect()
+        public virtual UniTask PlayInteractVisualAsync(CancellationToken ct)
         {
-            // TODO: play collect animation/VFX → return to ObjectPool
+            CacheInteractVisual();
+            return _interactVisual != null
+                ? _interactVisual.PlayInteractVisualAsync(ct)
+                : UniTask.CompletedTask;
+        }
+
+        public override void SetOutline(bool enabled)
+        {
+            base.SetOutline(enabled);
+            if (outline != null) outline.enabled = enabled;
+        }
+
+        protected virtual void PlayCollectEffect()
+        {
             RequestDespawn();
+        }
+
+        protected virtual void CacheInteractVisual()
+        {
+            _interactVisual = null;
         }
     }
 }

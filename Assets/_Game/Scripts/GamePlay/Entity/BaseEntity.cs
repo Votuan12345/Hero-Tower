@@ -113,9 +113,9 @@ namespace HeroTower.Entities
         public void RefreshPowerTextVisual()
         {
             if (_powerDisplay == null) return;
-            var p = _powerDisplay.transform.position;
-            p.y = model.position.y + GetDisplayHeight();
-            _powerDisplay.SetPosition(p);
+            var p = _powerDisplay.transform.localPosition;
+            p.y = GetDisplayHeight();
+            _powerDisplay.SetLocalPosition(p);
         }
 
         public virtual void SetOutline(bool enabled)

@@ -58,6 +58,8 @@ using UnityEngine.UI;
             iconWinRoot.SetActive(false);
 
             itemIcon.sprite = target.item.icon;
+            progressBar.sprite = target.item.icon;
+            
             itemNameText?.SetText(target.item.displayName);
 
             bool isJustUnlocked = currentLevel >= target.unlockAtLevel;

@@ -225,7 +225,7 @@ public class GameManager : Singleton<GameManager>
         
         await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.3f);
         
-        await UniTask.Delay(System.TimeSpan.FromSeconds(1f));
+        await UniTask.Delay(System.TimeSpan.FromSeconds(0.5f));
 
         player.ResolveCurrentNode();
     }
@@ -239,6 +239,7 @@ public class GameManager : Singleton<GameManager>
     }
     
     public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
+    public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
