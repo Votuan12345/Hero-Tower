@@ -42,7 +42,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5412588917930002728}
   - component: {fileID: 173787911889116578}
-  - component: {fileID: 4779062434278458589}
   m_Layer: 0
   m_Name: Goblin_Level_3
   m_TagString: Untagged
@@ -82,27 +81,10 @@ MonoBehaviour:
   OutlineOb: {fileID: 3809939651708860620}
   model: {fileID: 2076829774237727942}
   _powerDisplay: {fileID: 3181944107663987378}
-  _skeletonAnimation: {fileID: 4406202124481417615}
   attackVFXs:
   - vfxObj: {fileID: 5721135630138283012}
     delay: 0.3
---- !u!114 &4779062434278458589
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 302820790479220631}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 4406202124481417615}
-  dieRoot: {fileID: 0}
-  dieSkeleton: {fileID: 0}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
+  _spineAnimator: {fileID: 8810552886433527675}
 --- !u!1 &3809939651708860620
 GameObject:
   m_ObjectHideFlags: 0
@@ -300,6 +282,7 @@ GameObject:
   - component: {fileID: 2058395796044488847}
   - component: {fileID: 1815923613041043915}
   - component: {fileID: 4406202124481417615}
+  - component: {fileID: 8810552886433527675}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -418,6 +401,22 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &8810552886433527675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7777140085073913377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 4406202124481417615}
+  dieSkeleton: {fileID: 0}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1001 &3937958970429526038
 PrefabInstance:
   m_ObjectHideFlags: 0

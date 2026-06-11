@@ -18,6 +18,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private FadeUI  fadeUI;
     
     public FadeUI FadeUI => fadeUI;
+    public InGameUI InGameUI => gameplayUI;
     
     protected override void Awake()
     {
@@ -42,12 +43,14 @@ public class UIManager : Singleton<UIManager>
     {
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
+        gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(false);
     }
 
     public void ShowGameplay()
     {
         homeUI.gameObject.SetActive(false);
+        gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
     }
 

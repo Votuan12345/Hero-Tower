@@ -10,21 +10,21 @@ namespace HeroTower.Entities
 {
     public class BossEntity : EnemyEntity
     {
+        [SerializeField] private BossSpineAnimator _bossSpineAnimator;
+        
         public override EntityType EntityType => EntityType.Boss;
 
         [Header("Boss Anim Duration (Phase 1 stub)")] [SerializeField]
         private float roarDuration = 1f;
 
         private BossEntityDataSO _bossData;
-        private BossSpineAnimator _bossSpineAnimator;
 
         public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1)
         {
             base.Initialize(data, node, overridePower);
             _bossData = data;
-
-            _bossSpineAnimator = GetComponent<BossSpineAnimator>();
-            _bossSpineAnimator?.ResetToIdle();
+            
+            _bossSpineAnimator.ResetToIdle();
         }
 
         public override void OnDefeated(bool raiseEvent = true)

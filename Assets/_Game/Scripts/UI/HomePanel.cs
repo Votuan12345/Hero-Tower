@@ -52,7 +52,7 @@ namespace HeroTower.UI
 
         private void SetupCharacterDemo()
         {
-            SetCharacterSkin("clothes/armor", "weapon/unarmed");
+            SetCharacterSkin("clothes/armor_1", "weapon/unarmed");
             skeletonAnimation.AnimationState.SetAnimation(0, "idle", loop: true);
         }
         

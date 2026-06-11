@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1314304318397019834}
   - component: {fileID: 3854671322878471304}
   - component: {fileID: 6236722705115579148}
+  - component: {fileID: 6536241051420078078}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -130,6 +131,22 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &6536241051420078078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850375834943855494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 6236722705115579148}
+  dieSkeleton: {fileID: 0}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1 &4239019670357859694
 GameObject:
   m_ObjectHideFlags: 0
@@ -140,7 +157,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7783193370906176297}
   - component: {fileID: 2443241091647468077}
-  - component: {fileID: 1086812695710371915}
   m_Layer: 0
   m_Name: Goblin_Level_2
   m_TagString: Untagged
@@ -180,7 +196,6 @@ MonoBehaviour:
   OutlineOb: {fileID: 8710402214764927250}
   model: {fileID: 30314664705378952}
   _powerDisplay: {fileID: 4528624582317198439}
-  _skeletonAnimation: {fileID: 6236722705115579148}
   attackVFXs:
   - vfxObj: {fileID: 301286886486385543}
     delay: 0.05
@@ -188,23 +203,7 @@ MonoBehaviour:
     delay: 0.25
   - vfxObj: {fileID: 7841274335518734547}
     delay: 0.5
---- !u!114 &1086812695710371915
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4239019670357859694}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 6236722705115579148}
-  dieRoot: {fileID: 0}
-  dieSkeleton: {fileID: 0}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
+  _spineAnimator: {fileID: 6536241051420078078}
 --- !u!1 &5666379665159985957
 GameObject:
   m_ObjectHideFlags: 0

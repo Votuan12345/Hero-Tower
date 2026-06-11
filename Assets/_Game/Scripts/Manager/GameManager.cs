@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
@@ -36,6 +37,8 @@ public class GameManager : Singleton<GameManager>
     private bool _levelCompleted;
     private bool _levelFailed;
     private CancellationTokenSource _gameStateFlowCts;
+    private CancellationTokenSource _introCts;
+    private bool _introRunning;
     
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
@@ -74,6 +77,10 @@ public class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
+
+        _introCts?.Cancel();
+        _introCts?.Dispose();
+        _introCts = null;
     }
 
     // ─── Level Loading ───────────────────────────────────────────────────────
@@ -84,14 +91,36 @@ public class GameManager : Singleton<GameManager>
     
     private async UniTaskVoid LoadLevelFlowAsync(int levelId)
     {
-        LoadLevelImmediate(levelId);
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        _gameStateFlowCts = new CancellationTokenSource();
+        var flowToken = _gameStateFlowCts.Token;
 
-        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
+        try
+        {
+            player?.SetInputEnabled(false);
+            cameraController?.SetInputEnabled(false);
+
+            LoadLevelImmediate(levelId);
+            if (_currentConfig == null)
+            {
+                player?.SetInputEnabled(true);
+                cameraController?.SetInputEnabled(true);
+                return;
+            }
+
+            if (UIManager.Instance?.FadeUI != null)
+                await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
+
+            await PlayLevelIntroAsync(flowToken);
+        }
+        catch (System.OperationCanceledException) { }
     }
     
     private void LoadLevelImmediate(int levelId)
     {
         _currentLevelId = levelId;
+        _currentConfig = null;
 
         if (_levelLoader == null)
             _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
@@ -121,6 +150,8 @@ public class GameManager : Singleton<GameManager>
             return;
         }
 
+        cameraController?.ResetCamera();
+
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
             LevelId = _currentConfig.levelId
@@ -145,6 +176,13 @@ public class GameManager : Singleton<GameManager>
 
     public void RestartLevel() => LoadLevel(_currentLevelId);
 
+    public void SkipIntro()
+    {
+        if (!_introRunning) return;
+
+        _introCts?.Cancel();
+    }
+
     public void GoHome()
     {
         GoHomeFlowAsync().Forget();
@@ -158,6 +196,10 @@ public class GameManager : Singleton<GameManager>
 
         try
         {
+            _introCts?.Cancel();
+            UIManager.Instance?.InGameUI?.SetIntroMode(false);
+            cameraController?.SetInputEnabled(true);
+
             player?.SetInputEnabled(false);
 
             if (UIManager.Instance?.FadeUI != null)
@@ -240,6 +282,74 @@ public class GameManager : Singleton<GameManager>
     
     public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
     public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
+
+    private async UniTask PlayLevelIntroAsync(CancellationToken flowToken)
+    {
+        _introCts?.Cancel();
+        _introCts?.Dispose();
+        _introCts = CancellationTokenSource.CreateLinkedTokenSource(flowToken);
+        var introToken = _introCts.Token;
+
+        _introRunning = true;
+        UIManager.Instance?.InGameUI?.SetIntroMode(true);
+        player?.SetInputEnabled(false);
+        cameraController?.SetInputEnabled(false);
+
+        try
+        {
+            var targets = BuildIntroTargets();
+            if (cameraController != null && targets.Count > 0)
+                await cameraController.PlayIntroPathAsync(targets, introToken);
+            else
+                cameraController?.SnapToFollowTarget();
+        }
+        catch (System.OperationCanceledException) when (!flowToken.IsCancellationRequested)
+        {
+            cameraController?.SnapToFollowTarget();
+        }
+        finally
+        {
+            _introRunning = false;
+            _introCts?.Dispose();
+            _introCts = null;
+
+            if (!flowToken.IsCancellationRequested)
+            {
+                UIManager.Instance?.InGameUI?.SetIntroMode(false);
+                cameraController?.SetInputEnabled(true);
+                player?.SetInputEnabled(true);
+            }
+        }
+    }
+
+    private List<Transform> BuildIntroTargets()
+    {
+        var targets = new List<Transform>();
+        if (_currentConfig == null || MapController.Current == null)
+            return targets;
+
+        if (_currentConfig.introCameraNodeIds != null && _currentConfig.introCameraNodeIds.Count > 0)
+        {
+            foreach (var nodeId in _currentConfig.introCameraNodeIds)
+            {
+                if (string.IsNullOrWhiteSpace(nodeId)) continue;
+
+                var node = MapController.Current.GetNodeById(nodeId);
+                if (node == null)
+                {
+                    Debug.LogWarning($"[GameManager] Intro camera node '{nodeId}' not found in level {_currentConfig.levelId}.");
+                    continue;
+                }
+
+                targets.Add(node.transform);
+            }
+
+            if (targets.Count > 0)
+                return targets;
+        }
+
+        return targets;
+    }
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)

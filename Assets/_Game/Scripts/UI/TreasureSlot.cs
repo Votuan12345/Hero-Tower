@@ -12,7 +12,8 @@ namespace HeroTower.UI
     public class TreasureSlot : MonoBehaviour
     {
         [Header("Chest")]
-        [SerializeField] private Image chestImage;
+        [SerializeField] private Image chestIcon;
+        [SerializeField] private GameObject chestObject;
         [SerializeField] private RectTransform chestRect;
         [SerializeField] private float adsOffsetY = 38f;
         
@@ -47,9 +48,8 @@ namespace HeroTower.UI
             _prize      = prize;
             IsRevealed  = false;
 
-            chestImage.sprite = chestClosed;
-            chestImage.transform.localScale = Vector3.one;
-            chestImage.gameObject.SetActive(true);
+            chestIcon.transform.localScale = Vector3.one;
+            chestObject.gameObject.SetActive(true);
             prizeRoot.SetActive(false);
             SetAdsVisible(false);
 
@@ -84,24 +84,25 @@ namespace HeroTower.UI
             SetAdsVisible(false);
 
             // Phase 1 — chest shake
-            await chestImage.transform
-                .DOShakePosition(0.3f, strength: 8f, vibrato: 15, snapping: false)
+            await chestIcon.transform
+                .DOPunchScale(Vector3.one * 1.07f, 0.2f, vibrato: 6)
                 .SetUpdate(true)
                 .WithCancellation(ct);
+            
+            // // Phase 2 — swap sprite + punch scale
+            // chestIcon.sprite = chestOpen;
+            // chestIcon.transform
+            //     .DOPunchScale(Vector3.one * 0.3f, 0.2f, vibrato: 5)
+            //     .SetUpdate(true);
 
-            // Phase 2 — swap sprite + punch scale
-            chestImage.sprite = chestOpen;
-            chestImage.transform
-                .DOPunchScale(Vector3.one * 0.3f, 0.2f, vibrato: 5)
-                .SetUpdate(true);
-
-            await UniTask.Delay(250, ignoreTimeScale: true, cancellationToken: ct);
+            //await UniTask.Delay(200, ignoreTimeScale: true, cancellationToken: ct);
 
             // Phase 3 — prize appear
             SetupPrizeDisplay();
             prizeRoot.SetActive(true);
             prizeRoot.transform.localScale = Vector3.zero;
-            chestImage.gameObject.SetActive(false);
+            chestIcon.gameObject.SetActive(false);
+            chestIcon.transform.localScale = Vector3.one;
             
             await prizeRoot.transform
                 .DOScale(Vector3.one, 0.25f)
@@ -129,7 +130,7 @@ namespace HeroTower.UI
 
         private void OnDestroy()
         {
-            chestImage.transform.DOKill();
+            chestIcon.transform.DOKill();
             prizeRoot.transform.DOKill();
         }
     }

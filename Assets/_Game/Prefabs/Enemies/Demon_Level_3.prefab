@@ -145,6 +145,7 @@ GameObject:
   - component: {fileID: 4741773573086138567}
   - component: {fileID: 1649559877776340376}
   - component: {fileID: 2785853620682919777}
+  - component: {fileID: 3988037699377279274}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -264,6 +265,23 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &3988037699377279274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3545617901957605718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 2785853620682919777}
+  dieSkeleton: {fileID: 0}
+  postDieDelay: 0.5
+  disableObjectsWhenDead:
+  - {fileID: 6338200804997579908}
 --- !u!1 &4826862045989180615
 GameObject:
   m_ObjectHideFlags: 0
@@ -358,7 +376,6 @@ GameObject:
   m_Component:
   - component: {fileID: 528735995199924249}
   - component: {fileID: 6108130587441628041}
-  - component: {fileID: 494839162781105978}
   m_Layer: 0
   m_Name: Demon_Level_3
   m_TagString: Untagged
@@ -398,28 +415,10 @@ MonoBehaviour:
   OutlineOb: {fileID: 1482978476703419054}
   model: {fileID: 3852502261966738142}
   _powerDisplay: {fileID: 7372292570238174397}
-  _skeletonAnimation: {fileID: 2785853620682919777}
   attackVFXs:
   - vfxObj: {fileID: 5649264635334995341}
     delay: 0.2
---- !u!114 &494839162781105978
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5346192562616185626}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 2785853620682919777}
-  dieRoot: {fileID: 0}
-  dieSkeleton: {fileID: 0}
-  postDieDelay: 0.5
-  disableObjectsWhenDead:
-  - {fileID: 6338200804997579908}
+  _spineAnimator: {fileID: 3988037699377279274}
 --- !u!1 &6338200804997579908
 GameObject:
   m_ObjectHideFlags: 0

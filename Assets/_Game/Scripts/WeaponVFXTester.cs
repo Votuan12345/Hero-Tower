@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using HeroTower.Entities;
 using HeroTower.Player;
 using HeroTower.Shared;
@@ -8,22 +10,58 @@ using Sirenix.OdinInspector;
 using Spine;
 using Spine.Unity;
 using UnityEngine;
+using Event = Spine.Event;
 
 public class WeaponVFXTester : MonoBehaviour
 {
-    [Header("References")]
-    [SerializeField] private SkeletonAnimation skeletonAnimation;
+    [Header("References")] [SerializeField]
+    private SkeletonAnimation skeletonAnimation;
+
     [SerializeField] private PlayerAppearanceController appearanceController;
+    [SerializeField] private Transform vfxSlot;
 
-    [Header("Weapon Data")]
-    [SerializeField] private WeaponDataSO weaponData;
+    [Header("Attack Motion Preview")] [SerializeField]
+    private Transform modelMotionRoot;
 
-    [Header("Scene VFX Bindings")]
-    [SerializeField] private List<SceneVFXBinding> attackAVfx = new();
-    [SerializeField] private List<SceneVFXBinding> attackBVfx = new();
+    [SerializeField] private bool previewStepMotion = true;
+
+    [Header("Weapon Data")] [SerializeField]
+    private WeaponDataSO weaponData;
+
+    [Header("Skin Preview")] [SerializeField]
+    private bool useSkinNameOverride;
+
+    [SerializeField] private WeaponTier previewWeaponTier = WeaponTier.Tier1;
+    [SerializeField] private string skinNameOverride = "weapon/sword_1";
+
+    [Header("Sequence Source")] [SerializeField]
+    private AttackSequenceSource sequenceSource = AttackSequenceSource.WeaponData;
+
+    [SerializeField, ShowIf(nameof(IsManualSource))]
+    private WeaponAttackSequence manualAttackA = new();
+
+    [SerializeField, ShowIf(nameof(IsManualSource))]
+    private WeaponAttackSequence manualAttackB = new();
+
+    [SerializeField] private GameObject arrowIdle;
+    [SerializeField] private ArrowProjectile arrowFly;
 
     private const string AnimIdle = "idle";
+    private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _vfxInstances = new();
+    private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
     private Coroutine _playRoutine;
+    private Tween _activeMotionTween;
+    private Vector3 _defaultMotionLocalPosition;
+    private bool _hasDefaultMotionLocalPosition;
+    private Transform _cachedDefaultMotionRoot;
+
+    private bool IsManualSource => sequenceSource == AttackSequenceSource.Manual;
+    private Transform VfxParent => vfxSlot != null ? vfxSlot : transform;
+
+    private void Awake()
+    {
+        CacheDefaultMotionLocalPosition();
+    }
 
     [Button("Apply Weapon Skin"), GUIColor(0.4f, 0.6f, 1f)]
     private void ApplyWeaponSkin()
@@ -34,14 +72,15 @@ public class WeaponVFXTester : MonoBehaviour
             return;
         }
 
-        if (weaponData == null)
+        var previewData = GetPreviewWeaponData();
+        if (previewData == null)
         {
-            Debug.LogWarning("[WeaponVFXTester] weaponData is null.");
+            Debug.LogWarning("[WeaponVFXTester] No weaponData or skin override. Skin will not be changed.");
             return;
         }
 
-        appearanceController.SetWeapon(weaponData);
-        Debug.Log($"[WeaponVFXTester] Applied weapon skin: {weaponData.skinName}");
+        appearanceController.SetWeapon(previewData);
+        Debug.Log($"[WeaponVFXTester] Applied weapon skin: {previewData.skinName}, type: {previewData.weaponType}");
     }
 
     [Button("Play Attack A"), GUIColor(0.4f, 0.8f, 0.4f)]
@@ -60,17 +99,21 @@ public class WeaponVFXTester : MonoBehaviour
     private void StopAndResetIdle()
     {
         StopCurrentRoutine();
-        HideAllSceneVFX();
+        HideAllVFX();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
 
         if (skeletonAnimation != null)
             skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
     }
 
-    [Button("Hide All Scene VFX")]
-    private void HideAllSceneVFX()
+    [Button("Hide All VFX")]
+    private void HideAllVFX()
     {
-        HideBindings(attackAVfx);
-        HideBindings(attackBVfx);
+        foreach (var pair in _vfxInstances)
+        {
+            if (pair.Value != null)
+                DisableVFXInstance(pair.Value);
+        }
     }
 
     [Button("Log Attack Sequence")]
@@ -89,30 +132,72 @@ public class WeaponVFXTester : MonoBehaviour
         }
 
         StopCurrentRoutine();
-        HideAllSceneVFX();
+        DestroySpawnedVFX();
         ApplyWeaponSkin();
 
-        _playRoutine = StartCoroutine(PlayAttackRoutine(isAttackA));
+        var steps = GetSteps(isAttackA);
+        SpawnSequenceVFX(steps);
+
+        _playRoutine = StartCoroutine(PlayAttackRoutine(isAttackA, steps));
     }
 
-    private IEnumerator PlayAttackRoutine(bool isAttackA)
+    private IEnumerator PlayAttackRoutine(bool isAttackA, List<WeaponAttackStep> steps)
     {
-        var steps = GetSteps(isAttackA);
-        var bindings = isAttackA ? attackAVfx : attackBVfx;
-
-        Debug.Log($"[WeaponVFXTester] Play {(isAttackA ? "Attack A" : "Attack B")} - {steps.Count} step(s).");
+        Debug.Log(
+            $"[WeaponVFXTester] Play {(isAttackA ? "Attack A" : "Attack B")} from {sequenceSource} - {steps.Count} step(s).");
+        var originLocalPosition = GetCurrentMotionLocalPosition();
 
         for (int stepIndex = 0; stepIndex < steps.Count; stepIndex++)
         {
             var step = steps[stepIndex];
             if (step == null) continue;
 
-            TriggerStepVFX(step, bindings, stepIndex);
+            TriggerStepVFX(step);
+            var hasMotion = previewStepMotion && step.motion != null && step.motion.enabled;
+            Coroutine motionRoutine = null;
+
+            if (hasMotion)
+            {
+                motionRoutine = StartCoroutine(PlayStepMotion(step, originLocalPosition));
+            }
+
             yield return PlayAnimationStep(step);
+            DisableStepEndVFX(step);
+
+            if (hasMotion && step.motion.waitForComplete && motionRoutine != null)
+                yield return motionRoutine;
         }
 
         skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+        ResetAttackMotion(originLocalPosition);
         _playRoutine = null;
+    }
+
+    private IEnumerator PlayStepMotion(WeaponAttackStep step, Vector3 originLocalPosition)
+    {
+        var motion = step.motion;
+        if (motion == null || !motion.enabled) yield break;
+
+        var motionRoot = GetModelMotionRoot();
+        if (motionRoot == null) yield break;
+
+        if (motion.delay > 0f)
+            yield return new WaitForSeconds(motion.delay);
+
+        _activeMotionTween?.Kill();
+        var targetPosition = originLocalPosition + motion.localPosition;
+
+        if (motion.duration <= 0f)
+        {
+            motionRoot.localPosition = targetPosition;
+            yield break;
+        }
+
+        _activeMotionTween = motionRoot
+            .DOLocalMove(targetPosition, motion.duration)
+            .SetEase(motion.ease);
+
+        yield return _activeMotionTween.WaitForCompletion();
     }
 
     private IEnumerator PlayAnimationStep(WeaponAttackStep step)
@@ -120,6 +205,9 @@ public class WeaponVFXTester : MonoBehaviour
         var animName = step.animationName;
         var fallbackDuration = Mathf.Max(0f, step.fallbackDuration);
 
+        ShowIdleArrow(true);
+        ShowFlyArrow(false);
+        
         if (string.IsNullOrWhiteSpace(animName))
         {
             Debug.LogWarning("[WeaponVFXTester] Empty animationName. Waiting fallback duration.");
@@ -135,8 +223,21 @@ public class WeaponVFXTester : MonoBehaviour
             yield break;
         }
 
+        void OnSpineEvent(TrackEntry trackEntry, Spine.Event e)
+        {
+            if (e.Data.Name != "arrow_release") return;
+            ShowIdleArrow(false);
+
+            if (arrowFly == null || arrowIdle == null) return;
+            
+            arrowFly.transform.position = arrowIdle.transform.position;
+            arrowFly.transform.rotation = arrowIdle.transform.rotation;
+            arrowFly.FlyToAsync(transform.position + new Vector3(-4.5f, 3f, 0f), this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
         bool completed = false;
         TrackEntry trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
+        trackEntry.Event += OnSpineEvent;
         trackEntry.Complete += _ => completed = true;
         trackEntry.Interrupt += _ => completed = true;
 
@@ -146,74 +247,179 @@ public class WeaponVFXTester : MonoBehaviour
             yield return null;
     }
 
-    private void TriggerStepVFX(WeaponAttackStep step, List<SceneVFXBinding> bindings, int stepIndex)
+    private void ShowIdleArrow(bool show)
     {
-        if (bindings == null) return;
-
-        foreach (var binding in bindings)
+        if (arrowIdle != null)
         {
-            if (binding == null || binding.stepIndex != stepIndex || binding.sceneVfx == null)
-                continue;
-
-            var dataEvent = GetDataVFXEvent(step, binding.vfxIndex);
-            var delay = binding.useDataDelay && dataEvent != null
-                ? dataEvent.delay
-                : binding.delayOverride;
-
-            var offset = binding.useDataOffset && dataEvent != null
-                ? dataEvent.offset
-                : binding.offsetOverride;
-
-            StartCoroutine(PlaySceneVFX(binding.sceneVfx, offset, delay));
+            arrowIdle.SetActive(show);
         }
     }
 
-    private IEnumerator PlaySceneVFX(GameObject sceneVfx, Vector3 localOffset, float delay)
+    private void ShowFlyArrow(bool show)
     {
-        if (sceneVfx == null) yield break;
+        if (arrowFly != null)
+        {
+            arrowFly.gameObject.SetActive(show);
+        }
+    }
 
-        sceneVfx.SetActive(false);
+private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
+    {
+        if (steps == null) return;
 
-        if (delay > 0f)
-            yield return new WaitForSeconds(delay);
+        foreach (var step in steps)
+        {
+            if (step?.vfxEvents == null) continue;
 
-        sceneVfx.transform.localPosition = localOffset;
-        sceneVfx.SetActive(true);
+            foreach (var evt in step.vfxEvents)
+            {
+                if (evt?.vfxPrefab == null || _vfxInstances.ContainsKey(evt)) continue;
+
+                var go = Instantiate(evt.vfxPrefab, VfxParent);
+                go.transform.localPosition = evt.offset;
+                go.SetActive(false);
+                _vfxInstances.Add(evt, go);
+            }
+        }
+    }
+
+    private void TriggerStepVFX(WeaponAttackStep step)
+    {
+        if (step?.vfxEvents == null) return;
+
+        foreach (var evt in step.vfxEvents)
+        {
+            if (evt != null)
+                _endedStepVfxEvents.Remove(evt);
+
+            StartCoroutine(PlayVFXEvent(evt));
+        }
+    }
+
+    private IEnumerator PlayVFXEvent(WeaponAttackVFXEvent evt)
+    {
+        if (evt == null || !_vfxInstances.TryGetValue(evt, out var instance) || instance == null)
+            yield break;
+
+        DisableVFXInstance(instance);
+        instance.transform.localPosition = evt.offset;
+
+        if (evt.delay > 0f)
+            yield return new WaitForSeconds(evt.delay);
+
+        if (evt.disableOnStepEnd && _endedStepVfxEvents.Contains(evt))
+            yield break;
+
+        instance.SetActive(true);
+
+        if (evt.autoDisableAfter > 0f)
+        {
+            yield return new WaitForSeconds(evt.autoDisableAfter);
+            DisableVFXInstance(instance);
+        }
+    }
+
+    private void DisableStepEndVFX(WeaponAttackStep step)
+    {
+        if (step?.vfxEvents == null) return;
+
+        foreach (var evt in step.vfxEvents)
+        {
+            if (evt == null || !evt.disableOnStepEnd) continue;
+            _endedStepVfxEvents.Add(evt);
+
+            if (_vfxInstances.TryGetValue(evt, out var instance) && instance != null)
+                DisableVFXInstance(instance);
+        }
+    }
+
+    private static void DisableVFXInstance(GameObject instance)
+    {
+        if (instance == null) return;
+
+        var trails = instance.GetComponentsInChildren<TrailRenderer>(true);
+        foreach (var trail in trails)
+            trail.Clear();
+
+        instance.SetActive(false);
     }
 
     private List<WeaponAttackStep> GetSteps(bool isAttackA)
     {
-        var sequence = weaponData?.GetAttackSequence(isAttackA);
+        var sequence = GetSequence(isAttackA);
         if (sequence != null && sequence.HasSteps)
             return sequence.steps;
 
-        var weaponType = weaponData != null ? weaponData.weaponType : WeaponType.Unarmed;
-        return new List<WeaponAttackStep>
+        return BuildFallbackSteps(isAttackA);
+    }
+
+    private WeaponAttackSequence GetSequence(bool isAttackA)
+    {
+        if (sequenceSource == AttackSequenceSource.Manual)
+            return isAttackA ? manualAttackA : manualAttackB;
+
+        return weaponData?.GetAttackSequence(isAttackA);
+    }
+
+    private List<WeaponAttackStep> BuildFallbackSteps(bool isAttackA)
+    {
+        var weaponType = GetEffectiveWeaponType();
+        var fallbackStep = new WeaponAttackStep
         {
-            new()
-            {
-                animationName = PlayerSpineAnimator.GetDefaultAttackAnim(weaponType, isAttackA),
-                fallbackDuration = 0.4f
-            }
+            animationName = PlayerSpineAnimator.GetDefaultAttackAnim(weaponType, isAttackA),
+            fallbackDuration = 0.4f
         };
+
+        return new List<WeaponAttackStep> { fallbackStep };
     }
 
-    private static WeaponAttackVFXEvent GetDataVFXEvent(WeaponAttackStep step, int vfxIndex)
+    private WeaponDataSO GetPreviewWeaponData()
     {
-        if (step?.vfxEvents == null) return null;
-        if (vfxIndex < 0 || vfxIndex >= step.vfxEvents.Count) return null;
-        return step.vfxEvents[vfxIndex];
+        if (!useSkinNameOverride && weaponData != null && !string.IsNullOrWhiteSpace(weaponData.skinName))
+            return weaponData;
+
+        var skinName = GetEffectiveSkinName();
+        if (string.IsNullOrWhiteSpace(skinName))
+            return weaponData;
+
+        var tempData = ScriptableObject.CreateInstance<WeaponDataSO>();
+        tempData.weaponType = GetEffectiveWeaponType();
+        tempData.tier = previewWeaponTier;
+        tempData.skinName = skinName;
+        return tempData;
     }
 
-    private static void HideBindings(List<SceneVFXBinding> bindings)
+    private string GetEffectiveSkinName()
     {
-        if (bindings == null) return;
+        if (!useSkinNameOverride && weaponData != null && !string.IsNullOrWhiteSpace(weaponData.skinName))
+            return weaponData.skinName;
 
-        foreach (var binding in bindings)
-        {
-            if (binding?.sceneVfx != null)
-                binding.sceneVfx.SetActive(false);
-        }
+        return skinNameOverride;
+    }
+
+    private WeaponType GetEffectiveWeaponType()
+    {
+        var skinName = GetEffectiveSkinName();
+        var inferredType = InferWeaponTypeFromSkinName(skinName);
+        if (inferredType != WeaponType.Unarmed)
+            return inferredType;
+
+        return weaponData != null ? weaponData.weaponType : WeaponType.Unarmed;
+    }
+
+    private static WeaponType InferWeaponTypeFromSkinName(string skinName)
+    {
+        if (string.IsNullOrWhiteSpace(skinName))
+            return WeaponType.Unarmed;
+
+        var normalized = skinName.ToLowerInvariant();
+        if (normalized.Contains("sword"))
+            return WeaponType.Sword;
+
+        if (normalized.Contains("bow"))
+            return WeaponType.Bow;
+
+        return WeaponType.Unarmed;
     }
 
     private static void LogSequence(string label, IReadOnlyList<WeaponAttackStep> steps)
@@ -229,8 +435,28 @@ public class WeaponVFXTester : MonoBehaviour
         {
             var step = steps[i];
             var vfxCount = step?.vfxEvents?.Count ?? 0;
-            Debug.Log($"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, vfx={vfxCount}");
+            var motion = step?.motion;
+            var motionText = motion != null && motion.enabled
+                ? $", motion={motion.localPosition}, delay={motion.delay:F2}, duration={motion.duration:F2}, wait={motion.waitForComplete}"
+                : string.Empty;
+            var vfxRuleCount = CountVFXDisableRules(step);
+            var vfxRuleText = vfxRuleCount > 0 ? $", vfxDisableRules={vfxRuleCount}" : string.Empty;
+            Debug.Log($"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, vfx={vfxCount}{motionText}{vfxRuleText}");
         }
+    }
+
+    private static int CountVFXDisableRules(WeaponAttackStep step)
+    {
+        if (step?.vfxEvents == null) return 0;
+
+        var count = 0;
+        foreach (var evt in step.vfxEvents)
+        {
+            if (evt != null && (evt.disableOnStepEnd || evt.autoDisableAfter > 0f))
+                count++;
+        }
+
+        return count;
     }
 
     private void StopCurrentRoutine()
@@ -242,28 +468,81 @@ public class WeaponVFXTester : MonoBehaviour
         }
 
         StopAllCoroutines();
+        HideAllVFX();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
+    }
+
+    private Transform GetModelMotionRoot()
+    {
+        if (modelMotionRoot != null) return modelMotionRoot;
+        return skeletonAnimation != null ? skeletonAnimation.transform : null;
+    }
+
+    private void CacheDefaultMotionLocalPosition()
+    {
+        var motionRoot = GetModelMotionRoot();
+        if (motionRoot == null) return;
+
+        if (_hasDefaultMotionLocalPosition && _cachedDefaultMotionRoot == motionRoot)
+            return;
+
+        _defaultMotionLocalPosition = motionRoot.localPosition;
+        _cachedDefaultMotionRoot = motionRoot;
+        _hasDefaultMotionLocalPosition = true;
+    }
+
+    private Vector3 GetCurrentMotionLocalPosition()
+    {
+        CacheDefaultMotionLocalPosition();
+
+        var motionRoot = GetModelMotionRoot();
+        return motionRoot != null ? motionRoot.localPosition : Vector3.zero;
+    }
+
+    private Vector3 GetDefaultMotionLocalPosition()
+    {
+        CacheDefaultMotionLocalPosition();
+        return _hasDefaultMotionLocalPosition ? _defaultMotionLocalPosition : Vector3.zero;
+    }
+
+    private void ResetAttackMotion(Vector3 localPosition)
+    {
+        _activeMotionTween?.Kill();
+        _activeMotionTween = null;
+
+        var motionRoot = GetModelMotionRoot();
+        if (motionRoot != null)
+            motionRoot.localPosition = localPosition;
+    }
+
+    private void DestroySpawnedVFX()
+    {
+        foreach (var pair in _vfxInstances)
+        {
+            if (pair.Value != null)
+                Destroy(pair.Value);
+        }
+
+        _vfxInstances.Clear();
+        _endedStepVfxEvents.Clear();
     }
 
     private void OnDestroy()
     {
         StopAllCoroutines();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
+        DestroySpawnedVFX();
     }
 
-    [Serializable]
-    private class SceneVFXBinding
+    private void OnDisable()
     {
-        [Min(0)] public int stepIndex;
-        [Min(0)] public int vfxIndex;
-        public GameObject sceneVfx;
+        StopAllCoroutines();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
+    }
 
-        [Header("Delay")]
-        public bool useDataDelay = true;
-        [HideIf(nameof(useDataDelay))]
-        public float delayOverride;
-
-        [Header("Offset")]
-        public bool useDataOffset = true;
-        [HideIf(nameof(useDataOffset))]
-        public Vector3 offsetOverride;
+    private enum AttackSequenceSource
+    {
+        WeaponData,
+        Manual
     }
 }

@@ -14,16 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   weaponType: 2
   tier: 1
-  skinName: weapon/bow1
+  skinName: weapon/bow_1
+  arrowSprite: {fileID: 21300000, guid: ee58c42f726a96249a59fbbfcc0aa141, type: 3}
   attackA:
-    steps: []
+    steps:
+    - animationName: bow_attacks_1
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
   attackB:
-    steps: []
-  vfxAttackA:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
-  vfxAttackB:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
+    steps:
+    - animationName: bow_attacks_2
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4

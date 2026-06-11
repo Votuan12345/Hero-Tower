@@ -23,6 +23,7 @@ namespace HeroTower.Entities
             ? _data.audioProfileId
             : "default_enemy";
         public string EntityId => _data != null ? _data.entityId : string.Empty;
+        public Sprite Icon => _data != null ? _data.icon : null;
         public MapNode OccupiedNode { get; set; }
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;

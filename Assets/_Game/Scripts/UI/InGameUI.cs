@@ -13,14 +13,24 @@ namespace HeroTower.UI
         [SerializeField] private ThemeProgressBar themeProgressBar;
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
+        [SerializeField] private Button skipIntroButton;
 
         private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
         private void OnDisable() => EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
 
         private void Start()
         {
-            homeButton.onClick.AddListener(OnClickHome);
-            replayButton.onClick.AddListener(OnClickReplay);
+            if (homeButton != null)
+                homeButton.onClick.AddListener(OnClickHome);
+
+            if (replayButton != null)
+                replayButton.onClick.AddListener(OnClickReplay);
+
+            if (skipIntroButton != null)
+            {
+                skipIntroButton.onClick.AddListener(OnClickSkipIntro);
+                skipIntroButton.gameObject.SetActive(false);
+            }
         }
 
         public void OnClickHome()
@@ -33,6 +43,23 @@ namespace HeroTower.UI
             GameManager.Instance.RestartLevel();
         }
 
+        public void OnClickSkipIntro()
+        {
+            GameManager.Instance.SkipIntro();
+        }
+
+        public void SetIntroMode(bool active)
+        {
+            if (homeButton != null)
+                homeButton.gameObject.SetActive(!active);
+
+            if (replayButton != null)
+                replayButton.gameObject.SetActive(!active);
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(active);
+        }
+
         public void UpdateLevelText(int levelId)
         {
             levelText.SetText($"Level {levelId + 1}");
@@ -42,6 +69,18 @@ namespace HeroTower.UI
         {
             UpdateLevelText(evt.LevelId);
             themeProgressBar.Refresh(evt.LevelId);
+        }
+
+        private void OnDestroy()
+        {
+            if (homeButton != null)
+                homeButton.onClick.RemoveListener(OnClickHome);
+
+            if (replayButton != null)
+                replayButton.onClick.RemoveListener(OnClickReplay);
+
+            if (skipIntroButton != null)
+                skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
         }
     }
 }

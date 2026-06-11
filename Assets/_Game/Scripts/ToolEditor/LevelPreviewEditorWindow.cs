@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using Cinemachine;
 using HeroTower.Entities;
 using HeroTower.Level;
 using HeroTower.Map;
@@ -15,17 +16,25 @@ namespace HeroTower.Editor
 
         private const float LabelOffset    = 0.3f;
         private const float HandleSize     = 0.12f;
+        private const string PreviewRootName = "__HT_LEVEL_ENTITY_PREVIEW__";
 
         // ─── State ───────────────────────────────────────────────────────────────
 
         private float _minScaleCollider = 3f;
         private LevelConfigSO _config;
         private Vector2       _scrollPos;
+        private Vector2       _previewFollowScrollPos;
         private bool          _showOffsetHandles = true;
         private bool          _showIcons         = true;
         private bool          _showPowerLabels   = true;
         private bool          _showStopOffset    = true;
+        private bool          _autoRefreshPrefabPreview;
+        private bool          _previewPlayerOnAllNodes = true;
+        private Transform     _mapRootOverride;
+        private GameObject    _playerPreviewPrefab;
+        private CinemachineVirtualCamera _previewVirtualCamera;
         private float _stopOffsetRingOffsetY = 0f;
+        private int _previewConfigHash;
         
         /// <summary>
         /// Kích thước icon tính bằng world unit.
@@ -57,7 +66,7 @@ namespace HeroTower.Editor
         {
             SceneView.duringSceneGui -= OnSceneGUI;
             ClearIconCache();
-            EditorApplication.delayCall = null;
+            ClearPrefabPreview();
         }
 
         // ─── Inspector GUI ───────────────────────────────────────────────────────
@@ -77,6 +86,9 @@ namespace HeroTower.Editor
             DrawTools();
 
             EditorGUILayout.Space(8);
+            DrawPrefabPreviewTools();
+
+            EditorGUILayout.Space(8);
             DrawTotalPowerSummary();
         }
 
@@ -93,6 +105,8 @@ namespace HeroTower.Editor
             if (_config != prev)
             {
                 ClearIconCache();
+                ClearPrefabPreview();
+                _previewConfigHash = 0;
                 SceneView.RepaintAll();
             }
 
@@ -192,6 +206,10 @@ namespace HeroTower.Editor
                     { normal = { textColor = new Color(1f, 0.8f, 0.2f) } };
                 EditorGUILayout.LabelField($"⚡ {total}", powerStyle, GUILayout.Width(60));
                 EditorGUILayout.LabelField(cfg.faceRight ? "→ Right" : "← Left", EditorStyles.miniLabel);
+
+                if (GUILayout.Button("Follow", GUILayout.Width(58)))
+                    FollowPreviewPlayer(cfg.nodeId);
+
                 EditorGUILayout.EndHorizontal();
 
                 if (cfg.entities != null)
@@ -272,11 +290,93 @@ namespace HeroTower.Editor
             EditorGUILayout.EndVertical();
         }
 
+        private void DrawPrefabPreviewTools()
+        {
+            EditorGUILayout.BeginVertical(GUI.skin.box);
+            EditorGUILayout.LabelField("Prefab Preview", EditorStyles.boldLabel);
+
+            _mapRootOverride = (Transform)EditorGUILayout.ObjectField(
+                "Map Root Override",
+                _mapRootOverride,
+                typeof(Transform),
+                true);
+
+            _playerPreviewPrefab = (GameObject)EditorGUILayout.ObjectField(
+                "Player Preview Prefab",
+                _playerPreviewPrefab,
+                typeof(GameObject),
+                false);
+
+            _previewVirtualCamera = (CinemachineVirtualCamera)EditorGUILayout.ObjectField(
+                "Preview Virtual Camera",
+                _previewVirtualCamera,
+                typeof(CinemachineVirtualCamera),
+                true);
+
+            _previewPlayerOnAllNodes = EditorGUILayout.Toggle(
+                "Player On All Nodes",
+                _previewPlayerOnAllNodes);
+
+            EditorGUI.BeginChangeCheck();
+            _autoRefreshPrefabPreview = EditorGUILayout.Toggle("Auto Refresh", _autoRefreshPrefabPreview);
+            if (EditorGUI.EndChangeCheck() && _autoRefreshPrefabPreview)
+                BuildPrefabPreview();
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Build / Refresh Preview"))
+                BuildPrefabPreview();
+
+            if (GUILayout.Button("Clear Preview"))
+                ClearPrefabPreview();
+            EditorGUILayout.EndHorizontal();
+
+            DrawPreviewFollowButtons();
+
+            EditorGUILayout.HelpBox(
+                "Preview chỉ instantiate entity/player tạm dưới root DontSave. Không gọi EntitySpawner, không add entity vào node, không sửa map prefab.",
+                MessageType.Info);
+
+            EditorGUILayout.EndVertical();
+        }
+
         // ─── Scene View GUI ──────────────────────────────────────────────────────
+
+        private void DrawPreviewFollowButtons()
+        {
+            var nodeIds = GetSortedPreviewPlayerNodeIds();
+            if (nodeIds.Count == 0) return;
+
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Follow Preview Players", EditorStyles.miniBoldLabel);
+            _previewFollowScrollPos = EditorGUILayout.BeginScrollView(_previewFollowScrollPos, GUILayout.MaxHeight(96));
+
+            const int columns = 4;
+            for (int i = 0; i < nodeIds.Count; i++)
+            {
+                if (i % columns == 0)
+                    EditorGUILayout.BeginHorizontal();
+
+                var label = i < 4 ? $"{i + 1}. {nodeIds[i]}" : nodeIds[i];
+                if (GUILayout.Button(label, GUILayout.Height(22)))
+                    FollowPreviewPlayer(nodeIds[i]);
+
+                if (i % columns == columns - 1 || i == nodeIds.Count - 1)
+                    EditorGUILayout.EndHorizontal();
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
 
         private void OnSceneGUI(SceneView sceneView)
         {
-            if (_config?.spawnConfigs == null) return;
+            if (_config == null) return;
+
+            HandlePreviewHotkeys(Event.current);
+
+            if (_autoRefreshPrefabPreview)
+                TryAutoRefreshPrefabPreview();
+
+            if (_config.spawnConfigs == null) return;
 
             var nodeById = BuildNodeLookup();
             if (nodeById == null) return;
@@ -497,18 +597,67 @@ namespace HeroTower.Editor
 
         // ─── Helpers ─────────────────────────────────────────────────────────────
 
-        private static Dictionary<string, MapNode> BuildNodeLookup()
+        private Dictionary<string, MapNode> BuildNodeLookup()
         {
             var prefabStage = PrefabStageUtility.GetCurrentPrefabStage();
-            MapNode[] nodes = prefabStage != null
-                ? prefabStage.prefabContentsRoot.GetComponentsInChildren<MapNode>(true)
-                : Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            MapNode[] nodes;
+
+            if (_mapRootOverride != null)
+            {
+                nodes = _mapRootOverride.GetComponentsInChildren<MapNode>(true);
+            }
+            else if (prefabStage != null)
+            {
+                nodes = prefabStage.prefabContentsRoot.GetComponentsInChildren<MapNode>(true);
+            }
+            else
+            {
+                var controllers = Object.FindObjectsByType<MapController>(FindObjectsSortMode.None);
+                if (controllers.Length == 1)
+                {
+                    nodes = controllers[0].GetComponentsInChildren<MapNode>(true);
+                }
+                else if (MapController.Current != null)
+                {
+                    nodes = MapController.Current.GetComponentsInChildren<MapNode>(true);
+                }
+                else
+                {
+                    nodes = Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+                }
+            }
 
             var dict = new Dictionary<string, MapNode>();
             foreach (var n in nodes)
-                if (!string.IsNullOrEmpty(n.NodeId))
-                    dict[n.NodeId] = n;
+            {
+                if (n == null || string.IsNullOrEmpty(n.NodeId)) continue;
+
+                if (dict.TryGetValue(n.NodeId, out var existing))
+                {
+                    Debug.LogWarning(
+                        $"[LevelPreview] Duplicate NodeId '{n.NodeId}'. Keep '{GetHierarchyPath(existing.transform)}', ignore '{GetHierarchyPath(n.transform)}'. Set Map Root Override if this is not the intended map.");
+                    continue;
+                }
+
+                dict.Add(n.NodeId, n);
+            }
+
             return dict;
+        }
+
+        private static string GetHierarchyPath(Transform target)
+        {
+            if (target == null) return "(null)";
+
+            var path = target.name;
+            var parent = target.parent;
+            while (parent != null)
+            {
+                path = $"{parent.name}/{path}";
+                parent = parent.parent;
+            }
+
+            return path;
         }
 
         private void ResizeNodeColliders()
@@ -567,6 +716,376 @@ namespace HeroTower.Editor
             else
             {
                 Debug.LogWarning("[LevelPreview] No node collider updated.");
+            }
+        }
+
+        private void BuildPrefabPreview()
+        {
+            if (_config == null)
+            {
+                Debug.LogWarning("[LevelPreview] Missing LevelConfigSO.");
+                return;
+            }
+
+            var nodeById = BuildNodeLookup();
+            if (nodeById == null || nodeById.Count == 0)
+            {
+                Debug.LogWarning("[LevelPreview] No MapNode found in scene/prefab stage.");
+                return;
+            }
+
+            ClearPrefabPreview();
+
+            var root = new GameObject(PreviewRootName);
+            root.hideFlags = HideFlags.DontSave;
+
+            int spawnedCount = 0;
+            var configByNodeId = BuildSpawnConfigLookup();
+            if (_config.spawnConfigs != null)
+            {
+                foreach (var cfg in _config.spawnConfigs)
+                {
+                    if (cfg == null || string.IsNullOrEmpty(cfg.nodeId)) continue;
+                    if (!nodeById.TryGetValue(cfg.nodeId, out var node) || node == null) continue;
+                    if (cfg.entities == null) continue;
+
+                    for (int i = 0; i < cfg.entities.Count; i++)
+                    {
+                        var entry = cfg.entities[i];
+                        var prefab = entry?.data?.prefab;
+                        if (prefab == null) continue;
+
+                        var offset = cfg.offsets != null && i < cfg.offsets.Count ? cfg.offsets[i] : Vector2.zero;
+                        var spawnPos = node.transform.position + new Vector3(offset.x, offset.y, 0f);
+                        var instance = CreatePreviewInstance(prefab, root.transform, spawnPos);
+                        if (instance == null) continue;
+
+                        instance.name = $"PREVIEW_{cfg.nodeId}_{i}_{prefab.name}";
+                        ApplyPreviewFacing(instance, cfg.faceRight);
+                        spawnedCount++;
+                    }
+                }
+            }
+
+            if (_previewPlayerOnAllNodes && _playerPreviewPrefab != null)
+                spawnedCount += SpawnPlayerPreviewsForAllNodes(root.transform, nodeById, configByNodeId);
+
+            SetDontSaveRecursive(root);
+            _previewConfigHash = ComputePreviewHash();
+            SceneView.RepaintAll();
+
+            Debug.Log($"[LevelPreview] Built prefab preview: {spawnedCount} object(s).");
+        }
+
+        private static GameObject CreatePreviewInstance(GameObject prefab, Transform parent, Vector3 position)
+        {
+            GameObject instance = null;
+
+            if (PrefabUtility.IsPartOfPrefabAsset(prefab))
+                instance = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
+
+            if (instance == null)
+                instance = Instantiate(prefab);
+
+            if (instance == null) return null;
+
+            instance.transform.SetParent(parent, true);
+            instance.transform.position = position;
+            instance.transform.rotation = prefab.transform.rotation;
+            instance.transform.localScale = prefab.transform.localScale;
+            SetDontSaveRecursive(instance);
+            return instance;
+        }
+
+        private static void ApplyPreviewFacing(GameObject target, bool faceRight)
+        {
+            if (target == null) return;
+
+            var entity = target.GetComponentInChildren<BaseEntity>(true);
+            if (entity != null)
+            {
+                entity.SetFacing(faceRight);
+                return;
+            }
+
+            var scale = target.transform.localScale;
+            scale.x = Mathf.Abs(scale.x) * (faceRight ? -1f : 1f);
+            target.transform.localScale = scale;
+        }
+
+        private Dictionary<string, NodeSpawnConfig> BuildSpawnConfigLookup()
+        {
+            var dict = new Dictionary<string, NodeSpawnConfig>();
+            if (_config?.spawnConfigs == null) return dict;
+
+            foreach (var cfg in _config.spawnConfigs)
+            {
+                if (cfg == null || string.IsNullOrEmpty(cfg.nodeId)) continue;
+                if (!dict.ContainsKey(cfg.nodeId))
+                    dict.Add(cfg.nodeId, cfg);
+            }
+
+            return dict;
+        }
+
+        private int SpawnPlayerPreviewsForAllNodes(
+            Transform root,
+            Dictionary<string, MapNode> nodeById,
+            Dictionary<string, NodeSpawnConfig> configByNodeId)
+        {
+            var nodes = GetSortedNodes(nodeById);
+            var spawnedCount = 0;
+
+            foreach (var node in nodes)
+            {
+                if (node == null || string.IsNullOrEmpty(node.NodeId)) continue;
+
+                configByNodeId.TryGetValue(node.NodeId, out var cfg);
+                var playerPreviewPos = GetPlayerPreviewPosition(node, cfg);
+                var playerPreview = CreatePreviewInstance(_playerPreviewPrefab, root, playerPreviewPos);
+                if (playerPreview == null) continue;
+
+                playerPreview.name = GetPreviewPlayerName(node.NodeId);
+                ApplyPreviewFacing(playerPreview, GetPlayerPreviewFacing(cfg));
+                spawnedCount++;
+            }
+
+            return spawnedCount;
+        }
+
+        private bool GetPlayerPreviewFacing(NodeSpawnConfig cfg)
+        {
+            if (cfg?.entities != null && cfg.entities.Count > 0)
+                return !cfg.faceRight;
+
+            return _config == null || _config.isPlayerFaceRight;
+        }
+
+        private static Vector3 GetPlayerPreviewPosition(MapNode node, NodeSpawnConfig cfg)
+        {
+            var nodePos = node.transform.position;
+            var offset = CalculatePreviewStopOffset(node, cfg);
+            if (offset <= 0f) return nodePos;
+
+            var side = cfg.faceRight ? 1f : -1f;
+            return nodePos + Vector3.right * (offset * side);
+        }
+
+        private static float CalculatePreviewStopOffset(MapNode node, NodeSpawnConfig cfg)
+        {
+            if (cfg?.entities == null || cfg.entities.Count == 0) return 0f;
+
+            var baseOffset = 0f;
+            var entityCount = 0;
+
+            foreach (var entry in cfg.entities)
+            {
+                if (entry?.data == null) continue;
+
+                baseOffset = Mathf.Max(baseOffset, entry.data.stopOffset);
+                entityCount++;
+            }
+
+            if (entityCount == 0) return 0f;
+
+            var clusterStep = node != null ? node.ClusterStep : 0.15f;
+            var clusterBonus = Mathf.Max(0, entityCount - 1) * clusterStep;
+            return baseOffset + clusterBonus;
+        }
+
+        private static List<MapNode> GetSortedNodes(Dictionary<string, MapNode> nodeById)
+        {
+            var nodes = new List<MapNode>();
+            if (nodeById == null) return nodes;
+
+            foreach (var pair in nodeById)
+                if (pair.Value != null)
+                    nodes.Add(pair.Value);
+
+            nodes.Sort((a, b) => CompareNodeIds(a.NodeId, b.NodeId));
+            return nodes;
+        }
+
+        private static int CompareNodeIds(string a, string b)
+        {
+            var aNumber = ExtractTrailingNumber(a);
+            var bNumber = ExtractTrailingNumber(b);
+            if (aNumber.HasValue && bNumber.HasValue && aNumber.Value != bNumber.Value)
+                return aNumber.Value.CompareTo(bNumber.Value);
+
+            return string.CompareOrdinal(a, b);
+        }
+
+        private static int? ExtractTrailingNumber(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return null;
+
+            var end = value.Length - 1;
+            while (end >= 0 && char.IsDigit(value[end]))
+                end--;
+
+            if (end == value.Length - 1) return null;
+
+            var numberText = value.Substring(end + 1);
+            return int.TryParse(numberText, out var result) ? result : null;
+        }
+
+        private static string GetPreviewPlayerName(string nodeId) => $"PREVIEW_PLAYER_NODE_{nodeId}";
+
+        private void HandlePreviewHotkeys(Event e)
+        {
+            if (e == null || e.type != EventType.KeyDown) return;
+
+            var index = -1;
+            if (e.keyCode == KeyCode.Alpha1 || e.keyCode == KeyCode.Keypad1) index = 0;
+            else if (e.keyCode == KeyCode.Alpha2 || e.keyCode == KeyCode.Keypad2) index = 1;
+            else if (e.keyCode == KeyCode.Alpha3 || e.keyCode == KeyCode.Keypad3) index = 2;
+            else if (e.keyCode == KeyCode.Alpha4 || e.keyCode == KeyCode.Keypad4) index = 3;
+
+            if (index < 0) return;
+
+            var nodeIds = GetSortedPreviewPlayerNodeIds();
+            if (index >= nodeIds.Count) return;
+
+            FollowPreviewPlayer(nodeIds[index]);
+            e.Use();
+        }
+
+        private List<string> GetSortedPreviewPlayerNodeIds()
+        {
+            var result = new List<string>();
+            var root = FindPrefabPreviewRoot();
+            if (root == null) return result;
+
+            const string prefix = "PREVIEW_PLAYER_NODE_";
+            foreach (Transform child in root.transform)
+            {
+                if (child == null || !child.name.StartsWith(prefix)) continue;
+                result.Add(child.name.Substring(prefix.Length));
+            }
+
+            result.Sort(CompareNodeIds);
+            return result;
+        }
+
+        private void FollowPreviewPlayer(string nodeId)
+        {
+            if (_previewVirtualCamera == null)
+            {
+                Debug.LogWarning("[LevelPreview] Assign Preview Virtual Camera before using Follow.");
+                return;
+            }
+
+            var player = FindPreviewPlayer(nodeId);
+            if (player == null)
+            {
+                Debug.LogWarning($"[LevelPreview] Preview player for node '{nodeId}' not found. Build/Refresh Preview first.");
+                return;
+            }
+
+            _previewVirtualCamera.Follow = player.transform;
+            _previewVirtualCamera.PreviousStateIsValid = false;
+            Selection.activeGameObject = player;
+
+            if (SceneView.lastActiveSceneView != null)
+                SceneView.lastActiveSceneView.FrameSelected();
+        }
+
+        private static GameObject FindPreviewPlayer(string nodeId)
+        {
+            var root = FindPrefabPreviewRoot();
+            if (root == null || string.IsNullOrEmpty(nodeId)) return null;
+
+            var playerName = GetPreviewPlayerName(nodeId);
+            foreach (Transform child in root.transform)
+            {
+                if (child != null && child.name == playerName)
+                    return child.gameObject;
+            }
+
+            return null;
+        }
+
+        private static void SetDontSaveRecursive(GameObject go)
+        {
+            if (go == null) return;
+
+            go.hideFlags = HideFlags.DontSave;
+            foreach (Transform child in go.transform)
+                SetDontSaveRecursive(child.gameObject);
+        }
+
+        private static GameObject FindPrefabPreviewRoot()
+        {
+            var roots = Resources.FindObjectsOfTypeAll<GameObject>();
+            foreach (var root in roots)
+            {
+                if (root == null || root.name != PreviewRootName) continue;
+                if (EditorUtility.IsPersistent(root)) continue;
+                return root;
+            }
+
+            return null;
+        }
+
+        private void ClearPrefabPreview()
+        {
+            var root = FindPrefabPreviewRoot();
+            if (root == null) return;
+
+            DestroyImmediate(root);
+            SceneView.RepaintAll();
+        }
+
+        private void TryAutoRefreshPrefabPreview()
+        {
+            if (FindPrefabPreviewRoot() == null) return;
+
+            int currentHash = ComputePreviewHash();
+            if (currentHash == _previewConfigHash) return;
+
+            BuildPrefabPreview();
+        }
+
+        private int ComputePreviewHash()
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 31 + (_config != null ? _config.GetInstanceID() : 0);
+                hash = hash * 31 + (_playerPreviewPrefab != null ? _playerPreviewPrefab.GetInstanceID() : 0);
+                hash = hash * 31 + (_previewPlayerOnAllNodes ? 1 : 0);
+                hash = hash * 31 + (_config != null && _config.isPlayerFaceRight ? 1 : 0);
+                hash = hash * 31 + (_config?.playerStartNodeId?.GetHashCode() ?? 0);
+
+                if (_config?.spawnConfigs == null) return hash;
+
+                foreach (var cfg in _config.spawnConfigs)
+                {
+                    hash = hash * 31 + (cfg?.nodeId?.GetHashCode() ?? 0);
+                    hash = hash * 31 + (cfg != null && cfg.faceRight ? 1 : 0);
+
+                    if (cfg?.entities != null)
+                    {
+                        foreach (var entry in cfg.entities)
+                        {
+                            hash = hash * 31 + (entry?.data != null ? entry.data.GetInstanceID() : 0);
+                            hash = hash * 31 + (entry?.powerOverride ?? 0);
+                            hash = hash * 31 + (entry != null && entry.useItemTypeOverride ? 1 : 0);
+                            hash = hash * 31 + (entry != null ? (int)entry.itemTypeOverride : 0);
+                            hash = hash * 31 + (entry != null && entry.requireRewardedAd ? 1 : 0);
+                        }
+                    }
+
+                    if (cfg?.offsets == null) continue;
+                    foreach (var offset in cfg.offsets)
+                    {
+                        hash = hash * 31 + Mathf.RoundToInt(offset.x * 1000f);
+                        hash = hash * 31 + Mathf.RoundToInt(offset.y * 1000f);
+                    }
+                }
+
+                return hash;
             }
         }
 
