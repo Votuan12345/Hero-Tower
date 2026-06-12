@@ -28,12 +28,14 @@ namespace HeroTower.Editor
         private bool          _showIcons         = true;
         private bool          _showPowerLabels   = true;
         private bool          _showStopOffset    = true;
+        private bool          _showPanBounds     = true;
         private bool          _autoRefreshPrefabPreview;
         private bool          _previewPlayerOnAllNodes = true;
         private Transform     _mapRootOverride;
         private GameObject    _playerPreviewPrefab;
         private CinemachineVirtualCamera _previewVirtualCamera;
         private float _stopOffsetRingOffsetY = 0f;
+        private float _panBoundsFitPadding = 2f;
         private int _previewConfigHash;
         
         /// <summary>
@@ -130,14 +132,17 @@ namespace HeroTower.Editor
             var newPower   = GUILayout.Toggle(_showPowerLabels,   "Power",       "Button");
             var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles",     "Button");
             var newStop    = GUILayout.Toggle(_showStopOffset,    "Stop Offset", "Button");
+            var newBounds  = GUILayout.Toggle(_showPanBounds,     "Pan Bounds",  "Button");
             EditorGUILayout.EndHorizontal();
 
-            if (newIcons != _showIcons || newPower != _showPowerLabels || newHandles != _showOffsetHandles || newStop != _showStopOffset)
+            if (newIcons != _showIcons || newPower != _showPowerLabels || newHandles != _showOffsetHandles ||
+                newStop != _showStopOffset || newBounds != _showPanBounds)
             {
                 _showIcons         = newIcons;
                 _showPowerLabels   = newPower;
                 _showOffsetHandles = newHandles;
                 _showStopOffset    = newStop;
+                _showPanBounds     = newBounds;
                 SceneView.RepaintAll();
             }
 
@@ -287,7 +292,88 @@ namespace HeroTower.Editor
             
             if (GUILayout.Button("Resize Node Colliders"))
                 ResizeNodeColliders();
+
+            DrawPanBoundsTools();
             EditorGUILayout.EndVertical();
+        }
+
+        private void DrawPanBoundsTools()
+        {
+            var mapGraph = _config != null ? _config.mapGraphSO : null;
+            if (mapGraph == null)
+            {
+                EditorGUILayout.HelpBox("Assign MapGraphSO on LevelConfig to edit pan bounds.", MessageType.None);
+                return;
+            }
+
+            EditorGUILayout.Space(6);
+            EditorGUILayout.LabelField("Camera Pan Bounds", EditorStyles.miniBoldLabel);
+
+            EditorGUI.BeginChangeCheck();
+            var nextEnabled = EditorGUILayout.Toggle("Use Pan Bounds", mapGraph.UsePanBounds);
+            var nextBounds = mapGraph.PanBounds;
+            nextBounds.x = EditorGUILayout.FloatField("Left", nextBounds.xMin);
+            nextBounds.y = EditorGUILayout.FloatField("Bottom", nextBounds.yMin);
+            nextBounds.width = Mathf.Max(0.01f, EditorGUILayout.FloatField("Width", nextBounds.width));
+            nextBounds.height = Mathf.Max(0.01f, EditorGUILayout.FloatField("Height", nextBounds.height));
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(mapGraph, "Edit camera pan bounds");
+                mapGraph.SetUsePanBounds(nextEnabled);
+                mapGraph.SetPanBounds(nextBounds);
+                EditorUtility.SetDirty(mapGraph);
+                SceneView.RepaintAll();
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            _panBoundsFitPadding = Mathf.Max(0f, EditorGUILayout.FloatField("Fit Padding", _panBoundsFitPadding));
+            if (GUILayout.Button("Fit To Nodes", GUILayout.Width(110)))
+                FitPanBoundsToNodes(mapGraph);
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private void FitPanBoundsToNodes(MapGraphSO mapGraph)
+        {
+            var nodeById = BuildNodeLookup();
+            if (mapGraph == null || nodeById == null || nodeById.Count == 0)
+            {
+                Debug.LogWarning("[LevelPreview] Cannot fit pan bounds: no MapNode found.");
+                return;
+            }
+
+            var hasAny = false;
+            var min = Vector2.zero;
+            var max = Vector2.zero;
+
+            foreach (var node in nodeById.Values)
+            {
+                if (node == null) continue;
+
+                var pos = node.transform.position;
+                var p = new Vector2(pos.x, pos.y);
+                if (!hasAny)
+                {
+                    min = p;
+                    max = p;
+                    hasAny = true;
+                    continue;
+                }
+
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+
+            if (!hasAny) return;
+
+            min -= Vector2.one * _panBoundsFitPadding;
+            max += Vector2.one * _panBoundsFitPadding;
+
+            Undo.RecordObject(mapGraph, "Fit camera pan bounds to nodes");
+            mapGraph.SetUsePanBounds(true);
+            mapGraph.SetPanBounds(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
+            EditorUtility.SetDirty(mapGraph);
+            SceneView.RepaintAll();
         }
 
         private void DrawPrefabPreviewTools()
@@ -376,6 +462,8 @@ namespace HeroTower.Editor
             if (_autoRefreshPrefabPreview)
                 TryAutoRefreshPrefabPreview();
 
+            DrawPanBoundsSceneView();
+
             if (_config.spawnConfigs == null) return;
 
             var nodeById = BuildNodeLookup();
@@ -419,6 +507,41 @@ namespace HeroTower.Editor
             }
 
             sceneView.Repaint();
+        }
+
+        private void DrawPanBoundsSceneView()
+        {
+            if (!_showPanBounds) return;
+
+            var mapGraph = _config != null ? _config.mapGraphSO : null;
+            if (mapGraph == null) return;
+
+            var bounds = mapGraph.PanBounds;
+            if (bounds.width <= 0f || bounds.height <= 0f) return;
+
+            var bottomLeft = new Vector3(bounds.xMin, bounds.yMin, 0f);
+            var topLeft = new Vector3(bounds.xMin, bounds.yMax, 0f);
+            var topRight = new Vector3(bounds.xMax, bounds.yMax, 0f);
+            var bottomRight = new Vector3(bounds.xMax, bounds.yMin, 0f);
+            var points = new[] { bottomLeft, topLeft, topRight, bottomRight };
+
+            var outline = mapGraph.UsePanBounds
+                ? new Color(0.15f, 0.85f, 1f, 0.9f)
+                : new Color(0.7f, 0.7f, 0.7f, 0.55f);
+            var fill = mapGraph.UsePanBounds
+                ? new Color(0.15f, 0.85f, 1f, 0.06f)
+                : new Color(0.7f, 0.7f, 0.7f, 0.03f);
+
+            Handles.DrawSolidRectangleWithOutline(points, fill, outline);
+
+            var labelStyle = new GUIStyle(EditorStyles.boldLabel)
+            {
+                normal = { textColor = outline },
+                fontSize = 11
+            };
+            Handles.Label(topLeft + Vector3.up * HandleUtility.GetHandleSize(topLeft) * 0.08f,
+                mapGraph.UsePanBounds ? "Camera Pan Bounds" : "Camera Pan Bounds (disabled)",
+                labelStyle);
         }
 
         /// <summary>

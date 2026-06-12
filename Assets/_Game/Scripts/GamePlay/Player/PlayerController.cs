@@ -47,6 +47,9 @@ namespace HeroTower.Player
 
         [Header("Default Weapon")]
         [SerializeField] private WeaponDataSO unarmedWeaponData;
+
+        [Header("Default Skin")]
+        [SerializeField] private SkinDataSO defaultSkinData;
         
         [Header("VFX Booster")]
         [SerializeField] private GameObject godBlessingVFX;
@@ -76,6 +79,7 @@ namespace HeroTower.Player
         public NodeEffectController NodeEffectController { get; private set; }
         public PathVisualizer PathVisualizer => pathVisualizer;
         public WeaponDataSO CurrentWeaponData { get; private set; }
+        public SkinDataSO CurrentSkinData { get; private set; }
         // ─── State ───────────────────────────────────────────────────────────────
 
         public PlayerStateMachine StateMachine { get; private set; }
@@ -155,6 +159,7 @@ namespace HeroTower.Player
 
         public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
         {
+            _moveTween?.Kill();
             CurrentNode = startNode;
             ClearProjectedPower();
             SetStartPower(startPower);
@@ -164,9 +169,9 @@ namespace HeroTower.Player
             
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
+            CurrentSkinData = defaultSkinData;
             SetInputEnabled(true);
-            appearanceController?.Initialize();
-            appearanceController?.SetWeapon(CurrentWeaponData);
+            appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             
@@ -809,9 +814,10 @@ namespace HeroTower.Player
             SwapCombatVFX(CurrentWeaponData);
         }
 
-        public void SetArmor()
+        public void SetSkin(SkinDataSO skinData)
         {
-            appearanceController?.SetClothes(ClothesType.Armor);
+            CurrentSkinData = skinData != null ? skinData : defaultSkinData;
+            appearanceController?.SetSkin(CurrentSkinData);
         }
         
         public void ResolveCurrentNode()
@@ -873,7 +879,7 @@ namespace HeroTower.Player
         {
             if (itemData != null)
             {
-                if (itemData.IsWeapon || itemData.isArmor)
+                if (itemData.IsEquipment)
                 {
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
                     vfxWeaponCollected?.SetActive(true);

@@ -25,6 +25,23 @@ namespace HeroTower.Entities
         public WeaponAttackSequence attackB = new();
 
         public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
+        
+        public string GetSkinNameOrDefault()
+        {
+            return string.IsNullOrWhiteSpace(skinName)
+                ? GetDefaultSkinName(weaponType)
+                : skinName;
+        }
+        
+        public static string GetDefaultSkinName(WeaponType weaponsType)
+        {
+            return weaponsType switch
+            {
+                WeaponType.Bow => "weapon/bow_1",
+                WeaponType.Sword => "weapon/sword_1",
+                _ => "weapon/unarmed"
+            };
+        }
     }
 
     [System.Serializable]

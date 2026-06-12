@@ -16,11 +16,17 @@ namespace HeroTower.Map
         
         [Header("Enemy Pool")]
         [SerializeField] private List<EnemyDataSO> enemyPool = new();
+
+        [Header("Camera Pan Bounds")]
+        [SerializeField] private bool usePanBounds;
+        [SerializeField] private Rect panBounds = new(-5f, -5f, 10f, 10f);
  
         public IReadOnlyList<EnemyDataSO> EnemyPool => enemyPool;
         public MapController MapPrefab => mapPrefab;
         public IReadOnlyList<MapNodeData>       Nodes       => nodes;
         public IReadOnlyList<MapConnectionData> Connections => connections;
+        public bool UsePanBounds => usePanBounds;
+        public Rect PanBounds => panBounds;
 
         // ─── Node Queries ────────────────────────────────────────────────────────
 
@@ -123,5 +129,34 @@ namespace HeroTower.Map
             var conn = GetConnectionData(fromId, toId);
             if (conn != null) conn.waypoints.Clear();
         }
+
+#if UNITY_EDITOR
+        public void SetUsePanBounds(bool enabled)
+        {
+            usePanBounds = enabled;
+        }
+
+        public void SetPanBounds(Rect bounds)
+        {
+            panBounds = NormalizeRect(bounds);
+        }
+
+        private static Rect NormalizeRect(Rect rect)
+        {
+            if (rect.width < 0f)
+            {
+                rect.x += rect.width;
+                rect.width = -rect.width;
+            }
+
+            if (rect.height < 0f)
+            {
+                rect.y += rect.height;
+                rect.height = -rect.height;
+            }
+
+            return rect;
+        }
+#endif
     }
 }

@@ -29,7 +29,6 @@ namespace HeroTower.UI
             if (skipIntroButton != null)
             {
                 skipIntroButton.onClick.AddListener(OnClickSkipIntro);
-                skipIntroButton.gameObject.SetActive(false);
             }
         }
 
@@ -58,6 +57,13 @@ namespace HeroTower.UI
 
             if (skipIntroButton != null)
                 skipIntroButton.gameObject.SetActive(active);
+        }
+        
+        public void SetIntroFadeMode()
+        {
+            if (homeButton != null) homeButton.gameObject.SetActive(false);
+            if (replayButton != null) replayButton.gameObject.SetActive(false);
+            if (skipIntroButton != null) skipIntroButton.gameObject.SetActive(false);
         }
 
         public void UpdateLevelText(int levelId)

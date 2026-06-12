@@ -437,7 +437,7 @@ namespace HeroTower.Editor
 
         private static bool CanRequireRewardedAd(EntityDataSO data)
         {
-            return data is ItemDataSO item && (item.IsWeapon || item.isArmor);
+            return data is ItemDataSO item && item.IsEquipment;
         }
 
         private static string GetOverrideLabel(EntityDataSO data)

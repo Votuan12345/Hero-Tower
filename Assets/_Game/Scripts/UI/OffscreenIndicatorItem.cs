@@ -43,5 +43,14 @@ namespace HeroTower.UI
         {
             RectTransform.anchoredPosition = position;
         }
+
+        public void SetDirection(Vector2 direction)
+        {
+            if (direction.sqrMagnitude <= 0.0001f)
+                direction = Vector2.down;
+
+            var angle = Vector2.SignedAngle(Vector2.down, direction.normalized);
+            RectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
     }
 }

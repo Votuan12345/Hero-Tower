@@ -31,7 +31,7 @@ public class MultiplierSliderUI : MonoBehaviour
 
             if (multiplierValues == null || multiplierValues.Length != slots.Length)
             {
-                Debug.LogWarning("[MultiplierSliderUI] multiplierValues length mismatch.");
+                GameLogger.LogWarning("[MultiplierSliderUI] multiplierValues length mismatch.");
                 return;
             }
 

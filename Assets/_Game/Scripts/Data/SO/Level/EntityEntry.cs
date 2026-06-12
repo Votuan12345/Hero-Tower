@@ -57,7 +57,7 @@ namespace HeroTower.Level
 
         private bool HideRewardedAdFlag()
         {
-            return data is not ItemDataSO item || (!item.IsWeapon && !item.isArmor);
+            return data is not ItemDataSO item || !item.IsEquipment;
         }
     }
 }

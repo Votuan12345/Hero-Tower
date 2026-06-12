@@ -41,6 +41,10 @@ namespace HeroTower.Camera
         [SerializeField] private bool blockPanOverGui;
         [SerializeField] private float maxPanDistance;
 
+        [Header("Pan Bounds")]
+        [SerializeField] private bool usePanBounds;
+        [SerializeField] private Rect panBoundsWorld = new(-5f, -5f, 10f, 10f);
+
         [Header("Zoom")]
         [SerializeField] private bool enablePinchZoom = true;
         [SerializeField] private float minOrthographicSize = 4f;
@@ -306,6 +310,23 @@ namespace HeroTower.Camera
 
         private void ApplyPanClamp()
         {
+            if (usePanBounds)
+            {
+                var worldPosition = Anchor.position;
+                var clampedWorldPosition = new Vector3(
+                    Mathf.Clamp(worldPosition.x, panBoundsWorld.xMin, panBoundsWorld.xMax),
+                    Mathf.Clamp(worldPosition.y, panBoundsWorld.yMin, panBoundsWorld.yMax),
+                    worldPosition.z);
+
+                if ((worldPosition - clampedWorldPosition).sqrMagnitude > 0.000001f)
+                {
+                    Anchor.position = clampedWorldPosition;
+                    InvalidateVirtualCamera();
+                }
+
+                return;
+            }
+
             if (maxPanDistance <= 0f) return;
 
             var localPosition = Anchor.localPosition;
@@ -371,6 +392,15 @@ namespace HeroTower.Camera
             CancelActivePan();
         }
 
+        public void SetPanBounds(bool enabled, Rect bounds)
+        {
+            usePanBounds = enabled;
+            panBoundsWorld = NormalizeRect(bounds);
+
+            if (usePanBounds)
+                ApplyPanClamp();
+        }
+
         public async UniTask PlayIntroPathAsync(IReadOnlyList<Transform> targets, CancellationToken token)
         {
             _activeFinger = null;
@@ -388,12 +418,26 @@ namespace HeroTower.Camera
                 }
             }
 
-            path.Add(_followLocalPosition);
+            if (path.Count == 0)
+            {
+                _state = CameraState.Following;
+                return;
+            }
 
-            _returnTween = Anchor
-                .DOLocalPath(path.ToArray(), introMoveSpeed, introPathType)
-                .SetSpeedBased()
-                .SetEase(introEase);
+            if (path.Count == 1)
+            {
+                _returnTween = Anchor
+                    .DOLocalMove(path[0], introMoveSpeed)
+                    .SetSpeedBased()
+                    .SetEase(introEase);
+            }
+            else
+            {
+                _returnTween = Anchor
+                    .DOLocalPath(path.ToArray(), introMoveSpeed, introPathType)
+                    .SetSpeedBased()
+                    .SetEase(introEase);
+            }
 
             await _returnTween.ToUniTask(cancellationToken: token);
             _state = CameraState.Following;
@@ -416,6 +460,7 @@ namespace HeroTower.Camera
             _activeFinger = null;
             _state = CameraState.Following;
             Anchor.localPosition = _followLocalPosition;
+            ApplyPanClamp();
 
             if (virtualCamera != null)
             {
@@ -447,6 +492,23 @@ namespace HeroTower.Camera
         private void CheckAnchor()
         {
             Debug.Log($"Anchor: {Anchor}, LocalPosition: {Anchor.localPosition}");
+        }
+
+        private static Rect NormalizeRect(Rect rect)
+        {
+            if (rect.width < 0f)
+            {
+                rect.x += rect.width;
+                rect.width = -rect.width;
+            }
+
+            if (rect.height < 0f)
+            {
+                rect.y += rect.height;
+                rect.height = -rect.height;
+            }
+
+            return rect;
         }
     }
 }

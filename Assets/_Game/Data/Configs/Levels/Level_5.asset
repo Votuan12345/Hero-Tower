@@ -13,12 +13,15 @@ MonoBehaviour:
   m_Name: Level_5
   m_EditorClassIdentifier: 
   levelId: 4
-  levelType: 1
+  levelType: 2
   mapGraphSO: {fileID: 11400000, guid: a3a1f8a4dd6edb24cb5fd00ac80c594d, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
   playerStartPower: 100
-  isPlayerFaceRight: 1
+  isPlayerFaceRight: 0
+  introCameraNodeIds:
+  - Node_8
+  - Node_15
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -54,8 +57,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: -1.5, y: 0}
+    - {x: 1.5, y: 0}
   - nodeId: Node_5
     faceRight: 1
     entities:
@@ -70,8 +73,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: -1.5, y: 0}
+    - {x: 1.5, y: 0}
   - nodeId: Node_6
     faceRight: 1
     entities:
@@ -107,7 +110,7 @@ MonoBehaviour:
   - nodeId: Node_8
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: f4c96de1a4d5403408b93455e5addc56, type: 2}
+    - data: {fileID: 11400000, guid: 6f80288304e278548bda6ea215f3a74c, type: 2}
       powerOverride: 5200
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -115,7 +118,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_9
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
       powerOverride: 90
@@ -125,7 +128,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_10
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
       powerOverride: 600
@@ -138,10 +141,10 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: -1.5, y: 0}
+    - {x: 1.5, y: 0}
   - nodeId: Node_11
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
       powerOverride: 200
@@ -154,8 +157,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: -1.5, y: 0}
+    - {x: 1.5, y: 0}
   - nodeId: Node_12
     faceRight: 1
     entities:
@@ -177,7 +180,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_14
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
       powerOverride: 290
@@ -200,5 +203,5 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: -1.5, y: 0}
+    - {x: 1.5, y: 0}

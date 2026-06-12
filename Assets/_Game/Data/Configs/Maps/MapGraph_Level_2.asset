@@ -20,7 +20,7 @@ MonoBehaviour:
     neighborIds:
     - Node_2
   - id: Node_2
-    localPosition: {x: 13.41, y: 9.71, z: 0}
+    localPosition: {x: 11.6, y: 10.72, z: 0}
     neighborIds:
     - Node_1
     - Node_4
@@ -28,52 +28,47 @@ MonoBehaviour:
   - id: Node_3
     localPosition: {x: 29.89, y: 2.22, z: 0}
     neighborIds:
-    - Node_2
     - Node_6
+    - Node_2
   - id: Node_4
-    localPosition: {x: -1.38, y: 4.9, z: 0}
+    localPosition: {x: 2.14, y: 6.04, z: 0}
     neighborIds:
     - Node_2
     - Node_5
   - id: Node_5
-    localPosition: {x: -11.85, y: 1.81, z: 0}
+    localPosition: {x: -8.88, y: 1.85, z: 0}
     neighborIds:
-    - Node_6
     - Node_4
+    - Node_6
   - id: Node_6
-    localPosition: {x: 16.89, y: -5.22, z: 0}
+    localPosition: {x: 18.64, y: -7.08, z: 0}
     neighborIds:
-    - Node_3
     - Node_5
+    - Node_3
   connections:
   - fromId: Node_1
     toId: Node_2
     waypoints:
     - {x: -3.0204983, y: 18.416084, z: 0}
     - {x: 1.7212105, y: 14.289551, z: 0}
-    - {x: 9.0633745, y: 10.034548, z: 0}
-  - fromId: Node_2
+    - {x: 7.2399187, y: 10.921635, z: 0}
+  - fromId: Node_4
+    toId: Node_2
+    waypoints:
+    - {x: 6.8700004, y: 8.38, z: 0}
+  - fromId: Node_5
     toId: Node_4
-    waypoints:
-    - {x: 9.102488, y: 9.715068, z: 0}
-    - {x: 4.5003386, y: 7.018051, z: 0}
-    - {x: 1.7672644, y: 5.136494, z: 0}
-  - fromId: Node_2
-    toId: Node_3
-    waypoints:
-    - {x: 17.753752, y: 8.437083, z: 0}
-    - {x: 24.21125, y: 2.6400015, z: 0}
-  - fromId: Node_3
-    toId: Node_6
     waypoints: []
   - fromId: Node_5
     toId: Node_6
     waypoints:
-    - {x: -7.0672913, y: 1.2844458, z: 0}
-    - {x: -5.056464, y: -1.8897929, z: 0}
-    - {x: 8.04187, y: -8.759867, z: 0}
-  - fromId: Node_5
-    toId: Node_4
-    waypoints:
-    - {x: -6.6150002, y: 3.355, z: 0}
+    - {x: -5.2466354, y: -2.008017, z: 0}
+    - {x: 8.120708, y: -9.132471, z: 0}
+    - {x: 13.064153, y: -7.3234167, z: 0}
+  - fromId: Node_6
+    toId: Node_3
+    waypoints: []
+  - fromId: Node_2
+    toId: Node_3
+    waypoints: []
   enemyPool: []
