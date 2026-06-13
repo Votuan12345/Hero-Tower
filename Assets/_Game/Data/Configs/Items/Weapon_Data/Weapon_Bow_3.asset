@@ -12,14 +12,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94f5c2194f4d4f5185f9d4a3d9777d7d, type: 3}
   m_Name: Weapon_Bow_3
   m_EditorClassIdentifier: 
-  weaponType: 0
+  weaponType: 2
   tier: 3
-  skinName: weapon/bow3
-  vfxAttackA:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
-  vfxAttackB:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
+  skinName: weapon/bow_3
+  arrowSprite: {fileID: 21300000, guid: d4e8353e38b8b7649ae526e84988b04e, type: 3}
+  attackA:
+    steps:
+    - animationName: bow_attacks_1
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+  attackB:
+    steps:
+    - animationName: bow_attacks_2
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4

@@ -1,5 +1,55 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &849383382396856962
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2476677646819346027}
+  - component: {fileID: 4988701395418720152}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2476677646819346027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 849383382396856962}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8261774616176858091}
+  - {fileID: 6959827219325258604}
+  m_Father: {fileID: 3607557070138570013}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4988701395418720152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 849383382396856962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 7129737531431589220}
+  dieSkeleton: {fileID: 2907634720641745866}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1 &1959955365513211192
 GameObject:
   m_ObjectHideFlags: 0
@@ -32,7 +82,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 3607557070138570013}
+  m_Father: {fileID: 2476677646819346027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3711941734299860210
 MeshFilter:
@@ -137,7 +187,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3607557070138570013}
   - component: {fileID: 6502051676982267338}
-  - component: {fileID: 3588542801698379072}
   m_Layer: 0
   m_Name: Goblin_Level_1
   m_TagString: Untagged
@@ -158,9 +207,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8261774616176858091}
   - {fileID: 3714294013508148548}
-  - {fileID: 6959827219325258604}
+  - {fileID: 2476677646819346027}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6502051676982267338
@@ -176,29 +224,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   OutlineOb: {fileID: 7216738108458574114}
-  model: {fileID: 8261774616176858091}
+  model: {fileID: 2476677646819346027}
   _powerDisplay: {fileID: 56782617522333137}
-  _skeletonAnimation: {fileID: 7129737531431589220}
   attackVFXs:
   - vfxObj: {fileID: 6818830460249761856}
     delay: 0.25
---- !u!114 &3588542801698379072
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3510496512460723424}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 7129737531431589220}
-  dieRoot: {fileID: 1959955365513211192}
-  dieSkeleton: {fileID: 2907634720641745866}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
+  _spineAnimator: {fileID: 4988701395418720152}
 --- !u!1 &5063814027247710220
 GameObject:
   m_ObjectHideFlags: 0
@@ -212,7 +243,7 @@ GameObject:
   - component: {fileID: 381954052482343590}
   - component: {fileID: 7129737531431589220}
   m_Layer: 0
-  m_Name: Model
+  m_Name: Model_Idle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -226,7 +257,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5063814027247710220}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -234,7 +265,7 @@ Transform:
   - {fileID: 3637472176834588082}
   - {fileID: 9087990400560267459}
   - {fileID: 7884963729603159919}
-  m_Father: {fileID: 3607557070138570013}
+  m_Father: {fileID: 2476677646819346027}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8069877606333662734
 MeshFilter:

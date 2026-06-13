@@ -35,9 +35,12 @@ namespace HeroTower.Entities
                 return;
             }
 
-            var duration = trackEntry.AnimationEnd > 0f ? trackEntry.AnimationEnd : fallbackDuration;
-            if (duration > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(duration), cancellationToken: ct);
+            var tcs = new UniTaskCompletionSource();
+
+            trackEntry.Complete += _ => tcs.TrySetResult();
+            trackEntry.Interrupt += _ => tcs.TrySetResult();
+
+            await tcs.Task.AttachExternalCancellation(ct);
 
             if (returnToIdle && !string.IsNullOrEmpty(idleAnimation))
                 skeletonAnimation.AnimationState.SetAnimation(0, idleAnimation, true);

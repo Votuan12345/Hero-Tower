@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Shared;
@@ -14,6 +15,7 @@ namespace HeroTower.Player
     public class PlayerSpineAnimator : MonoBehaviour
     {
         [SerializeField] private SkeletonAnimation skeletonAnimation;
+        [SerializeField] private Transform modelMotionRoot;
 
         [Header("Arrow")]
         [SerializeField] private GameObject idleArrow;
@@ -26,6 +28,11 @@ namespace HeroTower.Player
         private const string AnimDie = "die";
         private const string AnimDanceWin = "dance_win";
         private const string AnimDanceReward = "dance_reward";
+        private Tween _activeMotionTween;
+        private Vector3 _defaultMotionLocalPosition;
+        private bool _hasDefaultMotionLocalPosition;
+
+        private void Awake() => CacheDefaultMotionLocalPosition();
 
         public static string GetDefaultAttackAnim(WeaponType weapon, bool isA) => weapon switch
         {
@@ -42,19 +49,115 @@ namespace HeroTower.Player
             WeaponDataSO weaponData,
             bool isA,
             CancellationToken ct,
-            Action<WeaponAttackStep, CancellationToken> onStepStarted = null)
+            Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
+            Action<WeaponAttackStep> onStepEnded = null)
         {
             var steps = GetAttackSteps(weaponData, isA);
-            foreach (var step in steps)
+            var motionRoot = GetModelMotionRoot();
+            var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
+            CacheDefaultMotionLocalPosition();
+            var motionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var motionTasks = new List<UniTask>();
+
+            try
             {
-                if (step == null) continue;
+                foreach (var step in steps)
+                {
+                    if (step == null) continue;
 
-                onStepStarted?.Invoke(step, ct);
-                await PlayOneShotAsync(step.animationName, ct, step.fallbackDuration, returnToIdle: false);
+                    onStepStarted?.Invoke(step, ct);
+                    var hasMotion = step.motion != null && step.motion.enabled;
+                    var waitForMotion = hasMotion && step.motion.waitForComplete;
+                    UniTask motionTask = default;
+                    if (hasMotion)
+                    {
+                        motionTask = PlayStepMotionAsync(step, originLocalPosition, motionCts.Token);
+                        if (!waitForMotion)
+                            motionTasks.Add(motionTask);
+                    }
+
+                    await PlayOneShotAsync(step.animationName, ct, step.fallbackDuration, returnToIdle: false);
+                    onStepEnded?.Invoke(step);
+
+                    if (waitForMotion)
+                        await motionTask;
+                }
+
+                if (skeletonAnimation?.AnimationState != null)
+                    skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
             }
+            finally
+            {
+                motionCts.Cancel();
+                if (motionTasks.Count > 0)
+                    await UniTask.WhenAll(motionTasks);
 
-            if (skeletonAnimation?.AnimationState != null)
-                skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+                motionCts.Dispose();
+                ResetAttackMotion(originLocalPosition);
+            }
+        }
+
+        private Transform GetModelMotionRoot()
+        {
+            if (modelMotionRoot != null) return modelMotionRoot;
+            return skeletonAnimation != null ? skeletonAnimation.transform : null;
+        }
+
+        private void CacheDefaultMotionLocalPosition()
+        {
+            if (_hasDefaultMotionLocalPosition) return;
+
+            var motionRoot = GetModelMotionRoot();
+            if (motionRoot == null) return;
+
+            _defaultMotionLocalPosition = motionRoot.localPosition;
+            _hasDefaultMotionLocalPosition = true;
+        }
+
+        private async UniTask PlayStepMotionAsync(
+            WeaponAttackStep step,
+            Vector3 originLocalPosition,
+            CancellationToken ct)
+        {
+            try
+            {
+                var motion = step.motion;
+                if (motion == null || !motion.enabled) return;
+
+                var motionRoot = GetModelMotionRoot();
+                if (motionRoot == null) return;
+
+                if (motion.delay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(motion.delay), cancellationToken: ct);
+
+                ct.ThrowIfCancellationRequested();
+
+                _activeMotionTween?.Kill();
+                var targetPosition = originLocalPosition + motion.localPosition;
+
+                if (motion.duration <= 0f)
+                {
+                    motionRoot.localPosition = targetPosition;
+                    return;
+                }
+
+                _activeMotionTween = motionRoot
+                    .DOLocalMove(targetPosition, motion.duration)
+                    .SetEase(motion.ease);
+
+                await _activeMotionTween.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException) { }
+        }
+
+        private void ResetAttackMotion(Vector3 originLocalPosition)
+        {
+            _activeMotionTween?.Kill();
+            _activeMotionTween = null;
+
+            var motionRoot = GetModelMotionRoot();
+            if (motionRoot != null)
+                motionRoot.localPosition = originLocalPosition;
         }
 
         public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
@@ -65,7 +168,8 @@ namespace HeroTower.Player
             bool isA,
             Vector3 targetPos,
             CancellationToken ct,
-            Action<WeaponAttackStep, CancellationToken> onStepStarted = null)
+            Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
+            Action<WeaponAttackStep> onStepEnded = null)
         {
             ShowIdleArrow(true);
             ShowFlyArrow(false);
@@ -84,7 +188,7 @@ namespace HeroTower.Player
 
             if (skeletonAnimation?.AnimationState == null)
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted);
+                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded);
                 return;
             }
 
@@ -92,7 +196,7 @@ namespace HeroTower.Player
 
             try
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted);
+                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded);
             }
             finally
             {
@@ -167,6 +271,16 @@ namespace HeroTower.Player
 
             if (returnToIdle && animName != AnimDie)
                 skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+        }
+
+        private void OnDisable()
+        {
+            _activeMotionTween?.Kill();
+            _activeMotionTween = null;
+
+            var motionRoot = GetModelMotionRoot();
+            if (motionRoot != null)
+                motionRoot.localPosition = _hasDefaultMotionLocalPosition ? _defaultMotionLocalPosition : Vector3.zero;
         }
 
         private static IReadOnlyList<WeaponAttackStep> GetAttackSteps(WeaponDataSO weaponData, bool isA)

@@ -1,8 +1,3 @@
-using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
-using HeroTower.Core;
-using HeroTower.Events;
 using HeroTower.Map;
 using UnityEngine;
 
@@ -10,32 +5,37 @@ namespace HeroTower.Entities
 {
     public class PrincessEntity : BaseEntity
     {
+        [SerializeField] PrincessSpineAnimator _spineAnimator;
+        
         public override EntityType EntityType => EntityType.Princess;
         public override int Power => 0;
 
-        [Header("Anim Duration (Phase 1 stub)")]
-        [SerializeField] private float scaredDuration = 0.5f;
-
-        // ─── Init ────────────────────────────────────────────────────────────────
         public void Initialize(PrincessDataSO data, MapNode node)
         {
             base.Initialize(data);
+            _spineAnimator.Init();
             MapController.Current?.RegisterEntity(node, this);
-            PlayScaredLoop();
         }
-        
-        // ─── Async Anim Stubs ─────────────────────────────────────────────────────
+
+        public override void SetOrderSorting(int order)
+        {
+            base.SetOrderSorting(order);
+            _spineAnimator?.SetOrderSorting(order);
+        }
+
+        public override void SetFacing(bool faceRight)
+        {
+            base.SetFacing(!faceRight);
+        }
+
         public void PlayScaredLoop()
         {
-            // TODO Phase 2: Spine SetAnimation("scared", false)
-            GameLogger.Log("[Princess] PlayScaredAsync stub");
-            //await UniTask.Delay(TimeSpan.FromSeconds(scaredDuration), cancellationToken: ct);
+            _spineAnimator?.PlayScaredLoop();
         }
 
         public void PlayDanceLoop()
         {
-            // TODO Phase 2: Spine SetAnimation("dance", true)
-            GameLogger.Log("[Princess] PlayDanceLoop stub");
+            _spineAnimator?.PlayDanceLoop();
         }
     }
 }

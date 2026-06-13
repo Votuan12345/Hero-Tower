@@ -143,7 +143,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7579302046122742234}
   - component: {fileID: 5610551460249772189}
-  - component: {fileID: 6429220386734231428}
   m_Layer: 0
   m_Name: Boss_Skeleton
   m_TagString: Untagged
@@ -183,28 +182,12 @@ MonoBehaviour:
   OutlineOb: {fileID: 2565990582129058617}
   model: {fileID: 8986454749021315350}
   _powerDisplay: {fileID: 774894587768265379}
-  _skeletonAnimation: {fileID: 9088115023386523518}
   attackVFXs:
   - vfxObj: {fileID: 4079306387503164356}
     delay: 0.25
+  _spineAnimator: {fileID: 2135230468598023931}
+  _bossSpineAnimator: {fileID: 2135230468598023931}
   roarDuration: 1
---- !u!114 &6429220386734231428
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5450158147973308896}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 00fb55c3bca743faa0a33224879b99c7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 9088115023386523518}
-  dieRoot: {fileID: 0}
-  dieSkeleton: {fileID: 0}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
 --- !u!1 &5945076145061300432
 GameObject:
   m_ObjectHideFlags: 0
@@ -217,6 +200,7 @@ GameObject:
   - component: {fileID: 4244987113495193420}
   - component: {fileID: 2405696104962145271}
   - component: {fileID: 9088115023386523518}
+  - component: {fileID: 2135230468598023931}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -258,7 +242,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5945076145061300432}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -335,6 +319,22 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &2135230468598023931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5945076145061300432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00fb55c3bca743faa0a33224879b99c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 9088115023386523518}
+  dieSkeleton: {fileID: 0}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1 &6229983612528987261
 GameObject:
   m_ObjectHideFlags: 0

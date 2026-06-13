@@ -1,5 +1,55 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1336123706923790133
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3648433173606935623}
+  - component: {fileID: 3714304485783213992}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3648433173606935623
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336123706923790133}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 746190042293860632}
+  - {fileID: 746355126471192383}
+  m_Father: {fileID: 252572637580132522}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3714304485783213992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336123706923790133}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 5283726413564270450}
+  dieSkeleton: {fileID: 1490210899761587235}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1 &1540076711682616502
 GameObject:
   m_ObjectHideFlags: 0
@@ -45,7 +95,7 @@ GameObject:
   - component: {fileID: 1910042744313146544}
   - component: {fileID: 5283726413564270450}
   m_Layer: 0
-  m_Name: Model
+  m_Name: Model_Idle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -59,7 +109,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2296725118689997255}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -67,7 +117,7 @@ Transform:
   - {fileID: 6108717042114870117}
   - {fileID: 472785778395613141}
   - {fileID: 706319235144724151}
-  m_Father: {fileID: 252572637580132522}
+  m_Father: {fileID: 3648433173606935623}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3908532884674813754
 MeshFilter:
@@ -172,7 +222,6 @@ GameObject:
   m_Component:
   - component: {fileID: 252572637580132522}
   - component: {fileID: 6913859433562350675}
-  - component: {fileID: 392998704582300137}
   m_Layer: 0
   m_Name: Skeleton_Level_2
   m_TagString: Untagged
@@ -193,9 +242,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 746190042293860632}
-  - {fileID: 746355126471192383}
   - {fileID: 8016939636287936237}
+  - {fileID: 3648433173606935623}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6913859433562350675
@@ -211,29 +259,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   OutlineOb: {fileID: 6224886407828710949}
-  model: {fileID: 746190042293860632}
+  model: {fileID: 3648433173606935623}
   _powerDisplay: {fileID: 6630299048809574008}
-  _skeletonAnimation: {fileID: 5283726413564270450}
   attackVFXs:
   - vfxObj: {fileID: 3767033873091527729}
     delay: 0.25
---- !u!114 &392998704582300137
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3739500093367107380}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 5283726413564270450}
-  dieRoot: {fileID: 8450314310054811056}
-  dieSkeleton: {fileID: 1490210899761587235}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
+  _spineAnimator: {fileID: 3714304485783213992}
 --- !u!1 &5366276611444168792
 GameObject:
   m_ObjectHideFlags: 0
@@ -446,12 +477,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8450314310054811056}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 252572637580132522}
+  m_Father: {fileID: 3648433173606935623}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2623190308621576838
 MeshFilter:

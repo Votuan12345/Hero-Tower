@@ -154,6 +154,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 1992604591270074851}
+  arrowSpriteRenderers:
+  - {fileID: 6585751768328983568}
+  - {fileID: 5468927154366234882}
 --- !u!1 &3126733076515687907
 GameObject:
   m_ObjectHideFlags: 0
@@ -334,6 +337,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 1992604591270074851}
+  modelMotionRoot: {fileID: 0}
   idleArrow: {fileID: 1344741067288676167}
   arrowReleaseFraction: 0.75
   arrowProjectile: {fileID: 887793085745911148}
@@ -580,6 +584,11 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3905472767272002999, guid: 290307e9c6beac448a3b933e5db262ad,
+        type: 3}
+      propertyPath: m_Name
+      value: Arrow_Fly_Model
+      objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -650,6 +659,12 @@ MonoBehaviour:
 --- !u!4 &5401267282922788187 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
+    type: 3}
+  m_PrefabInstance: {fileID: 739788468120786280}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &5468927154366234882 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 4729283134619243626, guid: 290307e9c6beac448a3b933e5db262ad,
     type: 3}
   m_PrefabInstance: {fileID: 739788468120786280}
   m_PrefabAsset: {fileID: 0}
@@ -749,15 +764,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 8755537508997001, guid: 290307e9c6beac448a3b933e5db262ad, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: -90
       objectReference: {fileID: 0}
     - target: {fileID: 607415592357496637, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -768,6 +783,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3905472767272002999, guid: 290307e9c6beac448a3b933e5db262ad,
+        type: 3}
+      propertyPath: m_Name
+      value: Arrow_Idle_Model
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -887,6 +907,12 @@ MonoBehaviour:
 --- !u!4 &6518368821891809353 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
+    type: 3}
+  m_PrefabInstance: {fileID: 1928811278321549434}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &6585751768328983568 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 4729283134619243626, guid: 290307e9c6beac448a3b933e5db262ad,
     type: 3}
   m_PrefabInstance: {fileID: 1928811278321549434}
   m_PrefabAsset: {fileID: 0}

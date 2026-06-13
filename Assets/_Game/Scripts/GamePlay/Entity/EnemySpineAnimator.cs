@@ -9,8 +9,6 @@ namespace HeroTower.Entities
     public class EnemySpineAnimator : MonoBehaviour
     {
         [SerializeField] protected SkeletonAnimation mainSkeleton;
-        
-        [SerializeField] protected GameObject dieRoot;         
         [SerializeField] protected SkeletonAnimation dieSkeleton; 
         
         [SerializeField] protected float postDieDelay = 0.5f;
@@ -24,10 +22,9 @@ namespace HeroTower.Entities
         protected readonly List<MeshRenderer> _renderers = new();
         
         // ─── Lifecycle ───────────────────────────────────────────────────────────
-        protected virtual void Awake()
+        public virtual void Init()
         {
-            if (dieRoot != null)
-                dieRoot.SetActive(false);
+            ResetToIdle();
         }
         
         public virtual void SetOrderSorting(int orderInLayer)
@@ -43,15 +40,6 @@ namespace HeroTower.Entities
                 if (r == null) continue;
                 r.sortingOrder = orderInLayer;
             }
-        }
-        
-        public virtual void SetFaceRight(bool faceRight)
-        {
-            if (dieRoot == null) return;
-            
-            Vector3 s = dieRoot.transform.localScale;
-            s.x = faceRight ? -Mathf.Abs(s.x) : Mathf.Abs(s.x);
-            dieRoot.transform.localScale = s;
         }
 
         // ─── Public API ──────────────────────────────────────────────────────────
@@ -70,10 +58,10 @@ namespace HeroTower.Entities
         {
             ShowDisableObjectsWhenDead(false);
               
-            if (dieSkeleton != null && dieRoot != null)
+            if (dieSkeleton != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
-                dieRoot.SetActive(true);
+                dieSkeleton.gameObject.SetActive(true);
                 await PlayOneShotAsync(dieSkeleton, AnimDie, ct);
             }
             else
@@ -135,7 +123,7 @@ namespace HeroTower.Entities
 
         public virtual void ResetToIdle()
         {
-            if (dieRoot != null) dieRoot.SetActive(false);
+            if (dieSkeleton != null) dieSkeleton.gameObject.SetActive(false);
             mainSkeleton.gameObject.SetActive(true);
             PlayIdle();
 

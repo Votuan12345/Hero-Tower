@@ -14,7 +14,105 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   weaponType: 1
   tier: 1
-  skinName: weapon/sword
+  skinName: weapon/sword_1
+  attackA:
+    steps:
+    - animationName: sword_attacks_1
+      vfxEvents:
+      - vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
+          type: 3}
+        offset: {x: -0.69, y: 2.32, z: 0}
+        delay: 0.62
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+  attackB:
+    steps:
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.25
+        localPosition: {x: 4, y: 0, z: 0}
+        duration: 0.25
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.1
+        localPosition: {x: 0.5, y: 0, z: 0}
+        duration: 0.1
+        ease: 5
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_3
+      vfxEvents:
+      - vfxPrefab: {fileID: 5829459100970691265, guid: d4025a6957300574185ff6a61407d2a6,
+          type: 3}
+        offset: {x: -0.5, y: 0, z: 0}
+        delay: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.5
+      - vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
+          type: 3}
+        offset: {x: -0.69, y: 2.32, z: 0}
+        delay: 0.62
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      - vfxPrefab: {fileID: 1748201768671813340, guid: 2bf2cb1ecbaa54541bbe5be94079e42a,
+          type: 3}
+        offset: {x: -0.92, y: 1.16, z: 0}
+        delay: 0.18
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_5
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.25
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
   vfxAttackA:
     vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
       type: 3}

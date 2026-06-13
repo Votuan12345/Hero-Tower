@@ -1,4 +1,5 @@
-﻿using HeroTower.Core;
+﻿using System.Collections.Generic;
+using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Shared;
 using Spine;
@@ -10,7 +11,8 @@ namespace HeroTower.Player
     public class PlayerAppearanceController : MonoBehaviour
     {
         [SerializeField] private SkeletonAnimation skeletonAnimation;
-
+        [SerializeField] private List<SpriteRenderer> arrowSpriteRenderers;
+        
         private ClothesType _currentClothes = ClothesType.Original;
         private WeaponType  _currentWeapon  = WeaponType.Unarmed;
         private WeaponTier  _currentTier    = WeaponTier.Tier1;
@@ -18,7 +20,7 @@ namespace HeroTower.Player
         private bool        _isGodBlessing;
 
         private const string SkinClothesOriginal = "clothes/original";
-        private const string SkinClothesArmor    = "clothes/armor";
+        private const string SkinClothesArmor    = "clothes/armor_1";
         private const string SkinWeaponUnarmed   = "weapon/unarmed";
 
         public void Initialize()
@@ -38,6 +40,16 @@ namespace HeroTower.Player
             _currentWeaponSkinName = !string.IsNullOrWhiteSpace(weaponData?.skinName)
                 ? weaponData.skinName
                 : SkinWeaponUnarmed;
+
+            if (weaponData != null && weaponData.arrowSprite != null && arrowSpriteRenderers != null)
+            {
+                foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
+                {
+                    if(arrowSpriteRenderer == null) continue;
+                    arrowSpriteRenderer.sprite = weaponData.arrowSprite;
+                }
+            }
+            
             RebuildSkin();
         }
 

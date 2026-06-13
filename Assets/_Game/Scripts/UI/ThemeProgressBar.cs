@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public class ThemeProgressBar : MonoBehaviour
     {
         [Header("Database")]
-        [SerializeField] private EnemyThemeDatabaseSO themeDatabase;
+        [SerializeField] private ThemeDatabaseSO themeDatabase;
 
         [Header("Icons")]
         [SerializeField] private Image currentThemeIcon;
@@ -31,10 +31,10 @@ public class ThemeProgressBar : MonoBehaviour
             var current = themeDatabase.GetCurrentTheme(levelId);
             var next    = themeDatabase.GetNextTheme(levelId);
 
-            currentThemeIcon.sprite = current?.icon;
+            //currentThemeIcon.sprite = current?.icon;
             nextThemeIcon.sprite    = next != null ? next.icon : unknownSprite;
             
-            bool isThemeStart = levelId % EnemyThemeDatabaseSO.SegmentLength == 0
+            bool isThemeStart = levelId % ThemeDatabaseSO.SegmentLength == 0
                                 && levelId > 0;
             if (isThemeStart)
                 AnimateThemeChange();

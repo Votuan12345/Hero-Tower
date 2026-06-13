@@ -20,17 +20,15 @@ namespace HeroTower.Entities
 
     public class EnemyEntity : BaseEntity
     {
-        [SerializeField] protected SkeletonAnimation _skeletonAnimation;
-
         [Header("Attack VFX")]
-        [SerializeField] private List<EnemyAttackVFXConfig> attackVFXs = new();
+        [SerializeField] protected List<EnemyAttackVFXConfig> attackVFXs = new();
+        [SerializeField] protected EnemySpineAnimator _spineAnimator;
         
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;
 
         protected int _power;
         protected EnemyDataSO _enemyData;
-        protected EnemySpineAnimator _spineAnimator;
         protected MeshRenderer _renderer;
         
         // ─── Init ────────────────────────────────────────────────────────────────
@@ -39,8 +37,14 @@ namespace HeroTower.Entities
             base.Initialize(data);
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
-            _spineAnimator = GetComponent<EnemySpineAnimator>();
-            _spineAnimator?.ResetToIdle();
+            
+            if (_spineAnimator == null)
+            {
+                GameLogger.LogError($"EnemyEntity '{data.entityId}' is missing EnemySpineAnimator component.");
+                return;
+            }
+            _spineAnimator.Init();
+            
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
             
@@ -73,26 +77,7 @@ namespace HeroTower.Entities
         public override void SetOrderSorting(int order)
         {
             base.SetOrderSorting(order);
-            
-            if (_skeletonAnimation == null) return;
-            if (_renderer == null)
-            {
-                _renderer = _skeletonAnimation.GetComponent<MeshRenderer>();
-            }
-
-            if (_renderer == null) return;
-            
-            var so = _renderer.sortingOrder;
-            _renderer.sortingOrder = order;
-            
             _spineAnimator?.SetOrderSorting(order);
-        }
-
-        public override void SetFacing(bool faceRight)
-        {
-            base.SetFacing(faceRight);
-            
-            _spineAnimator?.SetFaceRight(faceRight);
         }
 
         // ─── Async Anim ──────────────────────────────────────────────────────────
@@ -105,7 +90,7 @@ namespace HeroTower.Entities
             
             if (_spineAnimator != null)
             {
-                _spineAnimator.PlayAttackAsync(ct);
+                await _spineAnimator.PlayAttackAsync(ct);
             }
             else
             {

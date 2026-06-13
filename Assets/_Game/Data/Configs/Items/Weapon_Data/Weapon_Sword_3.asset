@@ -14,12 +14,103 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   weaponType: 1
   tier: 3
-  skinName: weapon/sword3
-  vfxAttackA:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
-  vfxAttackB:
-    vfxPrefab: {fileID: 0}
-    offset: {x: 0, y: 0, z: 0}
-    delay: 0
+  skinName: weapon/sword_3
+  arrowSprite: {fileID: 0}
+  attackA:
+    steps:
+    - animationName: sword_attacks_1
+      vfxEvents:
+      - vfxPrefab: {fileID: 6843554545663114173, guid: 16f594c697eef0444899b739e91e6d64,
+          type: 3}
+        offset: {x: -0.69, y: 2.32, z: 0}
+        delay: 0.62
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+  attackB:
+    steps:
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.25
+        localPosition: {x: 4, y: 0, z: 0}
+        duration: 0.25
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.1
+        localPosition: {x: 0.5, y: 0, z: 0}
+        duration: 0.1
+        ease: 5
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_3
+      vfxEvents:
+      - vfxPrefab: {fileID: 5829459100970691265, guid: e8fd9430a0d31c14a96cc52fd427c49e,
+          type: 3}
+        offset: {x: -0.5, y: 0, z: 0}
+        delay: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.5
+      - vfxPrefab: {fileID: 6843554545663114173, guid: 16f594c697eef0444899b739e91e6d64,
+          type: 3}
+        offset: {x: -0.69, y: 2.32, z: 0}
+        delay: 0.62
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      - vfxPrefab: {fileID: 1748201768671813340, guid: 6fbc73fe661be9c41b1365b1594bba1d,
+          type: 3}
+        offset: {x: -0.92, y: 1.16, z: 0}
+        delay: 0.18
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_5
+      vfxEvents: []
+      motion:
+        enabled: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      vfxEvents: []
+      motion:
+        enabled: 1
+        delay: 0.25
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        waitForComplete: 0
+      fallbackDuration: 0.4

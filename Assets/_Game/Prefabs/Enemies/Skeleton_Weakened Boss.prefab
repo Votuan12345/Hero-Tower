@@ -111,7 +111,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7411373615334912138}
   - component: {fileID: 5019553954873554812}
-  - component: {fileID: 2171356402348928842}
   m_Layer: 0
   m_Name: Skeleton_Weakened Boss
   m_TagString: Untagged
@@ -151,27 +150,10 @@ MonoBehaviour:
   OutlineOb: {fileID: 1136274663086627959}
   model: {fileID: 4807273437727823835}
   _powerDisplay: {fileID: 3984385613752415487}
-  _skeletonAnimation: {fileID: 110884350351494672}
   attackVFXs:
   - vfxObj: {fileID: 5067690865107162715}
     delay: 0.25
---- !u!114 &2171356402348928842
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1273508651138808887}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mainSkeleton: {fileID: 110884350351494672}
-  dieRoot: {fileID: 0}
-  dieSkeleton: {fileID: 0}
-  postDieDelay: 0.5
-  disableObjectsWhenDead: []
+  _spineAnimator: {fileID: 6984254441541064832}
 --- !u!1 &1393141157810631420
 GameObject:
   m_ObjectHideFlags: 0
@@ -268,6 +250,7 @@ GameObject:
   - component: {fileID: 446559047031602893}
   - component: {fileID: 3252007234516215785}
   - component: {fileID: 110884350351494672}
+  - component: {fileID: 6984254441541064832}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -386,6 +369,22 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &6984254441541064832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5741538056686684719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25c0e4b74c44b86a65396676119d418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mainSkeleton: {fileID: 110884350351494672}
+  dieSkeleton: {fileID: 0}
+  postDieDelay: 0.5
+  disableObjectsWhenDead: []
 --- !u!1 &7479346103016256736
 GameObject:
   m_ObjectHideFlags: 0
