@@ -8,7 +8,7 @@ namespace HeroTower.Player
 {
     public class ArrowProjectile : MonoBehaviour
     {
-        [SerializeField] private float flySpeed = 12f;
+        [SerializeField] private float flySpeed = 18f;
         [SerializeField] private bool compensateParentFlipX = true;
 
         private Vector3 _defaultLocalScale;

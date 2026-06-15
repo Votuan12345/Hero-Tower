@@ -62,7 +62,8 @@ namespace HeroTower.Entities
 
             if (ItemType == ItemType.Multiplier) txt = "x";
             else if (ItemType == ItemType.Buff) txt = "+";
-                
+            else if(ItemType == ItemType.DeBuff) txt = "-";
+            
             _powerDisplay.Show(ZString.Concat(txt, Power));
         }
 
