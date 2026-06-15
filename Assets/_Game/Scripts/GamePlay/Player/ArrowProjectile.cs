@@ -8,7 +8,15 @@ namespace HeroTower.Player
 {
     public class ArrowProjectile : MonoBehaviour
     {
-        [SerializeField] private float flySpeed = 12f;
+        [SerializeField] private float flySpeed = 18f;
+        [SerializeField] private bool compensateParentFlipX = true;
+
+        private Vector3 _defaultLocalScale;
+
+        private void Awake()
+        {
+            _defaultLocalScale = transform.localScale;
+        }
 
         // ─── Public API ──────────────────────────────────────────────────────────
         
@@ -16,6 +24,7 @@ namespace HeroTower.Player
         public async UniTask FlyToAsync(Vector3 targetPos, CancellationToken ct)
         {
             gameObject.SetActive(true);
+            ApplyParentFlipCompensation();
             
             var dir   = (targetPos - transform.position).normalized;
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
@@ -29,6 +38,21 @@ namespace HeroTower.Player
                 .WithCancellation(ct);
 
             gameObject.SetActive(false);
+        }
+
+        private void ApplyParentFlipCompensation()
+        {
+            var scale = _defaultLocalScale;
+
+            if (compensateParentFlipX && IsParentFlippedX())
+                scale.x = -scale.x;
+
+            transform.localScale = scale;
+        }
+
+        private bool IsParentFlippedX()
+        {
+            return transform.parent != null && transform.parent.lossyScale.x < 0f;
         }
     }
 }
