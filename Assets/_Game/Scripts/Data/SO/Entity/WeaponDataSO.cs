@@ -57,6 +57,9 @@ namespace HeroTower.Entities
         public bool enabled;
 
         [HideIf(nameof(Hide))]
+        public WeaponAttackMotionMode mode = WeaponAttackMotionMode.Tween;
+
+        [HideIf(nameof(Hide))]
         [Tooltip("Delay tính từ lúc animation step bắt đầu.")]
         public float delay;
 
@@ -64,17 +67,29 @@ namespace HeroTower.Entities
         [Tooltip("Đích localPosition của model, tính từ vị trí model lúc bắt đầu attack.")]
         public Vector3 localPosition;
 
-        [HideIf(nameof(Hide))]
+        [HideIf(nameof(HideTweenFields))]
         public float duration = 0.1f;
 
-        [HideIf(nameof(Hide))]
+        [HideIf(nameof(HideTweenFields))]
         public Ease ease = Ease.OutQuad;
+
+        [HideIf(nameof(HideTeleportFields))]
+        [Tooltip("Thời gian ẩn model trước khi set thẳng tới localPosition.")]
+        public float hiddenDuration = 0.1f;
 
         [HideIf(nameof(Hide))]
         [Tooltip("Bật nếu step phải chờ tween xong rồi mới chuyển step tiếp theo.")]
         public bool waitForComplete;
 
         private bool Hide => !enabled;
+        private bool HideTweenFields => Hide || mode != WeaponAttackMotionMode.Tween;
+        private bool HideTeleportFields => Hide || mode != WeaponAttackMotionMode.Teleport;
+    }
+
+    public enum WeaponAttackMotionMode
+    {
+        Tween,
+        Teleport
     }
 
     [System.Serializable]

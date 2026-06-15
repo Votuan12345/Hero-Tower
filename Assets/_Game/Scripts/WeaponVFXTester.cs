@@ -54,6 +54,8 @@ public class WeaponVFXTester : MonoBehaviour
     private Vector3 _defaultMotionLocalPosition;
     private bool _hasDefaultMotionLocalPosition;
     private Transform _cachedDefaultMotionRoot;
+    private Renderer[] _hiddenMotionRenderers;
+    private bool[] _hiddenMotionRendererStates;
 
     private bool IsManualSource => sequenceSource == AttackSequenceSource.Manual;
     private Transform VfxParent => vfxSlot != null ? vfxSlot : transform;
@@ -187,6 +189,12 @@ public class WeaponVFXTester : MonoBehaviour
         _activeMotionTween?.Kill();
         var targetPosition = originLocalPosition + motion.localPosition;
 
+        if (motion.mode == WeaponAttackMotionMode.Teleport)
+        {
+            yield return PlayTeleportMotion(motionRoot, targetPosition, motion.hiddenDuration);
+            yield break;
+        }
+
         if (motion.duration <= 0f)
         {
             motionRoot.localPosition = targetPosition;
@@ -198,6 +206,20 @@ public class WeaponVFXTester : MonoBehaviour
             .SetEase(motion.ease);
 
         yield return _activeMotionTween.WaitForCompletion();
+    }
+
+    private IEnumerator PlayTeleportMotion(Transform motionRoot, Vector3 targetPosition, float hiddenDuration)
+    {
+        if (motionRoot == null)
+            yield break;
+
+        HideMotionRenderers(motionRoot);
+
+        if (hiddenDuration > 0f)
+            yield return new WaitForSeconds(hiddenDuration);
+
+        motionRoot.localPosition = targetPosition;
+        RestoreMotionRenderers();
     }
 
     private IEnumerator PlayAnimationStep(WeaponAttackStep step)
@@ -437,7 +459,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
             var vfxCount = step?.vfxEvents?.Count ?? 0;
             var motion = step?.motion;
             var motionText = motion != null && motion.enabled
-                ? $", motion={motion.localPosition}, delay={motion.delay:F2}, duration={motion.duration:F2}, wait={motion.waitForComplete}"
+                ? $", motion={motion.localPosition}, mode={motion.mode}, delay={motion.delay:F2}, duration={motion.duration:F2}, hidden={motion.hiddenDuration:F2}, wait={motion.waitForComplete}"
                 : string.Empty;
             var vfxRuleCount = CountVFXDisableRules(step);
             var vfxRuleText = vfxRuleCount > 0 ? $", vfxDisableRules={vfxRuleCount}" : string.Empty;
@@ -509,10 +531,48 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
     {
         _activeMotionTween?.Kill();
         _activeMotionTween = null;
+        RestoreMotionRenderers();
 
         var motionRoot = GetModelMotionRoot();
         if (motionRoot != null)
             motionRoot.localPosition = localPosition;
+    }
+
+    private void HideMotionRenderers(Transform motionRoot)
+    {
+        RestoreMotionRenderers();
+
+        if (motionRoot == null)
+            return;
+
+        _hiddenMotionRenderers = motionRoot.GetComponentsInChildren<Renderer>(true);
+        _hiddenMotionRendererStates = new bool[_hiddenMotionRenderers.Length];
+
+        for (var i = 0; i < _hiddenMotionRenderers.Length; i++)
+        {
+            var targetRenderer = _hiddenMotionRenderers[i];
+            if (targetRenderer == null)
+                continue;
+
+            _hiddenMotionRendererStates[i] = targetRenderer.enabled;
+            targetRenderer.enabled = false;
+        }
+    }
+
+    private void RestoreMotionRenderers()
+    {
+        if (_hiddenMotionRenderers == null || _hiddenMotionRendererStates == null)
+            return;
+
+        var count = Mathf.Min(_hiddenMotionRenderers.Length, _hiddenMotionRendererStates.Length);
+        for (var i = 0; i < count; i++)
+        {
+            if (_hiddenMotionRenderers[i] != null)
+                _hiddenMotionRenderers[i].enabled = _hiddenMotionRendererStates[i];
+        }
+
+        _hiddenMotionRenderers = null;
+        _hiddenMotionRendererStates = null;
     }
 
     private void DestroySpawnedVFX()

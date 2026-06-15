@@ -15,6 +15,7 @@ MonoBehaviour:
   weaponType: 1
   tier: 1
   skinName: weapon/sword_1
+  arrowSprite: {fileID: 0}
   attackA:
     steps:
     - animationName: sword_attacks_1
@@ -50,7 +51,7 @@ MonoBehaviour:
       motion:
         enabled: 1
         delay: 0.1
-        localPosition: {x: 0.5, y: 0, z: 0}
+        localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 5
         waitForComplete: 0
@@ -103,23 +104,3 @@ MonoBehaviour:
         ease: 6
         waitForComplete: 0
       fallbackDuration: 0.4
-    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
-      vfxEvents: []
-      motion:
-        enabled: 1
-        delay: 0.25
-        localPosition: {x: 0, y: 0, z: 0}
-        duration: 0.1
-        ease: 6
-        waitForComplete: 0
-      fallbackDuration: 0.4
-  vfxAttackA:
-    vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
-      type: 3}
-    offset: {x: -0.96, y: 0.86, z: 0}
-    delay: 0.7
-  vfxAttackB:
-    vfxPrefab: {fileID: 1748201768671813340, guid: 2bf2cb1ecbaa54541bbe5be94079e42a,
-      type: 3}
-    offset: {x: -0.96, y: 2, z: 0}
-    delay: 0.5
