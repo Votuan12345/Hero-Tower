@@ -404,12 +404,11 @@ public class BoosterManager : Singleton<BoosterManager>
         if (node == null) return false;
         if (player == null || player.CurrentNode == null) return false;
         if (MapController.Current == null) return false;
-        if (!player.StateMachine.IsState<PlayerIdleState>()) return false;
         if (!HasCombatEntities(node)) return false;
-
+        if(!player.StateMachine.IsState<PlayerIdleState>()) return false;
+        
         var neighbors = MapController.Current.GetNeighbors(player.CurrentNode);
         if (!neighbors.Contains(node)) return false;
-
         return MapController.Current.HasValidPath(player.CurrentNode, node);
     }
 
@@ -444,6 +443,37 @@ public class BoosterManager : Singleton<BoosterManager>
                 });
             }
         }
+    }
+    
+    public bool HasAvailableDivineSwordTarget()
+    {
+        if (!CanCheckDivineSwordTarget()) return false;
+        
+        var currentNode = player.CurrentNode;
+        var neighbors = MapController.Current.GetNeighbors(currentNode);
+
+        foreach (var node in neighbors)
+        {
+            if (IsValidDivineSwordTargetFrom(currentNode, node))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool CanCheckDivineSwordTarget()
+    {
+        return player != null
+               && player.CurrentNode != null
+               && MapController.Current != null;
+    }
+
+    private bool IsValidDivineSwordTargetFrom(MapNode fromNode, MapNode targetNode)
+    {
+        if (targetNode == null) return false;
+        if (!HasCombatEntities(targetNode)) return false;
+
+        return MapController.Current.HasValidPath(fromNode, targetNode);
     }
 
     private readonly struct DivineSwordDefeatInfo

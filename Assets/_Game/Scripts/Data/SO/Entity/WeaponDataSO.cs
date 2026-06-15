@@ -95,6 +95,10 @@ namespace HeroTower.Entities
         public float hiddenDuration = 0.1f;
 
         [HideIf(nameof(Hide))]
+        [Tooltip("Bật nếu motion phải chạy xong trước khi animationName của step này bắt đầu.")]
+        public bool waitBeforeAnimation;
+
+        [HideIf(nameof(Hide))]
         [Tooltip("Bật nếu step phải chờ tween xong rồi mới chuyển step tiếp theo.")]
         public bool waitForComplete;
 

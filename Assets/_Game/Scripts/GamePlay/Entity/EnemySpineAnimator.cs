@@ -19,27 +19,10 @@ namespace HeroTower.Entities
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
         
-        protected readonly List<MeshRenderer> _renderers = new();
-        
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
         {
             ResetToIdle();
-        }
-        
-        public virtual void SetOrderSorting(int orderInLayer)
-        {
-            if (_renderers.Count == 0)
-            {
-                _renderers.Add(mainSkeleton?.GetComponent<MeshRenderer>());
-                _renderers.Add(dieSkeleton?.GetComponent<MeshRenderer>());
-            }
-            
-            foreach (var r in _renderers)
-            {
-                if (r == null) continue;
-                r.sortingOrder = orderInLayer;
-            }
         }
 
         // ─── Public API ──────────────────────────────────────────────────────────

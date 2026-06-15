@@ -19,7 +19,9 @@ namespace HeroTower.Player
         private string      _currentClothesSkinName;
         private string      _currentWeaponSkinName;
         private bool        _isGodBlessing;
-        
+
+        private MeshRenderer _meshRenderer;
+
         public void Initialize(SkinDataSO defaultSkinData = null, WeaponDataSO defaultWeaponData = null)
         {
             _currentClothes = defaultSkinData?.clothesType ?? ClothesType.Original;
@@ -33,7 +35,9 @@ namespace HeroTower.Player
                 ? defaultWeaponData.GetSkinNameOrDefault()
                 : WeaponDataSO.GetDefaultSkinName(_currentWeapon);
             _isGodBlessing  = false;
-            
+
+            if(_meshRenderer == null) _meshRenderer = skeletonAnimation.GetComponent<MeshRenderer>();
+
             SetArrowSprite(defaultWeaponData);
             RebuildSkin();
         }
@@ -79,6 +83,27 @@ namespace HeroTower.Player
             _currentClothes = skinData.clothesType;
             _currentClothesSkinName = skinData.GetSkinNameOrDefault();
             RebuildSkin();
+        }
+
+        public void SetLayerSorting(string layerSortingName, int orderInLayer = 0)
+        {
+            if (_meshRenderer == null && skeletonAnimation != null)
+                _meshRenderer = skeletonAnimation.GetComponent<MeshRenderer>();
+
+            if (_meshRenderer != null)
+            {
+                _meshRenderer.sortingLayerName = layerSortingName;
+                _meshRenderer.sortingOrder = orderInLayer;
+            }
+
+            if (arrowSpriteRenderers == null) return;
+
+            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
+            {
+                if (arrowSpriteRenderer == null) continue;
+                arrowSpriteRenderer.sortingLayerName = layerSortingName;
+                arrowSpriteRenderer.sortingOrder = orderInLayer;
+            }
         }
 
         public void SetGodBlessing(bool active)

@@ -17,6 +17,7 @@ using UnityEngine.UI;
         [SerializeField] private GameObject lockedOverlay;
         [SerializeField] private GameObject collectedRoot;
         [SerializeField] private TextMeshProUGUI collectedText;
+        [SerializeField] private CanvasGroup canvasGroup;
         
         private BoosterDataSO _data;
 
@@ -115,6 +116,22 @@ using UnityEngine.UI;
                 Color color = img.color;
                 color.a = alpha;
                 img.color = color;
+            }
+        }
+
+        public void SetInteractable(bool interactable)
+        {
+            if (canvasGroup == null) return;
+
+            if (interactable)
+            {
+                canvasGroup.alpha = 1f;
+                canvasGroup.interactable = true;
+            }
+            else
+            {
+                canvasGroup.alpha = 0.5f;
+                canvasGroup.interactable = false;
             }
         }
     }

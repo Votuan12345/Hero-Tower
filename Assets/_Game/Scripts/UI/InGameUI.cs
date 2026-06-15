@@ -14,7 +14,8 @@ namespace HeroTower.UI
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
-
+        [SerializeField] private BoosterBar boosterBar;
+        
         private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
         private void OnDisable() => EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
 
@@ -69,6 +70,11 @@ namespace HeroTower.UI
         public void UpdateLevelText(int levelId)
         {
             levelText.SetText($"Level {levelId + 1}");
+        }
+
+        public void SetInteractableSwordBooster(bool interactable)
+        {
+            boosterBar.SetInteractable(interactable, 2);
         }
 
         private void OnLevelStarted(LevelStartedEvent evt)

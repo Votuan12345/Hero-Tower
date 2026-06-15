@@ -29,7 +29,6 @@ namespace HeroTower.Entities
 
         protected int _power;
         protected EnemyDataSO _enemyData;
-        protected MeshRenderer _renderer;
         
         // ─── Init ────────────────────────────────────────────────────────────────
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0)
@@ -73,13 +72,7 @@ namespace HeroTower.Entities
             OnRemoved();
             RequestDespawn();
         }
-
-        public override void SetOrderSorting(int order)
-        {
-            base.SetOrderSorting(order);
-            _spineAnimator?.SetOrderSorting(order);
-        }
-
+        
         // ─── Async Anim ──────────────────────────────────────────────────────────
         [Button("Attack")]
         public virtual async UniTask PlayAttackAsync(CancellationToken ct)

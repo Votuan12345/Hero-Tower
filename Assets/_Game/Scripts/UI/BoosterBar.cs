@@ -29,4 +29,11 @@ public class BoosterBar : MonoBehaviour
             slots[i].Setup(allBoosters[i], evt.LevelId);
         }
     }
+
+    public void SetInteractable(bool interactable, int indexSlots = 0)
+    {
+        if (indexSlots >= slots.Count) return;
+        
+        slots[indexSlots].SetInteractable(interactable);
+    }
 }

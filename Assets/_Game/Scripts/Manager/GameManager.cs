@@ -40,6 +40,8 @@ public class GameManager : Singleton<GameManager>
     private CancellationTokenSource _introCts;
     private bool _introRunning;
     private bool _introduced;
+    private readonly HashSet<string> _claimedRewardRoomKeys = new();
+    private int _claimedRewardRoomKeyLevelId = -1;
     
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
@@ -62,6 +64,8 @@ public class GameManager : Singleton<GameManager>
         EventBus<EntityDespawnRequestedEvent>.Subscribe(HandleEntityDespawnRequested);
         EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Subscribe(HandleEndRoomRescued);
+
+        if(player != null) player.MovementCompleted += HandleMovementCompleted;
     }
 
     private void OnDisable()
@@ -75,6 +79,7 @@ public class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Unsubscribe(HandleEndRoomRescued);
         
+        if(player != null) player.MovementCompleted -= HandleMovementCompleted;
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
@@ -125,6 +130,12 @@ public class GameManager : Singleton<GameManager>
     
     private void LoadLevelImmediate(int levelId)
     {
+        if (_claimedRewardRoomKeyLevelId != levelId)
+        {
+            _claimedRewardRoomKeys.Clear();
+            _claimedRewardRoomKeyLevelId = levelId;
+        }
+
         _currentLevelId = levelId;
         _currentConfig = null;
 
@@ -294,6 +305,25 @@ public class GameManager : Singleton<GameManager>
     
     public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
     public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
+
+    public bool TryClaimRewardRoomKey(string nodeId, int rewardIndex)
+    {
+        if (string.IsNullOrWhiteSpace(nodeId) || rewardIndex < 0)
+            return false;
+
+        return _claimedRewardRoomKeys.Add(BuildRewardRoomKeyClaimId(nodeId, rewardIndex));
+    }
+
+    public bool HasClaimedRewardRoomKey(string nodeId, int rewardIndex)
+    {
+        if (string.IsNullOrWhiteSpace(nodeId) || rewardIndex < 0)
+            return false;
+
+        return _claimedRewardRoomKeys.Contains(BuildRewardRoomKeyClaimId(nodeId, rewardIndex));
+    }
+
+    private string BuildRewardRoomKeyClaimId(string nodeId, int rewardIndex) =>
+        $"{_currentLevelId}:{nodeId}:{rewardIndex}";
 
     private async UniTask PlayLevelIntroAsync(CancellationToken flowToken)
     {
@@ -479,6 +509,14 @@ public class GameManager : Singleton<GameManager>
         if (evt.Entity == null) return;
         _levelLoader?.DespawnEntity(evt.Entity);
     }
+
+    private void HandleMovementCompleted()
+    {
+        var interactable = BoosterManager.Instance.HasAvailableDivineSwordTarget();
+        UIManager.Instance.InGameUI.SetInteractableSwordBooster(interactable);
+    }
+
+    public void CheckInteractableSwordBooster() => HandleMovementCompleted();
 
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)

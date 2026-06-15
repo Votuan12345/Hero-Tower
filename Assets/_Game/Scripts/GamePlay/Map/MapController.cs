@@ -120,11 +120,11 @@ namespace HeroTower.Map
 
                     if (neighbor == to)
                     {
-                        if (neighbor.IsVisited) break;
+                        if (neighbor.IsVisited) continue;
                         return ReconstructPath(parent, to);
                     }
 
-                    if (!neighbor.IsBlocked && !neighbor.IsVisited)
+                    if (!neighbor.IsBlocked)
                         queue.Enqueue(neighbor);
                 }
             }

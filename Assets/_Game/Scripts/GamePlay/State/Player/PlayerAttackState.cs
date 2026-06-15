@@ -100,6 +100,7 @@ namespace HeroTower.Player
             player.SpineAnimator?.PlayIdle();
             
             DefeatEntities(_targetNode); 
+            player.RefreshSortingForCurrentNode();
             
             sm.ChangeState(sm.IdleState);
         }

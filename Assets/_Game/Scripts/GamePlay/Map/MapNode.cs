@@ -16,6 +16,10 @@ namespace HeroTower.Map
         private readonly List<IMapEntity> _entities = new();
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
+        private const int SortingBaseOrder = 3000;
+        private const int SortingYMultiplier = 100;
+        private const int SortingEntityStep = 1;
+        private const int SortingPlayerOffset = 10;
 
         public bool IsVisited { get; private set; }
 
@@ -38,6 +42,23 @@ namespace HeroTower.Map
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
 
         public int TotalPower => _entities.Sum(e => e.Power);
+        public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
+
+        public int GetEntitySortingOrder(int index = 0) =>
+            BaseSortingOrder + Mathf.Max(0, index) * SortingEntityStep;
+
+        public int GetPlayerSortingOrder()
+        {
+            var maxOrder = BaseSortingOrder;
+            for (var i = 0; i < baseEntities.Count; i++)
+            {
+                var entity = baseEntities[i];
+                if (entity == null) continue;
+                maxOrder = Mathf.Max(maxOrder, entity.CurrentSortingOrder);
+            }
+
+            return maxOrder + SortingPlayerOffset;
+        }
 
         public float GetStopOffset()
         {
