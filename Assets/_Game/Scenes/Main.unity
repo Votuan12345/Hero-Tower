@@ -15042,6 +15042,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1406727405}
   m_CullTransparentMesh: 1
+--- !u!1 &1414655824
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1414655825}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1414655825
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1414655824}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -24.741053, y: 23.000002, z: -1.0459425}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1416070050
 GameObject:
   m_ObjectHideFlags: 0
@@ -16566,6 +16597,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1541408502}
   m_CullTransparentMesh: 1
+--- !u!1 &1542426628
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1542426629}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1542426629
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1542426628}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -24.741053, y: 23.100004, z: -1.0459425}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1547220206
 GameObject:
   m_ObjectHideFlags: 0
@@ -17380,6 +17442,13 @@ MonoBehaviour:
   invertPan: 1
   blockPanOverGui: 1
   maxPanDistance: 0
+  usePanBounds: 0
+  panBoundsWorld:
+    serializedVersion: 2
+    x: -5
+    y: -5
+    width: 10
+    height: 10
   enablePinchZoom: 1
   minOrthographicSize: 30
   maxOrthographicSize: 45
@@ -17861,10 +17930,10 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: 100, y: 45}
-      - {x: -100, y: 45}
-      - {x: -100, y: -45}
-      - {x: 100, y: -45}
+    - - {x: 100, y: 80}
+      - {x: -100, y: 80}
+      - {x: -100, y: -80}
+      - {x: 100, y: -80}
   m_UseDelaunayMesh: 0
 --- !u!1 &1691438965
 GameObject:
@@ -21572,3 +21641,5 @@ SceneRoots:
   - {fileID: 597945489}
   - {fileID: 55055147}
   - {fileID: 1350414007}
+  - {fileID: 1542426629}
+  - {fileID: 1414655825}

@@ -135,6 +135,12 @@ namespace HeroTower.Player
                 _activeMotionTween?.Kill();
                 var targetPosition = originLocalPosition + motion.localPosition;
 
+                if (motion.mode == WeaponAttackMotionMode.Teleport)
+                {
+                    await PlayTeleportMotionAsync(motionRoot, targetPosition, motion.hiddenDuration, ct);
+                    return;
+                }
+
                 if (motion.duration <= 0f)
                 {
                     motionRoot.localPosition = targetPosition;
@@ -148,6 +154,66 @@ namespace HeroTower.Player
                 await _activeMotionTween.ToUniTask(cancellationToken: ct);
             }
             catch (OperationCanceledException) { }
+        }
+
+        private static async UniTask PlayTeleportMotionAsync(
+            Transform motionRoot,
+            Vector3 targetPosition,
+            float hiddenDuration,
+            CancellationToken ct)
+        {
+            if (motionRoot == null)
+                return;
+
+            var renderers = motionRoot.GetComponentsInChildren<Renderer>(true);
+            var rendererStates = SetRenderersEnabled(renderers, false);
+
+            try
+            {
+                if (hiddenDuration > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(hiddenDuration), cancellationToken: ct);
+
+                ct.ThrowIfCancellationRequested();
+
+                motionRoot.localPosition = targetPosition;
+            }
+            finally
+            {
+                RestoreRendererStates(renderers, rendererStates);
+            }
+        }
+
+        private static bool[] SetRenderersEnabled(IReadOnlyList<Renderer> renderers, bool enabled)
+        {
+            if (renderers == null)
+                return Array.Empty<bool>();
+
+            var states = new bool[renderers.Count];
+
+            for (var i = 0; i < renderers.Count; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer != null)
+                {
+                    states[i] = renderer.enabled;
+                    renderer.enabled = enabled;
+                }
+            }
+
+            return states;
+        }
+
+        private static void RestoreRendererStates(IReadOnlyList<Renderer> renderers, IReadOnlyList<bool> states)
+        {
+            if (renderers == null || states == null)
+                return;
+
+            var count = Mathf.Min(renderers.Count, states.Count);
+            for (var i = 0; i < count; i++)
+            {
+                if (renderers[i] != null)
+                    renderers[i].enabled = states[i];
+            }
         }
 
         private void ResetAttackMotion(Vector3 originLocalPosition)
