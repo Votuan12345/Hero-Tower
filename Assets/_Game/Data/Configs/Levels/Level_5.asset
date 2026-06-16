@@ -19,6 +19,7 @@ MonoBehaviour:
   playerStartNodeId: Node_1
   playerStartPower: 100
   isPlayerFaceRight: 1
+  introCameraNodeIds: []
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -54,8 +55,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: 2, y: 0}
+    - {x: -2, y: 0}
   - nodeId: Node_5
     faceRight: 1
     entities:
@@ -70,8 +71,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: 2.5, y: 0}
+    - {x: -2.5, y: 0}
   - nodeId: Node_6
     faceRight: 1
     entities:
@@ -107,13 +108,19 @@ MonoBehaviour:
   - nodeId: Node_8
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: f4c96de1a4d5403408b93455e5addc56, type: 2}
+    - data: {fileID: 11400000, guid: 6f80288304e278548bda6ea215f3a74c, type: 2}
       powerOverride: 5200
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+    - data: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
+      powerOverride: 0
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
     offsets:
-    - {x: 0, y: 0}
+    - {x: 0, y: 1}
+    - {x: 0, y: -3}
   - nodeId: Node_9
     faceRight: 1
     entities:
@@ -138,8 +145,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: 2, y: 0}
+    - {x: -2, y: 0}
   - nodeId: Node_11
     faceRight: 1
     entities:
@@ -154,8 +161,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: 2, y: 0}
+    - {x: -2, y: 0}
   - nodeId: Node_12
     faceRight: 1
     entities:
@@ -200,5 +207,5 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 1, y: 0}
-    - {x: -1, y: 0}
+    - {x: 2, y: 0}
+    - {x: -2, y: 0}

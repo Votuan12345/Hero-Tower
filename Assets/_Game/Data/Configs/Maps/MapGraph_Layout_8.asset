@@ -14,6 +14,164 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapPrefab: {fileID: 193028496130549333, guid: 8f16d79867ddd1e4c9887cc74ac5d65a,
     type: 3}
-  nodes: []
-  connections: []
+  nodes:
+  - id: Node_5
+    localPosition: {x: 6.4, y: -4.99, z: 0}
+    neighborIds:
+    - Node_1
+    - Node_3
+    - Node_10
+  - id: Node_6
+    localPosition: {x: -12.32, y: -13.81, z: 0}
+    neighborIds:
+    - Node_10
+    - Node_7
+  - id: Node_7
+    localPosition: {x: -25.72, y: -2.76, z: 0}
+    neighborIds:
+    - Node_3
+    - Node_4
+    - Node_6
+    - Node_12
+  - id: Node_11
+    localPosition: {x: -14, y: 0.3, z: 0}
+    neighborIds:
+    - Node_3
+  - id: Node_13
+    localPosition: {x: -35.9, y: 11.3, z: 0}
+    neighborIds:
+    - Node_8
+    - Node_9
+  - id: Node_2
+    localPosition: {x: 7.89, y: 11.37, z: 0}
+    neighborIds:
+    - Node_1
+    - Node_3
+  - id: Node_10
+    localPosition: {x: -3.1, y: -9.2, z: 0}
+    neighborIds:
+    - Node_5
+    - Node_6
+  - id: Node_1
+    localPosition: {x: 17.94, y: 5.31, z: 0}
+    neighborIds:
+    - Node_2
+    - Node_5
+  - id: Node_9
+    localPosition: {x: -25.72, y: 16.11, z: 0}
+    neighborIds:
+    - Node_13
+    - Node_4
+  - id: Node_12
+    localPosition: {x: -36, y: 1.2, z: 0}
+    neighborIds:
+    - Node_7
+    - Node_8
+  - id: Node_8
+    localPosition: {x: -45.26, y: 6.58, z: 0}
+    neighborIds:
+    - Node_12
+    - Node_13
+  - id: Node_4
+    localPosition: {x: -15.95, y: 12.11, z: 0}
+    neighborIds:
+    - Node_7
+    - Node_9
+  - id: Node_3
+    localPosition: {x: -4.35, y: 5.21, z: 0}
+    neighborIds:
+    - Node_5
+    - Node_2
+    - Node_11
+    - Node_7
+  connections:
+  - fromId: Node_1
+    toId: Node_2
+    waypoints: []
+  - fromId: Node_1
+    toId: Node_5
+    waypoints: []
+  - fromId: Node_5
+    toId: Node_3
+    waypoints:
+    - {x: 5.0315456, y: -3.374642, z: 0}
+    - {x: 3.282203, y: -1.5899992, z: 0}
+    - {x: 2.167678, y: 0.19464445, z: 0}
+    - {x: 0.2490468, y: 2.2755368, z: 0}
+    - {x: -2.1351194, y: 3.806251, z: 0}
+  - fromId: Node_5
+    toId: Node_10
+    waypoints:
+    - {x: 3.2333333, y: -6.393333, z: 0}
+    - {x: 0.06666657, y: -7.7966666, z: 0}
+  - fromId: Node_2
+    toId: Node_3
+    waypoints: []
+  - fromId: Node_3
+    toId: Node_11
+    waypoints:
+    - {x: -7.5666666, y: 3.5733333, z: 0}
+    - {x: -10.783334, y: 1.9366666, z: 0}
+  - fromId: Node_3
+    toId: Node_7
+    waypoints:
+    - {x: -10.543175, y: 4.9188557, z: 0}
+    - {x: -16.33127, y: 2.5212708, z: 0}
+    - {x: -22.605465, y: -0.28139877, z: 0}
+  - fromId: Node_7
+    toId: Node_4
+    waypoints:
+    - {x: -22.401165, y: -0.7265341, z: 0}
+    - {x: -19.304766, y: 1.4403901, z: 0}
+    - {x: -14.428893, y: 3.384879, z: 0}
+    - {x: -11.199034, y: 5.017967, z: 0}
+    - {x: -10.549409, y: 7.941165, z: 0}
+  - fromId: Node_10
+    toId: Node_6
+    waypoints: []
+  - fromId: Node_6
+    toId: Node_7
+    waypoints:
+    - {x: -16.431688, y: -12.738843, z: 0}
+    - {x: -18.037922, y: -10.658995, z: 0}
+    - {x: -19.969542, y: -7.928382, z: 0}
+    - {x: -23.365381, y: -4.774768, z: 0}
+  - fromId: Node_7
+    toId: Node_12
+    waypoints:
+    - {x: -27.776, y: -1.9679999, z: 0}
+    - {x: -29.831999, y: -1.176, z: 0}
+    - {x: -31.888, y: -0.38399988, z: 0}
+    - {x: -33.944, y: 0.40800008, z: 0}
+  - fromId: Node_12
+    toId: Node_8
+    waypoints: []
+  - fromId: Node_8
+    toId: Node_13
+    waypoints:
+    - {x: -43.388, y: 7.524, z: 0}
+    - {x: -41.516, y: 8.468, z: 0}
+    - {x: -39.644, y: 9.412001, z: 0}
+    - {x: -37.772, y: 10.356, z: 0}
+  - fromId: Node_9
+    toId: Node_13
+    waypoints:
+    - {x: -27.756, y: 15.148001, z: 0}
+    - {x: -29.792, y: 14.186001, z: 0}
+    - {x: -31.828001, y: 13.224, z: 0}
+    - {x: -33.864002, y: 12.262, z: 0}
+  - fromId: Node_9
+    toId: Node_4
+    waypoints:
+    - {x: -23.765999, y: 15.31, z: 0}
+    - {x: -21.812, y: 14.51, z: 0}
+    - {x: -19.858, y: 13.71, z: 0}
+    - {x: -17.904, y: 12.91, z: 0}
   enemyPool: []
+  usePanBounds: 0
+  panBounds:
+    serializedVersion: 2
+    x: -5
+    y: -5
+    width: 10
+    height: 10

@@ -14,6 +14,167 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapPrefab: {fileID: 193028496130549333, guid: 326b5e456edfe3840b27615afd551de4,
     type: 3}
-  nodes: []
-  connections: []
+  nodes:
+  - id: Node_1
+    localPosition: {x: 24.34, y: 0.25, z: 0}
+    neighborIds:
+    - Node_9
+    - Node_12
+    - Node_2
+  - id: Node_2
+    localPosition: {x: 4.46, y: 9.77, z: 0}
+    neighborIds:
+    - Node_13
+    - Node_1
+    - Node_3
+    - Node_5
+  - id: Node_3
+    localPosition: {x: -12.1, y: 19.03, z: 0}
+    neighborIds:
+    - Node_2
+    - Node_4
+  - id: Node_4
+    localPosition: {x: -31, y: 9.8, z: 0}
+    neighborIds:
+    - Node_3
+    - Node_5
+    - Node_15
+  - id: Node_5
+    localPosition: {x: -12.4, y: 0.4, z: 0}
+    neighborIds:
+    - Node_4
+    - Node_6
+    - Node_2
+  - id: Node_6
+    localPosition: {x: -29.7, y: -7.9, z: 0}
+    neighborIds:
+    - Node_5
+    - Node_15
+    - Node_7
+  - id: Node_7
+    localPosition: {x: -13.1, y: -17.1, z: 0}
+    neighborIds:
+    - Node_6
+    - Node_11
+    - Node_8
+  - id: Node_8
+    localPosition: {x: 6, y: -1.1, z: 0}
+    neighborIds:
+    - Node_7
+    - Node_10
+  - id: Node_9
+    localPosition: {x: 40.9, y: -9, z: 0}
+    neighborIds:
+    - Node_1
+    - Node_14
+    - Node_10
+  - id: Node_10
+    localPosition: {x: 22.8, y: -17.8, z: 0}
+    neighborIds:
+    - Node_9
+    - Node_11
+    - Node_8
+  - id: Node_11
+    localPosition: {x: 5.6, y: -25.7, z: 0}
+    neighborIds:
+    - Node_10
+    - Node_7
+  - id: Node_12
+    localPosition: {x: 40.8, y: 8, z: 0}
+    neighborIds:
+    - Node_1
+    - Node_14
+    - Node_13
+  - id: Node_13
+    localPosition: {x: 24.1, y: 17.1, z: 0}
+    neighborIds:
+    - Node_12
+    - Node_2
+  - id: Node_14
+    localPosition: {x: 58.2, y: 1.1, z: 0}
+    neighborIds:
+    - Node_12
+    - Node_9
+  - id: Node_15
+    localPosition: {x: -48.6, y: 0.7, z: 0}
+    neighborIds:
+    - Node_4
+    - Node_6
+  connections:
+  - fromId: Node_1
+    toId: Node_9
+    waypoints: []
+  - fromId: Node_1
+    toId: Node_12
+    waypoints: []
+  - fromId: Node_12
+    toId: Node_14
+    waypoints: []
+  - fromId: Node_14
+    toId: Node_9
+    waypoints: []
+  - fromId: Node_10
+    toId: Node_9
+    waypoints: []
+  - fromId: Node_12
+    toId: Node_13
+    waypoints: []
+  - fromId: Node_13
+    toId: Node_2
+    waypoints:
+    - {x: 15.999603, y: 16.07712, z: 0}
+    - {x: 9.587294, y: 11.780366, z: 0}
+    - {x: 4.0446067, y: 9.939011, z: 0}
+  - fromId: Node_1
+    toId: Node_2
+    waypoints: []
+  - fromId: Node_2
+    toId: Node_3
+    waypoints: []
+  - fromId: Node_3
+    toId: Node_4
+    waypoints: []
+  - fromId: Node_4
+    toId: Node_5
+    waypoints: []
+  - fromId: Node_5
+    toId: Node_6
+    waypoints: []
+  - fromId: Node_15
+    toId: Node_4
+    waypoints: []
+  - fromId: Node_15
+    toId: Node_6
+    waypoints: []
+  - fromId: Node_6
+    toId: Node_7
+    waypoints: []
+  - fromId: Node_10
+    toId: Node_11
+    waypoints: []
+  - fromId: Node_11
+    toId: Node_7
+    waypoints: []
+  - fromId: Node_7
+    toId: Node_8
+    waypoints: []
+  - fromId: Node_8
+    toId: Node_10
+    waypoints:
+    - {x: 10.2, y: -5.2749996, z: 0}
+    - {x: 14.4, y: -9.45, z: 0}
+    - {x: 18.599998, y: -13.624999, z: 0}
+  - fromId: Node_2
+    toId: Node_5
+    waypoints:
+    - {x: 3.5229874, y: 9.556698, z: 0}
+    - {x: -0.29745555, y: 6.169318, z: 0}
+    - {x: -6.3173084, y: 2.844779, z: 0}
   enemyPool: []
+  usePanBounds: 0
+  panBounds:
+    serializedVersion: 2
+    x: -5
+    y: -5
+    width: 10
+    height: 10
