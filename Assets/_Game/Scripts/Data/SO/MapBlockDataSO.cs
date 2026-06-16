@@ -33,9 +33,7 @@ public class MapBlockDataSO : ScriptableObject
     public float blockDepth = 1f;
     [MinValue(0.1f)]
     public float blockHeight = 1f;
-
-    [ReadOnly, LabelText("Anchor (normalized 0–1)")]
-    [InfoBox("Dùng Map Block Definition Tool để set anchor bằng click")]
+    
     public Vector2 anchorOffset = new Vector2(0.5f, 0f);
 
     public Vector2 visualOffset;
