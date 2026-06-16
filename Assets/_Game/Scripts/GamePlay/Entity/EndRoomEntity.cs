@@ -10,9 +10,9 @@ namespace HeroTower.Entities
 {
     public class EndRoomEntity : BaseEntity
     {
-        [SerializeField] private GameObject vfxCoin;
+        [SerializeField] private float openDelay = 0.2f;
+        [SerializeField] private ChestSpineAnimator chestAnimator;
         [SerializeField] private RewardRoomVisual visual;
-        [SerializeField] private EPOOutline.Outlinable outline;
         
         private readonly List<RewardRoomRewardEntry> _coinRewardViewData = new()
         {
@@ -36,19 +36,24 @@ namespace HeroTower.Entities
             _coinRewardViewData[0].value = _coinReward;
             visual?.ResetVisual();
             MapController.Current?.RegisterEntity(node, this);
-            if (vfxCoin != null) vfxCoin.SetActive(false);
+            chestAnimator?.Init();
         }
 
         public async UniTask PlayOpenAsync(CancellationToken ct)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+            
+            if (chestAnimator != null)
+                await chestAnimator.PlayClickOpenAsync(ct);
+            
             if (visual != null)
             {
                 await visual.PlayOpenAsync(_coinRewardViewData, ct);
                 return;
             }
 
-            await UniTask.Delay(System.TimeSpan.FromSeconds(1f), cancellationToken: ct);
+            if (openDelay > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
         }
 
         public void GrantReward()
@@ -59,12 +64,6 @@ namespace HeroTower.Entities
             {
                 Value = _coinReward
             });
-        }
-        
-        public override void SetOutline(bool enabled)
-        {
-            base.SetOutline(enabled);
-            if (outline != null) outline.enabled = enabled;
         }
     }
 }

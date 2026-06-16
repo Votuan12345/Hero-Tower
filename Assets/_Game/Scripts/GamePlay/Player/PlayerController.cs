@@ -695,9 +695,9 @@ namespace HeroTower.Player
 
         public void SetPower(int power, bool isVFX = true)
         {
-            if (power > 0 && vfxPowerUp != null && isVFX)
+            if (power > 0 && isVFX)
             {
-                vfxPowerUp.SetActive(true);
+                vfxPowerUp?.SetActive(true);
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
             }
             

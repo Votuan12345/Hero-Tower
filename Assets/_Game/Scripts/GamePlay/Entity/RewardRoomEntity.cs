@@ -8,7 +8,7 @@ namespace HeroTower.Entities
 {
     public class RewardRoomEntity : BaseEntity
     {
-        [SerializeField] private float openDelay = 0.35f;
+        [SerializeField] private float openDelay = 0.2f;
         [SerializeField] private ChestSpineAnimator chestAnimator;
         [SerializeField] private RewardRoomVisual visual;
 
