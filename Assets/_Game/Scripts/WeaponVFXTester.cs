@@ -56,6 +56,8 @@ public class WeaponVFXTester : MonoBehaviour
     private Transform _cachedDefaultMotionRoot;
     private Renderer[] _hiddenMotionRenderers;
     private bool[] _hiddenMotionRendererStates;
+    private TrackEntry _pausedMotionTrack;
+    private float _pausedMotionTrackTimeScale = 1f;
 
     private bool IsManualSource => sequenceSource == AttackSequenceSource.Manual;
     private Transform VfxParent => vfxSlot != null ? vfxSlot : transform;
@@ -154,19 +156,26 @@ public class WeaponVFXTester : MonoBehaviour
             var step = steps[stepIndex];
             if (step == null) continue;
 
-            TriggerStepVFX(step);
             var hasMotion = previewStepMotion && step.motion != null && step.motion.enabled;
+            var waitBeforeAnimation = hasMotion && step.motion.waitBeforeAnimation;
             Coroutine motionRoutine = null;
 
-            if (hasMotion)
+            if (waitBeforeAnimation)
+            {
+                PauseCurrentAnimationForMotion();
+                yield return PlayStepMotion(step, originLocalPosition);
+                RestorePausedMotionAnimation();
+            }
+            else if (hasMotion)
             {
                 motionRoutine = StartCoroutine(PlayStepMotion(step, originLocalPosition));
             }
 
+            TriggerStepVFX(step);
             yield return PlayAnimationStep(step);
             DisableStepEndVFX(step);
 
-            if (hasMotion && step.motion.waitForComplete && motionRoutine != null)
+            if (!waitBeforeAnimation && hasMotion && step.motion.waitForComplete && motionRoutine != null)
                 yield return motionRoutine;
         }
 
@@ -459,7 +468,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
             var vfxCount = step?.vfxEvents?.Count ?? 0;
             var motion = step?.motion;
             var motionText = motion != null && motion.enabled
-                ? $", motion={motion.localPosition}, mode={motion.mode}, delay={motion.delay:F2}, duration={motion.duration:F2}, hidden={motion.hiddenDuration:F2}, wait={motion.waitForComplete}"
+                ? $", motion={motion.localPosition}, mode={motion.mode}, delay={motion.delay:F2}, duration={motion.duration:F2}, hidden={motion.hiddenDuration:F2}, waitBeforeAnim={motion.waitBeforeAnimation}, wait={motion.waitForComplete}"
                 : string.Empty;
             var vfxRuleCount = CountVFXDisableRules(step);
             var vfxRuleText = vfxRuleCount > 0 ? $", vfxDisableRules={vfxRuleCount}" : string.Empty;
@@ -531,11 +540,35 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
     {
         _activeMotionTween?.Kill();
         _activeMotionTween = null;
+        RestorePausedMotionAnimation();
         RestoreMotionRenderers();
 
         var motionRoot = GetModelMotionRoot();
         if (motionRoot != null)
             motionRoot.localPosition = localPosition;
+    }
+
+    private void PauseCurrentAnimationForMotion()
+    {
+        RestorePausedMotionAnimation();
+
+        var animationState = skeletonAnimation != null ? skeletonAnimation.AnimationState : null;
+        var currentTrack = animationState?.GetCurrent(0);
+        if (currentTrack == null)
+            return;
+
+        _pausedMotionTrack = currentTrack;
+        _pausedMotionTrackTimeScale = currentTrack.TimeScale;
+        currentTrack.TimeScale = 0f;
+    }
+
+    private void RestorePausedMotionAnimation()
+    {
+        if (_pausedMotionTrack != null)
+            _pausedMotionTrack.TimeScale = _pausedMotionTrackTimeScale;
+
+        _pausedMotionTrack = null;
+        _pausedMotionTrackTimeScale = 1f;
     }
 
     private void HideMotionRenderers(Transform motionRoot)

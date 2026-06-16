@@ -171,7 +171,7 @@ namespace HeroTower.Player
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
             
-            _player.SpineAnimator?.PlayIdle();
+            _player.SpineAnimator.PlayIdle();
             
             try
             {
@@ -268,18 +268,19 @@ namespace HeroTower.Player
 
             try
             {
-                await rewardRoom.PlayOpenAsync(ct);
+                await rewardRoom.PlayOpenAsync(BuildVisibleRewardRoomRewards(rewardRoom), ct);
 
                 int finalPower = CalculateRewardRoomPower(rewardRoom, _player.CurrentPower);
                 bool hasPowerReward = finalPower != _player.CurrentPower;
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
 
-                foreach (var reward in rewardRoom.Rewards)
+                for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
                 {
+                    var reward = rewardRoom.Rewards[rewardIndex];
                     if (reward == null) continue;
 
-                    ApplyRewardRoomEntry(reward, ref hasSpecialReward, ref firstItemReward);
+                    ApplyRewardRoomEntry(reward, rewardIndex, ref hasSpecialReward, ref firstItemReward);
                     await UniTask.Delay(TimeSpan.FromSeconds(0.12f), cancellationToken: ct);
                 }
                 
@@ -321,7 +322,31 @@ namespace HeroTower.Player
             return Mathf.Max(1, power);
         }
 
-        private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, ref bool hasSpecialReward,
+        private List<RewardRoomRewardEntry> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)
+        {
+            var result = new List<RewardRoomRewardEntry>();
+            if (rewardRoom == null)
+                return result;
+
+            var nodeId = rewardRoom.OccupiedNode?.NodeId ?? _player.CurrentNode?.NodeId;
+            for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
+            {
+                var reward = rewardRoom.Rewards[rewardIndex];
+                if (reward == null) continue;
+
+                if (reward.rewardType == RewardRoomRewardType.Key &&
+                    GameManager.Instance?.HasClaimedRewardRoomKey(nodeId, rewardIndex) == true)
+                {
+                    continue;
+                }
+
+                result.Add(reward);
+            }
+
+            return result;
+        }
+
+        private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, int rewardIndex, ref bool hasSpecialReward,
             ref ItemDataSO firstItemReward)
         {
             switch (reward.rewardType)
@@ -333,6 +358,9 @@ namespace HeroTower.Player
                     });
                     break;
                 case RewardRoomRewardType.Key:
+                    if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
+                        return;
+
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
                     {
                         ItemType = ItemType.Key,

@@ -28,10 +28,13 @@ MonoBehaviour:
         autoDisableAfter: 0
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
       fallbackDuration: 0.4
   attackB:
@@ -40,21 +43,27 @@ MonoBehaviour:
       vfxEvents: []
       motion:
         enabled: 1
+        mode: 0
         delay: 0.25
         localPosition: {x: 4, y: 0, z: 0}
         duration: 0.25
         ease: 6
-        waitForComplete: 0
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 1
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
       vfxEvents: []
       motion:
         enabled: 1
-        delay: 0.1
+        mode: 1
+        delay: 0.05
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 5
-        waitForComplete: 0
+        hiddenDuration: 0.15
+        waitBeforeAnimation: 1
+        waitForComplete: 1
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_3
       vfxEvents:
@@ -78,29 +87,38 @@ MonoBehaviour:
         autoDisableAfter: 0
       motion:
         enabled: 0
-        delay: 0
+        mode: 1
+        delay: 10
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 10
+        waitBeforeAnimation: 0
         waitForComplete: 0
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
       vfxEvents: []
       motion:
         enabled: 0
-        delay: 0
+        mode: 1
+        delay: 0.05
         localPosition: {x: 0, y: 0, z: 0}
-        duration: 0.1
+        duration: 0.15
         ease: 6
-        waitForComplete: 0
+        hiddenDuration: 0.15
+        waitBeforeAnimation: 0
+        waitForComplete: 1
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_5
       vfxEvents: []
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
       fallbackDuration: 0.4

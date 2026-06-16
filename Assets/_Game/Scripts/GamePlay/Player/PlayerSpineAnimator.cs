@@ -31,6 +31,8 @@ namespace HeroTower.Player
         private Tween _activeMotionTween;
         private Vector3 _defaultMotionLocalPosition;
         private bool _hasDefaultMotionLocalPosition;
+        private TrackEntry _pausedMotionTrack;
+        private float _pausedMotionTrackTimeScale = 1f;
 
         private void Awake() => CacheDefaultMotionLocalPosition();
 
@@ -65,21 +67,27 @@ namespace HeroTower.Player
                 {
                     if (step == null) continue;
 
-                    onStepStarted?.Invoke(step, ct);
                     var hasMotion = step.motion != null && step.motion.enabled;
+                    var waitBeforeAnimation = hasMotion && step.motion.waitBeforeAnimation;
                     var waitForMotion = hasMotion && step.motion.waitForComplete;
                     UniTask motionTask = default;
-                    if (hasMotion)
+
+                    if (waitBeforeAnimation)
+                    {
+                        await PlayStepMotionBeforeAnimationAsync(step, originLocalPosition, motionCts.Token);
+                    }
+                    else if (hasMotion)
                     {
                         motionTask = PlayStepMotionAsync(step, originLocalPosition, motionCts.Token);
                         if (!waitForMotion)
                             motionTasks.Add(motionTask);
                     }
 
+                    onStepStarted?.Invoke(step, ct);
                     await PlayOneShotAsync(step.animationName, ct, step.fallbackDuration, returnToIdle: false);
                     onStepEnded?.Invoke(step);
 
-                    if (waitForMotion)
+                    if (!waitBeforeAnimation && waitForMotion)
                         await motionTask;
                 }
 
@@ -156,6 +164,23 @@ namespace HeroTower.Player
             catch (OperationCanceledException) { }
         }
 
+        private async UniTask PlayStepMotionBeforeAnimationAsync(
+            WeaponAttackStep step,
+            Vector3 originLocalPosition,
+            CancellationToken ct)
+        {
+            PauseCurrentAnimationForMotion();
+
+            try
+            {
+                await PlayStepMotionAsync(step, originLocalPosition, ct);
+            }
+            finally
+            {
+                RestorePausedMotionAnimation();
+            }
+        }
+
         private static async UniTask PlayTeleportMotionAsync(
             Transform motionRoot,
             Vector3 targetPosition,
@@ -220,10 +245,34 @@ namespace HeroTower.Player
         {
             _activeMotionTween?.Kill();
             _activeMotionTween = null;
+            RestorePausedMotionAnimation();
 
             var motionRoot = GetModelMotionRoot();
             if (motionRoot != null)
                 motionRoot.localPosition = originLocalPosition;
+        }
+
+        private void PauseCurrentAnimationForMotion()
+        {
+            RestorePausedMotionAnimation();
+
+            var animationState = skeletonAnimation != null ? skeletonAnimation.AnimationState : null;
+            var currentTrack = animationState?.GetCurrent(0);
+            if (currentTrack == null)
+                return;
+
+            _pausedMotionTrack = currentTrack;
+            _pausedMotionTrackTimeScale = currentTrack.TimeScale;
+            currentTrack.TimeScale = 0f;
+        }
+
+        private void RestorePausedMotionAnimation()
+        {
+            if (_pausedMotionTrack != null)
+                _pausedMotionTrack.TimeScale = _pausedMotionTrackTimeScale;
+
+            _pausedMotionTrack = null;
+            _pausedMotionTrackTimeScale = 1f;
         }
 
         public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
@@ -343,6 +392,7 @@ namespace HeroTower.Player
         {
             _activeMotionTween?.Kill();
             _activeMotionTween = null;
+            RestorePausedMotionAnimation();
 
             var motionRoot = GetModelMotionRoot();
             if (motionRoot != null)

@@ -27,12 +27,17 @@ namespace HeroTower.Entities
             MapController.Current?.RegisterEntity(node, this);
         }
 
-        public async UniTask PlayOpenAsync(CancellationToken ct)
+        public UniTask PlayOpenAsync(CancellationToken ct)
+        {
+            return PlayOpenAsync(Rewards, ct);
+        }
+
+        public async UniTask PlayOpenAsync(IReadOnlyList<RewardRoomRewardEntry> rewards, CancellationToken ct)
         {
             if (visual != null)
             {
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
-                await visual.PlayOpenAsync(Rewards, ct);
+                await visual.PlayOpenAsync(rewards, ct);
                 return;
             }
 

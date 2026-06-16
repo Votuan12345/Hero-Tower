@@ -62,6 +62,7 @@ namespace HeroTower.Entities
             foreach (var r in _renderers)
             {
                 if (r == null) continue;
+                r.sortingLayerName = GameConst.EntitySortingLayer;
                 r.sortingOrder = orderInLayer;
             }
         }

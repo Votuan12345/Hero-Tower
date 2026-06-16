@@ -659,6 +659,7 @@ GameObject:
   - component: {fileID: 2973085584287192451}
   - component: {fileID: 8189206031023108291}
   - component: {fileID: 5986182728043587516}
+  - component: {fileID: 8528198840819124666}
   m_Layer: 5
   m_Name: BoosterSlot
   m_TagString: Untagged
@@ -750,6 +751,7 @@ MonoBehaviour:
   lockedOverlay: {fileID: 4731411257633204190}
   collectedRoot: {fileID: 4090726404864804747}
   collectedText: {fileID: 5711047136270612168}
+  canvasGroup: {fileID: 8528198840819124666}
 --- !u!114 &5986182728043587516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -794,3 +796,15 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!225 &8528198840819124666
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8165250708119718543}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0

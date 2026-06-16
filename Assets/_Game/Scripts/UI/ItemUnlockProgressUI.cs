@@ -129,18 +129,13 @@ using UnityEngine.UI;
                 ignoreTimeScale: true,
                 cancellationToken: token);
 
-            // Pulse icon
-            itemIcon.transform.DOKill();
-            itemIcon.transform
-                .DOPunchScale(Vector3.one * 0.4f, 0.3f, vibrato: 6)
-                .SetUpdate(true);
-
             progressText.SetText("UNLOCKED!");
             
-            await UniTask.Delay(
-                System.TimeSpan.FromSeconds(0.3f),
-                ignoreTimeScale: true,
-                cancellationToken: token);
+            // Pulse icon
+            itemIcon.transform.DOKill();
+            await itemIcon.transform
+                .DOPunchScale(Vector3.one * 0.4f, 0.3f, vibrato: 6)
+                .SetUpdate(true).ToUniTask(cancellationToken: token);
             
             progressText.SetText(string.Empty);
         }

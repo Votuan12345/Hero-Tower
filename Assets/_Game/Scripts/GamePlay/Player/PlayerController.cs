@@ -172,9 +172,12 @@ namespace HeroTower.Player
             
             SetFacing(isPlayerFaceRight);
             spineAnimator?.PlayIdle();
-            spineAnimator?.ShowIdleArrow(false); 
-            
+            spineAnimator?.ShowIdleArrow(false);
+
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
+            RefreshSortingForNode(CurrentNode);
+
+            GameManager.Instance.CheckInteractableSwordBooster();
         }
 
         // ─── LeanTouch ───────────────────────────────────────────────────────────
@@ -205,6 +208,7 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 if (node == null) return;
+                if (!node.IsInteractable) return;
 
                 if (BoosterManager.Instance.OnDivineSwordHover(node))
                     BeginHover(node);
@@ -297,17 +301,26 @@ namespace HeroTower.Player
             bool targetIsRight = targetPosition.x >= transform.position.x;
             SetFacing(targetIsRight);
         }
+
+        public void RefreshSortingForCurrentNode() => RefreshSortingForNode(CurrentNode);
+
+        private void RefreshSortingForNode(MapNode node)
+        {
+            if (node == null) return;
+            appearanceController?.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder());
+        }
         
         public void StartMovement(List<MapNode> nodePath, bool resolveOnComplete = true, Action onComplete = null)
         {
+            var destination = nodePath[^1];
             StateMachine.MovingState.Setup(nodePath);
             StateMachine.ChangeState(StateMachine.MovingState);
             MovementStarted?.Invoke();
+            RefreshSortingForNode(destination);
 
             foreach (var node in nodePath)
                 node.MarkVisited();
 
-            var destination = nodePath[^1];
             SetProjectedPower(CalculateProjectedPower(destination, CurrentPower));
             _currentMoveAnchorWorld = transform.position;
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
@@ -365,6 +378,7 @@ namespace HeroTower.Player
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
+            RefreshSortingForNode(CurrentNode);
 
             spineAnimator?.PlayIdle();
 
@@ -378,6 +392,7 @@ namespace HeroTower.Player
             CurrentNode = destination;
             _currentMoveAnchorWorld = transform.position;
             MovementCompleted?.Invoke();
+            RefreshSortingForNode(CurrentNode);
 
             if (resolveInteraction)
             {
@@ -835,9 +850,7 @@ namespace HeroTower.Player
             ClearHover();
 
             _hoveredNode = node;
-            //_hoveredPathIsValid = MapController.Current.HasValidPath(CurrentNode, node);
-            _hoveredPathIsValid = true; // luôn hiện hover
-
+            _hoveredPathIsValid = MapController.Current != null && MapController.Current.HasValidPath(CurrentNode, node);
             NodeEffectController?.ShowHoverEffect(node, _hoveredPathIsValid);
         }
 

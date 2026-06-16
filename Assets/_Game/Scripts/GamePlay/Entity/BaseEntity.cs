@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EPOOutline;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -14,6 +15,7 @@ namespace HeroTower.Entities
         [SerializeField] protected GameObject OutlineOb;
         [SerializeField] protected Transform model;
         [SerializeField] protected PowerDisplay _powerDisplay;
+        [SerializeField] protected List<Renderer> renderers = new();
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -27,10 +29,11 @@ namespace HeroTower.Entities
         public MapNode OccupiedNode { get; set; }
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
+        public int CurrentSortingOrder { get; private set; }
         
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
-        private bool _despawnRequested;
+        protected bool _despawnRequested;
         
         public bool IsActive { get; private set; }
 
@@ -92,7 +95,15 @@ namespace HeroTower.Entities
 
         public virtual void SetOrderSorting(int order)
         {
+            CurrentSortingOrder = order;
+            
+            foreach (var ren in renderers)
+            {
+                if (ren == null) continue;
 
+                ren.sortingLayerName = GameConst.EntitySortingLayer;
+                ren.sortingOrder = order;
+            }
         }
         
         protected virtual void UpdateCurrentPowerText()
@@ -130,6 +141,29 @@ namespace HeroTower.Entities
         {
             _powerDisplay = GetComponentInChildren<PowerDisplay>(true);
             _powerDisplay.gameObject.SetActive(false);
+        }
+
+        [Button("Find Mesh Renderers")]
+        public void FindMeshRenderers()
+        {
+            if (model == null)
+            {
+                Debug.LogError("Model is null");
+                return;
+            }
+            
+            renderers.Clear();
+            var ren  = model.GetComponent<Renderer>();
+            if(ren != null) renderers.Add(ren);
+            else
+            {
+                for (int i = model.childCount - 1; i >= 0; i--)
+                {
+                    var meshrender = model.transform.GetChild(i).gameObject.GetComponent<MeshRenderer>();
+                    if (meshrender == null) continue;
+                    renderers.Add(meshrender);
+                }
+            }
         }
     }
 }

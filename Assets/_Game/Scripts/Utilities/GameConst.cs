@@ -6,4 +6,7 @@ public static class GameConst
     public const string NpcTag = "NPC";
     
     public const int PlayerLayer = 6;
+    
+    public const string PlayerSortingLayer =  "Player";
+    public const string EntitySortingLayer =  "Entity";
 }
