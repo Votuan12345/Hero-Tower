@@ -18,7 +18,7 @@ namespace HeroTower.Player
         private InteractionResult _pendingResult;
         private MapNode _targetNode;
         private readonly List<EnemyEntity> enemies = new();
-        private const float hurtDelay = 0.4f;
+        private const float EnemyHitMergeWindow = 0.05f;
         
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
@@ -71,7 +71,7 @@ namespace HeroTower.Player
             {
                 await UniTask.WhenAll(
                     UniTask.WhenAll(enemies.Select(e => e.PlayAttackAsync(ct))),
-                    DelayThenAsync(hurtDelay, () => player.PlayHurtAsync(ct), ct)
+                    PlayMergedEnemyHitsAsync(ct)
                 );
             }
             
@@ -86,12 +86,8 @@ namespace HeroTower.Player
         private async UniTask ExecuteWinSequence(bool isBoss, CancellationToken ct)
         {
             var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
-            
-            await UniTask.WhenAll(
-                player.PlayAttackAsync(ct, targetPos),
-                DelayThenAsync(hurtDelay, 
-                    () => UniTask.WhenAll(enemies.Select(e => e.PlayHurtAsync(ct))), ct)
-            );
+
+            await player.PlayAttackAsync(ct, targetPos, TriggerPlayerHitAsync);
 
             await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
             
@@ -121,14 +117,70 @@ namespace HeroTower.Player
                 e.OnDefeated();
         }
         
-        private static async UniTask DelayThenAsync(
-            float delay, Func<UniTask> action, CancellationToken ct)
+        private UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
         {
-            if (delay > 0f)
-                await UniTask.Delay(
-                    TimeSpan.FromSeconds(delay), 
-                    cancellationToken: ct);
-            await action();
+            if (hitEvent?.shakeCamera == true)
+                GameManager.Instance?.PlayShake(hitEvent.shakeForce);
+
+            if (hitEvent == null || hitEvent.playTargetHurt)
+            {
+                foreach (var enemy in enemies)
+                    enemy?.PlayHurtAsync(ct).Forget();
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        private async UniTask PlayMergedEnemyHitsAsync(CancellationToken ct)
+        {
+            var hitDelays = BuildMergedEnemyHitDelays();
+
+            var elapsed = 0f;
+            foreach (var delay in hitDelays)
+            {
+                var wait = Mathf.Max(0f, delay - elapsed);
+                if (wait > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+
+                elapsed = delay;
+
+                player.PlayHurtAsync(ct).Forget();
+            }
+        }
+
+        private List<float> BuildMergedEnemyHitDelays()
+        {
+            var delays = new List<float>();
+            var hasConfiguredHitEvents = false;
+
+            foreach (var enemy in enemies)
+            {
+                if (enemy == null) continue;
+                hasConfiguredHitEvents |= enemy.HasConfiguredAttackHitEvents;
+
+                var hitEvents = enemy.GetAttackHitEvents();
+                if (hitEvents == null) continue;
+
+                foreach (var hitEvent in hitEvents)
+                {
+                    if (hitEvent != null && !hitEvent.playTargetHurt) continue;
+                    delays.Add(Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay));
+                }
+            }
+
+            if (delays.Count == 0 && !hasConfiguredHitEvents)
+                delays.Add(AttackHitEvent.DefaultDelay);
+
+            delays.Sort();
+
+            var merged = new List<float>();
+            foreach (var delay in delays)
+            {
+                if (merged.Count == 0 || delay - merged[^1] > EnemyHitMergeWindow)
+                    merged.Add(delay);
+            }
+
+            return merged;
         }
     }
 }

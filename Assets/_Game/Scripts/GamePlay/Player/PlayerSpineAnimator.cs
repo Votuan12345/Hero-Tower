@@ -33,6 +33,9 @@ namespace HeroTower.Player
         private bool _hasDefaultMotionLocalPosition;
         private TrackEntry _pausedMotionTrack;
         private float _pausedMotionTrackTimeScale = 1f;
+        private int _flashVersion;
+        private bool _hasFlashRestoreColor;
+        private Color _flashRestoreColor;
 
         private void Awake() => CacheDefaultMotionLocalPosition();
 
@@ -275,7 +278,40 @@ namespace HeroTower.Player
             _pausedMotionTrackTimeScale = 1f;
         }
 
-        public UniTask PlayHurtAsync(CancellationToken ct) => PlayOneShotAsync(AnimHurt, ct);
+        public UniTask PlayHurtAsync(CancellationToken ct, bool returnToIdle = true)
+            => PlayOneShotAsync(AnimHurt, ct, returnToIdle: returnToIdle);
+
+        public async UniTask PlayHitFlashAsync(Color flashColor, float duration, CancellationToken ct)
+        {
+            var skeleton = skeletonAnimation?.Skeleton;
+            if (skeleton == null)
+                return;
+
+            var version = ++_flashVersion;
+            if (!_hasFlashRestoreColor)
+            {
+                _flashRestoreColor = GetSkeletonColor(skeleton);
+                _hasFlashRestoreColor = true;
+            }
+
+            SetSkeletonColor(skeleton, flashColor);
+
+            try
+            {
+                if (duration > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(duration), cancellationToken: ct);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (_flashVersion == version && skeletonAnimation?.Skeleton != null)
+                {
+                    SetSkeletonColor(skeletonAnimation.Skeleton, _flashRestoreColor);
+                    _hasFlashRestoreColor = false;
+                }
+            }
+        }
+
         public UniTask PlayDieAsync(CancellationToken ct) => PlayOneShotAsync(AnimDie, ct);
 
         public async UniTask PlayBowAttackAsync(
@@ -388,11 +424,33 @@ namespace HeroTower.Player
                 skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
 
+        private static Color GetSkeletonColor(Skeleton skeleton)
+            => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
+
+        private static void SetSkeletonColor(Skeleton skeleton, Color color)
+        {
+            skeleton.R = color.r;
+            skeleton.G = color.g;
+            skeleton.B = color.b;
+            skeleton.A = color.a;
+        }
+
+        private void ResetHitFlash()
+        {
+            _flashVersion++;
+
+            if (_hasFlashRestoreColor && skeletonAnimation?.Skeleton != null)
+                SetSkeletonColor(skeletonAnimation.Skeleton, _flashRestoreColor);
+
+            _hasFlashRestoreColor = false;
+        }
+
         private void OnDisable()
         {
             _activeMotionTween?.Kill();
             _activeMotionTween = null;
             RestorePausedMotionAnimation();
+            ResetHitFlash();
 
             var motionRoot = GetModelMotionRoot();
             if (motionRoot != null)

@@ -19,24 +19,40 @@ MonoBehaviour:
   attackA:
     steps:
     - animationName: bow_attacks_1
+      hitEvents:
+      - delay: 0.8
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents: []
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
       fallbackDuration: 0.4
   attackB:
     steps:
     - animationName: bow_attacks_2
+      hitEvents:
+      - delay: 0.8
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents: []
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
       fallbackDuration: 0.4

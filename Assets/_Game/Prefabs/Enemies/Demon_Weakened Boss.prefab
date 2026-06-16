@@ -283,10 +283,10 @@ MonoBehaviour:
   _powerDisplay: {fileID: 6011180012786653413}
   renderers:
   - {fileID: 4885609813598338179}
-  attackVFXs:
-  - vfxObj: {fileID: 6944453439549594757}
-    delay: 0.25
+  vfxSlot: {fileID: 7907007340287438702}
   _spineAnimator: {fileID: 2965900268990979030}
+  hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+  hitFlashDuration: 0.1
 --- !u!1 &7848799002363958941
 GameObject:
   m_ObjectHideFlags: 0
@@ -315,8 +315,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6944453439549594752}
+  m_Children: []
   m_Father: {fileID: 2988867044966212667}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8140176481002119585
@@ -514,89 +513,4 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
     type: 3}
   m_PrefabInstance: {fileID: 2747344089232891330}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &5021130949157372336
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 7907007340287438702}
-    m_Modifications:
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -5.56
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 5.76
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196149, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_Name
-      value: CFXR4 Sword Trail GHOST (180 Spiral)
-      objectReference: {fileID: 0}
-    - target: {fileID: 2733971271580196149, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-        type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 1b13a73b02ce5d541beaf7a77af9a500, type: 3}
---- !u!4 &6944453439549594752 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2733971271580196144, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-    type: 3}
-  m_PrefabInstance: {fileID: 5021130949157372336}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &6944453439549594757 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2733971271580196149, guid: 1b13a73b02ce5d541beaf7a77af9a500,
-    type: 3}
-  m_PrefabInstance: {fileID: 5021130949157372336}
   m_PrefabAsset: {fileID: 0}

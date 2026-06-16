@@ -37,13 +37,17 @@ namespace HeroTower.Player
         [SerializeField] private float playerAttackDuration = 0.5f;
         [SerializeField] private float playerHurtDuration   = 0.3f;
         [SerializeField] private float playerDieDuration    = 0.8f;
+
+        [Header("Hit Reaction")]
+        [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
+        [SerializeField, Min(0f)] private float hitFlashDuration = 0.12f;
         
         [Header("Spine")]
         [SerializeField] private PlayerSpineAnimator spineAnimator;
         [SerializeField] private PlayerAppearanceController appearanceController;
 
         [Header("Bow")]
-        [SerializeField] private float bowStopOffsetBonus = 1.2f;
+        [SerializeField] private float bowStopOffsetBonus = 1.5f;
 
         [Header("Default Weapon")]
         [SerializeField] private WeaponDataSO unarmedWeaponData;
@@ -116,6 +120,9 @@ namespace HeroTower.Player
 
         // CancellationToken cho combat sequence
         private CancellationTokenSource _interactionCts;
+        private CancellationTokenSource _hurtReactionCts;
+        private int _hurtReactionVersion;
+        private bool _isDying;
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
         private PlayerInteractionHandler _interactionHandler;
         // ─── Helper — Divine Sword mode check ────────────────────────────────────
@@ -151,6 +158,8 @@ namespace HeroTower.Player
             _powerTween?.Kill();
             _interactionCts?.Cancel();
             _interactionCts?.Dispose();
+            _hurtReactionCts?.Cancel();
+            _hurtReactionCts?.Dispose();
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -174,6 +183,8 @@ namespace HeroTower.Player
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
             SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
+            ResetHurtReaction();
+            _isDying = false;
             
             SetFacing(isPlayerFaceRight);
             spineAnimator?.PlayIdle();
@@ -714,6 +725,8 @@ namespace HeroTower.Player
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
             ResetInteractionCts();
+            ResetHurtReaction();
+            _isDying = false;
             
             SetPower(revivePower, false);
             StateMachine.DeadState.OnRevived();
@@ -758,11 +771,13 @@ namespace HeroTower.Player
             spineAnimator?.PlayDanceWinLoop();
         }
         
-        public UniTask PlayAttackAsync(CancellationToken ct, Vector3? arrowTarget = null)
+        public async UniTask PlayAttackAsync(
+            CancellationToken ct,
+            Vector3? arrowTarget = null,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit = null)
         {
             AudioManager.Instance.PlayPlayerAttack(CurrentWeapon);
-            
-            UniTask trigger;
+            var hitTasks = new List<UniTask>();
 
             if (spineAnimator != null)
             {
@@ -772,6 +787,7 @@ namespace HeroTower.Player
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
                     PlayAttackStepVFX(step, hasSequenceData, isA, token);
+                    ScheduleAttackStepHits(step, onHit, hitTasks, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step)
@@ -779,32 +795,100 @@ namespace HeroTower.Player
                     DisableStepEndVFX(step);
                 }
 
-                trigger = (CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue)
+                _lastAttackWasA = !_lastAttackWasA;
+
+                var trigger = (CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue)
                     ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, OnStepStarted, OnStepEnded)
                     : spineAnimator.PlayAttackAsync(CurrentWeaponData, isA, ct, OnStepStarted, OnStepEnded);
+
+                await trigger;
             }
             else
             {
-                trigger = UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
+                _lastAttackWasA = !_lastAttackWasA;
+                ScheduleAttackHit(new AttackHitEvent(), onHit, hitTasks, ct);
+                await UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
             }
 
-            _lastAttackWasA = !_lastAttackWasA;
-            return trigger;
+            if (hitTasks.Count > 0)
+                await UniTask.WhenAll(hitTasks);
+        }
+
+        private static void ScheduleAttackStepHits(
+            WeaponAttackStep step,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            List<UniTask> hitTasks,
+            CancellationToken ct)
+        {
+            if (onHit == null || hitTasks == null)
+                return;
+
+            if (step?.hitEvents == null || step.hitEvents.Count == 0)
+                return;
+
+            foreach (var hitEvent in step.hitEvents)
+                ScheduleAttackHit(hitEvent, onHit, hitTasks, ct);
+        }
+
+        private static void ScheduleAttackHit(
+            AttackHitEvent hitEvent,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            List<UniTask> hitTasks,
+            CancellationToken ct)
+        {
+            if (onHit == null || hitTasks == null)
+                return;
+
+            hitTasks.Add(PlayAttackHitAsync(hitEvent ?? new AttackHitEvent(), onHit, ct));
+        }
+
+        private static async UniTask PlayAttackHitAsync(
+            AttackHitEvent hitEvent,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            CancellationToken ct)
+        {
+            var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
+            if (delay > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
+            await onHit(hitEvent, ct);
         }
 
         public async UniTask PlayHurtAsync(CancellationToken ct)
         {
+            if (_isDying)
+                return;
+
             AudioManager.Instance.PlayPlayerHurt();
 
-            if (spineAnimator != null)
+            var reactionToken = BeginHurtReaction(ct, out var version);
+
+            try
             {
-                await spineAnimator.PlayHurtAsync(ct);
+                if (spineAnimator != null)
+                {
+                    spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, reactionToken).Forget();
+                    await spineAnimator.PlayHurtAsync(reactionToken, returnToIdle: false);
+                }
+                else
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: reactionToken);
+                }
             }
-            else await UniTask.Delay(TimeSpan.FromSeconds(playerHurtDuration), cancellationToken: ct);
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (IsCurrentHurtReaction(version) && !_isDying)
+                    spineAnimator?.PlayIdle();
+            }
         }
 
         public async UniTask PlayDieAsync(CancellationToken ct)
         {
+            _isDying = true;
+            CancelHurtReaction();
+
             AudioManager.Instance.PlayPlayerDie();
             if (spineAnimator != null)
             {
@@ -814,6 +898,33 @@ namespace HeroTower.Player
             {
                 await UniTask.Delay(TimeSpan.FromSeconds(playerDieDuration), cancellationToken: ct);
             }
+        }
+
+        private CancellationToken BeginHurtReaction(CancellationToken externalToken, out int version)
+        {
+            CancelHurtReaction();
+            _hurtReactionCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+            version = ++_hurtReactionVersion;
+            return _hurtReactionCts.Token;
+        }
+
+        private bool IsCurrentHurtReaction(int version)
+            => version == _hurtReactionVersion && _hurtReactionCts != null && !_hurtReactionCts.IsCancellationRequested;
+
+        private void ResetHurtReaction()
+        {
+            CancelHurtReaction();
+            _hurtReactionVersion++;
+        }
+
+        private void CancelHurtReaction()
+        {
+            if (_hurtReactionCts == null)
+                return;
+
+            _hurtReactionCts.Cancel();
+            _hurtReactionCts.Dispose();
+            _hurtReactionCts = null;
         }
         
         #region SetItem: Weapon/Armor

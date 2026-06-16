@@ -22,3 +22,15 @@ MonoBehaviour:
   powerTextOffsetY: 9.15
   divineSwordOffsetY: 9
   power: 1
+  attackHitEvents:
+  - delay: 0.3
+    playTargetHurt: 1
+    shakeCamera: 0
+    shakeForce: 0.35
+  attackVFXs:
+  - vfxPrefab: {fileID: 6437683931261311713, guid: a5e9c8562525773478b0ae64cc062bba,
+      type: 3}
+    offset: {x: -5.99, y: 5.76, z: 0}
+    delay: 0.25
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 5, y: -5, z: 5}

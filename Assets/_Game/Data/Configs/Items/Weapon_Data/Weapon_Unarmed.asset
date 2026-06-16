@@ -15,59 +15,152 @@ MonoBehaviour:
   weaponType: 0
   tier: 1
   skinName: weapon/unarmed
+  arrowSprite: {fileID: 0}
   attackA:
     steps:
     - animationName: unarmed_attacks_1/unarmed_attacks_1_1_ForwardDash
+      hitEvents:
+      - delay: 0.2
+        playTargetHurt: 1
+        shakeCamera: 0
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
         offset: {x: -1.154, y: 0.96, z: 0}
         delay: 0.2
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_1/unarmed_attacks_1_2
+      hitEvents:
+      - delay: 0.25
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
         offset: {x: -1.759, y: 1.526, z: 0}
         delay: 0.25
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_1/unarmed_attacks_1_3
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
         offset: {x: -1.759, y: 1.526, z: 0}
         delay: 0.3
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
   attackB:
     steps:
     - animationName: unarmed_attacks_2/unarmed_attacks_2_1_BackDash
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
         offset: {x: -1.06, y: 1.112, z: 0}
         delay: 0.3
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_2/unarmed_attacks_2_2_ForwardDash
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
         offset: {x: -1.46, y: 1.329, z: 0}
         delay: 0.3
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_2/unarmed_attacks_2_3
+      hitEvents:
+      - delay: 0.15
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
       vfxEvents:
       - vfxPrefab: {fileID: 5472961092710451687, guid: 849dafb8f0a86ee4081c8769a9b8ec14,
           type: 3}
         offset: {x: 0.07, y: 1.87, z: 0}
         delay: 0.1
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
       fallbackDuration: 0.2
-  vfxAttackA:
-    vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
-      type: 3}
-    offset: {x: -1.8, y: 1.55, z: 0}
-    delay: 0.5
-  vfxAttackB:
-    vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
-      type: 3}
-    offset: {x: -1.5, y: 1.31, z: 0}
-    delay: 0.25
