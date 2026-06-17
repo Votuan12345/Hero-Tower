@@ -18,21 +18,24 @@ namespace HeroTower.Entities
         public string skinName;
 
         [Header("Arrow Sprite")]
+        [HideIf(nameof(IsHideArrowSprite))]
         public Sprite arrowSprite;
-        
+
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
 
         public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
-        
+
+        private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
+
         public string GetSkinNameOrDefault()
         {
             return string.IsNullOrWhiteSpace(skinName)
                 ? GetDefaultSkinName(weaponType)
                 : skinName;
         }
-        
+
         public static string GetDefaultSkinName(WeaponType weaponsType)
         {
             return weaponsType switch
@@ -105,6 +108,10 @@ namespace HeroTower.Entities
         [Tooltip("Bật nếu step phải chờ tween xong rồi mới chuyển step tiếp theo.")]
         public bool waitForComplete;
 
+        [HideIf(nameof(Hide))]
+        [Tooltip("VFX chay theo timeline cua motion/teleport, khong doi animation step bat dau.")]
+        public List<WeaponAttackVFXEvent> vfxEvents = new();
+
         private bool Hide => !enabled;
         private bool HideTweenFields => Hide || mode != WeaponAttackMotionMode.Tween;
         private bool HideTeleportFields => Hide || mode != WeaponAttackMotionMode.Teleport;
@@ -143,19 +150,13 @@ namespace HeroTower.Entities
         public GameObject vfxPrefab;
         public Vector3 offset;
         public float delay;
+        public Vector3 localRotation;
+        public Vector3 localScale = Vector3.one;
 
         [Tooltip("Tắt VFX khi animation step hiện tại kết thúc. Hữu ích cho Trail/Beam/Loop VFX.")]
         public bool disableOnStepEnd;
 
         [Tooltip("0 = không tự tắt. > 0 thì VFX tự tắt sau số giây này, tính từ lúc được bật.")]
         public float autoDisableAfter;
-    }
-
-    [System.Serializable]
-    public class WeaponVFXConfig
-    {
-        public GameObject vfxPrefab;
-        public Vector3 offset;
-        public float delay;
     }
 }
