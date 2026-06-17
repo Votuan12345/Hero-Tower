@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29d014e328206fc418f8bc25e3b2c7ce, type: 3}
+  m_Name: Enemy_Goblin_Weakened Boss
+  m_EditorClassIdentifier: 
+  entityId: Goblin_Weakened Boss
+  audioProfileId: default_enemy
+  displayName: Goblin Weakened Boss
+  prefab: {fileID: 3700501202293403582, guid: 6b00ad8543a2d45418262fa86b8d6474, type: 3}
+  icon: {fileID: 0}
+  isBlocked: 1
+  stopOffset: 5.5
+  powerTextOffsetY: 10.72
+  divineSwordOffsetY: 9
+  power: 1
+  attackHitEvents:
+  - delay: 0.33
+    playTargetHurt: 1
+    shakeCamera: 0
+    shakeForce: 0.35
+  attackVFXs:
+  - vfxPrefab: {fileID: 5128654774130827753, guid: 72d3ffb38d090f94a9621535fe4c07f9,
+      type: 3}
+    offset: {x: -7.26, y: 5.76, z: 0}
+    delay: 0.25
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 7, y: -7, z: 7}

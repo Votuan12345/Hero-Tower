@@ -8,7 +8,8 @@ namespace HeroTower.Entities
 {
     public class RewardRoomEntity : BaseEntity
     {
-        [SerializeField] private float openDelay = 0.35f;
+        [SerializeField] private float openDelay = 0.2f;
+        [SerializeField] private ChestSpineAnimator chestAnimator;
         [SerializeField] private RewardRoomVisual visual;
 
         private RewardRoomDataSO _rewardRoomData;
@@ -23,6 +24,7 @@ namespace HeroTower.Entities
         {
             base.Initialize(data);
             _rewardRoomData = data;
+            chestAnimator?.Init();
             visual?.ResetVisual();
             MapController.Current?.RegisterEntity(node, this);
         }
@@ -34,9 +36,13 @@ namespace HeroTower.Entities
 
         public async UniTask PlayOpenAsync(IReadOnlyList<RewardRoomRewardEntry> rewards, CancellationToken ct)
         {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+
+            if (chestAnimator != null)
+                await chestAnimator.PlayClickOpenAsync(ct);
+
             if (visual != null)
             {
-                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
                 await visual.PlayOpenAsync(rewards, ct);
                 return;
             }

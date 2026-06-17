@@ -22,3 +22,35 @@ MonoBehaviour:
   powerTextOffsetY: 7
   divineSwordOffsetY: 9
   power: 1
+  attackHitEvents:
+  - delay: 0.1
+    playTargetHurt: 1
+    shakeCamera: 0
+    shakeForce: 0.35
+  - delay: 0.28
+    playTargetHurt: 1
+    shakeCamera: 0
+    shakeForce: 0.35
+  - delay: 0.535
+    playTargetHurt: 1
+    shakeCamera: 0
+    shakeForce: 0.35
+  attackVFXs:
+  - vfxPrefab: {fileID: 6790627642240297124, guid: c2db7f94af71c824cb43d5bb3768d239,
+      type: 3}
+    offset: {x: 0.39, y: 2.34, z: 0}
+    delay: 0.05
+    rotation: {x: 0, y: 0, z: -127}
+    localScale: {x: -2, y: 2, z: 2}
+  - vfxPrefab: {fileID: 6790627642240297124, guid: c2db7f94af71c824cb43d5bb3768d239,
+      type: 3}
+    offset: {x: -2.92, y: 2.63, z: 0}
+    delay: 0.25
+    rotation: {x: 0, y: 0, z: 100}
+    localScale: {x: -2, y: -2, z: 2}
+  - vfxPrefab: {fileID: 6790627642240297124, guid: c2db7f94af71c824cb43d5bb3768d239,
+      type: 3}
+    offset: {x: -3.95, y: 2.34, z: 0}
+    delay: 0.5
+    rotation: {x: 0, y: 0, z: 90}
+    localScale: {x: -2, y: -2, z: 2}

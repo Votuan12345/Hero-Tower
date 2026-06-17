@@ -15,24 +15,30 @@ namespace HeroTower.Entities
         [SerializeField] private float hideDuration = 0.2f;
 
         private Vector3 _startLocalPosition;
+        private Vector3 _iconDefaultLocalPosition;
+        private Vector3 _iconDefaultLocalScale;
+        private Vector3 _textDefaultLocalPosition;
         private Sequence _sequence;
 
         private void Awake()
         {
             _startLocalPosition = transform.localPosition;
+            CacheDefaultLayout();
             HideImmediate();
 
-            var render = text.GetComponent<MeshRenderer>();
+            var render = text != null ? text.GetComponent<MeshRenderer>() : null;
 
-            if (render != null)
+            if (render != null && iconRenderer != null)
             {
                 render.sortingLayerName = iconRenderer.sortingLayerName;
                 render.sortingOrder = iconRenderer.sortingOrder + 1;
             }
         }
 
-        public void Setup(Sprite icon, string label)
+        public void Setup(Sprite icon, string label, RewardRoomRewardViewLayout layout = null)
         {
+            ApplyLayout(layout);
+
             if (iconRenderer != null)
             {
                 iconRenderer.sprite = icon;
@@ -47,6 +53,39 @@ namespace HeroTower.Entities
 
             transform.localPosition = _startLocalPosition;
             gameObject.SetActive(true);
+        }
+
+        private void CacheDefaultLayout()
+        {
+            if (iconRenderer != null)
+            {
+                _iconDefaultLocalPosition = iconRenderer.transform.localPosition;
+                _iconDefaultLocalScale = iconRenderer.transform.localScale;
+            }
+
+            if (text != null)
+                _textDefaultLocalPosition = text.transform.localPosition;
+        }
+
+        private void ApplyLayout(RewardRoomRewardViewLayout layout)
+        {
+            if (iconRenderer != null)
+            {
+                iconRenderer.transform.localPosition = layout != null && layout.overrideIconLocalPosition
+                    ? layout.iconLocalPosition
+                    : _iconDefaultLocalPosition;
+
+                iconRenderer.transform.localScale = layout != null && layout.overrideIconScale
+                    ? layout.iconLocalScale
+                    : _iconDefaultLocalScale;
+            }
+
+            if (text != null)
+            {
+                text.transform.localPosition = layout != null && layout.overrideLabelLocalPosition
+                    ? layout.labelLocalPosition
+                    : _textDefaultLocalPosition;
+            }
         }
 
         public async UniTask PlayAsync()

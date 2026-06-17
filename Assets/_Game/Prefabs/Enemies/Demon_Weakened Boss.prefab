@@ -283,10 +283,10 @@ MonoBehaviour:
   _powerDisplay: {fileID: 6011180012786653413}
   renderers:
   - {fileID: 4885609813598338179}
-  attackVFXs:
-  - vfxObj: {fileID: 6944453439549594757}
-    delay: 0.25
+  vfxSlot: {fileID: 7907007340287438702}
   _spineAnimator: {fileID: 2965900268990979030}
+  hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+  hitFlashDuration: 0.1
 --- !u!1 &7848799002363958941
 GameObject:
   m_ObjectHideFlags: 0
@@ -315,8 +315,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 6944453439549594752}
+  m_Children: []
   m_Father: {fileID: 2988867044966212667}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8140176481002119585

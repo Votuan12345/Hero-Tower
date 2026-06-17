@@ -11,24 +11,26 @@ using UnityEngine;
 
 namespace HeroTower.Entities
 {
-    [Serializable]
-    public class EnemyAttackVFXConfig
-    {
-        public GameObject vfxObj;
-        public float delay;
-    }
-
     public class EnemyEntity : BaseEntity
     {
         [Header("Attack VFX")]
-        [SerializeField] protected List<EnemyAttackVFXConfig> attackVFXs = new();
+        [SerializeField] private Transform vfxSlot;
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
+
+        [Header("Hit Reaction")]
+        [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
+        [SerializeField, Min(0f)] private float hitFlashDuration = 0.06f;
         
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;
 
         protected int _power;
         protected EnemyDataSO _enemyData;
+        public bool HasConfiguredAttackHitEvents => _enemyData?.attackHitEvents != null && _enemyData.attackHitEvents.Count > 0;
+        private CancellationTokenSource _hurtReactionCts;
+        private int _hurtReactionVersion;
+        private bool _isDying;
+        private readonly Dictionary<EnemyAttackVFXConfig, GameObject> _attackVfxInstances = new();
         
         // ─── Init ────────────────────────────────────────────────────────────────
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0)
@@ -36,6 +38,8 @@ namespace HeroTower.Entities
             base.Initialize(data);
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
+            _isDying = false;
+            ResetHurtReaction();
             
             if (_spineAnimator == null)
             {
@@ -46,7 +50,15 @@ namespace HeroTower.Entities
             
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
-            
+
+            SpawnDataAttackVFXs();
+            DisableVFX();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            CancelHurtReaction();
             DisableVFX();
         }
 
@@ -93,15 +105,36 @@ namespace HeroTower.Entities
 
         public virtual async UniTask PlayHurtAsync(CancellationToken ct)
         {
-            if (_spineAnimator != null)
+            if (_isDying)
+                return;
+
+            var reactionToken = BeginHurtReaction(ct, out var version);
+
+            try
             {
-                await _spineAnimator.PlayHurtAsync(ct);
+                if (_spineAnimator != null)
+                {
+                    _spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, reactionToken).Forget();
+                    await _spineAnimator.PlayHurtAsync(reactionToken, returnToIdle: false);
+                }
+                else
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.3f), cancellationToken: reactionToken);
+                }
             }
-            else await UniTask.Delay(TimeSpan.FromSeconds(0.3f), cancellationToken: ct);
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (IsCurrentHurtReaction(version) && !_isDying)
+                    _spineAnimator?.PlayIdle();
+            }
         }
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
+            _isDying = true;
+            CancelHurtReaction();
+
             AudioManager.Instance?.PlayEnemyDie(AudioProfileId);
             
             if (_spineAnimator != null)
@@ -110,16 +143,55 @@ namespace HeroTower.Entities
                 await UniTask.Delay(TimeSpan.FromSeconds(0.6f), cancellationToken: ct);
         }
 
+        public IReadOnlyList<AttackHitEvent> GetAttackHitEvents()
+        {
+            if (HasConfiguredAttackHitEvents)
+                return _enemyData.attackHitEvents;
+
+            return DefaultAttackHitEvents;
+        }
+
+        private static readonly IReadOnlyList<AttackHitEvent> DefaultAttackHitEvents =
+            new[] { new AttackHitEvent() };
+
+        private CancellationToken BeginHurtReaction(CancellationToken externalToken, out int version)
+        {
+            CancelHurtReaction();
+            _hurtReactionCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
+            version = ++_hurtReactionVersion;
+            return _hurtReactionCts.Token;
+        }
+
+        private bool IsCurrentHurtReaction(int version)
+            => version == _hurtReactionVersion && _hurtReactionCts != null && !_hurtReactionCts.IsCancellationRequested;
+
+        private void ResetHurtReaction()
+        {
+            CancelHurtReaction();
+            _hurtReactionVersion++;
+        }
+
+        private void CancelHurtReaction()
+        {
+            if (_hurtReactionCts == null)
+                return;
+
+            _hurtReactionCts.Cancel();
+            _hurtReactionCts.Dispose();
+            _hurtReactionCts = null;
+        }
+
         private async UniTaskVoid PlayAttackVFXAsync(CancellationToken ct)
         {
             try
             {
                 DisableVFX();
 
-                if (attackVFXs != null && attackVFXs.Count > 0)
+                var configs = GetAttackVFXConfigs();
+                if (configs != null && configs.Count > 0)
                 {
-                    foreach (var hit in attackVFXs)
-                        PlayAttackVFXHitAsync(hit, ct).Forget(); 
+                    foreach (var hit in configs)
+                        PlayAttackVFXHitAsync(hit, ct).Forget();
                 }
             }
             catch (OperationCanceledException) { }
@@ -127,27 +199,72 @@ namespace HeroTower.Entities
 
         private async UniTask PlayAttackVFXHitAsync(EnemyAttackVFXConfig config, CancellationToken ct)
         {
-            if (config?.vfxObj == null) return;
+            var instance = GetAttackVFXInstance(config, out var useOffset);
+            if (instance == null) return;
 
             try
             {
                 if (config.delay > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(config.delay), cancellationToken: ct);
 
-                config.vfxObj.SetActive(false);
-                config.vfxObj.SetActive(true);
+                if (useOffset)
+                    instance.transform.localPosition = config.offset;
+
+                instance.SetActive(false);
+                instance.SetActive(true);
             }
             catch (OperationCanceledException) { }
         }
 
         private void DisableVFX()
         {
-            if (attackVFXs == null) return;
-            foreach (var hit in attackVFXs)
+            foreach (var pair in _attackVfxInstances)
             {
-                if (hit?.vfxObj == null) continue;
-                hit.vfxObj.SetActive(false);
+                if (pair.Value != null)
+                    pair.Value.SetActive(false);
             }
+        }
+
+        private IReadOnlyList<EnemyAttackVFXConfig> GetAttackVFXConfigs()
+        {
+            if (_enemyData?.attackVFXs != null && _enemyData.attackVFXs.Count > 0)
+                return _enemyData.attackVFXs;
+
+            return null;
+        }
+
+        private void SpawnDataAttackVFXs()
+        {
+            if (_enemyData?.attackVFXs == null)
+                return;
+
+            foreach (var config in _enemyData.attackVFXs)
+            {
+                if (config?.vfxPrefab == null || _attackVfxInstances.ContainsKey(config))
+                    continue;
+
+                var parent = vfxSlot != null ? vfxSlot : transform;
+                var instance = Instantiate(config.vfxPrefab, parent);
+                instance.transform.localPosition = config.offset;
+                instance.transform.localScale = config.localScale;
+                instance.transform.localRotation = Quaternion.Euler(config.rotation);
+                instance.SetActive(false);
+                _attackVfxInstances.Add(config, instance);
+            }
+        }
+
+        private GameObject GetAttackVFXInstance(EnemyAttackVFXConfig config, out bool useOffset)
+        {
+            useOffset = false;
+            if (config == null) return null;
+
+            if (_attackVfxInstances.TryGetValue(config, out var instance) && instance != null)
+            {
+                useOffset = true;
+                return instance;
+            }
+
+            return null;
         }
     }
 }

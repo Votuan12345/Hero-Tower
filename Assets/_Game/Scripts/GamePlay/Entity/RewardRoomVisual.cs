@@ -1,19 +1,45 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using HeroTower.Shared;
 using UnityEngine;
 
 namespace HeroTower.Entities
 {
+    [System.Serializable]
+    public class RewardRoomRewardViewLayout
+    {
+        public bool overrideIconLocalPosition;
+        public Vector3 iconLocalPosition;
+
+        public bool overrideIconScale;
+        public Vector3 iconLocalScale = Vector3.one;
+
+        public bool overrideLabelLocalPosition;
+        public Vector3 labelLocalPosition;
+    }
+
+    [System.Serializable]
+    public class RewardRoomItemTypeViewLayout
+    {
+        public ItemType itemType;
+        public RewardRoomRewardViewLayout layout = new();
+    }
+
     public class RewardRoomVisual : MonoBehaviour
     {
-        [Header("Chest")]
-        [SerializeField] private GameObject closedChest;
-        [SerializeField] private GameObject openedChest;
-
         [Header("Reward Views")]
         [SerializeField] private List<RewardRoomRewardView> rewardViews = new();
         [SerializeField] private float rewardStepDelay = 0.08f;
+
+        [Header("Reward Layouts")]
+        [SerializeField] private RewardRoomRewardViewLayout defaultLayout = new();
+        [SerializeField] private RewardRoomRewardViewLayout coinLayout = new();
+        [SerializeField] private RewardRoomRewardViewLayout keyLayout = new();
+        [SerializeField] private RewardRoomRewardViewLayout powerAddLayout = new();
+        [SerializeField] private RewardRoomRewardViewLayout powerMultiplyLayout = new();
+        [SerializeField] private RewardRoomRewardViewLayout itemDefaultLayout = new();
+        [SerializeField] private List<RewardRoomItemTypeViewLayout> itemTypeLayouts = new();
 
         [Header("Default Icons")]
         [SerializeField] private Sprite coinIcon;
@@ -24,18 +50,12 @@ namespace HeroTower.Entities
 
         public void ResetVisual()
         {
-            if (closedChest != null) closedChest.SetActive(true);
-            if (openedChest != null) openedChest.SetActive(false);
-
             foreach (var view in rewardViews)
                 view?.HideImmediate();
         }
 
         public async UniTask PlayOpenAsync(IReadOnlyList<RewardRoomRewardEntry> rewards, CancellationToken ct)
         {
-            if (closedChest != null) closedChest.SetActive(false);
-            if (openedChest != null) openedChest.SetActive(true);
-
             if (rewards == null || rewards.Count == 0)
                 return;
 
@@ -54,7 +74,7 @@ namespace HeroTower.Entities
                 var view = rewardViews[viewIndex++];
                 if (view == null) continue;
 
-                view.Setup(GetRewardIcon(reward), GetRewardLabel(reward));
+                view.Setup(GetRewardIcon(reward), GetRewardLabel(reward), GetRewardLayout(reward));
                 await view.PlayAsync();
 
                 if (rewardStepDelay > 0f)
@@ -76,6 +96,38 @@ namespace HeroTower.Entities
                     : fallbackItemIcon,
                 _ => fallbackItemIcon
             };
+        }
+
+        private RewardRoomRewardViewLayout GetRewardLayout(RewardRoomRewardEntry reward)
+        {
+            if (reward == null)
+                return defaultLayout;
+
+            return reward.rewardType switch
+            {
+                RewardRoomRewardType.Coin => coinLayout ?? defaultLayout,
+                RewardRoomRewardType.Key => keyLayout ?? defaultLayout,
+                RewardRoomRewardType.Power => reward.powerMode == RewardRoomPowerMode.Multiply
+                    ? powerMultiplyLayout ?? defaultLayout
+                    : powerAddLayout ?? defaultLayout,
+                RewardRoomRewardType.Item => GetItemRewardLayout(reward),
+                _ => defaultLayout
+            };
+        }
+
+        private RewardRoomRewardViewLayout GetItemRewardLayout(RewardRoomRewardEntry reward)
+        {
+            var itemType = reward.itemData != null ? reward.itemData.itemType : (ItemType?)null;
+            if (itemType.HasValue && itemTypeLayouts != null)
+            {
+                foreach (var itemLayout in itemTypeLayouts)
+                {
+                    if (itemLayout != null && itemLayout.itemType == itemType.Value)
+                        return itemLayout.layout ?? itemDefaultLayout ?? defaultLayout;
+                }
+            }
+
+            return itemDefaultLayout ?? defaultLayout;
         }
 
         private static string GetRewardLabel(RewardRoomRewardEntry reward)

@@ -183,7 +183,7 @@ namespace HeroTower.Player
                     var result = InteractionResolver.ResolveItem(item, virtualPower);
 
                     if (item is TrapEntity trap)
-                        await trap.PlayInteractVisualAsync(ct);
+                        await UniTask.WhenAll(trap.PlayInteractVisualAsync(ct), _player.PlayHurtAsync(ct));
                     else if (item.ItemType == ItemType.DeBuff)
                         await item.PlayInteractVisualAsync(ct);
 

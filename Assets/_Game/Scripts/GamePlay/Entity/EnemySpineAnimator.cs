@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Spine;
 using Spine.Unity;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ namespace HeroTower.Entities
         protected const string AnimFight = "fight";
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
+        private int _flashVersion;
+        private bool _hasFlashRestoreColor;
+        private Color _flashRestoreColor;
         
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
@@ -34,8 +38,39 @@ namespace HeroTower.Entities
         public UniTask PlayAttackAsync(CancellationToken ct)
             => PlayOneShotAsync(mainSkeleton, AnimFight, ct);
 
-        public UniTask PlayHurtAsync(CancellationToken ct)
-            => PlayOneShotAsync(mainSkeleton, AnimHurt, ct);
+        public UniTask PlayHurtAsync(CancellationToken ct, bool returnToIdle = true)
+            => PlayOneShotAsync(mainSkeleton, AnimHurt, ct, returnToIdle);
+
+        public async UniTask PlayHitFlashAsync(Color flashColor, float duration, CancellationToken ct)
+        {
+            var skeleton = mainSkeleton?.Skeleton;
+            if (skeleton == null)
+                return;
+
+            var version = ++_flashVersion;
+            if (!_hasFlashRestoreColor)
+            {
+                _flashRestoreColor = GetSkeletonColor(skeleton);
+                _hasFlashRestoreColor = true;
+            }
+
+            SetSkeletonColor(skeleton, flashColor);
+
+            try
+            {
+                if (duration > 0f)
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(duration), cancellationToken: ct);
+            }
+            catch (System.OperationCanceledException) { }
+            finally
+            {
+                if (_flashVersion == version && mainSkeleton?.Skeleton != null)
+                {
+                    SetSkeletonColor(mainSkeleton.Skeleton, _flashRestoreColor);
+                    _hasFlashRestoreColor = false;
+                }
+            }
+        }
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
@@ -63,7 +98,7 @@ namespace HeroTower.Entities
         
         // ─── Internal ────────────────────────────────────────────────────────────
         protected static async UniTask PlayOneShotAsync(SkeletonAnimation skeleton,
-            string animName, CancellationToken ct)
+            string animName, CancellationToken ct, bool returnToIdle = true)
         {
             if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
                 return;
@@ -100,14 +135,36 @@ namespace HeroTower.Entities
                 throw;
             }
             
-            if (animName != AnimDie)
+            if (returnToIdle && animName != AnimDie)
                 skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+        }
+
+        protected static Color GetSkeletonColor(Skeleton skeleton)
+            => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
+
+        protected static void SetSkeletonColor(Skeleton skeleton, Color color)
+        {
+            skeleton.R = color.r;
+            skeleton.G = color.g;
+            skeleton.B = color.b;
+            skeleton.A = color.a;
+        }
+
+        protected void ResetHitFlash()
+        {
+            _flashVersion++;
+
+            if (_hasFlashRestoreColor && mainSkeleton?.Skeleton != null)
+                SetSkeletonColor(mainSkeleton.Skeleton, _flashRestoreColor);
+
+            _hasFlashRestoreColor = false;
         }
 
         public virtual void ResetToIdle()
         {
             if (dieSkeleton != null) dieSkeleton.gameObject.SetActive(false);
             mainSkeleton.gameObject.SetActive(true);
+            ResetHitFlash();
             PlayIdle();
 
             ShowDisableObjectsWhenDead(true);

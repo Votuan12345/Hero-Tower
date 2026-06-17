@@ -39,7 +39,8 @@ namespace HeroTower.Entities
 
             trackEntry.Complete += _ => tcs.TrySetResult();
             trackEntry.Interrupt += _ => tcs.TrySetResult();
-
+            trackEntry.End += _ => tcs.TrySetResult();
+            
             await tcs.Task.AttachExternalCancellation(ct);
 
             if (returnToIdle && !string.IsNullOrEmpty(idleAnimation))

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Player;
 using HeroTower.Shared;
@@ -46,6 +47,15 @@ public class WeaponVFXTester : MonoBehaviour
     [SerializeField] private GameObject arrowIdle;
     [SerializeField] private ArrowProjectile arrowFly;
 
+    [Header("Hit Reaction Preview")] [SerializeField]
+    private bool previewHitReaction = true;
+
+    [SerializeField] private SkeletonAnimation targetSkeletonAnimation;
+    [SerializeField] private string targetIdleAnim = "idle";
+    [SerializeField] private string targetHurtAnim = "hurt";
+    [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
+    [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
+
     private const string AnimIdle = "idle";
     private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _vfxInstances = new();
     private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
@@ -58,6 +68,10 @@ public class WeaponVFXTester : MonoBehaviour
     private bool[] _hiddenMotionRendererStates;
     private TrackEntry _pausedMotionTrack;
     private float _pausedMotionTrackTimeScale = 1f;
+    private int _targetReactionVersion;
+    private int _targetFlashVersion;
+    private bool _hasTargetFlashRestoreColor;
+    private Color _targetFlashRestoreColor;
 
     private bool IsManualSource => sequenceSource == AttackSequenceSource.Manual;
     private Transform VfxParent => vfxSlot != null ? vfxSlot : transform;
@@ -105,6 +119,7 @@ public class WeaponVFXTester : MonoBehaviour
         StopCurrentRoutine();
         HideAllVFX();
         ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
 
         if (skeletonAnimation != null)
             skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
@@ -172,6 +187,7 @@ public class WeaponVFXTester : MonoBehaviour
             }
 
             TriggerStepVFX(step);
+            TriggerStepHitEvents(step);
             yield return PlayAnimationStep(step);
             DisableStepEndVFX(step);
 
@@ -238,7 +254,7 @@ public class WeaponVFXTester : MonoBehaviour
 
         ShowIdleArrow(true);
         ShowFlyArrow(false);
-        
+
         if (string.IsNullOrWhiteSpace(animName))
         {
             Debug.LogWarning("[WeaponVFXTester] Empty animationName. Waiting fallback duration.");
@@ -260,10 +276,11 @@ public class WeaponVFXTester : MonoBehaviour
             ShowIdleArrow(false);
 
             if (arrowFly == null || arrowIdle == null) return;
-            
+
             arrowFly.transform.position = arrowIdle.transform.position;
             arrowFly.transform.rotation = arrowIdle.transform.rotation;
-            arrowFly.FlyToAsync(transform.position + new Vector3(-4.5f, 3f, 0f), this.GetCancellationTokenOnDestroy()).Forget();
+            arrowFly.FlyToAsync(transform.position + new Vector3(-4.5f, 3f, 0f), this.GetCancellationTokenOnDestroy())
+                .Forget();
         }
 
         bool completed = false;
@@ -294,7 +311,7 @@ public class WeaponVFXTester : MonoBehaviour
         }
     }
 
-private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
+    private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
     {
         if (steps == null) return;
 
@@ -364,6 +381,132 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
         }
     }
 
+    private void TriggerStepHitEvents(WeaponAttackStep step)
+    {
+        if (!previewHitReaction)
+            return;
+
+        if (step?.hitEvents != null && step.hitEvents.Count > 0)
+        {
+            foreach (var hitEvent in step.hitEvents)
+                StartCoroutine(PlayHitEvent(hitEvent));
+
+            return;
+        }
+    }
+
+    private IEnumerator PlayHitEvent(AttackHitEvent hitEvent)
+    {
+        hitEvent ??= new AttackHitEvent();
+
+        var delay = Mathf.Max(0f, hitEvent.delay);
+        if (delay > 0f)
+            yield return new WaitForSeconds(delay);
+
+        Debug.Log(
+            $"[WeaponVFXTester] Hit event: delay={delay:F2}, hurt={hitEvent.playTargetHurt}, shake={hitEvent.shakeCamera}, force={hitEvent.shakeForce:F2}");
+
+        if (hitEvent.shakeCamera)
+            GameManager.Instance?.PlayShake(hitEvent.shakeForce);
+
+        if (hitEvent.playTargetHurt)
+            PlayTargetReaction();
+    }
+
+    private void PlayTargetReaction()
+    {
+        if (targetSkeletonAnimation == null)
+        {
+            Debug.Log("[WeaponVFXTester] Hit reached, but targetSkeletonAnimation is null.");
+            return;
+        }
+
+        var version = ++_targetReactionVersion;
+        StartCoroutine(PlayTargetFlash(version));
+        StartCoroutine(PlayTargetHurt(version));
+    }
+
+    private IEnumerator PlayTargetHurt(int version)
+    {
+        if (targetSkeletonAnimation?.AnimationState == null)
+            yield break;
+
+        if (string.IsNullOrWhiteSpace(targetHurtAnim) ||
+            targetSkeletonAnimation.Skeleton?.Data?.FindAnimation(targetHurtAnim) == null)
+        {
+            Debug.LogWarning($"[WeaponVFXTester] Target hurt animation not found: {targetHurtAnim}");
+            yield break;
+        }
+
+        var completed = false;
+        var trackEntry = targetSkeletonAnimation.AnimationState.SetAnimation(0, targetHurtAnim, loop: false);
+        trackEntry.Complete += _ => completed = true;
+        trackEntry.Interrupt += _ => completed = true;
+
+        while (!completed)
+            yield return null;
+
+        if (version == _targetReactionVersion)
+            PlayTargetIdle();
+    }
+
+    private IEnumerator PlayTargetFlash(int version)
+    {
+        var skeleton = targetSkeletonAnimation?.Skeleton;
+        if (skeleton == null)
+            yield break;
+
+        var flashVersion = ++_targetFlashVersion;
+        if (!_hasTargetFlashRestoreColor)
+        {
+            _targetFlashRestoreColor = GetSkeletonColor(skeleton);
+            _hasTargetFlashRestoreColor = true;
+        }
+
+        SetSkeletonColor(skeleton, hitFlashColor);
+
+        if (hitFlashDuration > 0f)
+            yield return new WaitForSeconds(hitFlashDuration);
+
+        if (version == _targetReactionVersion &&
+            flashVersion == _targetFlashVersion &&
+            targetSkeletonAnimation?.Skeleton != null)
+        {
+            SetSkeletonColor(targetSkeletonAnimation.Skeleton, _targetFlashRestoreColor);
+            _hasTargetFlashRestoreColor = false;
+        }
+    }
+
+    private void PlayTargetIdle()
+    {
+        if (targetSkeletonAnimation == null || string.IsNullOrWhiteSpace(targetIdleAnim))
+            return;
+
+        targetSkeletonAnimation.AnimationState.SetAnimation(0, targetIdleAnim, loop: true);
+    }
+
+    private void ResetTargetReaction()
+    {
+        _targetReactionVersion++;
+        _targetFlashVersion++;
+
+        if (_hasTargetFlashRestoreColor && targetSkeletonAnimation?.Skeleton != null)
+            SetSkeletonColor(targetSkeletonAnimation.Skeleton, _targetFlashRestoreColor);
+
+        _hasTargetFlashRestoreColor = false;
+    }
+
+    private static Color GetSkeletonColor(Skeleton skeleton)
+        => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
+
+    private static void SetSkeletonColor(Skeleton skeleton, Color color)
+    {
+        skeleton.R = color.r;
+        skeleton.G = color.g;
+        skeleton.B = color.b;
+        skeleton.A = color.a;
+    }
+
     private static void DisableVFXInstance(GameObject instance)
     {
         if (instance == null) return;
@@ -381,7 +524,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
         if (sequence != null && sequence.HasSteps)
             return sequence.steps;
 
-        return BuildFallbackSteps(isAttackA);
+        return null;
     }
 
     private WeaponAttackSequence GetSequence(bool isAttackA)
@@ -390,18 +533,6 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
             return isAttackA ? manualAttackA : manualAttackB;
 
         return weaponData?.GetAttackSequence(isAttackA);
-    }
-
-    private List<WeaponAttackStep> BuildFallbackSteps(bool isAttackA)
-    {
-        var weaponType = GetEffectiveWeaponType();
-        var fallbackStep = new WeaponAttackStep
-        {
-            animationName = PlayerSpineAnimator.GetDefaultAttackAnim(weaponType, isAttackA),
-            fallbackDuration = 0.4f
-        };
-
-        return new List<WeaponAttackStep> { fallbackStep };
     }
 
     private WeaponDataSO GetPreviewWeaponData()
@@ -466,13 +597,15 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
         {
             var step = steps[i];
             var vfxCount = step?.vfxEvents?.Count ?? 0;
+            var hitCount = step?.hitEvents?.Count ?? 0;
             var motion = step?.motion;
             var motionText = motion != null && motion.enabled
                 ? $", motion={motion.localPosition}, mode={motion.mode}, delay={motion.delay:F2}, duration={motion.duration:F2}, hidden={motion.hiddenDuration:F2}, waitBeforeAnim={motion.waitBeforeAnimation}, wait={motion.waitForComplete}"
                 : string.Empty;
             var vfxRuleCount = CountVFXDisableRules(step);
             var vfxRuleText = vfxRuleCount > 0 ? $", vfxDisableRules={vfxRuleCount}" : string.Empty;
-            Debug.Log($"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, vfx={vfxCount}{motionText}{vfxRuleText}");
+            Debug.Log(
+                $"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, hit={hitCount}, vfx={vfxCount}{motionText}{vfxRuleText}");
         }
     }
 
@@ -501,6 +634,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
         StopAllCoroutines();
         HideAllVFX();
         ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
     }
 
     private Transform GetModelMotionRoot()
@@ -624,6 +758,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
     {
         StopAllCoroutines();
         ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
         DestroySpawnedVFX();
     }
 
@@ -631,6 +766,7 @@ private void SpawnSequenceVFX(List<WeaponAttackStep> steps)
     {
         StopAllCoroutines();
         ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
     }
 
     private enum AttackSequenceSource
