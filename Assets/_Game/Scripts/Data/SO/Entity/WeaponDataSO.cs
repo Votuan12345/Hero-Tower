@@ -25,6 +25,23 @@ namespace HeroTower.Entities
         public WeaponAttackSequence attackB = new();
 
         public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
+        
+        public string GetSkinNameOrDefault()
+        {
+            return string.IsNullOrWhiteSpace(skinName)
+                ? GetDefaultSkinName(weaponType)
+                : skinName;
+        }
+        
+        public static string GetDefaultSkinName(WeaponType weaponsType)
+        {
+            return weaponsType switch
+            {
+                WeaponType.Bow => "weapon/bow_1",
+                WeaponType.Sword => "weapon/sword_1",
+                _ => "weapon/unarmed"
+            };
+        }
     }
 
     [System.Serializable]
@@ -40,9 +57,6 @@ namespace HeroTower.Entities
     {
         [Tooltip("Tên animation Spine sẽ chạy ở step này.")]
         public string animationName;
-
-        [Tooltip("Cac moc goi hurt/feedback cho target, tinh tu luc animation step bat dau.")]
-        public List<AttackHitEvent> hitEvents = new();
 
         [Tooltip("Các VFX bật theo delay tính từ lúc animation step bắt đầu.")]
         public List<WeaponAttackVFXEvent> vfxEvents = new();
@@ -97,27 +111,6 @@ namespace HeroTower.Entities
     {
         Tween,
         Teleport
-    }
-
-    [System.Serializable]
-    public class AttackHitEvent
-    {
-        public const float DefaultDelay = 0.4f;
-
-        [Min(0f)]
-        [Tooltip("Delay tinh tu luc animation/step bat dau.")]
-        public float delay = DefaultDelay;
-
-        [Tooltip("Bat neu hit nay lam target chay hurt reaction.")]
-        public bool playTargetHurt = true;
-
-        [Tooltip("Player attack: rung camera khi enemy bi hit.")]
-        public bool shakeCamera;
-
-        [Min(0f), HideIf(nameof(HideShakeForce))]
-        public float shakeForce = 0.35f;
-
-        private bool HideShakeForce => !shakeCamera;
     }
 
     [System.Serializable]
