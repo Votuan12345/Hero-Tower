@@ -34,7 +34,10 @@ namespace HeroTower.Entities
             return PlayOpenAsync(Rewards, ct);
         }
 
-        public async UniTask PlayOpenAsync(IReadOnlyList<RewardRoomRewardEntry> rewards, CancellationToken ct)
+        public async UniTask PlayOpenAsync(
+            IReadOnlyList<RewardRoomRewardEntry> rewards,
+            CancellationToken ct,
+            System.Action<RewardRoomRewardEntry> onRewardShown = null)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
 
@@ -43,7 +46,7 @@ namespace HeroTower.Entities
 
             if (visual != null)
             {
-                await visual.PlayOpenAsync(rewards, ct);
+                await visual.PlayOpenAsync(rewards, ct, onRewardShown);
                 return;
             }
 

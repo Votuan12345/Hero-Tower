@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -54,7 +55,10 @@ namespace HeroTower.Entities
                 view?.HideImmediate();
         }
 
-        public async UniTask PlayOpenAsync(IReadOnlyList<RewardRoomRewardEntry> rewards, CancellationToken ct)
+        public async UniTask PlayOpenAsync(
+            IReadOnlyList<RewardRoomRewardEntry> rewards,
+            CancellationToken ct,
+            Action<RewardRoomRewardEntry> onRewardShown = null)
         {
             if (rewards == null || rewards.Count == 0)
                 return;
@@ -75,6 +79,7 @@ namespace HeroTower.Entities
                 if (view == null) continue;
 
                 view.Setup(GetRewardIcon(reward), GetRewardLabel(reward), GetRewardLayout(reward));
+                onRewardShown?.Invoke(reward);
                 await view.PlayAsync();
 
                 if (rewardStepDelay > 0f)

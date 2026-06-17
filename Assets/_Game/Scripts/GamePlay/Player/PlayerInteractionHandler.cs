@@ -243,13 +243,19 @@ namespace HeroTower.Player
                 if (vfxItemData != null)
                     _player.PlayCollectVFX(vfxType, vfxItemData);
 
+                var shouldApplyPowerBeforeRewardAnim = finalPower != _player.CurrentPower
+                    && vfxType != InteractionResultType.DeBuffCollected;
+
+                if (shouldApplyPowerBeforeRewardAnim)
+                    _player.SetPower(finalPower, false);
+
                 if (hasSpecialEffect && _player.SpineAnimator != null)
                     await _player.SpineAnimator.PlayDanceRewardAsync(ct);
                 else
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
 
-                if (finalPower != _player.CurrentPower)
-                    _player.SetPower(finalPower, vfxType != InteractionResultType.Empty && vfxType != InteractionResultType.DeBuffCollected);
+                if (!shouldApplyPowerBeforeRewardAnim && finalPower != _player.CurrentPower)
+                    _player.SetPower(finalPower, false);
             }
             catch (OperationCanceledException) { }
             finally
@@ -268,24 +274,42 @@ namespace HeroTower.Player
 
             try
             {
-                await rewardRoom.PlayOpenAsync(BuildVisibleRewardRoomRewards(rewardRoom), ct);
-
-                int finalPower = CalculateRewardRoomPower(rewardRoom, _player.CurrentPower);
-                bool hasPowerReward = finalPower != _player.CurrentPower;
+                var visibleRewards = BuildVisibleRewardRoomRewards(rewardRoom);
+                var visibleRewardEntries = visibleRewards.Select(reward => reward.Reward).ToList();
+                var rewardRevealIndex = 0;
+                var rewardRoomPower = _player.CurrentPower;
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
 
-                for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
+                void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
-                    var reward = rewardRoom.Rewards[rewardIndex];
-                    if (reward == null) continue;
+                    var reward = visibleReward.Reward;
+                    if (reward == null)
+                        return;
 
-                    ApplyRewardRoomEntry(reward, rewardIndex, ref hasSpecialReward, ref firstItemReward);
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.12f), cancellationToken: ct);
+                    ApplyRewardRoomEntry(reward, visibleReward.RewardIndex, ref hasSpecialReward, ref firstItemReward);
+
+                    var nextPower = Mathf.Max(1, reward.ApplyPower(rewardRoomPower));
+                    if (nextPower == rewardRoomPower)
+                        return;
+
+                    rewardRoomPower = nextPower;
+                    _player.SetPower(rewardRoomPower, false);
                 }
+
+                await rewardRoom.PlayOpenAsync(visibleRewardEntries, ct, _ =>
+                {
+                    if (rewardRevealIndex >= visibleRewards.Count)
+                        return;
+
+                    ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
+                });
+
+                while (rewardRevealIndex < visibleRewards.Count)
+                    ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
                 
                 rewardRoom.Collect();
-                _player.SetProjectedPower(finalPower);
+                _player.SetProjectedPower(rewardRoomPower);
 
                 if (hasSpecialReward)
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward);
@@ -295,8 +319,6 @@ namespace HeroTower.Player
                 else
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
 
-                if (hasPowerReward)
-                    _player.SetPower(finalPower);
             }
             catch (OperationCanceledException) { }
             finally
@@ -322,9 +344,9 @@ namespace HeroTower.Player
             return Mathf.Max(1, power);
         }
 
-        private List<RewardRoomRewardEntry> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)
+        private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)
         {
-            var result = new List<RewardRoomRewardEntry>();
+            var result = new List<VisibleRewardRoomReward>();
             if (rewardRoom == null)
                 return result;
 
@@ -340,10 +362,22 @@ namespace HeroTower.Player
                     continue;
                 }
 
-                result.Add(reward);
+                result.Add(new VisibleRewardRoomReward(reward, rewardIndex));
             }
 
             return result;
+        }
+
+        private readonly struct VisibleRewardRoomReward
+        {
+            public readonly RewardRoomRewardEntry Reward;
+            public readonly int RewardIndex;
+
+            public VisibleRewardRoomReward(RewardRoomRewardEntry reward, int rewardIndex)
+            {
+                Reward = reward;
+                RewardIndex = rewardIndex;
+            }
         }
 
         private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, int rewardIndex, ref bool hasSpecialReward,
