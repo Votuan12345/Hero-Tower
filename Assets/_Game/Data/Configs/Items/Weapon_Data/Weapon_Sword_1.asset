@@ -27,10 +27,28 @@ MonoBehaviour:
       vfxEvents:
       - vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
           type: 3}
-        offset: {x: -0.69, y: 2.32, z: 0}
+        offset: {x: -0.69, y: 1, z: 0}
         delay: 0.62
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: -1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      - vfxPrefab: {fileID: 2682470033398233003, guid: bf5da51eea17cd848873c529c272eb78,
+          type: 3}
+        offset: {x: 1.4, y: 1.5, z: 0}
+        delay: 0.3
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: -0.5, y: 0.5, z: 0.5}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.2
+      - vfxPrefab: {fileID: 2682470033398233003, guid: bf5da51eea17cd848873c529c272eb78,
+          type: 3}
+        offset: {x: 1.45, y: 4, z: 0}
+        delay: 0.65
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: 0.5, y: 0.5, z: 0.5}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.25
       motion:
         enabled: 0
         mode: 0
@@ -41,6 +59,7 @@ MonoBehaviour:
         hiddenDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
+        vfxEvents: []
       fallbackDuration: 0.4
   attackB:
     steps:
@@ -57,6 +76,7 @@ MonoBehaviour:
         hiddenDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 1
+        vfxEvents: []
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
       hitEvents:
@@ -75,28 +95,51 @@ MonoBehaviour:
         hiddenDuration: 0.15
         waitBeforeAnimation: 1
         waitForComplete: 1
+        vfxEvents:
+        - vfxPrefab: {fileID: 2682470033398233003, guid: bf5da51eea17cd848873c529c272eb78,
+            type: 3}
+          offset: {x: 0, y: 1.5, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_3
       hitEvents: []
       vfxEvents:
-      - vfxPrefab: {fileID: 5829459100970691265, guid: d4025a6957300574185ff6a61407d2a6,
-          type: 3}
-        offset: {x: -0.5, y: 0, z: 0}
-        delay: 0
-        disableOnStepEnd: 0
-        autoDisableAfter: 0.5
       - vfxPrefab: {fileID: 6843554545663114173, guid: e6d2ab199551bfb4e91cdd9b79430579,
           type: 3}
-        offset: {x: -0.69, y: 2.32, z: 0}
+        offset: {x: -0.69, y: 1, z: 0}
         delay: 0.62
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: -1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 1748201768671813340, guid: 2bf2cb1ecbaa54541bbe5be94079e42a,
           type: 3}
         offset: {x: -0.92, y: 1.16, z: 0}
         delay: 0.18
+        localRotation: {x: 45, y: 0, z: 0}
+        localScale: {x: -1, y: -1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      - vfxPrefab: {fileID: 2682470033398233003, guid: bf5da51eea17cd848873c529c272eb78,
+          type: 3}
+        offset: {x: 1.4, y: 1.5, z: 0}
+        delay: 0.35
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: -0.5, y: 0.5, z: 0.5}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.2
+      - vfxPrefab: {fileID: 2682470033398233003, guid: bf5da51eea17cd848873c529c272eb78,
+          type: 3}
+        offset: {x: 1.45, y: 4, z: 0}
+        delay: 0.65
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: 0.5, y: 0.5, z: 0.5}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.25
       motion:
         enabled: 0
         mode: 1
@@ -107,6 +150,7 @@ MonoBehaviour:
         hiddenDuration: 10
         waitBeforeAnimation: 0
         waitForComplete: 0
+        vfxEvents: []
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
       hitEvents:
@@ -125,6 +169,7 @@ MonoBehaviour:
         hiddenDuration: 0.15
         waitBeforeAnimation: 0
         waitForComplete: 1
+        vfxEvents: []
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_5
       hitEvents: []
@@ -139,4 +184,5 @@ MonoBehaviour:
         hiddenDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
+        vfxEvents: []
       fallbackDuration: 0.4

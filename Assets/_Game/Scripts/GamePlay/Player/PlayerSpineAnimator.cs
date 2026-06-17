@@ -16,7 +16,8 @@ namespace HeroTower.Player
     {
         [SerializeField] private SkeletonAnimation skeletonAnimation;
         [SerializeField] private Transform modelMotionRoot;
-
+        [SerializeField] private List<Renderer> renderers = new();
+        
         [Header("Arrow")]
         [SerializeField] private GameObject idleArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
@@ -55,7 +56,8 @@ namespace HeroTower.Player
             bool isA,
             CancellationToken ct,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
-            Action<WeaponAttackStep> onStepEnded = null)
+            Action<WeaponAttackStep> onStepEnded = null,
+            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
         {
             var steps = GetAttackSteps(weaponData, isA);
             var motionRoot = GetModelMotionRoot();
@@ -77,10 +79,12 @@ namespace HeroTower.Player
 
                     if (waitBeforeAnimation)
                     {
+                        onMotionStarted?.Invoke(step, motionCts.Token);
                         await PlayStepMotionBeforeAnimationAsync(step, originLocalPosition, motionCts.Token);
                     }
                     else if (hasMotion)
                     {
+                        onMotionStarted?.Invoke(step, motionCts.Token);
                         motionTask = PlayStepMotionAsync(step, originLocalPosition, motionCts.Token);
                         if (!waitForMotion)
                             motionTasks.Add(motionTask);
@@ -184,7 +188,7 @@ namespace HeroTower.Player
             }
         }
 
-        private static async UniTask PlayTeleportMotionAsync(
+        private async UniTask PlayTeleportMotionAsync(
             Transform motionRoot,
             Vector3 targetPosition,
             float hiddenDuration,
@@ -192,9 +196,8 @@ namespace HeroTower.Player
         {
             if (motionRoot == null)
                 return;
-
-            var renderers = motionRoot.GetComponentsInChildren<Renderer>(true);
-            var rendererStates = SetRenderersEnabled(renderers, false);
+            
+            var rendererStates = SetRenderersEnabled(false);
 
             try
             {
@@ -207,11 +210,11 @@ namespace HeroTower.Player
             }
             finally
             {
-                RestoreRendererStates(renderers, rendererStates);
+                RestoreRendererStates(rendererStates);
             }
         }
 
-        private static bool[] SetRenderersEnabled(IReadOnlyList<Renderer> renderers, bool enabled)
+        private bool[] SetRenderersEnabled(bool enabled)
         {
             if (renderers == null)
                 return Array.Empty<bool>();
@@ -231,7 +234,7 @@ namespace HeroTower.Player
             return states;
         }
 
-        private static void RestoreRendererStates(IReadOnlyList<Renderer> renderers, IReadOnlyList<bool> states)
+        private void RestoreRendererStates(IReadOnlyList<bool> states)
         {
             if (renderers == null || states == null)
                 return;
@@ -320,7 +323,8 @@ namespace HeroTower.Player
             Vector3 targetPos,
             CancellationToken ct,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
-            Action<WeaponAttackStep> onStepEnded = null)
+            Action<WeaponAttackStep> onStepEnded = null,
+            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
         {
             ShowIdleArrow(true);
             ShowFlyArrow(false);
@@ -339,7 +343,7 @@ namespace HeroTower.Player
 
             if (skeletonAnimation?.AnimationState == null)
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded);
+                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded, onMotionStarted);
                 return;
             }
 
@@ -347,7 +351,7 @@ namespace HeroTower.Player
 
             try
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded);
+                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded, onMotionStarted);
             }
             finally
             {

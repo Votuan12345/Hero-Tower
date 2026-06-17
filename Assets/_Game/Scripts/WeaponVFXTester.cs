@@ -177,12 +177,14 @@ public class WeaponVFXTester : MonoBehaviour
 
             if (waitBeforeAnimation)
             {
+                TriggerMotionVFX(step);
                 PauseCurrentAnimationForMotion();
                 yield return PlayStepMotion(step, originLocalPosition);
                 RestorePausedMotionAnimation();
             }
             else if (hasMotion)
             {
+                TriggerMotionVFX(step);
                 motionRoutine = StartCoroutine(PlayStepMotion(step, originLocalPosition));
             }
 
@@ -317,25 +319,45 @@ public class WeaponVFXTester : MonoBehaviour
 
         foreach (var step in steps)
         {
-            if (step?.vfxEvents == null) continue;
+            if (step == null) continue;
 
-            foreach (var evt in step.vfxEvents)
-            {
-                if (evt?.vfxPrefab == null || _vfxInstances.ContainsKey(evt)) continue;
+            SpawnVFXEvents(step.vfxEvents);
+            SpawnVFXEvents(step.motion?.vfxEvents);
+        }
+    }
 
-                var go = Instantiate(evt.vfxPrefab, VfxParent);
-                go.transform.localPosition = evt.offset;
-                go.SetActive(false);
-                _vfxInstances.Add(evt, go);
-            }
+    private void SpawnVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
+    {
+        if (events == null) return;
+
+        foreach (var evt in events)
+        {
+            if (evt?.vfxPrefab == null || _vfxInstances.ContainsKey(evt)) continue;
+
+            var go = Instantiate(evt.vfxPrefab, VfxParent);
+            go.transform.localPosition = evt.offset;
+            go.transform.localRotation = Quaternion.Euler(evt.localRotation);
+            go.transform.localScale = evt.localScale;
+            go.SetActive(false);
+            _vfxInstances.Add(evt, go);
         }
     }
 
     private void TriggerStepVFX(WeaponAttackStep step)
     {
-        if (step?.vfxEvents == null) return;
+        TriggerVFXEvents(step?.vfxEvents);
+    }
 
-        foreach (var evt in step.vfxEvents)
+    private void TriggerMotionVFX(WeaponAttackStep step)
+    {
+        TriggerVFXEvents(step?.motion?.vfxEvents);
+    }
+
+    private void TriggerVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
+    {
+        if (events == null) return;
+
+        foreach (var evt in events)
         {
             if (evt != null)
                 _endedStepVfxEvents.Remove(evt);
@@ -351,6 +373,8 @@ public class WeaponVFXTester : MonoBehaviour
 
         DisableVFXInstance(instance);
         instance.transform.localPosition = evt.offset;
+        instance.transform.localRotation = Quaternion.Euler(evt.localRotation);
+        instance.transform.localScale = evt.localScale;
 
         if (evt.delay > 0f)
             yield return new WaitForSeconds(evt.delay);
@@ -369,16 +393,25 @@ public class WeaponVFXTester : MonoBehaviour
 
     private void DisableStepEndVFX(WeaponAttackStep step)
     {
-        if (step?.vfxEvents == null) return;
+        DisableStepEndVFXEvents(step?.vfxEvents);
+        DisableStepEndVFXEvents(step?.motion?.vfxEvents);
+    }
 
-        foreach (var evt in step.vfxEvents)
-        {
-            if (evt == null || !evt.disableOnStepEnd) continue;
-            _endedStepVfxEvents.Add(evt);
+    private void DisableStepEndVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
+    {
+        if (events == null) return;
 
-            if (_vfxInstances.TryGetValue(evt, out var instance) && instance != null)
-                DisableVFXInstance(instance);
-        }
+        foreach (var evt in events)
+            DisableStepEndVFXEvent(evt);
+    }
+
+    private void DisableStepEndVFXEvent(WeaponAttackVFXEvent evt)
+    {
+        if (evt == null || !evt.disableOnStepEnd) return;
+        _endedStepVfxEvents.Add(evt);
+
+        if (_vfxInstances.TryGetValue(evt, out var instance) && instance != null)
+            DisableVFXInstance(instance);
     }
 
     private void TriggerStepHitEvents(WeaponAttackStep step)
@@ -597,6 +630,7 @@ public class WeaponVFXTester : MonoBehaviour
         {
             var step = steps[i];
             var vfxCount = step?.vfxEvents?.Count ?? 0;
+            var motionVfxCount = step?.motion?.vfxEvents?.Count ?? 0;
             var hitCount = step?.hitEvents?.Count ?? 0;
             var motion = step?.motion;
             var motionText = motion != null && motion.enabled
@@ -605,16 +639,25 @@ public class WeaponVFXTester : MonoBehaviour
             var vfxRuleCount = CountVFXDisableRules(step);
             var vfxRuleText = vfxRuleCount > 0 ? $", vfxDisableRules={vfxRuleCount}" : string.Empty;
             Debug.Log(
-                $"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, hit={hitCount}, vfx={vfxCount}{motionText}{vfxRuleText}");
+                $"[WeaponVFXTester]   Step {i}: anim={step?.animationName}, hit={hitCount}, vfx={vfxCount}, motionVfx={motionVfxCount}{motionText}{vfxRuleText}");
         }
     }
 
     private static int CountVFXDisableRules(WeaponAttackStep step)
     {
-        if (step?.vfxEvents == null) return 0;
+        var count = 0;
+        count += CountVFXDisableRules(step?.vfxEvents);
+        count += CountVFXDisableRules(step?.motion?.vfxEvents);
+
+        return count;
+    }
+
+    private static int CountVFXDisableRules(IReadOnlyList<WeaponAttackVFXEvent> events)
+    {
+        if (events == null) return 0;
 
         var count = 0;
-        foreach (var evt in step.vfxEvents)
+        foreach (var evt in events)
         {
             if (evt != null && (evt.disableOnStepEnd || evt.autoDisableAfter > 0f))
                 count++;
@@ -712,7 +755,8 @@ public class WeaponVFXTester : MonoBehaviour
         if (motionRoot == null)
             return;
 
-        _hiddenMotionRenderers = motionRoot.GetComponentsInChildren<Renderer>(true);
+        _hiddenMotionRenderers = new Renderer[1];
+        _hiddenMotionRenderers[0] = motionRoot.GetComponent<Renderer>();
         _hiddenMotionRendererStates = new bool[_hiddenMotionRenderers.Length];
 
         for (var i = 0; i < _hiddenMotionRenderers.Length; i++)

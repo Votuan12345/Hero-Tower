@@ -57,7 +57,7 @@ namespace HeroTower.Player
 
         private void SetArrowSprite(WeaponDataSO weaponData)
         {
-            if (weaponData != null && weaponData.arrowSprite != null && arrowSpriteRenderers != null)
+            if (weaponData != null && weaponData.arrowSprite != null && arrowSpriteRenderers != null && weaponData.weaponType == WeaponType.Bow)
             {
                 foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
                 {
