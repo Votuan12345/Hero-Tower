@@ -14,7 +14,7 @@ namespace HeroTower.Booster
 
         [Header("Animation")] 
         [SerializeField] private float swordModelY = 9f;
-        [SerializeField] private float moveDuration = 0.25f;
+        //[SerializeField] private float moveDuration = 0.25f;
         [SerializeField] private float swordFallDuration = 0.4f;
         [SerializeField] private float vfxDuration = 1f;
         

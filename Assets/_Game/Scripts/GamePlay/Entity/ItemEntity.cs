@@ -95,7 +95,10 @@ namespace HeroTower.Entities
         public override void SetOutline(bool enabled)
         {
             base.SetOutline(enabled);
-            if (outline != null) outline.enabled = enabled;
+            if (outline == null)
+                return;
+
+            outline.enabled = !HasSpineHighlightTargets && enabled;
         }
 
         protected virtual void PlayCollectEffect()

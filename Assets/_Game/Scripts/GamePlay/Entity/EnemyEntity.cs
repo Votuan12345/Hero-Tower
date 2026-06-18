@@ -62,6 +62,11 @@ namespace HeroTower.Entities
             DisableVFX();
         }
 
+        public override void SetOutline(bool enabled)
+        {
+            base.SetOutline(enabled);
+        }
+
         // ─── Combat ──────────────────────────────────────────────────────────────
         public void FaceTarget(Vector3 targetPosition)
         {
@@ -89,7 +94,7 @@ namespace HeroTower.Entities
         [Button("Attack")]
         public virtual async UniTask PlayAttackAsync(CancellationToken ct)
         {
-            PlayAttackVFXAsync(ct).Forget();
+            PlayAttackVFX(ct);
             
             AudioManager.Instance.PlayEnemyAttack(AudioProfileId);
             
@@ -181,20 +186,16 @@ namespace HeroTower.Entities
             _hurtReactionCts = null;
         }
 
-        private async UniTaskVoid PlayAttackVFXAsync(CancellationToken ct)
+        private void PlayAttackVFX(CancellationToken ct)
         {
-            try
-            {
-                DisableVFX();
+            DisableVFX();
 
-                var configs = GetAttackVFXConfigs();
-                if (configs != null && configs.Count > 0)
-                {
-                    foreach (var hit in configs)
-                        PlayAttackVFXHitAsync(hit, ct).Forget();
-                }
+            var configs = GetAttackVFXConfigs();
+            if (configs != null && configs.Count > 0)
+            {
+                foreach (var hit in configs)
+                    PlayAttackVFXHitAsync(hit, ct).Forget();
             }
-            catch (OperationCanceledException) { }
         }
 
         private async UniTask PlayAttackVFXHitAsync(EnemyAttackVFXConfig config, CancellationToken ct)

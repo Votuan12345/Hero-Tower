@@ -19,7 +19,6 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private CameraController cameraController;
     [SerializeField] private LevelDatabaseSO levelDatabase;
     [SerializeField] private PlayerController player;
-    [SerializeField] private int fallbackLevelId = 0;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -32,7 +31,6 @@ public class GameManager : Singleton<GameManager>
     private LevelConfigSO _currentConfig;
     private int _currentLevelId;
     private int _enemyRemaining;
-    private bool _bossDefeated;
     private bool _pendingTreasure;
     private bool _levelCompleted;
     private bool _levelFailed;
@@ -155,7 +153,6 @@ public class GameManager : Singleton<GameManager>
     {
         _currentConfig   = config;
         _enemyRemaining  = CountEnemyTargets(config);
-        _bossDefeated    = false;
         _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _levelCompleted  = false;
         _levelFailed     = false;
@@ -231,7 +228,6 @@ public class GameManager : Singleton<GameManager>
             _levelLoader?.UnloadCurrentLevel();
             _currentConfig = null;
             _enemyRemaining = 0;
-            _bossDefeated = false;
             _pendingTreasure = false;
             _levelCompleted = false;
             _levelFailed = false;
@@ -439,8 +435,7 @@ public class GameManager : Singleton<GameManager>
     private void HandleBossDefeated(BossDefeatedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
-
-        _bossDefeated   =  true;
+        
         _enemyRemaining =  Mathf.Max(0, _enemyRemaining - 1);
 
         if (_currentConfig.levelType == LevelType.Boss)
