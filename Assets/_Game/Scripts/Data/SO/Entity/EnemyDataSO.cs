@@ -25,7 +25,7 @@ namespace HeroTower.Entities
         private static string _attackHitEventsClipboardJson;
         private static string _attackVFXsClipboardJson;
 
-        [Button("Copy Hit Events"), BoxGroup("Combat/Clipboard")]
+        [Button("Copy Hit Events"), BoxGroup("Clipboard")]
         protected void CopyAttackHitEvents()
         {
             var wrapper = new AttackHitEventListClipboard
@@ -36,7 +36,7 @@ namespace HeroTower.Entities
             _attackHitEventsClipboardJson = EditorJsonUtility.ToJson(wrapper);
         }
 
-        [Button("Paste Hit Events"), BoxGroup("Combat/Clipboard")]
+        [Button("Paste Hit Events"), BoxGroup("Clipboard")]
         protected void PasteAttackHitEvents()
         {
             if (string.IsNullOrEmpty(_attackHitEventsClipboardJson))
@@ -53,7 +53,7 @@ namespace HeroTower.Entities
             EditorUtility.SetDirty(this);
         }
 
-        [Button("Copy Attack VFXs"), BoxGroup("Combat/Clipboard")]
+        [Button("Copy Attack VFXs"), BoxGroup("Clipboard")]
         protected void CopyAttackVFXs()
         {
             var wrapper = new EnemyAttackVFXListClipboard
@@ -64,7 +64,7 @@ namespace HeroTower.Entities
             _attackVFXsClipboardJson = EditorJsonUtility.ToJson(wrapper);
         }
 
-        [Button("Paste Attack VFXs"), BoxGroup("Combat/Clipboard")]
+        [Button("Paste Attack VFXs"), BoxGroup("Clipboard")]
         protected void PasteAttackVFXs()
         {
             if (string.IsNullOrEmpty(_attackVFXsClipboardJson))

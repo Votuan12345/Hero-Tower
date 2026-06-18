@@ -35,16 +35,16 @@ namespace HeroTower.Entities
 #if UNITY_EDITOR
         private static string _attackSequenceClipboardJson;
 
-        [Button("Copy Attack A"), BoxGroup("Attack Sequence/Clipboard")]
+        [Button("Copy Attack A"), BoxGroup("Clipboard")]
         private void CopyAttackA() => CopyAttackSequence(attackA);
 
-        [Button("Paste To Attack A"), BoxGroup("Attack Sequence/Clipboard")]
+        [Button("Paste To Attack A"), BoxGroup("Clipboard")]
         private void PasteToAttackA() => PasteAttackSequence(ref attackA, "Paste Attack A");
 
-        [Button("Copy Attack B"), BoxGroup("Attack Sequence/Clipboard")]
+        [Button("Copy Attack B"), BoxGroup("Clipboard")]
         private void CopyAttackB() => CopyAttackSequence(attackB);
 
-        [Button("Paste To Attack B"), BoxGroup("Attack Sequence/Clipboard")]
+        [Button("Paste To Attack B"), BoxGroup("Clipboard")]
         private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack B");
 
         private static void CopyAttackSequence(WeaponAttackSequence sequence)
