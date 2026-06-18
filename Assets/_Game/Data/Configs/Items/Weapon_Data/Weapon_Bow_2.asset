@@ -19,24 +19,58 @@ MonoBehaviour:
   attackA:
     steps:
     - animationName: bow_attacks_1
-      vfxEvents: []
+      hitEvents:
+      - delay: 0.8
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
+      vfxEvents:
+      - vfxPrefab: {fileID: 2754827692365991042, guid: 62a81190bd47f7646af2c491d8e1c156,
+          type: 3}
+        offset: {x: -0.826, y: 1.344, z: 0}
+        delay: 0.35
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.4
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
+        vfxEvents: []
       fallbackDuration: 0.4
   attackB:
     steps:
     - animationName: bow_attacks_2
-      vfxEvents: []
+      hitEvents:
+      - delay: 0.8
+        playTargetHurt: 1
+        shakeCamera: 1
+        shakeForce: 0.35
+      vfxEvents:
+      - vfxPrefab: {fileID: 2754827692365991042, guid: 62a81190bd47f7646af2c491d8e1c156,
+          type: 3}
+        offset: {x: -1.307, y: 2.601, z: 0}
+        delay: 0.38
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.28
       motion:
         enabled: 0
+        mode: 0
         delay: 0
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
+        hiddenDuration: 0.1
+        waitBeforeAnimation: 0
         waitForComplete: 0
+        vfxEvents: []
       fallbackDuration: 0.4
