@@ -19,6 +19,9 @@ namespace HeroTower.Level
         [LabelWidth(100)]
         public LevelType levelType;
 
+        [BoxGroup("Level Info")]
+        [LabelWidth(100)]
+        public LevelTheme levelTheme;
         // ─── Map ─────────────────────────────────────────────────────────────────
 
         [BoxGroup("Map")]

@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using HeroTower.Entities;
+using UnityEngine;
+
+namespace HeroTower.Player
+{
+    public class PlayerWeaponVFXController
+    {
+        private readonly Transform _vfxSlot;
+        private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
+        private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
+
+        public PlayerWeaponVFXController(Transform vfxSlot)
+        {
+            _vfxSlot = vfxSlot;
+        }
+
+        public void SwapCombatVFX(WeaponDataSO weaponData)
+        {
+            DestroySequenceVFX();
+
+            if (weaponData == null) return;
+
+            SpawnSequenceVFX(weaponData.attackA);
+            SpawnSequenceVFX(weaponData.attackB);
+        }
+
+        public void PlayAttackStepVFX(WeaponAttackStep step, bool hasSequenceData, CancellationToken ct)
+        {
+            if (!hasSequenceData)
+                return;
+
+            PlayVFXEvents(step?.vfxEvents, ct);
+        }
+
+        public void PlayAttackMotionVFX(WeaponAttackStep step, CancellationToken ct)
+        {
+            PlayVFXEvents(step?.motion?.vfxEvents, ct);
+        }
+
+        public void DisableStepEndVFX(WeaponAttackStep step)
+        {
+            DisableStepEndVFXEvents(step?.vfxEvents);
+            DisableStepEndVFXEvents(step?.motion?.vfxEvents);
+        }
+
+        private void SpawnSequenceVFX(WeaponAttackSequence sequence)
+        {
+            if (sequence?.steps == null) return;
+
+            foreach (var step in sequence.steps)
+            {
+                if (step == null) continue;
+
+                SpawnVFXEvents(step.vfxEvents);
+                SpawnVFXEvents(step.motion?.vfxEvents);
+            }
+        }
+
+        private void SpawnVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
+        {
+            if (events == null) return;
+
+            foreach (var evt in events)
+            {
+                if (evt?.vfxPrefab == null || _weaponVfxInstances.ContainsKey(evt)) continue;
+
+                var go = UnityEngine.Object.Instantiate(evt.vfxPrefab, _vfxSlot);
+                go.transform.localPosition = evt.offset;
+                go.transform.localRotation = Quaternion.Euler(evt.localRotation);
+                go.transform.localScale = evt.localScale;
+
+                go.SetActive(false);
+                _weaponVfxInstances.Add(evt, go);
+            }
+        }
+
+        private void PlayVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events, CancellationToken ct)
+        {
+            if (events == null) return;
+
+            foreach (var evt in events)
+            {
+                if (evt != null)
+                    _endedStepVfxEvents.Remove(evt);
+
+                PlaySequenceVFXAsync(evt, ct).Forget();
+            }
+        }
+
+        private async UniTaskVoid PlaySequenceVFXAsync(WeaponAttackVFXEvent evt, CancellationToken ct)
+        {
+            if (evt == null || !_weaponVfxInstances.TryGetValue(evt, out var instance) || instance == null)
+                return;
+
+            try
+            {
+                if (evt.delay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(evt.delay), cancellationToken: ct);
+
+                if (evt.disableOnStepEnd && _endedStepVfxEvents.Contains(evt))
+                    return;
+
+                instance.transform.localPosition = evt.offset;
+                instance.transform.localRotation = Quaternion.Euler(evt.localRotation);
+                instance.transform.localScale = evt.localScale;
+                DisableWeaponVFXInstance(instance);
+                instance.SetActive(true);
+
+                if (evt.autoDisableAfter > 0f)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(evt.autoDisableAfter), cancellationToken: ct);
+                    DisableWeaponVFXInstance(instance);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                if (evt.disableOnStepEnd || evt.autoDisableAfter > 0f)
+                    DisableWeaponVFXInstance(instance);
+            }
+        }
+
+        private void DisableStepEndVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
+        {
+            if (events == null) return;
+
+            foreach (var evt in events)
+                DisableStepEndVFXEvent(evt);
+        }
+
+        private void DisableStepEndVFXEvent(WeaponAttackVFXEvent evt)
+        {
+            if (evt == null || !evt.disableOnStepEnd) return;
+            _endedStepVfxEvents.Add(evt);
+
+            if (_weaponVfxInstances.TryGetValue(evt, out var instance) && instance != null)
+                DisableWeaponVFXInstance(instance);
+        }
+
+        private static void DisableWeaponVFXInstance(GameObject instance)
+        {
+            if (instance == null) return;
+            instance.SetActive(false);
+        }
+
+        public void DestroySequenceVFX()
+        {
+            foreach (var pair in _weaponVfxInstances)
+            {
+                if (pair.Value != null)
+                    UnityEngine.Object.Destroy(pair.Value);
+            }
+
+            _weaponVfxInstances.Clear();
+            _endedStepVfxEvents.Clear();
+        }
+    }
+}

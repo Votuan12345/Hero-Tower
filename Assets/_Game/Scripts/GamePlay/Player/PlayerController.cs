@@ -10,7 +10,6 @@ using HeroTower.Gameplay;
 using HeroTower.Map;
 using Lean.Touch;
 using Sirenix.OdinInspector;
-using TMPro;
 using UnityEngine;
 using HeroTower.Shared;
 
@@ -64,7 +63,7 @@ namespace HeroTower.Player
         [Header("VFX Collected")]
         [SerializeField] private GameObject vfxWeaponCollected;
         [SerializeField] private GameObject vfxKey;
-        [SerializeField] private GameObject vfxCoin;
+        [SerializeField] private GameObject vfxCollectItem;
         [SerializeField] private GameObject vfxRevive;
 
         [Header("Rewarded Ads Mock")]
@@ -77,7 +76,6 @@ namespace HeroTower.Player
         #endregion
 
         // ─── Dependencies ─────────────────────────────
-
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
         public NodeEffectController NodeEffectController { get; private set; }
@@ -111,9 +109,6 @@ namespace HeroTower.Player
         private int _projectedPower;
         private bool _hasProjectedPower;
 
-        private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
-        private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
-
         // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
@@ -125,6 +120,7 @@ namespace HeroTower.Player
         private bool _isDying;
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
         private PlayerInteractionHandler _interactionHandler;
+        private PlayerWeaponVFXController _weaponVFXController;
         // ─── Helper — Divine Sword mode check ────────────────────────────────────
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
@@ -139,6 +135,7 @@ namespace HeroTower.Player
             _initialRotation = transform.rotation;
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
+            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
         }
 
         private void Start()
@@ -148,7 +145,7 @@ namespace HeroTower.Player
             vfxRevive?.SetActive(false);
             godBlessingVFX?.SetActive(false);
             vfxKey?.SetActive(false);
-            vfxCoin?.SetActive(false);
+            vfxCollectItem?.SetActive(false);
             vfxWeaponCollected?.SetActive(false);
         }
 
@@ -160,6 +157,7 @@ namespace HeroTower.Player
             _interactionCts?.Dispose();
             _hurtReactionCts?.Cancel();
             _hurtReactionCts?.Dispose();
+            _weaponVFXController?.DestroySequenceVFX();
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -181,7 +179,7 @@ namespace HeroTower.Player
             CurrentSkinData = defaultSkinData;
             SetInputEnabled(true);
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
-            SwapCombatVFX(CurrentWeaponData);
+            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
@@ -557,155 +555,6 @@ namespace HeroTower.Player
                 .SetEase(Ease.OutCubic);
         }
 
-        private void SwapCombatVFX(WeaponDataSO weaponData)
-        {
-            DestroySequenceVFX();
-
-            if (weaponData == null) return;
-
-            SpawnSequenceVFX(weaponData.attackA);
-            SpawnSequenceVFX(weaponData.attackB);
-        }
-
-        private static void DestroyVFX(ref GameObject go)
-        {
-            if (go == null) return;
-            Destroy(go);
-            go = null;
-        }
-
-        private void SpawnSequenceVFX(WeaponAttackSequence sequence)
-        {
-            if (sequence?.steps == null) return;
-
-            foreach (var step in sequence.steps)
-            {
-                if (step == null) continue;
-
-                SpawnVFXEvents(step.vfxEvents);
-                SpawnVFXEvents(step.motion?.vfxEvents);
-            }
-        }
-
-        private void SpawnVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
-        {
-            if (events == null) return;
-
-            foreach (var evt in events)
-            {
-                if (evt?.vfxPrefab == null || _weaponVfxInstances.ContainsKey(evt)) continue;
-
-                var go = Instantiate(evt.vfxPrefab, vfxSlot);
-                go.transform.localPosition = evt.offset;
-                go.transform.localRotation = Quaternion.Euler(evt.localRotation);
-                go.transform.localScale = evt.localScale;
-
-                go.SetActive(false);
-                _weaponVfxInstances.Add(evt, go);
-            }
-        }
-
-        private void DestroySequenceVFX()
-        {
-            foreach (var pair in _weaponVfxInstances)
-            {
-                if (pair.Value != null)
-                    Destroy(pair.Value);
-            }
-
-            _weaponVfxInstances.Clear();
-            _endedStepVfxEvents.Clear();
-        }
-
-        private void PlayAttackStepVFX(WeaponAttackStep step, bool hasSequenceData, bool isAttackA, CancellationToken ct)
-        {
-            if (hasSequenceData)
-            {
-                PlayVFXEvents(step?.vfxEvents, ct);
-                return;
-            }
-
-        }
-
-        private void PlayAttackMotionVFX(WeaponAttackStep step, CancellationToken ct)
-        {
-            PlayVFXEvents(step?.motion?.vfxEvents, ct);
-        }
-
-        private void PlayVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events, CancellationToken ct)
-        {
-            if (events == null) return;
-
-            foreach (var evt in events)
-            {
-                if (evt != null)
-                    _endedStepVfxEvents.Remove(evt);
-
-                PlaySequenceVFXAsync(evt, ct).Forget();
-            }
-        }
-
-        private async UniTaskVoid PlaySequenceVFXAsync(WeaponAttackVFXEvent evt, CancellationToken ct)
-        {
-            if (evt == null || !_weaponVfxInstances.TryGetValue(evt, out var instance) || instance == null)
-                return;
-
-            try
-            {
-                if (evt.delay > 0f)
-                    await UniTask.Delay(TimeSpan.FromSeconds(evt.delay), cancellationToken: ct);
-
-                if (evt.disableOnStepEnd && _endedStepVfxEvents.Contains(evt))
-                    return;
-
-                instance.transform.localPosition = evt.offset;
-                instance.transform.localRotation = Quaternion.Euler(evt.localRotation);
-                instance.transform.localScale = evt.localScale;
-                DisableWeaponVFXInstance(instance);
-                instance.SetActive(true);
-
-                if (evt.autoDisableAfter > 0f)
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(evt.autoDisableAfter), cancellationToken: ct);
-                    DisableWeaponVFXInstance(instance);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                if (evt.disableOnStepEnd || evt.autoDisableAfter > 0f)
-                    DisableWeaponVFXInstance(instance);
-            }
-        }
-
-        private void DisableStepEndVFX(WeaponAttackStep step)
-        {
-            DisableStepEndVFXEvents(step?.vfxEvents);
-            DisableStepEndVFXEvents(step?.motion?.vfxEvents);
-        }
-
-        private void DisableStepEndVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
-        {
-            if (events == null) return;
-
-            foreach (var evt in events)
-                DisableStepEndVFXEvent(evt);
-        }
-
-        private void DisableStepEndVFXEvent(WeaponAttackVFXEvent evt)
-        {
-            if (evt == null || !evt.disableOnStepEnd) return;
-            _endedStepVfxEvents.Add(evt);
-
-            if (_weaponVfxInstances.TryGetValue(evt, out var instance) && instance != null)
-                DisableWeaponVFXInstance(instance);
-        }
-
-        private static void DisableWeaponVFXInstance(GameObject instance)
-        {
-            if (instance == null) return;
-            instance.SetActive(false);
-        }
-
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
@@ -803,18 +652,18 @@ namespace HeroTower.Player
 
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
-                    PlayAttackStepVFX(step, hasSequenceData, isA, token);
+                    _weaponVFXController.PlayAttackStepVFX(step, hasSequenceData, token);
                     ScheduleAttackStepHits(step, onHit, hitTasks, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step)
                 {
-                    DisableStepEndVFX(step);
+                    _weaponVFXController.DisableStepEndVFX(step);
                 }
 
                 void OnMotionStarted(WeaponAttackStep step, CancellationToken token)
                 {
-                    PlayAttackMotionVFX(step, token);
+                    _weaponVFXController.PlayAttackMotionVFX(step, token);
                 }
 
                 _lastAttackWasA = !_lastAttackWasA;
@@ -961,7 +810,7 @@ namespace HeroTower.Player
             appearanceController?.SetWeapon(CurrentWeaponData);
 
             // Swap VFX
-            SwapCombatVFX(CurrentWeaponData);
+            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
         }
 
         public void SetSkin(SkinDataSO skinData)
@@ -1009,8 +858,7 @@ namespace HeroTower.Player
         {
             _interactionHandler.ResolveDestinationInteraction();
         }
-
-
+        
         #region Interaction API
         public void SetProjectedPower(int power)
         {
@@ -1046,7 +894,7 @@ namespace HeroTower.Player
                     break;
                 default:
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
-                    vfxCoin?.SetActive(true);
+                    vfxCollectItem?.SetActive(true);
                     break;
             }
         }
