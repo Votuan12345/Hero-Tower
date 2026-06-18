@@ -41,4 +41,11 @@ namespace HeroTower.Shared
         Original,
         Armor
     }
+
+    public enum LevelTheme
+    {
+        Skeleton,
+        Goblin,
+        Demon
+    }
 }

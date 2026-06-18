@@ -190,6 +190,14 @@ namespace HeroTower.Editor
                     _levelConfig.levelType = nextLevelType;
                     EditorUtility.SetDirty(_levelConfig);
                 }
+                
+                var nextLevelTheme = (LevelTheme)EditorGUILayout.EnumPopup("Level Theme", _levelConfig.levelTheme);
+                if (nextLevelTheme != _levelConfig.levelTheme)
+                {
+                    Undo.RecordObject(_levelConfig, "Change level theme");
+                    _levelConfig.levelTheme = nextLevelTheme;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
             }
             _mapLayout = (MapLayoutSO)EditorGUILayout.ObjectField("Map Layout", _mapLayout, typeof(MapLayoutSO), false);
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
