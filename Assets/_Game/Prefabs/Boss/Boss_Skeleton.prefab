@@ -1,106 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2565990582129058617
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 457647336347833848}
-  - component: {fileID: 5058150100857800392}
-  - component: {fileID: 7540317404536888488}
-  - component: {fileID: 8087672649892445605}
-  m_Layer: 0
-  m_Name: Outline
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &457647336347833848
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2565990582129058617}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8986454749021315350}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &5058150100857800392
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2565990582129058617}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: da84501e87fbc014da64da544d8fbc22, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &7540317404536888488
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2565990582129058617}
-  m_Mesh: {fileID: 0}
---- !u!114 &8087672649892445605
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2565990582129058617}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 74986962031ccb349a6485dd5d3f5662, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  referenceRenderer: {fileID: 2405696104962145271}
-  replacementMaterials:
-  - originalMaterial: {fileID: 2100000, guid: 10cf469467b02cd478ec7b01cd43e28f, type: 2}
-    replacementMaterial: {fileID: 2100000, guid: da84501e87fbc014da64da544d8fbc22,
-      type: 2}
 --- !u!1 &3420554963088507910
 GameObject:
   m_ObjectHideFlags: 0
@@ -178,11 +77,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a345769339569714395e6a86cc4d9979, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  OutlineOb: {fileID: 2565990582129058617}
   model: {fileID: 8986454749021315350}
   _powerDisplay: {fileID: 774894587768265379}
   renderers:
   - {fileID: 2405696104962145271}
+  OutlineOb: {fileID: 0}
+  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  spineHighlightTargets:
+  - {fileID: 9088115023386523518}
   vfxSlot: {fileID: 7472228383275771219}
   _spineAnimator: {fileID: 2135230468598023931}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
@@ -222,7 +124,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 457647336347833848}
   - {fileID: 2606876894852591312}
   - {fileID: 7472228383275771219}
   m_Father: {fileID: 7579302046122742234}

@@ -206,7 +206,14 @@ namespace HeroTower.Player
 
                 ct.ThrowIfCancellationRequested();
 
-                motionRoot.localPosition = targetPosition;
+                var pos = targetPosition;
+                if (motionRoot.localScale.x >= 0)
+                {
+                    pos.x = targetPosition.x;
+                }
+                else pos.x = -targetPosition.x;
+                
+                motionRoot.localPosition = pos;
             }
             finally
             {

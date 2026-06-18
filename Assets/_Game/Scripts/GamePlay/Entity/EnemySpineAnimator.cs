@@ -142,7 +142,7 @@ namespace HeroTower.Entities
         protected static Color GetSkeletonColor(Skeleton skeleton)
             => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
 
-        protected static void SetSkeletonColor(Skeleton skeleton, Color color)
+        public static void SetSkeletonColor(Skeleton skeleton, Color color)
         {
             skeleton.R = color.r;
             skeleton.G = color.g;

@@ -37,7 +37,6 @@ namespace HeroTower.Editor
         private MapConnectionData _selectedConnection;
         private int               _autoGenCount = 3;
         private bool              _isDraggingWaypoint;
-        private int               _draggingWpIndex = -1;
 
         // ─── Open Window ─────────────────────────────────────────────────────────
 

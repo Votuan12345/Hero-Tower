@@ -11,30 +11,36 @@ using UnityEngine;
 namespace HeroTower.Entities
 {
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
-    { 
-        [SerializeField] protected GameObject OutlineOb;
+    {
         [SerializeField] protected Transform model;
         [SerializeField] protected PowerDisplay _powerDisplay;
         [SerializeField] protected List<Renderer> renderers = new();
-        
+
+        [Header("Highlight")] [SerializeField] protected GameObject OutlineOb;
+        [SerializeField] private Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
+        [SerializeField] private List<SkeletonAnimation> spineHighlightTargets = new();
+
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
         public float StopOffset => _data != null ? _data.stopOffset : 0.4f;
+
         public string AudioProfileId => _data != null && !string.IsNullOrWhiteSpace(_data.audioProfileId)
             ? _data.audioProfileId
             : "default_enemy";
+
         public string EntityId => _data != null ? _data.entityId : string.Empty;
         public Sprite Icon => _data != null ? _data.icon : null;
         public MapNode OccupiedNode { get; set; }
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         public int CurrentSortingOrder { get; private set; }
-        
+
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
-        
+        protected readonly Dictionary<SkeletonAnimation, Color> _spineHighlightRestoreColors = new();
+
         public bool IsActive { get; private set; }
 
         // ─── Init ────────────────────────────────────────────────────────────────
@@ -49,16 +55,16 @@ namespace HeroTower.Entities
             UpdateCurrentPowerText();
             RefreshPowerTextVisual();
         }
-        
+
         public virtual void SetFacing(bool faceRight)
         {
-            if(model == null) return;
-            
+            if (model == null) return;
+
             Vector3 s = model.localScale;
             s.x = faceRight ? -Mathf.Abs(s.x) : Mathf.Abs(s.x);
             model.localScale = s;
         }
-        
+
         // ─── Removal ─────────────────────────────────────────────────────────────
 
         /// <summary>
@@ -89,14 +95,14 @@ namespace HeroTower.Entities
             // Safety: Unregister if suddenly disabled (e.g., ObjectPool recycle)
             if (IsActive && OccupiedNode != null)
                 MapController.Current?.UnregisterEntity(this);
-            
+
             SetOutline(false);
         }
 
         public virtual void SetOrderSorting(int order)
         {
             CurrentSortingOrder = order;
-            
+
             foreach (var ren in renderers)
             {
                 if (ren == null) continue;
@@ -105,10 +111,10 @@ namespace HeroTower.Entities
                 ren.sortingOrder = order;
             }
         }
-        
+
         protected virtual void UpdateCurrentPowerText()
         {
-            if(_powerDisplay == null) return;
+            if (_powerDisplay == null) return;
 
             if (Power <= 0) _powerDisplay.Show(string.Empty);
             else _powerDisplay.Show(Power.ToString());
@@ -132,10 +138,63 @@ namespace HeroTower.Entities
 
         public virtual void SetOutline(bool enabled)
         {
+            if (HasSpineHighlightTargets)
+            {
+                SetOutlineObject(false);
+                SetSpineHighlight(enabled);
+                return;
+            }
+
+            SetOutlineObject(enabled);
+        }
+
+        protected bool HasSpineHighlightTargets => spineHighlightTargets != null && spineHighlightTargets.Count > 0;
+
+        protected void SetOutlineObject(bool enabled)
+        {
             if (OutlineOb != null)
                 OutlineOb.SetActive(enabled);
         }
-        
+
+        private void SetSpineHighlight(bool enabled)
+        {
+            foreach (var target in spineHighlightTargets)
+            {
+                var skeleton = target != null ? target.Skeleton : null;
+                if (skeleton == null) continue;
+
+                if (enabled)
+                {
+                    if (!_spineHighlightRestoreColors.ContainsKey(target))
+                        _spineHighlightRestoreColors[target] = GetSkeletonColor(target);
+
+                    SetSkeletonColor(target, spineHighlightColor);
+                }
+                else if (_spineHighlightRestoreColors.TryGetValue(target, out var restoreColor))
+                {
+                    SetSkeletonColor(target, restoreColor);
+                }
+            }
+
+            if (!enabled)
+                _spineHighlightRestoreColors.Clear();
+        }
+
+        private static Color GetSkeletonColor(SkeletonAnimation target)
+        {
+            var skeleton = target.Skeleton;
+            return new Color(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
+        }
+
+        private static void SetSkeletonColor(SkeletonAnimation target, Color color)
+        {
+            var skeleton = target.Skeleton;
+            skeleton.R = color.r;
+            skeleton.G = color.g;
+            skeleton.B = color.b;
+            skeleton.A = color.a;
+        }
+
         [Button("Find PowerDisplay")]
         public void FindPowerDisplay()
         {
@@ -151,10 +210,10 @@ namespace HeroTower.Entities
                 Debug.LogError("Model is null");
                 return;
             }
-            
+
             renderers.Clear();
-            var ren  = model.GetComponent<Renderer>();
-            if(ren != null) renderers.Add(ren);
+            var ren = model.GetComponent<Renderer>();
+            if (ren != null) renderers.Add(ren);
             else
             {
                 for (int i = model.childCount - 1; i >= 0; i--)
@@ -163,6 +222,28 @@ namespace HeroTower.Entities
                     if (meshrender == null) continue;
                     renderers.Add(meshrender);
                 }
+            }
+        }
+
+        [Button("Find Spine")]
+        private void FindSpineAnimator()
+        {
+            if (model == null) return;
+            
+            spineHighlightTargets.Clear();
+            spineHighlightTargets.Add(model.GetComponent<SkeletonAnimation>());
+
+            if (spineHighlightTargets.Count == 0)
+            {
+                var child = model.transform.GetChild(0);
+                if (child == null) return;
+                
+                spineHighlightTargets.Add(child.GetComponent<SkeletonAnimation>());
+            }
+
+            if (spineHighlightTargets.Count >= 1)
+            {
+                OutlineOb = null;
             }
         }
     }
