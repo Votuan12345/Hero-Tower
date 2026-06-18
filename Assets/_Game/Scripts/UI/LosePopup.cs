@@ -41,7 +41,7 @@ namespace HeroTower.UI
             if (!canClick) return;
             canClick = false;
 
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
             
             Hide(() => _onRevive?.Invoke());
         }

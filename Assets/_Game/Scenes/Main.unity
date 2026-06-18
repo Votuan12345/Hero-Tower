@@ -11174,7 +11174,6 @@ MonoBehaviour:
   swordModel: {fileID: 2140261659}
   vfxSword: {fileID: 1257898421047275}
   swordModelY: 9
-  moveDuration: 0.25
   swordFallDuration: 0.4
   vfxDuration: 1
 --- !u!1 &941926102
@@ -12997,8 +12996,8 @@ MonoBehaviour:
   sfxCombatLose: {fileID: 0}
   sfxCollectItem: {fileID: 0}
   sfxCollectKey: {fileID: 0}
-  sfxVictory: {fileID: 0}
-  sfxDefeat: {fileID: 0}
+  sfxVictory: {fileID: 8300000, guid: 078384cd75a4b0e498d4d403ec51ed27, type: 3}
+  sfxDefeat: {fileID: 8300000, guid: 34b77b8e2758bd3429076b5c5e2ba39d, type: 3}
   sfxUseBooster: {fileID: 8300000, guid: 27b7af9c0d055074d9ca380263c24861, type: 3}
   sfxGetPoint: {fileID: 8300000, guid: 8c852023fcc6ec549a9c7aee382b1f39, type: 3}
   sfxMaleBossRoar: {fileID: 8300000, guid: 54434d2a1cb7e384d86da46c5517294f, type: 3}
@@ -14220,7 +14219,6 @@ MonoBehaviour:
   cameraController: {fileID: 1596468835}
   levelDatabase: {fileID: 11400000, guid: a0d1999760b3af740aee3e0fd18b6fb7, type: 2}
   player: {fileID: 402507594}
-  fallbackLevelId: 0
   mapParent: {fileID: 1909035310}
   entityRoot: {fileID: 1085450064}
   winPopupDelay: 2
@@ -15043,37 +15041,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1406727405}
   m_CullTransparentMesh: 1
---- !u!1 &1414655824
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1414655825}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1414655825
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1414655824}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -24.741053, y: 23.000002, z: -1.0459425}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1416070050
 GameObject:
   m_ObjectHideFlags: 0
@@ -16598,37 +16565,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1541408502}
   m_CullTransparentMesh: 1
---- !u!1 &1542426628
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1542426629}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1542426629
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1542426628}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -24.741053, y: 23.100004, z: -1.0459425}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1547220206
 GameObject:
   m_ObjectHideFlags: 0
@@ -21369,6 +21305,11 @@ PrefabInstance:
       propertyPath: pathVisualizer
       value: 
       objectReference: {fileID: 540094290}
+    - target: {fileID: 6798414613224922482, guid: 7599100f91f5b6d45aa808c505172d32,
+        type: 3}
+      propertyPath: vfxCollectItem
+      value: 
+      objectReference: {fileID: 47421587130874925}
     - target: {fileID: 7863103155187262651, guid: 7599100f91f5b6d45aa808c505172d32,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -21428,6 +21369,12 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 7599100f91f5b6d45aa808c505172d32, type: 3}
+--- !u!1 &47421587130874925 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1803637590135434675, guid: 7599100f91f5b6d45aa808c505172d32,
+    type: 3}
+  m_PrefabInstance: {fileID: 47421587130874924}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7224641150411722005
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21647,5 +21594,3 @@ SceneRoots:
   - {fileID: 597945489}
   - {fileID: 55055147}
   - {fileID: 1350414007}
-  - {fileID: 1542426629}
-  - {fileID: 1414655825}

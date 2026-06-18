@@ -150,20 +150,27 @@ namespace HeroTower.Player
                 _activeMotionTween?.Kill();
                 var targetPosition = originLocalPosition + motion.localPosition;
 
+                var pos = targetPosition;
+                if (motionRoot.localScale.x >= 0)
+                {
+                    pos.x = targetPosition.x;
+                }
+                else pos.x = -targetPosition.x;
+                
                 if (motion.mode == WeaponAttackMotionMode.Teleport)
                 {
-                    await PlayTeleportMotionAsync(motionRoot, targetPosition, motion.hiddenDuration, ct);
+                    await PlayTeleportMotionAsync(motionRoot, pos, motion.hiddenDuration, ct);
                     return;
                 }
 
                 if (motion.duration <= 0f)
                 {
-                    motionRoot.localPosition = targetPosition;
+                    motionRoot.localPosition = pos;
                     return;
                 }
 
                 _activeMotionTween = motionRoot
-                    .DOLocalMove(targetPosition, motion.duration)
+                    .DOLocalMove(pos, motion.duration)
                     .SetEase(motion.ease);
 
                 await _activeMotionTween.ToUniTask(cancellationToken: ct);
@@ -205,15 +212,8 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(hiddenDuration), cancellationToken: ct);
 
                 ct.ThrowIfCancellationRequested();
-
-                var pos = targetPosition;
-                if (motionRoot.localScale.x >= 0)
-                {
-                    pos.x = targetPosition.x;
-                }
-                else pos.x = -targetPosition.x;
                 
-                motionRoot.localPosition = pos;
+                motionRoot.localPosition = targetPosition;
             }
             finally
             {
