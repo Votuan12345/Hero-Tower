@@ -170,9 +170,9 @@ namespace HeroTower.Player
             bool hasSpecialEffect = false;
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
-            
+
             _player.SpineAnimator.PlayIdle();
-            
+
             try
             {
                 foreach (var item in items)
@@ -209,7 +209,7 @@ namespace HeroTower.Player
                         vfxItemData = itemData;
                     }
 
-                    hasSpecialEffect |= (itemData != null && (itemData.IsWeapon || itemData.isArmor))
+                    hasSpecialEffect |= (itemData != null && itemData.IsEquipment)
                                         || result.ResultType == InteractionResultType.KeyCollected;
 
                     if (itemData == null) continue;
@@ -221,9 +221,9 @@ namespace HeroTower.Player
                         _player.SetWeapon(itemData.weaponData);
                         PlayClaimItemSfx();
                     }
-                    else if (itemData.isArmor)
+                    else if (itemData.IsSkin)
                     {
-                        _player.SetArmor();
+                        _player.SetSkin(itemData.skinData);
                         PlayClaimItemSfx();
                     }
                 }
@@ -237,7 +237,7 @@ namespace HeroTower.Player
                     _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                     return;
                 }
-                
+
                 _player.SetProjectedPower(finalPower);
 
                 if (vfxItemData != null)
@@ -307,7 +307,7 @@ namespace HeroTower.Player
 
                 while (rewardRevealIndex < visibleRewards.Count)
                     ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
-                
+
                 rewardRoom.Collect();
                 _player.SetProjectedPower(rewardRoomPower);
 
@@ -424,9 +424,9 @@ namespace HeroTower.Player
                         _player.SetWeapon(reward.itemData.weaponData);
                         PlayClaimItemSfx();
                     }
-                    else if (reward.itemData.isArmor)
+                    else if (reward.itemData.IsSkin)
                     {
-                        _player.SetArmor();
+                        _player.SetSkin(reward.itemData.skinData);
                         PlayClaimItemSfx();
                     }
 

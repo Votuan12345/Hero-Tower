@@ -35,8 +35,8 @@ namespace HeroTower.Player
 
         [Header("Attack Anim (Phase 1 stub)")]
         [SerializeField] private float playerAttackDuration = 0.5f;
-        [SerializeField] private float playerHurtDuration   = 0.3f;
-        [SerializeField] private float playerDieDuration    = 0.8f;
+        [SerializeField] private float playerHurtDuration = 0.3f;
+        [SerializeField] private float playerDieDuration = 0.8f;
 
         [Header("Hit Reaction")]
         [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
@@ -471,7 +471,7 @@ namespace HeroTower.Player
             if (destination == null || worldPath == null || worldPath.Length < 2) return;
 
             float entityOffset = destination.GetStopOffset();
-            float bowBonus     = destination.HasCombatEntity() ? GetBowStopOffsetBonus() : 0;
+            float bowBonus = destination.HasCombatEntity() ? GetBowStopOffsetBonus() : 0;
 
             float totalLength = 0f;
             for (int i = 1; i < worldPath.Length; i++)
@@ -550,10 +550,10 @@ namespace HeroTower.Player
 
             var from = oldPower;
             _powerTween = DOTween.To(() => from, x =>
-                {
-                    from = x;
-                    powerDisplay.Show(x.ToString());
-                }, CurrentPower, powerDuration)
+            {
+                from = x;
+                powerDisplay.Show(x.ToString());
+            }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
         }
 

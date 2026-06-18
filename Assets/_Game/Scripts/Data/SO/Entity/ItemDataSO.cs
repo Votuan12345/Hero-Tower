@@ -21,14 +21,21 @@ namespace HeroTower.Entities
         public bool autoCollect = false;
         
         [Header("Appearance")]
+        
         [Tooltip("Null = không phải weapon")]
-        [HideIf("isArmor")]
+        [HideIf(nameof(HideWeaponData))]
         public WeaponDataSO weaponData;
 
-        [Tooltip("Item này đổi giáp player")]
-        [HideIf(nameof(IsWeapon))]
-        public bool isArmor = false;
+        [Tooltip("Null = khong phai skin")]
+        [HideIf(nameof(HideSkinData))]
+        public SkinDataSO skinData;
         
         public bool IsWeapon => weaponData != null;
+        public bool IsSkin => skinData != null;
+        public bool IsEquipment => IsWeapon || IsSkin;
+
+        private bool HideWeaponData => IsSkin;
+        private bool HideSkinData => IsWeapon;
+        private bool HideArmorFlag => IsWeapon || IsSkin;
     }
 }
