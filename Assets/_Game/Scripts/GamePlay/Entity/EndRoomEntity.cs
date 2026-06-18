@@ -32,7 +32,8 @@ namespace HeroTower.Entities
         public void Initialize(EndRoomDataSO data, MapNode node, int coinRewardOverride = -1)
         {
             base.Initialize(data);
-            _coinReward = coinRewardOverride >= 0 ? coinRewardOverride : data.coinReward;
+            _coinReward = coinRewardOverride >= 10 ? coinRewardOverride : data.coinReward;
+            
             _coinRewardViewData[0].value = _coinReward;
             visual?.ResetVisual();
             MapController.Current?.RegisterEntity(node, this);
