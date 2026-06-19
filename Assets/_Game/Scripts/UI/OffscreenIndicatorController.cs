@@ -185,7 +185,6 @@ namespace HeroTower.UI
                 item.gameObject.SetActive(true);
                 item.Setup(target.Icon, fallbackIcon, target.Power);
                 item.SetAnchoredPosition(GetClampedCanvasPosition(viewport, visibleCount));
-                item.SetDirection(GetIndicatorDirection(viewport));
                 visibleCount++;
             }
         }
@@ -222,18 +221,6 @@ namespace HeroTower.UI
                 localPosition.y -= overlapOffset * visibleIndex;
 
             return localPosition;
-        }
-
-        private static Vector2 GetIndicatorDirection(Vector3 viewport)
-        {
-            if (viewport.z < 0f)
-            {
-                viewport.x = 1f - viewport.x;
-                viewport.y = 1f - viewport.y;
-            }
-
-            var direction = new Vector2(viewport.x - 0.5f, viewport.y - 0.5f);
-            return direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.down;
         }
 
         private void EnsureItemCount(int count)

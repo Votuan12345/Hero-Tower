@@ -1,6 +1,4 @@
 ﻿using HeroTower.Core;
-using HeroTower.Entities;
-using HeroTower.Shared;
 using Spine;
 using Spine.Unity;
 using TMPro;
@@ -15,8 +13,6 @@ namespace HeroTower.UI
         [SerializeField] private Button settingButton;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
-        [SerializeField] private WeaponDataSO defaultWeaponDataSO;
-        [SerializeField] private SkinDataSO defaultSkinDataSO;
         
         private void Start()
         {
@@ -56,20 +52,12 @@ namespace HeroTower.UI
 
         private void SetupCharacterDemo()
         {
-            SetCharacterSkin(defaultWeaponDataSO, defaultSkinDataSO);
+            SetCharacterSkin("clothes/armor_1", "weapon/unarmed");
             skeletonAnimation.AnimationState.SetAnimation(0, "idle", loop: true);
         }
         
-        private void SetCharacterSkin(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
+        private void SetCharacterSkin(string clothesSkin, string weaponSkin)
         {
-            var weaponSkin = weaponDataSo != null
-                ? weaponDataSo.GetSkinNameOrDefault()
-                : WeaponDataSO.GetDefaultSkinName(WeaponType.Unarmed);
-            
-            var clothesSkin = skinDataSo != null
-                ? skinDataSo.GetSkinNameOrDefault()
-                : SkinDataSO.GetDefaultSkinName(ClothesType.Armor);
-            
             var skeleton = skeletonAnimation.Skeleton;
             var data = skeleton.Data;
 

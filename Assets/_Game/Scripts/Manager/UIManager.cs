@@ -43,12 +43,14 @@ public class UIManager : Singleton<UIManager>
     {
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
+        gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(false);
     }
 
     public void ShowGameplay()
     {
         homeUI.gameObject.SetActive(false);
+        gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
     }
 

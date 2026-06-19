@@ -170,9 +170,9 @@ namespace HeroTower.Player
             bool hasSpecialEffect = false;
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
-            
+
             _player.SpineAnimator.PlayIdle();
-            
+
             try
             {
                 foreach (var item in items)
@@ -237,7 +237,7 @@ namespace HeroTower.Player
                     _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                     return;
                 }
-                
+
                 _player.SetProjectedPower(finalPower);
 
                 if (vfxItemData != null)
@@ -307,7 +307,7 @@ namespace HeroTower.Player
 
                 while (rewardRevealIndex < visibleRewards.Count)
                     ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
-                
+
                 rewardRoom.Collect();
                 _player.SetProjectedPower(rewardRoomPower);
 
