@@ -20,13 +20,16 @@ MonoBehaviour:
   playerStartNodeId: Node_1
   playerStartPower: 20
   isPlayerFaceRight: 1
-  introCameraNodeIds: []
+  introCameraNodeIds:
+  - Node_3
+  - Node_6
+  - Node_7
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: c8af1ca77f9ef8c4086da731e94edfc1, type: 2}
-      powerOverride: -5
+      powerOverride: 5
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0

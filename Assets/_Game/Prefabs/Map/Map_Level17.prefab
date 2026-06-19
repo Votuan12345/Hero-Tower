@@ -430,7 +430,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8699273634114208381}
   - component: {fileID: 3489632795856953290}
-  - component: {fileID: 5887330070506619040}
   m_Layer: 0
   m_Name: Terrain_-18_-1_L1_bg_stone3
   m_TagString: Untagged
@@ -505,21 +504,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5887330070506619040
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 159848618438675474}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -18, y: -1}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &172153129550007100
 GameObject:
   m_ObjectHideFlags: 0
@@ -530,7 +514,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8992381448262595485}
   - component: {fileID: 729270956062165830}
-  - component: {fileID: 4588959345583035269}
   m_Layer: 0
   m_Name: Terrain_4_-3_L1_cloud
   m_TagString: Untagged
@@ -605,21 +588,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4588959345583035269
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 172153129550007100}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 4, y: -3}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &218467806403784031
 GameObject:
   m_ObjectHideFlags: 0
@@ -1386,7 +1354,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2464598356122274780}
   - component: {fileID: 2865617516833252552}
-  - component: {fileID: 7661959806945503652}
   m_Layer: 0
   m_Name: Terrain_-19_-18_L1_bg_stone3
   m_TagString: Untagged
@@ -1461,21 +1428,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7661959806945503652
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 492968252394819365}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: -18}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &503321126739655713
 GameObject:
   m_ObjectHideFlags: 0
@@ -1486,7 +1438,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4694120233921927629}
   - component: {fileID: 1461166685286598854}
-  - component: {fileID: 3822528024567136801}
   m_Layer: 0
   m_Name: Terrain_-10_-9_L1_cloud
   m_TagString: Untagged
@@ -1561,21 +1512,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3822528024567136801
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 503321126739655713}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: -9}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &547071935176780907
 GameObject:
   m_ObjectHideFlags: 0
@@ -1657,9 +1593,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 4
+  m_Radius: 6
 --- !u!1 &556804902194143062
 GameObject:
   m_ObjectHideFlags: 0
@@ -1670,7 +1606,6 @@ GameObject:
   m_Component:
   - component: {fileID: 9135909744388463502}
   - component: {fileID: 8140765054182076169}
-  - component: {fileID: 5962223929453388641}
   m_Layer: 0
   m_Name: Terrain_-19_-17_L1_cloud
   m_TagString: Untagged
@@ -1745,21 +1680,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5962223929453388641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 556804902194143062}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: -17}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &586897646227681583
 GameObject:
   m_ObjectHideFlags: 0
@@ -2022,7 +1942,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8954375061781744651}
   - component: {fileID: 4312511746547729953}
-  - component: {fileID: 7499211795525777976}
   m_Layer: 0
   m_Name: Terrain_19_5_L1_cloud
   m_TagString: Untagged
@@ -2097,21 +2016,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7499211795525777976
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 734875297313128185}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: 5}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &789490177494875071
 GameObject:
   m_ObjectHideFlags: 0
@@ -2458,7 +2362,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8075392008616963145}
   - component: {fileID: 6920104321564259751}
-  - component: {fileID: 3163683087546408464}
   m_Layer: 0
   m_Name: Terrain_-13_10_L1_bg_stone3
   m_TagString: Untagged
@@ -2533,21 +2436,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3163683087546408464
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 850779631326040795}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: 10}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &931029338712878218
 GameObject:
   m_ObjectHideFlags: 0
@@ -2558,7 +2446,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7896863978396186776}
   - component: {fileID: 4479342794990366521}
-  - component: {fileID: 5585658995600866131}
   m_Layer: 0
   m_Name: Terrain_-15_4_L1_bg_stone3
   m_TagString: Untagged
@@ -2633,21 +2520,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5585658995600866131
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 931029338712878218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -15, y: 4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &947842550770572224
 GameObject:
   m_ObjectHideFlags: 0
@@ -2742,7 +2614,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8586502693718890450}
   - component: {fileID: 5575436799837840148}
-  - component: {fileID: 9077362791618572087}
   m_Layer: 0
   m_Name: Terrain_-10_-6_L1_bg_stone3
   m_TagString: Untagged
@@ -2817,21 +2688,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &9077362791618572087
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 951763899799910123}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: -6}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &992716514637383445
 GameObject:
   m_ObjectHideFlags: 0
@@ -2913,9 +2769,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 6
+  m_Radius: 3.5
 --- !u!1 &1008287649806339817
 GameObject:
   m_ObjectHideFlags: 0
@@ -3165,9 +3021,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 3
+  m_Radius: 4
 --- !u!1 &1060508055764366092
 GameObject:
   m_ObjectHideFlags: 0
@@ -3249,9 +3105,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 6.5
+  m_Radius: 3.5
 --- !u!1 &1304062270830108183
 GameObject:
   m_ObjectHideFlags: 0
@@ -4438,7 +4294,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2644865215936582273}
   - component: {fileID: 1505298754636162698}
-  - component: {fileID: 7622723844244416145}
   m_Layer: 0
   m_Name: Terrain_-13_-16_L1_bg_stone3
   m_TagString: Untagged
@@ -4513,21 +4368,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7622723844244416145
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1887744981567587614}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: -16}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &2023632808911973599
 GameObject:
   m_ObjectHideFlags: 0
@@ -4622,7 +4462,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8973968272042081737}
   - component: {fileID: 8602792686605288916}
-  - component: {fileID: 4814900307205768247}
   m_Layer: 0
   m_Name: Terrain_18_18_L1_cloud
   m_TagString: Untagged
@@ -4697,21 +4536,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4814900307205768247
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2103286227100875637}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 18, y: 18}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &2137580409260036249
 GameObject:
   m_ObjectHideFlags: 0
@@ -4722,7 +4546,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4108278836555281437}
   - component: {fileID: 2303505660781947598}
-  - component: {fileID: 930577278897196934}
   m_Layer: 0
   m_Name: Terrain_-13_-4_L1_cloud
   m_TagString: Untagged
@@ -4797,21 +4620,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &930577278897196934
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2137580409260036249}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: -4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &2186988816628926281
 GameObject:
   m_ObjectHideFlags: 0
@@ -5061,7 +4869,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 6
 --- !u!1 &2252756850988717372
@@ -5326,7 +5134,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4170089458150774433}
   - component: {fileID: 7818984011727904256}
-  - component: {fileID: 7750083862794555256}
   m_Layer: 0
   m_Name: Terrain_12_-4_L1_cloud
   m_TagString: Untagged
@@ -5401,21 +5208,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7750083862794555256
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2440361126648830674}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 12, y: -4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &2540897695844615059
 GameObject:
   m_ObjectHideFlags: 0
@@ -5510,7 +5302,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2151951115116220626}
   - component: {fileID: 3605740134056721123}
-  - component: {fileID: 3880505041906352175}
   m_Layer: 0
   m_Name: Terrain_-11_18_L1_cloud
   m_TagString: Untagged
@@ -5585,21 +5376,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3880505041906352175
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2618027572236779088}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -11, y: 18}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &2671546338258864139
 GameObject:
   m_ObjectHideFlags: 0
@@ -6702,7 +6478,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8179674652621590367}
   - component: {fileID: 830781463444010391}
-  - component: {fileID: 1084495178828971031}
   m_Layer: 0
   m_Name: Terrain_-13_8_L1_cloud
   m_TagString: Untagged
@@ -6777,21 +6552,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1084495178828971031
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3414681568800380639}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: 8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &3424799226847424064
 GameObject:
   m_ObjectHideFlags: 0
@@ -6802,7 +6562,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7041688718585558648}
   - component: {fileID: 6313654878440343796}
-  - component: {fileID: 1053168456520775100}
   m_Layer: 0
   m_Name: Terrain_-19_13_L1_cloud
   m_TagString: Untagged
@@ -6877,21 +6636,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1053168456520775100
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3424799226847424064}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: 13}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &3428407816067215034
 GameObject:
   m_ObjectHideFlags: 0
@@ -7057,9 +6801,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 0.5
+  m_Radius: 7
 --- !u!1 &3490112326298653769
 GameObject:
   m_ObjectHideFlags: 0
@@ -7238,7 +6982,6 @@ GameObject:
   m_Component:
   - component: {fileID: 9108374956235026652}
   - component: {fileID: 2115300930604034173}
-  - component: {fileID: 8394839322571411134}
   m_Layer: 0
   m_Name: Terrain_-9_19_L1_cloud
   m_TagString: Untagged
@@ -7313,21 +7056,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &8394839322571411134
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3545430911215951517}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -9, y: 19}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &3624560541661731153
 GameObject:
   m_ObjectHideFlags: 0
@@ -7409,9 +7137,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 4.5
+  m_Radius: 6
 --- !u!1 &3642273297476565816
 GameObject:
   m_ObjectHideFlags: 0
@@ -7661,7 +7389,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3
 --- !u!1 &3730493592702786923
@@ -8178,7 +7906,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4009341337106834729}
   - component: {fileID: 1223628049355368820}
-  - component: {fileID: 4963450618337345042}
   m_Layer: 0
   m_Name: Terrain_-17_4_L1_cloud
   m_TagString: Untagged
@@ -8253,21 +7980,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4963450618337345042
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4067232826276366246}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -17, y: 4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &4121368787387471385
 GameObject:
   m_ObjectHideFlags: 0
@@ -8349,9 +8061,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 0.5
+  m_Radius: 6.5
 --- !u!1 &4178680527347430958
 GameObject:
   m_ObjectHideFlags: 0
@@ -8446,7 +8158,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1493660918273149957}
   - component: {fileID: 764286958480361703}
-  - component: {fileID: 4192952439469412704}
   m_Layer: 0
   m_Name: Terrain_5_-4_L1_bg_stone3
   m_TagString: Untagged
@@ -8521,21 +8232,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4192952439469412704
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4257644635867746131}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 5, y: -4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4286858075036433368
 GameObject:
   m_ObjectHideFlags: 0
@@ -9055,7 +8751,6 @@ GameObject:
   m_Component:
   - component: {fileID: 816949400648426265}
   - component: {fileID: 2371265418182446942}
-  - component: {fileID: 3357928262015072727}
   m_Layer: 0
   m_Name: Terrain_1_-20_L1_cloud
   m_TagString: Untagged
@@ -9130,21 +8825,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3357928262015072727
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4475153780165576336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 1, y: -20}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &4507235002392557217
 GameObject:
   m_ObjectHideFlags: 0
@@ -9155,7 +8835,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2515733849208101128}
   - component: {fileID: 503970531438669127}
-  - component: {fileID: 6365908853468046213}
   m_Layer: 0
   m_Name: Terrain_-19_9_L1_bg_stone3
   m_TagString: Untagged
@@ -9230,21 +8909,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6365908853468046213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4507235002392557217}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: 9}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4523089722358590505
 GameObject:
   m_ObjectHideFlags: 0
@@ -9255,7 +8919,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5091184425985372184}
   - component: {fileID: 5474399703885529844}
-  - component: {fileID: 6264172487978167877}
   m_Layer: 0
   m_Name: Terrain_16_-14_L1_bg_stone3
   m_TagString: Untagged
@@ -9330,21 +8993,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6264172487978167877
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4523089722358590505}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 16, y: -14}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4526436089762720976
 GameObject:
   m_ObjectHideFlags: 0
@@ -9355,7 +9003,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2887298612997328391}
   - component: {fileID: 5459730712415129507}
-  - component: {fileID: 6271641670141487886}
   m_Layer: 0
   m_Name: Terrain_8_-19_L1_cloud
   m_TagString: Untagged
@@ -9430,21 +9077,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6271641670141487886
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4526436089762720976}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 8, y: -19}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &4573937977039647976
 GameObject:
   m_ObjectHideFlags: 0
@@ -9707,7 +9339,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3356797990792229842}
   - component: {fileID: 7270017846376548325}
-  - component: {fileID: 1116736319567427354}
   m_Layer: 0
   m_Name: Terrain_18_-8_L1_cloud
   m_TagString: Untagged
@@ -9782,21 +9413,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1116736319567427354
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4651485162307333060}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 18, y: -8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &4682602908176868269
 GameObject:
   m_ObjectHideFlags: 0
@@ -9807,7 +9423,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8237198537201840139}
   - component: {fileID: 5564390243317786608}
-  - component: {fileID: 1583340786808838802}
   m_Layer: 0
   m_Name: Terrain_-12_-8_L1_bg_stone3
   m_TagString: Untagged
@@ -9882,21 +9497,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1583340786808838802
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4682602908176868269}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -12, y: -8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4709060193268534135
 GameObject:
   m_ObjectHideFlags: 0
@@ -9907,7 +9507,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8813663431269849115}
   - component: {fileID: 2913255219023298534}
-  - component: {fileID: 4370587920264156481}
   m_Layer: 0
   m_Name: Terrain_-10_-7_L1_bg_stone3
   m_TagString: Untagged
@@ -9982,21 +9581,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4370587920264156481
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4709060193268534135}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: -7}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4717058941807845867
 GameObject:
   m_ObjectHideFlags: 0
@@ -10007,7 +9591,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5203393874536500946}
   - component: {fileID: 960449510961188293}
-  - component: {fileID: 3214465364648648680}
   m_Layer: 0
   m_Name: Terrain_-2_-19_L1_bg_stone3
   m_TagString: Untagged
@@ -10082,21 +9665,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3214465364648648680
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4717058941807845867}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -2, y: -19}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &4842009063635306452
 GameObject:
   m_ObjectHideFlags: 0
@@ -10191,7 +9759,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7584357704297599802}
   - component: {fileID: 3413812498249492541}
-  - component: {fileID: 2754564439348118589}
   m_Layer: 0
   m_Name: Terrain_-9_-19_L1_cloud
   m_TagString: Untagged
@@ -10266,21 +9833,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &2754564439348118589
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4855547291813726762}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -9, y: -19}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &4869930192265095515
 GameObject:
   m_ObjectHideFlags: 0
@@ -10950,7 +10502,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3.5
 --- !u!1 &5202678943827487461
@@ -11215,7 +10767,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4864468239455134113}
   - component: {fileID: 1682457390887430055}
-  - component: {fileID: 7945135528200345450}
   m_Layer: 0
   m_Name: Terrain_-13_-2_L1_cloud
   m_TagString: Untagged
@@ -11290,21 +10841,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7945135528200345450
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5236780333769981846}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: -2}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5241413151250042622
 GameObject:
   m_ObjectHideFlags: 0
@@ -11819,7 +11355,6 @@ GameObject:
   m_Component:
   - component: {fileID: 583123045261024408}
   - component: {fileID: 232163776625866353}
-  - component: {fileID: 4505580315153176184}
   m_Layer: 0
   m_Name: Terrain_19_17_L1_cloud
   m_TagString: Untagged
@@ -11894,21 +11429,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4505580315153176184
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5365919273614687961}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: 17}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5380126116658290236
 GameObject:
   m_ObjectHideFlags: 0
@@ -12003,7 +11523,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2995055247073858329}
   - component: {fileID: 7671359669486030685}
-  - component: {fileID: 2761704175924448664}
   m_Layer: 0
   m_Name: Terrain_-19_-11_L1_cloud
   m_TagString: Untagged
@@ -12078,21 +11597,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &2761704175924448664
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5398268322346125362}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: -11}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5401992499357773000
 GameObject:
   m_ObjectHideFlags: 0
@@ -12271,7 +11775,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7072277689842979331}
   - component: {fileID: 4398782754885442249}
-  - component: {fileID: 5899419783626666491}
   m_Layer: 0
   m_Name: Terrain_-10_-10_L1_cloud
   m_TagString: Untagged
@@ -12346,21 +11849,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5899419783626666491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5434384395136316480}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: -10}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5458609766256548450
 GameObject:
   m_ObjectHideFlags: 0
@@ -12371,7 +11859,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3024948241685858784}
   - component: {fileID: 7865995063552395032}
-  - component: {fileID: 6859664515839705415}
   m_Layer: 0
   m_Name: Terrain_19_16_L1_cloud
   m_TagString: Untagged
@@ -12446,21 +11933,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6859664515839705415
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5458609766256548450}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: 16}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5481975389780691401
 GameObject:
   m_ObjectHideFlags: 0
@@ -12555,7 +12027,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7827313099578818077}
   - component: {fileID: 7755105593033879067}
-  - component: {fileID: 4160940361019664586}
   m_Layer: 0
   m_Name: Terrain_19_4_L1_cloud
   m_TagString: Untagged
@@ -12630,21 +12101,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4160940361019664586
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5540877714030198047}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: 4}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &5548807815833907613
 GameObject:
   m_ObjectHideFlags: 0
@@ -12655,6 +12111,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4486115182675732940}
   - component: {fileID: 4252266885661144279}
+  - component: {fileID: 943967596717208872}
   m_Layer: 0
   m_Name: Node_1
   m_TagString: Untagged
@@ -12693,6 +12150,41 @@ MonoBehaviour:
   nodeId: Node_1
   clusterStep: 0.3
   powerDisplay: {fileID: 1762002830011253567}
+--- !u!58 &943967596717208872
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5548807815833907613}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 2}
+  serializedVersion: 2
+  m_Radius: 3
 --- !u!1 &5574424837590128311
 GameObject:
   m_ObjectHideFlags: 0
@@ -13362,9 +12854,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 6.5
+  m_Radius: 6
 --- !u!1 &5865143969457591956
 GameObject:
   m_ObjectHideFlags: 0
@@ -13698,9 +13190,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 6.5
+  m_Radius: 5.5
 --- !u!1 &6120411820373281860
 GameObject:
   m_ObjectHideFlags: 0
@@ -13879,7 +13371,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2261475426685764666}
   - component: {fileID: 7142794756807148648}
-  - component: {fileID: 4184908810645314440}
   m_Layer: 0
   m_Name: Terrain_14_-15_L1_cloud
   m_TagString: Untagged
@@ -13954,21 +13445,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4184908810645314440
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6152126156774040066}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 14, y: -15}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &6162791126578220079
 GameObject:
   m_ObjectHideFlags: 0
@@ -14231,7 +13707,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1644298652997071629}
   - component: {fileID: 5747116873435492189}
-  - component: {fileID: 5785806367964861027}
   m_Layer: 0
   m_Name: Terrain_-2_17_L1_cloud
   m_TagString: Untagged
@@ -14306,21 +13781,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5785806367964861027
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6410145668245739780}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -2, y: 17}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &6443339582063541012
 GameObject:
   m_ObjectHideFlags: 0
@@ -14415,7 +13875,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2004494948173685809}
   - component: {fileID: 5809011622213136164}
-  - component: {fileID: 7947982860832120089}
   m_Layer: 0
   m_Name: Terrain_2_-8_L1_cloud
   m_TagString: Untagged
@@ -14490,21 +13949,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7947982860832120089
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6453193981053550107}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 2, y: -8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &6480139174132744298
 GameObject:
   m_ObjectHideFlags: 0
@@ -14515,7 +13959,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7418182637893296908}
   - component: {fileID: 8934862958906808384}
-  - component: {fileID: 6701581227760977393}
   m_Layer: 0
   m_Name: Terrain_-9_-8_L1_bg_stone3
   m_TagString: Untagged
@@ -14590,21 +14033,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6701581227760977393
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6480139174132744298}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -9, y: -8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &6519123552260924603
 GameObject:
   m_ObjectHideFlags: 0
@@ -14783,7 +14211,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2437406439229308847}
   - component: {fileID: 7442391016121726939}
-  - component: {fileID: 2438257274803078080}
   m_Layer: 0
   m_Name: Terrain_-10_5_L1_bg_stone3
   m_TagString: Untagged
@@ -14858,21 +14285,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &2438257274803078080
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6662382701015662222}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: 5}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &6704736088942780300
 GameObject:
   m_ObjectHideFlags: 0
@@ -14883,7 +14295,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8268403504041714570}
   - component: {fileID: 7763892534699966628}
-  - component: {fileID: 1551481308827276558}
   m_Layer: 0
   m_Name: Terrain_-13_14_L1_bg_stone3
   m_TagString: Untagged
@@ -14958,21 +14369,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1551481308827276558
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6704736088942780300}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: 14}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &6733668906619025498
 GameObject:
   m_ObjectHideFlags: 0
@@ -15054,9 +14450,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 5.5
+  m_Radius: 5
 --- !u!1 &6820871670079516253
 GameObject:
   m_ObjectHideFlags: 0
@@ -15151,7 +14547,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4723910061244789539}
   - component: {fileID: 2800074053061052790}
-  - component: {fileID: 4133684497577515653}
   m_Layer: 0
   m_Name: Terrain_-14_-15_L1_cloud
   m_TagString: Untagged
@@ -15226,21 +14621,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4133684497577515653
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6876114438352924534}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -14, y: -15}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &6880627762528142526
 GameObject:
   m_ObjectHideFlags: 0
@@ -15758,7 +15138,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1704264157193455358}
   - component: {fileID: 1619478713079396778}
-  - component: {fileID: 538674238735950586}
   m_Layer: 0
   m_Name: Terrain_19_3_L1_cloud
   m_TagString: Untagged
@@ -15833,21 +15212,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &538674238735950586
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6952248608500313700}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: 3}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &6965887409948943856
 GameObject:
   m_ObjectHideFlags: 0
@@ -16110,7 +15474,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7763626268735312081}
   - component: {fileID: 9048936406773423172}
-  - component: {fileID: 8965015338495044663}
   m_Layer: 0
   m_Name: Terrain_18_-17_L1_cloud
   m_TagString: Untagged
@@ -16185,21 +15548,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &8965015338495044663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7116947059911512464}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 18, y: -17}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &7172378055809108449
 GameObject:
   m_ObjectHideFlags: 0
@@ -16477,9 +15825,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 4
+  m_Radius: 5
 --- !u!1 &7204463590656244362
 GameObject:
   m_ObjectHideFlags: 0
@@ -16490,7 +15838,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3996591962740182609}
   - component: {fileID: 2569101946126761679}
-  - component: {fileID: 4047576818326637881}
   m_Layer: 0
   m_Name: Terrain_16_-12_L1_cloud
   m_TagString: Untagged
@@ -16565,21 +15912,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4047576818326637881
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7204463590656244362}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 16, y: -12}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &7215156292228388523
 GameObject:
   m_ObjectHideFlags: 0
@@ -16758,7 +16090,6 @@ GameObject:
   m_Component:
   - component: {fileID: 587396564187614068}
   - component: {fileID: 8312197117554056478}
-  - component: {fileID: 3503079841138746946}
   m_Layer: 0
   m_Name: Terrain_-15_11_L1_bg_stone3
   m_TagString: Untagged
@@ -16833,21 +16164,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3503079841138746946
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7341162934793890482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -15, y: 11}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &7349663674115052164
 GameObject:
   m_ObjectHideFlags: 0
@@ -17181,9 +16497,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 5.5
+  m_Radius: 3
 --- !u!1 &7613514030719625748
 GameObject:
   m_ObjectHideFlags: 0
@@ -17698,7 +17014,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8663055926243947142}
   - component: {fileID: 189277425344082696}
-  - component: {fileID: 8643087358160023186}
   m_Layer: 0
   m_Name: Terrain_-10_-16_L1_bg_stone3
   m_TagString: Untagged
@@ -17773,21 +17088,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &8643087358160023186
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7838485537570128968}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: -16}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &7871838351503653129
 GameObject:
   m_ObjectHideFlags: 0
@@ -19142,7 +18442,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1491573061513922404}
   - component: {fileID: 1497296157917192436}
-  - component: {fileID: 4433479649442639347}
   m_Layer: 0
   m_Name: Terrain_-13_-3_L1_cloud
   m_TagString: Untagged
@@ -19217,21 +18516,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4433479649442639347
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8247157013568391425}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: -3}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &8317163854285288180
 GameObject:
   m_ObjectHideFlags: 0
@@ -19326,7 +18610,6 @@ GameObject:
   m_Component:
   - component: {fileID: 26359478579265964}
   - component: {fileID: 5773669846930228065}
-  - component: {fileID: 6428804834056305284}
   m_Layer: 0
   m_Name: Terrain_-14_0_L1_cloud
   m_TagString: Untagged
@@ -19401,21 +18684,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6428804834056305284
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8421515318045564433}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -14, y: 0}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &8430060861865411409
 GameObject:
   m_ObjectHideFlags: 0
@@ -19426,7 +18694,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6193892428799716621}
   - component: {fileID: 8308833280597512491}
-  - component: {fileID: 5151645104689017546}
   m_Layer: 0
   m_Name: Terrain_-13_-5_L1_cloud
   m_TagString: Untagged
@@ -19501,21 +18768,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5151645104689017546
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8430060861865411409}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -13, y: -5}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &8485390266909709063
 GameObject:
   m_ObjectHideFlags: 0
@@ -19597,7 +18849,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 6.5
 --- !u!1 &8486589928953792842
@@ -19610,7 +18862,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8449945301351058053}
   - component: {fileID: 2046489871976887789}
-  - component: {fileID: 5471510165229705371}
   m_Layer: 0
   m_Name: Terrain_-15_16_L1_cloud
   m_TagString: Untagged
@@ -19685,21 +18936,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5471510165229705371
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8486589928953792842}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -15, y: 16}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &8559327331991755234
 GameObject:
   m_ObjectHideFlags: 0
@@ -19710,7 +18946,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4602864684067353472}
   - component: {fileID: 4271666675374713527}
-  - component: {fileID: 4217378467020656124}
   m_Layer: 0
   m_Name: Terrain_8_-18_L1_bg_stone3
   m_TagString: Untagged
@@ -19785,21 +19020,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4217378467020656124
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8559327331991755234}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 8, y: -18}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &8581165794985885583
 GameObject:
   m_ObjectHideFlags: 0
@@ -19965,9 +19185,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 3
+  m_Radius: 3.5
 --- !u!1 &8584815636852611715
 GameObject:
   m_ObjectHideFlags: 0
@@ -20398,7 +19618,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5923657963005365337}
   - component: {fileID: 1854929214157387437}
-  - component: {fileID: 2876511266410942689}
   m_Layer: 0
   m_Name: Terrain_-12_19_L1_cloud
   m_TagString: Untagged
@@ -20473,21 +19692,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &2876511266410942689
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8707107983695161231}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -12, y: 19}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &8716380203765797783
 GameObject:
   m_ObjectHideFlags: 0
@@ -20569,9 +19773,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 0.5
+  m_Radius: 3
 --- !u!1 &8721007542042108770
 GameObject:
   m_ObjectHideFlags: 0
@@ -20582,7 +19786,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5868876115465208388}
   - component: {fileID: 4441391213922631202}
-  - component: {fileID: 5524658772925004305}
   m_Layer: 0
   m_Name: Terrain_3_-9_L1_bg_stone3
   m_TagString: Untagged
@@ -20657,21 +19860,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5524658772925004305
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8721007542042108770}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 3, y: -9}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: c9648ef5fe2b35241b56816ac77db385, type: 2}
 --- !u!1 &8740736817132464099
 GameObject:
   m_ObjectHideFlags: 0
@@ -20850,7 +20038,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2714078655146818062}
   - component: {fileID: 7834982136836719387}
-  - component: {fileID: 1743858284653070940}
   m_Layer: 0
   m_Name: Terrain_-18_-8_L1_bg_stone1
   m_TagString: Untagged
@@ -20925,21 +20112,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1743858284653070940
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8918371015101856730}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -18, y: -8}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: b3e46ed3674b0dc49817663e091ea9b3, type: 2}
 --- !u!1 &9009978712851060465
 GameObject:
   m_ObjectHideFlags: 0
@@ -21189,9 +20361,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 6.5
+  m_Radius: 6
 --- !u!1 &9129158650873257127
 GameObject:
   m_ObjectHideFlags: 0
@@ -21286,7 +20458,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6508818938642570528}
   - component: {fileID: 5716618618720650698}
-  - component: {fileID: 4642732325511008323}
   m_Layer: 0
   m_Name: Terrain_-19_-10_L1_cloud
   m_TagString: Untagged
@@ -21361,21 +20532,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4642732325511008323
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9158976995508040659}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -19, y: -10}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1 &9194853325797256105
 GameObject:
   m_ObjectHideFlags: 0
@@ -21386,7 +20542,6 @@ GameObject:
   m_Component:
   - component: {fileID: 629997475892357929}
   - component: {fileID: 7329508389385314743}
-  - component: {fileID: 1032239934697000832}
   m_Layer: 0
   m_Name: Terrain_19_-17_L1_cloud
   m_TagString: Untagged
@@ -21461,21 +20616,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1032239934697000832
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9194853325797256105}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 19, y: -17}
-  layerSlot: 0
-  blockData: {fileID: 11400000, guid: 74da8ad276e7c3f4594d55a6175a3fe4, type: 2}
 --- !u!1001 &122462501815091882
 PrefabInstance:
   m_ObjectHideFlags: 0
