@@ -20,6 +20,7 @@ namespace HeroTower.Player
         private readonly List<EnemyEntity> enemies = new();
         private const float EnemyHitMergeWindow = 0.05f;
         private bool _powerApplied;
+        private int _remainingPowerHitEvents;
         
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
@@ -28,6 +29,7 @@ namespace HeroTower.Player
             _pendingResult = result;
             _targetNode    = targetNode;
             _powerApplied = false;
+            _remainingPowerHitEvents = 0;
         }
 
         public override void OnEnter()
@@ -89,6 +91,8 @@ namespace HeroTower.Player
         {
             var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
 
+            _remainingPowerHitEvents = CountPowerHitEvents();
+            
             await player.PlayAttackAsync(ct, targetPos, TriggerPlayerHitAsync);
 
             if (!_powerApplied)
@@ -135,7 +139,10 @@ namespace HeroTower.Player
 
             if (hitEvent == null || hitEvent.playTargetHurt)
             {
-                ApplyPower(false);
+                _remainingPowerHitEvents--;
+                
+                if (_remainingPowerHitEvents <= 0)
+                    ApplyPower(false);
 
                 foreach (var enemy in enemies)
                     enemy?.PlayHurtAsync(ct).Forget();
@@ -194,6 +201,32 @@ namespace HeroTower.Player
             }
 
             return merged;
+        }
+
+        private int CountPowerHitEvents()
+        {
+            if (player.SpineAnimator == null)
+                return 1;
+
+            var nextAttackIsA = !player.LastAttackWasA;
+            var sequence = player.CurrentWeaponData?.GetAttackSequence(nextAttackIsA);
+
+            if (sequence?.steps == null)
+                return 0;
+
+            var count = 0;
+            foreach (var step in sequence.steps)
+            {
+                if (step?.hitEvents == null) continue;
+
+                foreach (var hitEvent in step.hitEvents)
+                {
+                    if (hitEvent == null || hitEvent.playTargetHurt)
+                        count++;
+                }
+            }
+
+            return count;
         }
     }
 }

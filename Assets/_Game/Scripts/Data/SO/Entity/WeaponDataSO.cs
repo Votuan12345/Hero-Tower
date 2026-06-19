@@ -3,6 +3,9 @@ using DG.Tweening;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace HeroTower.Entities
 {
@@ -28,6 +31,42 @@ namespace HeroTower.Entities
         public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
 
         private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
+
+#if UNITY_EDITOR
+        private static string _attackSequenceClipboardJson;
+
+        [Button("Copy Attack A"), BoxGroup("Clipboard")]
+        private void CopyAttackA() => CopyAttackSequence(attackA);
+
+        [Button("Paste To Attack A"), BoxGroup("Clipboard")]
+        private void PasteToAttackA() => PasteAttackSequence(ref attackA, "Paste Attack A");
+
+        [Button("Copy Attack B"), BoxGroup("Clipboard")]
+        private void CopyAttackB() => CopyAttackSequence(attackB);
+
+        [Button("Paste To Attack B"), BoxGroup("Clipboard")]
+        private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack B");
+
+        private static void CopyAttackSequence(WeaponAttackSequence sequence)
+        {
+            _attackSequenceClipboardJson = EditorJsonUtility.ToJson(sequence ?? new WeaponAttackSequence());
+        }
+
+        private void PasteAttackSequence(ref WeaponAttackSequence target, string undoName)
+        {
+            if (string.IsNullOrEmpty(_attackSequenceClipboardJson))
+            {
+                Debug.LogWarning("[WeaponDataSO] No copied attack sequence to paste.");
+                return;
+            }
+
+            Undo.RecordObject(this, undoName);
+            var pasted = new WeaponAttackSequence();
+            EditorJsonUtility.FromJsonOverwrite(_attackSequenceClipboardJson, pasted);
+            target = pasted;
+            EditorUtility.SetDirty(this);
+        }
+#endif
 
         public string GetSkinNameOrDefault()
         {

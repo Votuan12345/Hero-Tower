@@ -1,5 +1,10 @@
+using System;
 using System.Collections.Generic;
+using Sirenix.OdinInspector;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace HeroTower.Entities
 {
@@ -15,6 +20,79 @@ namespace HeroTower.Entities
 
         [Tooltip("VFX attack sinh vao EnemyEntity vfxSlot, bat theo delay khi enemy attack.")]
         public List<EnemyAttackVFXConfig> attackVFXs = new();
+
+#if UNITY_EDITOR
+        private static string _attackHitEventsClipboardJson;
+        private static string _attackVFXsClipboardJson;
+
+        [Button("Copy Hit Events"), BoxGroup("Clipboard")]
+        protected void CopyAttackHitEvents()
+        {
+            var wrapper = new AttackHitEventListClipboard
+            {
+                items = attackHitEvents ?? new List<AttackHitEvent>()
+            };
+
+            _attackHitEventsClipboardJson = EditorJsonUtility.ToJson(wrapper);
+        }
+
+        [Button("Paste Hit Events"), BoxGroup("Clipboard")]
+        protected void PasteAttackHitEvents()
+        {
+            if (string.IsNullOrEmpty(_attackHitEventsClipboardJson))
+            {
+                Debug.LogWarning("[EnemyDataSO] No copied attack hit events to paste.");
+                return;
+            }
+
+            var wrapper = new AttackHitEventListClipboard();
+            EditorJsonUtility.FromJsonOverwrite(_attackHitEventsClipboardJson, wrapper);
+
+            Undo.RecordObject(this, "Paste Attack Hit Events");
+            attackHitEvents = wrapper.items ?? new List<AttackHitEvent>();
+            EditorUtility.SetDirty(this);
+        }
+
+        [Button("Copy Attack VFXs"), BoxGroup("Clipboard")]
+        protected void CopyAttackVFXs()
+        {
+            var wrapper = new EnemyAttackVFXListClipboard
+            {
+                items = attackVFXs ?? new List<EnemyAttackVFXConfig>()
+            };
+
+            _attackVFXsClipboardJson = EditorJsonUtility.ToJson(wrapper);
+        }
+
+        [Button("Paste Attack VFXs"), BoxGroup("Clipboard")]
+        protected void PasteAttackVFXs()
+        {
+            if (string.IsNullOrEmpty(_attackVFXsClipboardJson))
+            {
+                Debug.LogWarning("[EnemyDataSO] No copied attack VFXs to paste.");
+                return;
+            }
+
+            var wrapper = new EnemyAttackVFXListClipboard();
+            EditorJsonUtility.FromJsonOverwrite(_attackVFXsClipboardJson, wrapper);
+
+            Undo.RecordObject(this, "Paste Attack VFXs");
+            attackVFXs = wrapper.items ?? new List<EnemyAttackVFXConfig>();
+            EditorUtility.SetDirty(this);
+        }
+
+        [Serializable]
+        private class AttackHitEventListClipboard
+        {
+            public List<AttackHitEvent> items = new();
+        }
+
+        [Serializable]
+        private class EnemyAttackVFXListClipboard
+        {
+            public List<EnemyAttackVFXConfig> items = new();
+        }
+#endif
     }
     
     [System.Serializable]
