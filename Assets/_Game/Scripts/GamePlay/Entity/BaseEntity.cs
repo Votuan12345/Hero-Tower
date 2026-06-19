@@ -120,15 +120,15 @@ namespace HeroTower.Entities
             else _powerDisplay.Show(Power.ToString());
         }
 
-        public void SetPowerTextVisible(bool visible)
+        public virtual void SetPowerTextVisible(bool visible)
         {
             if (_powerDisplay == null) return;
             _powerDisplay.gameObject.SetActive(visible);
         }
 
-        public float GetDisplayHeight() => _data != null ? Mathf.Max(0.1f, _data.powerTextOffsetY) : 1f;
+        public virtual float GetDisplayHeight() => _data != null ? Mathf.Max(0.1f, _data.powerTextOffsetY) : 1f;
 
-        public void RefreshPowerTextVisual()
+        public virtual void RefreshPowerTextVisual()
         {
             if (_powerDisplay == null) return;
             var p = _powerDisplay.transform.localPosition;
@@ -150,13 +150,13 @@ namespace HeroTower.Entities
 
         protected bool HasSpineHighlightTargets => spineHighlightTargets != null && spineHighlightTargets.Count > 0;
 
-        protected void SetOutlineObject(bool enabled)
+        protected virtual void SetOutlineObject(bool enabled)
         {
             if (OutlineOb != null)
                 OutlineOb.SetActive(enabled);
         }
 
-        private void SetSpineHighlight(bool enabled)
+        protected virtual void SetSpineHighlight(bool enabled)
         {
             foreach (var target in spineHighlightTargets)
             {
@@ -180,13 +180,13 @@ namespace HeroTower.Entities
                 _spineHighlightRestoreColors.Clear();
         }
 
-        private static Color GetSkeletonColor(SkeletonAnimation target)
+        protected static Color GetSkeletonColor(SkeletonAnimation target)
         {
             var skeleton = target.Skeleton;
             return new Color(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
         }
 
-        private static void SetSkeletonColor(SkeletonAnimation target, Color color)
+        protected static void SetSkeletonColor(SkeletonAnimation target, Color color)
         {
             var skeleton = target.Skeleton;
             skeleton.R = color.r;
@@ -196,14 +196,14 @@ namespace HeroTower.Entities
         }
 
         [Button("Find PowerDisplay")]
-        public void FindPowerDisplay()
+        protected virtual void FindPowerDisplay()
         {
             _powerDisplay = GetComponentInChildren<PowerDisplay>(true);
             _powerDisplay.gameObject.SetActive(false);
         }
 
         [Button("Find Mesh Renderers")]
-        public void FindMeshRenderers()
+        protected virtual void FindMeshRenderers()
         {
             if (model == null)
             {
@@ -226,7 +226,7 @@ namespace HeroTower.Entities
         }
 
         [Button("Find Spine")]
-        private void FindSpineAnimator()
+        protected virtual void FindSpineAnimator()
         {
             if (model == null) return;
             

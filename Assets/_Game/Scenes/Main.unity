@@ -14163,8 +14163,9 @@ GameObject:
   m_Component:
   - component: {fileID: 1350414007}
   - component: {fileID: 1350414006}
+  - component: {fileID: 1350414008}
   m_Layer: 0
-  m_Name: Bg
+  m_Name: BgTheme
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14238,6 +14239,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1350414008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350414005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5379079173a42178795f7311da9be27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundRenderer: {fileID: 1350414006}
+  themeVisualConfig: {fileID: 11400000, guid: 2ce6313152966f643a6d803229ef73f0, type: 2}
 --- !u!1001 &1368565823
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14386,6 +14401,7 @@ MonoBehaviour:
   entityRoot: {fileID: 1085450064}
   winPopupDelay: 2
   maxRevivesPerLevel: 10
+  levelBackgroundController: {fileID: 1350414008}
 --- !u!1 &1377992566
 GameObject:
   m_ObjectHideFlags: 0
@@ -17560,7 +17576,7 @@ MonoBehaviour:
   focusEase: 3
   introMoveSpeed: 20
   introPathType: 1
-  introEase: 3
+  introEase: 4
   touchVFX: {fileID: 552543763}
 --- !u!1 &1598106662
 GameObject:
@@ -21752,8 +21768,8 @@ SceneRoots:
   - {fileID: 1909035310}
   - {fileID: 1085450064}
   - {fileID: 47421587130874924}
+  - {fileID: 1350414007}
   - {fileID: 1675498780}
   - {fileID: 1467563518}
   - {fileID: 597945489}
   - {fileID: 55055147}
-  - {fileID: 1350414007}

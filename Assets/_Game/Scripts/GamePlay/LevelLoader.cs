@@ -150,16 +150,18 @@ namespace HeroTower.Level
                 }
 
                 if (cfg.entities == null || cfg.entities.Count == 0) continue;
-
+                
+                int entitiesCount = cfg.entities.Count;
+                
                 for (int i = 0; i < cfg.entities.Count; i++)
                 {
                     var entry = cfg.entities[i];
                     if (entry?.data == null) continue;
-
-                    Vector2 offset = (cfg.offsets != null && i < cfg.offsets.Count)
+                    
+                    Vector2 offset = (cfg.offsets != null && i < cfg.offsets.Count && entitiesCount > 1)
                         ? cfg.offsets[i]
                         : Vector2.zero;
-
+                                        
                     Vector3 spawnPos = node.transform.position + new Vector3(offset.x, offset.y, 0f);
 
                     var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight, i);

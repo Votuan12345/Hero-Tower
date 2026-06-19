@@ -13,7 +13,8 @@ namespace HeroTower.Entities
     public class ItemEntity : BaseEntity
     {
         [SerializeField] protected Outlinable outline;
-
+        [SerializeField] protected GameObject adsObject;
+        
         protected int _value;
         protected ItemType _type;
         protected IItemInteractVisual _interactVisual;
@@ -41,6 +42,7 @@ namespace HeroTower.Entities
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
             RequireRewardedAd = requireRewardedAd;
+            if(adsObject != null) adsObject.SetActive(requireRewardedAd);
             CacheInteractVisual();
             _interactVisual?.ResetInteractVisual();
             
@@ -65,6 +67,17 @@ namespace HeroTower.Entities
             else if(ItemType == ItemType.DeBuff) txt = "-";
             
             _powerDisplay.Show(ZString.Concat(txt, Power));
+        }
+
+        public override void RefreshPowerTextVisual()
+        {
+            base.RefreshPowerTextVisual();
+            
+            if (adsObject == null) return;
+
+            var p = adsObject.transform.localPosition;
+            p.y = GetDisplayHeight();
+            adsObject.transform.localPosition = p;
         }
 
         // ─── Collection ──────────────────────────────────────────────────────────
