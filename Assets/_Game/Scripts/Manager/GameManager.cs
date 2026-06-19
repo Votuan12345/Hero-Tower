@@ -23,6 +23,7 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
     [SerializeField] private int maxRevivesPerLevel = 10;
+    [SerializeField] private LevelBackgroundController levelBackgroundController;
     
     private int _reviveCount;
     private const int coinEarned = 200; 
@@ -171,6 +172,8 @@ public class GameManager : Singleton<GameManager>
                 mapGraph != null ? mapGraph.PanBounds : default);
             cameraController.ResetCamera();
         }
+
+        levelBackgroundController?.ApplyTheme(_currentConfig.levelTheme);
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
@@ -336,10 +339,10 @@ public class GameManager : Singleton<GameManager>
 
         try
         {
-            var targets = BuildIntroTargets();
+            var targets = BuildIntroTargetNodes();
             if (cameraController != null && targets.Count > 0)
             {
-                await cameraController.PlayIntroPathAsync(targets, introToken);
+                await PlayIntroSegmentsAsync(targets, introToken);
                 await FadeIntroBackToStartAsync(flowToken);
             }
             else
@@ -396,9 +399,48 @@ public class GameManager : Singleton<GameManager>
         await fadeUI.FadeOutAsync(duration: 0.25f, delay: 0.1f);
     }
 
-    private List<Transform> BuildIntroTargets()
+    private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
     {
-        var targets = new List<Transform>();
+        if (cameraController == null || targets == null || targets.Count == 0)
+            return;
+
+        var segment = new List<Transform>();
+        foreach (var node in targets)
+        {
+            if (node == null) continue;
+
+            segment.Add(node.transform);
+            if (!node.IsBoss)
+                continue;
+
+            await cameraController.PlayIntroPathAsync(segment, token);
+            segment.Clear();
+
+            await PlayIntroBossRoarAsync(node, token);
+        }
+
+        if (segment.Count > 0)
+            await cameraController.PlayIntroPathAsync(segment, token);
+    }
+
+    private async UniTask PlayIntroBossRoarAsync(MapNode node, CancellationToken token)
+    {
+        if (node == null || !node.IsBoss)
+            return;
+
+        foreach (var entity in node.BaseEntities)
+        {
+            if (entity is BossEntity boss)
+            {
+                await boss.PlayRoarAsync(token);
+                return;
+            }
+        }
+    }
+
+    private List<MapNode> BuildIntroTargetNodes()
+    {
+        var targets = new List<MapNode>();
         if (_currentConfig == null || MapController.Current == null)
             return targets;
 
@@ -415,7 +457,7 @@ public class GameManager : Singleton<GameManager>
                     continue;
                 }
 
-                targets.Add(node.transform);
+                targets.Add(node);
             }
 
             if (targets.Count > 0)

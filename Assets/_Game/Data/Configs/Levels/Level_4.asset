@@ -19,8 +19,11 @@ MonoBehaviour:
   enemyPoolOverride: []
   playerStartNodeId: Node_1
   playerStartPower: 10
-  isPlayerFaceRight: 1
-  introCameraNodeIds: []
+  isPlayerFaceRight: 0
+  introCameraNodeIds:
+  - Node_4
+  - Node_7
+  - Node_8
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -59,7 +62,7 @@ MonoBehaviour:
     - {x: 0, y: 0}
     - {x: 0, y: 0}
   - nodeId: Node_5
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 9
@@ -105,7 +108,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_9
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 29

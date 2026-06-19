@@ -20,7 +20,10 @@ MonoBehaviour:
   playerStartNodeId: Node_1
   playerStartPower: 20
   isPlayerFaceRight: 1
-  introCameraNodeIds: []
+  introCameraNodeIds:
+  - Node_3
+  - Node_5
+  - Node_8
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -63,7 +66,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_7
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 15
@@ -89,7 +92,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_8
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 20
@@ -111,7 +114,7 @@ MonoBehaviour:
     - {x: -3, y: 0}
     - {x: 3, y: -1}
   - nodeId: Node_9
-    faceRight: 1
+    faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
       powerOverride: 160

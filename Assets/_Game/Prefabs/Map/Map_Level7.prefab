@@ -585,9 +585,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 7.5
+  m_Radius: 4
 --- !u!1 &559080084737654707
 GameObject:
   m_ObjectHideFlags: 0
@@ -1089,9 +1089,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 3
+  m_Radius: 4
 --- !u!1 &917573275166830456
 GameObject:
   m_ObjectHideFlags: 0
@@ -1425,7 +1425,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 7
 --- !u!1 &1234604267543309017
@@ -3273,9 +3273,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 3.5
+  m_Radius: 4
 --- !u!1 &3392200418720129605
 GameObject:
   m_ObjectHideFlags: 0
@@ -3609,9 +3609,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 5.5
+  m_Radius: 8
 --- !u!1 &3850222848947266509
 GameObject:
   m_ObjectHideFlags: 0
@@ -4647,7 +4647,7 @@ Transform:
   m_GameObject: {fileID: 4594858947261895370}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -9.94, y: 11.83, z: 0}
+  m_LocalPosition: {x: -7.66, y: 12.83, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4701,9 +4701,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 8.162277
+  m_Radius: 6
 --- !u!1 &4615963401015640548
 GameObject:
   m_ObjectHideFlags: 0
@@ -4869,7 +4869,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3
 --- !u!1 &4707902067637978049
@@ -4953,7 +4953,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3.5
 --- !u!1 &4909561053586424403
@@ -7555,7 +7555,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3.5
 --- !u!1 &6973439681597964733
@@ -7652,6 +7652,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8266771855664987360}
   - component: {fileID: 7554253524146893486}
+  - component: {fileID: 8219646792181750919}
   m_Layer: 0
   m_Name: Node_1
   m_TagString: Untagged
@@ -7690,6 +7691,41 @@ MonoBehaviour:
   nodeId: Node_1
   clusterStep: 0.3
   powerDisplay: {fileID: 4153711088065326901}
+--- !u!58 &8219646792181750919
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7017219505224398572}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 2}
+  serializedVersion: 2
+  m_Radius: 0.5
 --- !u!1 &7041809703897793776
 GameObject:
   m_ObjectHideFlags: 0
@@ -8023,7 +8059,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3
 --- !u!1 &7284912827467783568
@@ -8359,7 +8395,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 4.5
 --- !u!1 &7683845860770779969
@@ -9535,7 +9571,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 5
 --- !u!1 &8553529366198596463
@@ -9871,9 +9907,9 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
-  m_Radius: 3.5
+  m_Radius: 5.5
 --- !u!1 &8701265188614579730
 GameObject:
   m_ObjectHideFlags: 0
@@ -9955,7 +9991,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 3.5
 --- !u!1 &8779791048319193280
@@ -10123,7 +10159,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 5
 --- !u!1 &8866249924274340880
@@ -10291,7 +10327,7 @@ CircleCollider2D:
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 2}
   serializedVersion: 2
   m_Radius: 5
 --- !u!1001 &409483531023215959
