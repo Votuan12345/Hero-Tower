@@ -21,22 +21,35 @@ namespace HeroTower.Player
         public override void OnEnter()
         {
             player.SetInputEnabled(false);
-            Execute(player.InteractionToken);
+            ExecuteAsync(player.InteractionToken).Forget();
         }
 
-        private void Execute(CancellationToken ct)
+        private async UniTaskVoid ExecuteAsync(CancellationToken ct)
         {
-            var princess = _targetNode.Entities
-                .OfType<PrincessEntity>()
-                .FirstOrDefault();
-                
-            if (princess != null)
-                princess.PlayDanceLoop();
-                
-            EventBus<PrincessRescuedEvent>.Raise(new PrincessRescuedEvent
+            try
             {
-                NodeId = _targetNode.NodeId
-            });
+                if (_targetNode == null)
+                    return;
+
+                var princess = _targetNode.Entities
+                    .OfType<PrincessEntity>()
+                    .FirstOrDefault();
+
+                if (princess != null)
+                {
+                    await player.MoveToPrincessInteractionPointAsync(princess, ct);
+
+                    player.FaceTarget(princess.transform.position);
+                    princess.SetFacing(player.transform.position.x >= princess.transform.position.x);
+                    princess.PlayDanceLoop();
+                }
+
+                EventBus<PrincessRescuedEvent>.Raise(new PrincessRescuedEvent
+                {
+                    NodeId = _targetNode.NodeId
+                });
+            }
+            catch (OperationCanceledException) { }
         }
     }
 }

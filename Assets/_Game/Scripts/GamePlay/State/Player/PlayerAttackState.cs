@@ -103,10 +103,18 @@ namespace HeroTower.Player
 
             await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
 
-            player.SpineAnimator?.PlayIdle();
-            
             DefeatEntities(_targetNode); 
             player.RefreshSortingForCurrentNode();
+
+            if (HasPrincess(_targetNode))
+            {
+                player.ResetInteractionCts();
+                sm.SaveTheGirlState.Setup(_targetNode);
+                sm.ChangeState(sm.SaveTheGirlState);
+                return;
+            }
+
+            player.SpineAnimator?.PlayIdle();
             
             sm.ChangeState(sm.IdleState);
         }
@@ -130,6 +138,11 @@ namespace HeroTower.Player
             var targets = node.Entities.OfType<EnemyEntity>().ToList();
             foreach (var e in targets)
                 e.OnDefeated();
+        }
+
+        private static bool HasPrincess(MapNode node)
+        {
+            return node != null && node.Entities.OfType<PrincessEntity>().Any();
         }
         
         private UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
