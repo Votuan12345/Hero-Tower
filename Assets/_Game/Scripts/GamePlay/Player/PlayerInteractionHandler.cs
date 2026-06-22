@@ -218,13 +218,13 @@ namespace HeroTower.Player
                     {
                         if (weaponEquipped) continue;
                         weaponEquipped = true;
-                        _player.SetWeapon(itemData.weaponData);
                         PlayClaimItemSfx();
+                        _player.SetWeapon(itemData.weaponData);
                     }
                     else if (itemData.IsSkin)
                     {
-                        _player.SetSkin(itemData.skinData);
                         PlayClaimItemSfx();
+                        _player.SetSkin(itemData.skinData);
                     }
                 }
 
@@ -297,6 +297,7 @@ namespace HeroTower.Player
                     _player.SetPower(rewardRoomPower, false);
                 }
 
+                PlayClaimItemSfx();
                 await rewardRoom.PlayOpenAsync(visibleRewardEntries, ct, _ =>
                 {
                     if (rewardRevealIndex >= visibleRewards.Count)
@@ -422,12 +423,10 @@ namespace HeroTower.Player
                     if (reward.itemData.IsWeapon)
                     {
                         _player.SetWeapon(reward.itemData.weaponData);
-                        PlayClaimItemSfx();
                     }
                     else if (reward.itemData.IsSkin)
                     {
                         _player.SetSkin(reward.itemData.skinData);
-                        PlayClaimItemSfx();
                     }
 
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent

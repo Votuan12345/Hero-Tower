@@ -444,27 +444,43 @@ public class GameManager : Singleton<GameManager>
         if (_currentConfig == null || MapController.Current == null)
             return targets;
 
-        if (_currentConfig.introCameraNodeIds != null && _currentConfig.introCameraNodeIds.Count > 0)
+        var targetNode = FindIntroObjectiveNode();
+        if (targetNode == null)
+            return targets;
+
+        var startNode = player != null ? player.CurrentNode : null;
+        if (startNode == targetNode)
+            return targets;
+
+        targets.Add(targetNode);
+        return targets;
+    }
+
+    private MapNode FindIntroObjectiveNode()
+    {
+        if (_currentConfig == null || MapController.Current == null)
+            return null;
+
+        var targetType = _currentConfig.levelType switch
         {
-            foreach (var nodeId in _currentConfig.introCameraNodeIds)
+            LevelType.Normal => EntityType.EndRoom,
+            LevelType.SaveTheGirl => EntityType.Princess,
+            LevelType.Boss => EntityType.Boss,
+            _ => EntityType.EndRoom
+        };
+
+        foreach (var node in MapController.Current.GetAllNodes())
+        {
+            if (node == null) continue;
+
+            foreach (var entity in node.Entities)
             {
-                if (string.IsNullOrWhiteSpace(nodeId)) continue;
-
-                var node = MapController.Current.GetNodeById(nodeId);
-                if (node == null)
-                {
-                    Debug.LogWarning($"[GameManager] Intro camera node '{nodeId}' not found in level {_currentConfig.levelId}.");
-                    continue;
-                }
-
-                targets.Add(node);
+                if (entity != null && entity.EntityType == targetType)
+                    return node;
             }
-
-            if (targets.Count > 0)
-                return targets;
         }
 
-        return targets;
+        return null;
     }
 
     // ─── Event Handlers ──────────────────────────────────────────────────────

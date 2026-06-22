@@ -540,103 +540,13 @@ namespace HeroTower.Editor
                 return;
             }
 
-            _levelConfig.introCameraNodeIds ??= new List<string>();
-
-            var nodeIds = GetEditableNodeIds();
-            if (nodeIds.Count > 0)
-            {
-                if (string.IsNullOrEmpty(_selectedIntroCameraNodeId) || !nodeIds.Contains(_selectedIntroCameraNodeId))
-                    _selectedIntroCameraNodeId = nodeIds[0];
-
-                var currentIndex = Mathf.Max(0, nodeIds.IndexOf(_selectedIntroCameraNodeId));
-                var nextIndex = EditorGUILayout.Popup("Node Id", currentIndex, nodeIds.ToArray());
-                _selectedIntroCameraNodeId = nodeIds[Mathf.Clamp(nextIndex, 0, nodeIds.Count - 1)];
-            }
-            else
-            {
-                _selectedIntroCameraNodeId = EditorGUILayout.TextField("Node Id", _selectedIntroCameraNodeId);
-            }
-
-            EditorGUILayout.BeginHorizontal();
-            EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(_selectedIntroCameraNodeId) ||
-                                         _levelConfig.introCameraNodeIds.Contains(_selectedIntroCameraNodeId));
-            if (GUILayout.Button("Add Node"))
-            {
-                Undo.RecordObject(_levelConfig, "Add intro camera node");
-                _levelConfig.introCameraNodeIds.Add(_selectedIntroCameraNodeId);
-                EditorUtility.SetDirty(_levelConfig);
-            }
-            EditorGUI.EndDisabledGroup();
-
-            EditorGUI.BeginDisabledGroup(_levelConfig.introCameraNodeIds.Count == 0);
-            if (GUILayout.Button("Clear All"))
-            {
-                Undo.RecordObject(_levelConfig, "Clear intro camera nodes");
-                _levelConfig.introCameraNodeIds.Clear();
-                EditorUtility.SetDirty(_levelConfig);
-            }
-            EditorGUI.EndDisabledGroup();
-            EditorGUILayout.EndHorizontal();
-
-            GUILayout.Space(8);
-            EditorGUILayout.LabelField("Intro Camera Path", EditorStyles.boldLabel);
-
-            for (var i = 0; i < _levelConfig.introCameraNodeIds.Count; i++)
-            {
-                EditorGUILayout.BeginVertical("box");
-                EditorGUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField($"Point {i + 1}", EditorStyles.boldLabel);
-
-                EditorGUI.BeginDisabledGroup(i == 0);
-                if (GUILayout.Button("Up", GUILayout.Width(42)))
-                {
-                    Undo.RecordObject(_levelConfig, "Move intro camera node up");
-                    var current = _levelConfig.introCameraNodeIds[i];
-                    _levelConfig.introCameraNodeIds[i] = _levelConfig.introCameraNodeIds[i - 1];
-                    _levelConfig.introCameraNodeIds[i - 1] = current;
-                    EditorUtility.SetDirty(_levelConfig);
-                    EditorGUILayout.EndHorizontal();
-                    EditorGUILayout.EndVertical();
-                    break;
-                }
-                EditorGUI.EndDisabledGroup();
-
-                EditorGUI.BeginDisabledGroup(i >= _levelConfig.introCameraNodeIds.Count - 1);
-                if (GUILayout.Button("Down", GUILayout.Width(52)))
-                {
-                    Undo.RecordObject(_levelConfig, "Move intro camera node down");
-                    var current = _levelConfig.introCameraNodeIds[i];
-                    _levelConfig.introCameraNodeIds[i] = _levelConfig.introCameraNodeIds[i + 1];
-                    _levelConfig.introCameraNodeIds[i + 1] = current;
-                    EditorUtility.SetDirty(_levelConfig);
-                    EditorGUILayout.EndHorizontal();
-                    EditorGUILayout.EndVertical();
-                    break;
-                }
-                EditorGUI.EndDisabledGroup();
-
-                if (GUILayout.Button("Remove", GUILayout.Width(70)))
-                {
-                    Undo.RecordObject(_levelConfig, "Remove intro camera node");
-                    _levelConfig.introCameraNodeIds.RemoveAt(i);
-                    EditorUtility.SetDirty(_levelConfig);
-                    EditorGUILayout.EndHorizontal();
-                    EditorGUILayout.EndVertical();
-                    break;
-                }
-                EditorGUILayout.EndHorizontal();
-
-                var currentNodeId = _levelConfig.introCameraNodeIds[i];
-                var nextNodeId = DrawNodeIdPopup("Node", currentNodeId, nodeIds);
-                if (nextNodeId != currentNodeId)
-                {
-                    Undo.RecordObject(_levelConfig, "Edit intro camera node");
-                    _levelConfig.introCameraNodeIds[i] = nextNodeId;
-                    EditorUtility.SetDirty(_levelConfig);
-                }
-
-                EditorGUILayout.EndVertical();
-            }
+            EditorGUILayout.HelpBox(
+                "Intro camera path is generated automatically at runtime:\n" +
+                "- Normal: player start -> EndRoom node\n" +
+                "- SaveTheGirl: player start -> Princess node\n" +
+                "- Boss: player start -> Boss node\n\n" +
+                "The camera moves directly toward the objective instead of following the full map route.",
+                MessageType.Info);
         }
 
         private void DrawValidateTab()
@@ -1613,16 +1523,6 @@ namespace HeroTower.Editor
                 if (!string.IsNullOrEmpty(_levelConfig.playerStartNodeId) &&
                     !ids.Contains(_levelConfig.playerStartNodeId))
                     ids.Add(_levelConfig.playerStartNodeId);
-
-                if (_levelConfig.introCameraNodeIds != null)
-                {
-                    foreach (var nodeId in _levelConfig.introCameraNodeIds)
-                    {
-                        if (string.IsNullOrEmpty(nodeId) || ids.Contains(nodeId))
-                            continue;
-                        ids.Add(nodeId);
-                    }
-                }
 
                 if (_levelConfig.spawnConfigs != null)
                 {

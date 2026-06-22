@@ -48,9 +48,7 @@ namespace HeroTower.Level
         [BoxGroup("Player")]
         public bool isPlayerFaceRight = true;
 
-        [BoxGroup("Intro Camera")]
-        [ValueDropdown("GetNodeIds")]
-        [Tooltip("Danh sach node camera se lia qua khi vao level. De trong se tu lay objective theo level type.")]
+        [HideInInspector]
         public List<string> introCameraNodeIds = new();
         
         // ─── Spawn ───────────────────────────────────────────────────────────────

@@ -316,6 +316,74 @@ namespace HeroTower.Player
             SetFacing(targetIsRight);
         }
 
+        public async UniTask MoveToPrincessInteractionPointAsync(PrincessEntity princess, CancellationToken ct)
+        {
+            if (princess == null) return;
+
+            var targetPosition = GetPrincessInteractionPosition(princess);
+            await MoveToWorldPositionAsync(targetPosition, ct);
+        }
+
+        private Vector3 GetPrincessInteractionPosition(PrincessEntity princess)
+        {
+            var princessPosition = princess.transform.position;
+            var side = transform.position.x < princessPosition.x ? -1f : 1f;
+
+            if (Mathf.Approximately(transform.position.x, princessPosition.x))
+                side = _isFacingRight ? -1f : 1f;
+
+            var targetPosition = princessPosition + Vector3.right * side * Mathf.Max(0f, princess.StopOffset);
+            targetPosition.z = transform.position.z;
+            return targetPosition;
+        }
+
+        private async UniTask MoveToWorldPositionAsync(Vector3 targetPosition, CancellationToken ct)
+        {
+            _moveTween?.Kill();
+            pathVisualizer?.HidePath();
+            ClearHover();
+    
+            var sqrDistance = (transform.position - targetPosition).sqrMagnitude;
+            if (sqrDistance <= PathPointEpsilon * PathPointEpsilon)
+            {
+                transform.position = targetPosition;
+                _lastPosition = targetPosition;
+                _currentMoveAnchorWorld = targetPosition;
+                return;
+            }
+
+            spineAnimator?.PlayMove();
+            _lastPosition = transform.position;
+
+            var tween = transform
+                .DOMove(targetPosition, moveSpeed)
+                .SetSpeedBased()
+                .SetEase(Ease.Linear)
+                .OnUpdate(() =>
+                {
+                    var delta = transform.position - _lastPosition;
+                    if (Mathf.Abs(delta.x) > 0.001f)
+                        SetFacing(delta.x > 0);
+
+                    _lastPosition = transform.position;
+                });
+
+            _moveTween = tween;
+
+            try
+            {
+                await tween.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                tween.Kill();
+                throw;
+            }
+
+            transform.rotation = _initialRotation;
+            _currentMoveAnchorWorld = transform.position;
+        }
+
         public void RefreshSortingForCurrentNode() => RefreshSortingForNode(CurrentNode);
 
         private void RefreshSortingForNode(MapNode node)
@@ -489,6 +557,9 @@ namespace HeroTower.Player
             for (int i = 1; i < worldPath.Length; i++)
             {
                 float segLen = Vector3.Distance(worldPath[i - 1], worldPath[i]);
+                if (segLen <= PathPointEpsilon)
+                    continue;
+                
                 if (accumulated + segLen >= targetLength)
                 {
                     float t = (targetLength - accumulated) / segLen;
