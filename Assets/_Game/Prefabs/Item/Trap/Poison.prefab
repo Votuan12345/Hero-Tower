@@ -30,9 +30,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 6221439142516367423}
   - {fileID: 6737664478028280056}
   - {fileID: 7630137423964589387}
-  - {fileID: 6221439142516367423}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8598816744882057371
@@ -47,11 +47,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: faf6abb96c3440dd962d03144bba7db0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  OutlineOb: {fileID: 0}
   model: {fileID: 6737664478028280056}
   _powerDisplay: {fileID: 7283609450591590570}
   renderers: []
+  OutlineOb: {fileID: 0}
+  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  spineHighlightTargets: []
   outline: {fileID: 0}
+  adsObject: {fileID: 0}
   interactVisualBehaviour: {fileID: 6368201228456141414}
   triggerSfx: {fileID: 8300000, guid: 7bea8729fff4b304cb2e8a78dbf40f78, type: 3}
   shakeCamera: 0
@@ -352,6 +355,21 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
         type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
+        type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -399,6 +417,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
+        type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7110265097797983074, guid: 3871dc6180ae5e444aae3f6becddf794,
         type: 3}
