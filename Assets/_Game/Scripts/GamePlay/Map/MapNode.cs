@@ -44,20 +44,39 @@ namespace HeroTower.Map
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
 
-        public int GetEntitySortingOrder(int index = 0) =>
-            BaseSortingOrder + Mathf.Max(0, index) * SortingEntityStep;
-
-        public int GetPlayerSortingOrder()
+        public int GetEntitySortingOrder(BaseEntity entity, int index = 0)
         {
-            var maxOrder = BaseSortingOrder;
-            for (var i = 0; i < baseEntities.Count; i++)
+            if (entity == null)
+                return BaseSortingOrder;
+
+            return GetWorldSortingOrder(entity.transform.position, index);
+        }
+
+        public int GetPlayerSortingOrder(Vector3 playerPosition)
+        {
+            var playerBaseOrder = GetWorldSortingOrder(playerPosition);
+            var playerOrder = playerBaseOrder;
+
+            foreach (var entity in baseEntities)
             {
-                var entity = baseEntities[i];
                 if (entity == null) continue;
-                maxOrder = Mathf.Max(maxOrder, entity.CurrentSortingOrder);
+
+                var entityBaseOrder = GetWorldSortingOrder(entity.transform.position);
+                if (entityBaseOrder == playerBaseOrder)
+                    playerOrder = Mathf.Max(playerOrder, entity.CurrentSortingOrder + SortingPlayerOffset);
             }
 
-            return maxOrder + SortingPlayerOffset;
+            return playerOrder;
+        }
+
+        private static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
+        {
+            const float xTieBreakMultiplier = 10f;
+
+            var yOrder = -worldPosition.y * SortingYMultiplier;
+            var xOrder = worldPosition.x * xTieBreakMultiplier;
+
+            return SortingBaseOrder + Mathf.RoundToInt(yOrder + xOrder) + tieBreakOffset;
         }
 
         public float GetStopOffset()

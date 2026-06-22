@@ -70,6 +70,7 @@ MonoBehaviour:
     neighborIds:
     - Node_10
     - Node_4
+    - Node_12
   - id: Node_10
     localPosition: {x: -6.92, y: 19.6, z: 0}
     neighborIds:
@@ -81,6 +82,7 @@ MonoBehaviour:
     neighborIds:
     - Node_4
     - Node_7
+    - Node_11
   connections:
   - fromId: Node_1
     toId: Node_2
@@ -177,6 +179,9 @@ MonoBehaviour:
     - {x: -2.9712062, y: 22.809456, z: 0}
     - {x: -4.37891, y: 21.565903, z: 0}
     - {x: -5.7317514, y: 20.76126, z: 0}
+  - fromId: Node_11
+    toId: Node_12
+    waypoints: []
   enemyPool: []
   usePanBounds: 0
   panBounds:

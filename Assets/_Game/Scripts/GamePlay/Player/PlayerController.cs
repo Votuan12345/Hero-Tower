@@ -389,7 +389,7 @@ namespace HeroTower.Player
         private void RefreshSortingForNode(MapNode node)
         {
             if (node == null) return;
-            appearanceController?.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder());
+            appearanceController?.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder(transform.position));
         }
 
         public void StartMovement(List<MapNode> nodePath, bool resolveOnComplete = true, Action onComplete = null)

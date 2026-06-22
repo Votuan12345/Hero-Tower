@@ -43,13 +43,17 @@ namespace HeroTower.Entities
         public async UniTask PlayOpenAsync(CancellationToken ct)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
-            
+
             if (chestAnimator != null)
+            {
+                chestAnimator.ShowVfxOpenChest(true);
                 await chestAnimator.PlayClickOpenAsync(ct);
+            }
             
             if (visual != null)
             {
                 await visual.PlayOpenAsync(_coinRewardViewData, ct);
+                chestAnimator.ShowVfxOpenChest(false);
                 return;
             }
 
