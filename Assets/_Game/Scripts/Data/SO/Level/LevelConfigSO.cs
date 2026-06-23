@@ -80,13 +80,13 @@ namespace HeroTower.Level
         {
             if (string.IsNullOrEmpty(cfg.nodeId))
             {
-                Debug.LogError($"[LevelConfig] Level {levelId}: NodeSpawnConfig có nodeId rỗng!");
+                Debug.LogError($"[LevelConfig] Level {levelId+1}: NodeSpawnConfig có nodeId rỗng!");
                 errors++;
             }
 
             if (cfg.entities == null || cfg.entities.Count == 0)
             {
-                Debug.LogWarning($"[LevelConfig] Level {levelId}: Node '{cfg.nodeId}' không có entity nào.");
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Node '{cfg.nodeId}' không có entity nào.");
                 errors++;
                 continue;
             }
@@ -101,23 +101,34 @@ namespace HeroTower.Level
             var firstType = cfg.entities[0]?.data?.GetType();
             bool hasMixed = cfg.entities.Exists(e => e?.data != null && e.data.GetType() != firstType);
             if (hasMixed)
-                Debug.LogWarning($"[LevelConfig] Level {levelId}: Node '{cfg.nodeId}' có nhiều loại entity khác nhau!");
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Node '{cfg.nodeId}' có nhiều loại entity khác nhau!");
 
             // Non-enemy multi warning
             bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
                                     cfg.entities.Exists(e => e?.data is not EnemyDataSO);
             if (hasMultiNonEnemy)
-                Debug.LogWarning($"[LevelConfig] Level {levelId}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
         }
-        
-        // Level type checks
+
+        if (levelType == LevelType.Normal)
+        {
+            bool hasEndRoom = spawnConfigs.Exists(c => 
+                c.entities.Exists((e => e?.data is EndRoomDataSO)));
+
+            if (!hasEndRoom)
+            {
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Normal level nhưng không có EndRoomDataSO!");
+                errors++;
+            }
+        }
+
         if (levelType == LevelType.SaveTheGirl)
         {
             bool hasPrincess = spawnConfigs.Exists(c =>
                 c.entities.Exists(e => e?.data is PrincessDataSO));
             if (!hasPrincess)
             {
-                Debug.LogWarning($"[LevelConfig] Level {levelId}: SaveTheGirl nhưng không có PrincessDataSO!");
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: SaveTheGirl nhưng không có PrincessDataSO!");
                 errors++;
             }
         }
@@ -128,7 +139,7 @@ namespace HeroTower.Level
                 c.entities.Exists(e => e?.data is BossEntityDataSO));
             if (!hasBoss)
             {
-                Debug.LogWarning($"[LevelConfig] Level {levelId}: Boss level nhưng không có BossEntityDataSO!");
+                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Boss level nhưng không có BossEntityDataSO!");
                 errors++;
             }
         }
@@ -145,13 +156,13 @@ namespace HeroTower.Level
                     var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
                     if (unlockLevel < 0)
                     {
-                        Debug.LogWarning($"[LevelConfig] Level {levelId}: Item '{itemData.entityId}' " +
+                        Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Item '{itemData.entityId}' " +
                                          $"không có trong ItemUnlockDatabase!");
                         errors++;
                     }
                     else if (unlockLevel > levelId)
                     {
-                        Debug.LogWarning($"[LevelConfig] Level {levelId}: Item '{itemData.entityId}' " +
+                        Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Item '{itemData.entityId}' " +
                                          $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId}!");
                         errors++;
                     }
@@ -159,8 +170,26 @@ namespace HeroTower.Level
             }
         }
 
+        foreach (var cfg in spawnConfigs)
+        {
+            if (cfg.offsets.Count > 1)
+            {
+                HashSet<Vector2> checkedOffsets = new HashSet<Vector2>();
+
+                foreach (var offset in cfg.offsets)
+                {
+                    if (!checkedOffsets.Add(offset))
+                    {
+                        Debug.LogError($"[LevelConfig] Level {levelId+1}: Có offset bị trùng {offset}, {cfg.nodeId}");
+                        errors++;
+                        break;
+                    }
+                }
+            }
+        }
+
         if (errors == 0)
-            Debug.Log($"[LevelConfig] Level {levelId}: ✓ Validate passed.");
+            Debug.Log($"[LevelConfig] Level {levelId+1}: ✓ Validate passed.");
     }
     
     [OnInspectorGUI]
