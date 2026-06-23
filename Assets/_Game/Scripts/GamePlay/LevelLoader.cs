@@ -81,7 +81,8 @@ namespace HeroTower.Level
                 UnloadCurrentLevel();
                 return null;
             }
-
+            
+            startNode.ClearEntities();
             _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
             return config;
         }
