@@ -27,12 +27,15 @@ namespace HeroTower.Map
 
         private readonly List<Transform> _activeDots = new(64);
         private readonly List<bool> _fadedOut = new(64);
-        private readonly List<Vector3> _sampleBuffer = new(64);
         private readonly List<float> _dotDistances = new(64);
         
         private Vector3[] _currentPathPoints;
         private float[] _cumulativeLengths;
         private float _totalPathLength;
+        private float _visiblePathEndDistance;
+        private float _nextDotDistance;
+        private float _lastPlayerProgress;
+        private bool _hasPlayerProgress;
         
         private float _closeThresholdSqr;
 
@@ -85,9 +88,10 @@ namespace HeroTower.Map
 
         public void ShowPath(Vector3[] pathPoints)
         {
+            HidePath();
+
             if (pathPoints == null || pathPoints.Length < 2 || maxDots <= 0)
             {
-                HidePath();
                 return;
             }
     
@@ -100,37 +104,14 @@ namespace HeroTower.Map
                 return;
             }
 
-            List<Vector3> positions = SamplePathBySpacing(_currentPathPoints, dotSpacing, maxDots);
-            int requiredDots = Mathf.Min(positions.Count, maxDots);
-    
-            if (requiredDots <= 0)
-            {
+            _nextDotDistance = Mathf.Max(0.01f, dotSpacing) * 0.5f;
+            _lastPlayerProgress = 0f;
+            _hasPlayerProgress = false;
+
+            SpawnInitialDots();
+
+            if (_activeDots.Count <= 0)
                 HidePath();
-                return;
-            }
-
-            EnsureDotCount(requiredDots);
-            _dotDistances.Clear();
-    
-            for (int i = 0; i < requiredDots; i++)
-            {
-                Transform dot = _activeDots[i];
-
-                DOTween.Kill(dot);
-
-                Vector3 dotPosition = positions[i];
-
-                dot.position = dotPosition + Vector3.up * dotYOffset;
-                dot.localScale = Vector3.zero;
-                dot.gameObject.SetActive(true);
-
-                _fadedOut[i] = false;
-        
-                float distanceOnPath = GetClosestDistanceOnPath(dotPosition);
-                _dotDistances.Add(distanceOnPath);
-        
-                PlayDotAppear(dot, i);
-            }
         }
 
         public void HidePath()
@@ -156,6 +137,10 @@ namespace HeroTower.Map
             _currentPathPoints = null;
             _cumulativeLengths = null;
             _totalPathLength = 0f;
+            _visiblePathEndDistance = 0f;
+            _nextDotDistance = 0f;
+            _lastPlayerProgress = 0f;
+            _hasPlayerProgress = false;
         }
         
         public void UpdateDotsByPlayerPosition(Vector3 playerPos)
@@ -170,6 +155,9 @@ namespace HeroTower.Map
                 return;
 
             float playerProgress = GetClosestDistanceOnPath(playerPos);
+            _lastPlayerProgress = playerProgress;
+            _hasPlayerProgress = true;
+
             float passPadding = closeThreshold;
 
             for (int i = _activeDots.Count - 1; i >= 0; i--)
@@ -251,6 +239,14 @@ namespace HeroTower.Map
             }
 
             _totalPathLength = _cumulativeLengths[^1];
+            _visiblePathEndDistance = _totalPathLength;
+
+            if (path.Length >= 2)
+            {
+                float finalSegmentLength = Vector3.Distance(path[^2], path[^1]);
+                if (finalSegmentLength > 0.001f)
+                    _visiblePathEndDistance = _cumulativeLengths[^2] + finalSegmentLength * 0.95f;
+            }
         }
 
         // ─── Animation ───────────────────────────────────────────────────────────
@@ -301,10 +297,10 @@ namespace HeroTower.Map
 
             dot.DOScale(0f, fadeOutDuration)
                .SetEase(Ease.InBack)
-               .OnComplete(() => ReleaseDotIfStillActive(dot));
+               .OnComplete(() => RecycleOrReleaseDotIfStillActive(dot));
         }
 
-        private void ReleaseDotIfStillActive(Transform dot)
+        private void RecycleOrReleaseDotIfStillActive(Transform dot)
         {
             if (dot == null)
                 return;
@@ -315,6 +311,12 @@ namespace HeroTower.Map
                 return;
 
             DOTween.Kill(dot);
+
+            if (TryGetNextDotSample(out Vector3 nextPosition, out float nextDistance))
+            {
+                PrepareDot(dot, nextPosition, nextDistance, 0);
+                return;
+            }
 
             _pool.Release(dot);
 
@@ -328,41 +330,47 @@ namespace HeroTower.Map
 
         // ─── Dot Management ──────────────────────────────────────────────────────
 
-        private void EnsureDotCount(int required)
+        private void SpawnInitialDots()
         {
-            required = Mathf.Clamp(required, 0, maxDots);
+            int delayIndex = 0;
 
-            while (_activeDots.Count < required)
+            while (_activeDots.Count < maxDots &&
+                   TryGetNextDotSample(out Vector3 dotPosition, out float distanceOnPath))
             {
                 Transform dot = _pool.Get();
 
-                DOTween.Kill(dot);
-
-                dot.localScale = Vector3.zero;
-
                 _activeDots.Add(dot);
                 _fadedOut.Add(false);
-            }
+                _dotDistances.Add(distanceOnPath);
 
-            while (_activeDots.Count > required)
+                PrepareDot(dot, dotPosition, distanceOnPath, delayIndex);
+                delayIndex++;
+            }
+        }
+
+        private void PrepareDot(Transform dot, Vector3 dotPosition, float distanceOnPath, int delayIndex)
+        {
+            if (dot == null)
+                return;
+
+            DOTween.Kill(dot);
+
+            dot.position = dotPosition + Vector3.up * dotYOffset;
+            dot.localScale = Vector3.zero;
+            dot.gameObject.SetActive(true);
+
+            int index = _activeDots.IndexOf(dot);
+            if (index >= 0)
             {
-                int last = _activeDots.Count - 1;
-                Transform dot = _activeDots[last];
+                _fadedOut[index] = false;
 
-                if (dot != null)
-                {
-                    DOTween.Kill(dot);
-                    _pool.Release(dot);
-                }
-
-                _activeDots.RemoveAt(last);
-
-                if (last < _fadedOut.Count)
-                    _fadedOut.RemoveAt(last);
-
-                if (last < _dotDistances.Count)
-                    _dotDistances.RemoveAt(last);
+                if (index < _dotDistances.Count)
+                    _dotDistances[index] = distanceOnPath;
+                else
+                    _dotDistances.Add(distanceOnPath);
             }
+
+            PlayDotAppear(dot, delayIndex);
         }
 
         private void ResetDotOnRelease(Transform dot)
@@ -377,48 +385,68 @@ namespace HeroTower.Map
 
         // ─── Path Sampling ───────────────────────────────────────────────────────
 
-        private List<Vector3> SamplePathBySpacing(Vector3[] path, float spacing, int maxCount)
+        private bool TryGetNextDotSample(out Vector3 position, out float distanceOnPath)
         {
-            _sampleBuffer.Clear();
+            position = Vector3.zero;
+            distanceOnPath = 0f;
 
-            if (path == null || path.Length < 2 || maxCount <= 0)
-                return _sampleBuffer;
+            if (_currentPathPoints == null || _currentPathPoints.Length < 2)
+                return false;
 
-            spacing = Mathf.Max(0.01f, spacing);
+            if (_cumulativeLengths == null || _cumulativeLengths.Length != _currentPathPoints.Length)
+                return false;
 
-            float nextDistance = spacing * 0.5f;
-            float distanceSoFar = 0f;
+            float spacing = Mathf.Max(0.01f, dotSpacing);
+            float minimumVisibleDistance = _hasPlayerProgress
+                ? _lastPlayerProgress + closeThreshold
+                : float.NegativeInfinity;
 
-            for (int i = 0; i < path.Length - 1; i++)
+            while (_nextDotDistance <= _visiblePathEndDistance)
             {
-                Vector3 start = path[i];
-                Vector3 end = path[i + 1];
-                Vector3 segment = end - start;
+                float candidateDistance = _nextDotDistance;
+                _nextDotDistance += spacing;
 
-                float segmentLength = segment.magnitude;
-
-                if (segmentLength <= 0.001f)
+                if (candidateDistance <= minimumVisibleDistance)
                     continue;
 
-                while (nextDistance <= distanceSoFar + segmentLength)
-                {
-                    float t = (nextDistance - distanceSoFar) / segmentLength;
-                    
-                    if (i == path.Length - 2 && t > 0.95f)
-                        break;
+                if (!TrySamplePathAtDistance(candidateDistance, out position))
+                    continue;
 
-                    _sampleBuffer.Add(start + segment * t);
-
-                    if (_sampleBuffer.Count >= maxCount)
-                        return _sampleBuffer;
-
-                    nextDistance += spacing;
-                }
-
-                distanceSoFar += segmentLength;
+                distanceOnPath = candidateDistance;
+                return true;
             }
 
-            return _sampleBuffer;
+            return false;
+        }
+
+        private bool TrySamplePathAtDistance(float distanceOnPath, out Vector3 position)
+        {
+            position = Vector3.zero;
+
+            if (_currentPathPoints == null || _currentPathPoints.Length < 2)
+                return false;
+
+            float targetDistance = Mathf.Clamp(distanceOnPath, 0f, _totalPathLength);
+
+            for (int i = 1; i < _currentPathPoints.Length; i++)
+            {
+                if (_cumulativeLengths[i] < targetDistance && i < _currentPathPoints.Length - 1)
+                    continue;
+
+                float segmentStart = _cumulativeLengths[i - 1];
+                float segmentEnd = _cumulativeLengths[i];
+                float segmentLength = segmentEnd - segmentStart;
+
+                if (segmentLength < 0.0001f)
+                    continue;
+
+                float t = (targetDistance - segmentStart) / segmentLength;
+                position = Vector3.Lerp(_currentPathPoints[i - 1], _currentPathPoints[i], t);
+                return true;
+            }
+
+            position = _currentPathPoints[^1];
+            return true;
         }
     }
 }

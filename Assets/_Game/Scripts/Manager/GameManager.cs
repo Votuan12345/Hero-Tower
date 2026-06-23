@@ -428,13 +428,27 @@ public class GameManager : Singleton<GameManager>
         if (node == null || !node.IsBoss)
             return;
 
-        foreach (var entity in node.BaseEntities)
+        try
         {
-            if (entity is BossEntity boss)
+            foreach (var entity in node.BaseEntities)
             {
-                await boss.PlayRoarAsync(token);
-                return;
+                if (entity is BossEntity boss)
+                {
+                    await boss.PlayRoarAsync(token);
+                    return;
+                }
             }
+        }
+        catch (System.OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            foreach (var entity in node.BaseEntities)
+            {
+                if (entity is BossEntity boss)
+                {
+                    boss.PlayIdle();
+                }
+            }
+            GameLogger.Log("Skip!!!");
         }
     }
 

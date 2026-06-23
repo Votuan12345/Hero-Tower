@@ -12,13 +12,15 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation mainSkeleton;
         [SerializeField] protected SkeletonAnimation dieSkeleton; 
         
-        [SerializeField] protected float postDieDelay = 0.5f;
         [SerializeField] protected List<GameObject> disableObjectsWhenDead;
+        
+        protected const float PostDieDelay = 0.25f;
         
         protected const string AnimIdle  = "idle";
         protected const string AnimFight = "fight";
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
+        
         private int _flashVersion;
         private bool _hasFlashRestoreColor;
         private Color _flashRestoreColor;
@@ -88,7 +90,7 @@ namespace HeroTower.Entities
             }
             
             await UniTask.Delay(
-                System.TimeSpan.FromSeconds(postDieDelay),
+                System.TimeSpan.FromSeconds(PostDieDelay),
                 cancellationToken: ct); 
         }
 

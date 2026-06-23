@@ -27,6 +27,7 @@ MonoBehaviour:
     neighborIds:
     - Node_16
     - Node_3
+    - Node_18
   - id: Node_16
     localPosition: {x: -7.03, y: -6.07, z: 0}
     neighborIds:
@@ -44,6 +45,7 @@ MonoBehaviour:
     neighborIds:
     - Node_1
     - Node_18
+    - Node_3
   - id: Node_7
     localPosition: {x: -4.56, y: -31.71, z: 0}
     neighborIds:
@@ -55,6 +57,7 @@ MonoBehaviour:
     - Node_2
     - Node_17
     - Node_3
+    - Node_19
   - id: Node_8
     localPosition: {x: 9.72, y: -38.83, z: 0}
     neighborIds:
@@ -94,6 +97,7 @@ MonoBehaviour:
     - Node_4
     - Node_19
     - Node_18
+    - Node_2
   - id: Node_4
     localPosition: {x: -39.01, y: -35.1, z: 0}
     neighborIds:
@@ -287,6 +291,12 @@ MonoBehaviour:
     - {x: -25.205, y: 8.525, z: 0}
     - {x: -25.64, y: 10.056667, z: 0}
     - {x: -26.075, y: 11.588333, z: 0}
+  - fromId: Node_2
+    toId: Node_3
+    waypoints: []
+  - fromId: Node_18
+    toId: Node_19
+    waypoints: []
   enemyPool: []
   usePanBounds: 0
   panBounds:

@@ -108,6 +108,11 @@ namespace HeroTower.Entities
             }
         }
 
+        public virtual void PlayIdle()
+        {
+            _spineAnimator.PlayIdle();
+        }
+
         public virtual async UniTask PlayHurtAsync(CancellationToken ct)
         {
             if (_isDying)

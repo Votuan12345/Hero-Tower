@@ -22,6 +22,8 @@ namespace HeroTower.Player
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 7.25f;
         [SerializeField] private PathType pathType = PathType.Linear;
+        [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 0.2f;
+        [SerializeField, Min(0f)] private float nearNodeCenterXOffset = 0.5f;
         [SerializeField] private float powerDuration = 0.35f;
 
         [Header("References")]
@@ -410,6 +412,7 @@ namespace HeroTower.Player
 
             ApplyDestinationStopOffset(destination, ref worldPath);
             AlignFinalPointYToDestination(destination, ref worldPath);
+            PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
 
             _currentWorldPath = worldPath;
 
@@ -579,6 +582,43 @@ namespace HeroTower.Player
             var finalPos = worldPath[lastIndex];
             finalPos.y = destination.transform.position.y;
             worldPath[lastIndex] = finalPos;
+        }
+
+        private void PushFinalPointAwayFromDestinationCenter(MapNode destination, ref Vector3[] worldPath)
+        {
+            if (destination == null || worldPath == null || worldPath.Length == 0) return;
+            if (nearNodeCenterThreshold <= 0f || nearNodeCenterXOffset <= 0f) return;
+
+            int lastIndex = worldPath.Length - 1;
+            var finalPos = worldPath[lastIndex];
+            var nodeCenter = destination.transform.position;
+            var sqrDistance = new Vector2(finalPos.x - nodeCenter.x, finalPos.y - nodeCenter.y).sqrMagnitude;
+            var threshold = nearNodeCenterThreshold * nearNodeCenterThreshold;
+
+            if (sqrDistance > threshold)
+                return;
+
+            var side = GetDestinationCenterPushSide(destination, worldPath);
+            finalPos.x = nodeCenter.x + side * nearNodeCenterXOffset;
+            worldPath[lastIndex] = finalPos;
+        }
+
+        private float GetDestinationCenterPushSide(MapNode destination, Vector3[] worldPath)
+        {
+            int lastIndex = worldPath.Length - 1;
+            var nodeCenter = destination.transform.position;
+            var approachDelta = Vector3.zero;
+
+            if (lastIndex > 0)
+                approachDelta = nodeCenter - worldPath[lastIndex - 1];
+
+            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
+                approachDelta = nodeCenter - transform.position;
+
+            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
+                return _isFacingRight ? -1f : 1f;
+
+            return approachDelta.x > 0f ? -1f : 1f;
         }
 
         private static void TrimWorldPath(ref Vector3[] path, int newLastIndex)
