@@ -8,7 +8,8 @@ namespace HeroTower.Entities
     public class ChestSpineAnimator : MonoBehaviour
     {
         [SerializeField] protected SkeletonAnimation skeletonAnimation;
-
+        [SerializeField] protected GameObject vfxOpenChest;
+        
         protected const string AnimIdle = "idle";
         protected const string AnimOpen = "open";
         protected const string AnimClickOpen = "click_open";
@@ -22,6 +23,7 @@ namespace HeroTower.Entities
         protected virtual void ResetToIdle()
         {
             PlayIdleClick();
+            if(vfxOpenChest != null) vfxOpenChest.SetActive(false);
         }
 
         public virtual void PlayIdle()
@@ -42,6 +44,11 @@ namespace HeroTower.Entities
         public UniTask PlayOpenAsync(CancellationToken ct)
         {
             return PlayOneShotAsync(skeletonAnimation, AnimOpen, ct);
+        }
+
+        public virtual void ShowVfxOpenChest(bool show)
+        {
+            if(vfxOpenChest != null) vfxOpenChest.SetActive(show);
         }
 
         private void PlayLoop(string animName)

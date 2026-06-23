@@ -42,11 +42,15 @@ namespace HeroTower.Entities
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
 
             if (chestAnimator != null)
+            {
+                chestAnimator.ShowVfxOpenChest(true);
                 await chestAnimator.PlayClickOpenAsync(ct);
+            }
 
             if (visual != null)
             {
                 await visual.PlayOpenAsync(rewards, ct, onRewardShown);
+                chestAnimator.ShowVfxOpenChest(false);
                 return;
             }
 

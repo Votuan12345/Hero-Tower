@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HeroTower.Entities;
@@ -16,11 +17,12 @@ namespace HeroTower.Map
         private readonly List<IMapEntity> _entities = new();
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
+        private Collider2D _collider2D;
         private const int SortingBaseOrder = 3000;
         private const int SortingYMultiplier = 100;
         private const int SortingEntityStep = 1;
         private const int SortingPlayerOffset = 10;
-
+    
         public bool IsVisited { get; private set; }
 
         public void MarkVisited() => IsVisited = true;
@@ -44,20 +46,44 @@ namespace HeroTower.Map
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
 
-        public int GetEntitySortingOrder(int index = 0) =>
-            BaseSortingOrder + Mathf.Max(0, index) * SortingEntityStep;
-
-        public int GetPlayerSortingOrder()
+        private void Awake()
         {
-            var maxOrder = BaseSortingOrder;
-            for (var i = 0; i < baseEntities.Count; i++)
+            _collider2D = GetComponent<Collider2D>();
+        }
+
+        public int GetEntitySortingOrder(BaseEntity entity, int index = 0)
+        {
+            if (entity == null)
+                return BaseSortingOrder;
+
+            return GetWorldSortingOrder(entity.transform.position, index);
+        }
+
+        public int GetPlayerSortingOrder(Vector3 playerPosition)
+        {
+            var playerBaseOrder = GetWorldSortingOrder(playerPosition);
+            var playerOrder = playerBaseOrder;
+
+            foreach (var entity in baseEntities)
             {
-                var entity = baseEntities[i];
                 if (entity == null) continue;
-                maxOrder = Mathf.Max(maxOrder, entity.CurrentSortingOrder);
+
+                var entityBaseOrder = GetWorldSortingOrder(entity.transform.position);
+                if (entityBaseOrder == playerBaseOrder)
+                    playerOrder = Mathf.Max(playerOrder, entity.CurrentSortingOrder + SortingPlayerOffset);
             }
 
-            return maxOrder + SortingPlayerOffset;
+            return playerOrder;
+        }
+
+        private static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
+        {
+            const float xTieBreakMultiplier = 10f;
+
+            var yOrder = -worldPosition.y * SortingYMultiplier;
+            var xOrder = worldPosition.x * xTieBreakMultiplier;
+
+            return SortingBaseOrder + Mathf.RoundToInt(yOrder + xOrder) + tieBreakOffset;
         }
 
         public float GetStopOffset()
@@ -93,6 +119,7 @@ namespace HeroTower.Map
         {
             _entities.Remove(entity);
             baseEntities.Remove(entity as BaseEntity);
+            if (_collider2D != null) _collider2D.enabled = false;
             RefreshPowerDisplay();
         }
 
@@ -100,6 +127,7 @@ namespace HeroTower.Map
         {
             _entities.Clear();
             baseEntities.Clear();
+            if (_collider2D != null) _collider2D.enabled = false;
             RefreshPowerDisplay();
         }
 

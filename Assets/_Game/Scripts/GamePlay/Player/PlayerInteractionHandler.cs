@@ -296,8 +296,7 @@ namespace HeroTower.Player
                     rewardRoomPower = nextPower;
                     _player.SetPower(rewardRoomPower, false);
                 }
-
-                PlayClaimItemSfx();
+                
                 await rewardRoom.PlayOpenAsync(visibleRewardEntries, ct, _ =>
                 {
                     if (rewardRevealIndex >= visibleRewards.Count)
@@ -387,6 +386,7 @@ namespace HeroTower.Player
             switch (reward.rewardType)
             {
                 case RewardRoomRewardType.Coin:
+                    PlayClaimItemSfx();
                     EventBus<CoinCollectedEvent>.Raise(new CoinCollectedEvent
                     {
                         Value = Mathf.Max(0, reward.value)
@@ -395,7 +395,8 @@ namespace HeroTower.Player
                 case RewardRoomRewardType.Key:
                     if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
                         return;
-
+                    
+                    PlayClaimItemSfx();
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
                     {
                         ItemType = ItemType.Key,
@@ -422,10 +423,12 @@ namespace HeroTower.Player
 
                     if (reward.itemData.IsWeapon)
                     {
+                        PlayClaimItemSfx();
                         _player.SetWeapon(reward.itemData.weaponData);
                     }
                     else if (reward.itemData.IsSkin)
                     {
+                        PlayClaimItemSfx();
                         _player.SetSkin(reward.itemData.skinData);
                     }
 
