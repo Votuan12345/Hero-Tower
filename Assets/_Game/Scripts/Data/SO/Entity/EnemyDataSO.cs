@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -15,6 +16,10 @@ namespace HeroTower.Entities
         [Min(1)]
         public int power = 1;
 
+        [Header("Addressables")]
+        [Tooltip("Runtime prefab loaded through Addressables for enemy/boss entities.")]
+        public AssetReferenceGameObject addressablePrefab;
+        
         [Tooltip("Cac moc enemy gay hurt cho player trong mot animation attack.")]
         public List<AttackHitEvent> attackHitEvents = new();
 

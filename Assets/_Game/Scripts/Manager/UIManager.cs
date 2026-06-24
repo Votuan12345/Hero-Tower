@@ -16,9 +16,11 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private TreasurePopup treasurePopup;
     [SerializeField] private SettingPopup settingPopup;
     [SerializeField] private FadeUI  fadeUI;
+    [SerializeField] private GameObject loadingLevel;
     
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
+    public GameObject LoadingLevel => loadingLevel;
     
     protected override void Awake()
     {
@@ -82,5 +84,12 @@ public class UIManager : Singleton<UIManager>
     {
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         settingPopup.Show();
+    }
+
+    public void ShowLoadingLevel()
+    {
+        if(loadingLevel == null) return;
+        
+        loadingLevel.SetActive(true);
     }
 }

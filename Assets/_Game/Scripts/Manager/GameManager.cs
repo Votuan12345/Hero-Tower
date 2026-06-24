@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -106,18 +107,31 @@ public class GameManager : Singleton<GameManager>
             player?.SetInputEnabled(false);
             cameraController?.SetInputEnabled(false);
 
-            LoadLevelImmediate(levelId);
+            UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+            
+            var fadeUI = UIManager.Instance?.FadeUI;
+            if (fadeUI != null) fadeUI.SetFadeIn();
+
+            float loadStartTime = Time.realtimeSinceStartup;
+            await LoadLevelImmediateAsync(levelId, flowToken);
+            float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
+
+            GameLogger.Log("Await Addressable: " + loadElapsedTime);
+
             if (_currentConfig == null)
             {
                 player?.SetInputEnabled(true);
                 cameraController?.SetInputEnabled(true);
+                if (fadeUI != null)
+                    await fadeUI.FadeOutAsync();
                 return;
             }
 
-            UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+            float minLoadingVisibleTime = 0.2f;
+            float fadeDelay = Mathf.Max(0f, minLoadingVisibleTime - loadElapsedTime);
 
-            if (UIManager.Instance?.FadeUI != null)
-                await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
+            if (fadeUI != null)
+                await fadeUI.FadeOutAsync(delay: fadeDelay);
 
             if (playIntro)
                 await PlayLevelIntroAsync(flowToken);
@@ -127,7 +141,7 @@ public class GameManager : Singleton<GameManager>
         catch (System.OperationCanceledException) { }
     }
     
-    private void LoadLevelImmediate(int levelId)
+    private async UniTask LoadLevelImmediateAsync(int levelId, CancellationToken flowToken)
     {
         if (_claimedRewardRoomKeyLevelId != levelId)
         {
@@ -141,7 +155,7 @@ public class GameManager : Singleton<GameManager>
         if (_levelLoader == null)
             _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
 
-        var config = _levelLoader.LoadLevel(levelId);
+        var config = await _levelLoader.LoadLevelAsync(levelId, flowToken);
         if (config == null) return;
 
         BoosterManager.Instance?.SetLevelContext(config);
@@ -193,7 +207,6 @@ public class GameManager : Singleton<GameManager>
         }
 
         var nextId = nextConfig.levelId;
-        DataManager.Instance?.SetCurrentLevel(nextId);
         LoadLevel(nextId);
     }
 
@@ -228,7 +241,9 @@ public class GameManager : Singleton<GameManager>
             if (UIManager.Instance?.FadeUI != null)
                 await UIManager.Instance.FadeUI.FadeInAsync();
 
-            _levelLoader?.UnloadCurrentLevel();
+            _levelLoader?.UnloadCurrentLevel(clearThemedPools: true);
+            _levelLoader?.ReleaseAddressableEntities();
+
             _currentConfig = null;
             _enemyRemaining = 0;
             _pendingTreasure = false;
@@ -287,9 +302,9 @@ public class GameManager : Singleton<GameManager>
         player.SetInputEnabled(false);
         player.ShowRevivePowerVFX();
         
-        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.3f);
+        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
         
-        await UniTask.Delay(System.TimeSpan.FromSeconds(0.5f));
+        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f));
 
         player.ResolveCurrentNode();
     }
@@ -591,6 +606,8 @@ public class GameManager : Singleton<GameManager>
         if (_levelCompleted || _levelFailed) return;
 
         _levelCompleted = true;
+        SaveNextLevelProgress();
+
         EventBus<LevelCompleteEvent>.Raise(new LevelCompleteEvent
         {
             ResultType = resultType
@@ -607,7 +624,8 @@ public class GameManager : Singleton<GameManager>
     {
         try
         {
-            player.PlayDanceWinLoop();
+            await UniTask.Yield(cancellationToken: ct);
+            player.Win();
             
             await UniTask.Delay(
                 System.TimeSpan.FromSeconds(winPopupDelay),
@@ -631,6 +649,18 @@ public class GameManager : Singleton<GameManager>
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+    private void SaveNextLevelProgress()
+    {
+        var nextConfig = levelDatabase != null
+            ? levelDatabase.GetNext(_currentLevelId)
+            : null;
+
+        if (nextConfig == null)
+            return;
+
+        DataManager.Instance.SetCurrentLevel(nextConfig.levelId);
+    }
+
     private static int CountEnemyTargets(LevelConfigSO config)
     {
         if (config == null) return 0;

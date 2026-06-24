@@ -100,12 +100,12 @@ namespace HeroTower.Editor
             EditorGUILayout.LabelField("Actions", EditorStyles.boldLabel);
             
             EditorGUILayout.BeginHorizontal();
-            EditorGUI.BeginDisabledGroup(_targetGraph.MapPrefab == null);
+            EditorGUI.BeginDisabledGroup(_targetGraph.MapPrefabEditor == null);
             if (GUILayout.Button("Open Graph Map Prefab"))
                 OpenGraphMapPrefab();
             EditorGUI.EndDisabledGroup();
             if (GUILayout.Button("Ping Map Prefab", GUILayout.Width(120)))
-                EditorGUIUtility.PingObject(_targetGraph.MapPrefab);
+                EditorGUIUtility.PingObject(_targetGraph.MapPrefabEditor);
             EditorGUILayout.EndHorizontal();
             
             EditorGUILayout.BeginHorizontal();
@@ -124,7 +124,7 @@ namespace HeroTower.Editor
             EditorGUILayout.LabelField("Current Source", source.Label);
             EditorGUILayout.LabelField("Graph Map Prefab", string.IsNullOrEmpty(graphPrefabPath) ? "(none)" : graphPrefabPath);
 
-            if (_targetGraph.MapPrefab == null)
+            if (_targetGraph.MapPrefabEditor == null)
             {
                 EditorGUILayout.HelpBox("Target Graph SO has no Map Prefab assigned.", MessageType.Warning);
             }
@@ -508,10 +508,10 @@ namespace HeroTower.Editor
 
         private string GetGraphMapPrefabPath()
         {
-            if (_targetGraph == null || _targetGraph.MapPrefab == null)
+            if (_targetGraph == null || _targetGraph.MapPrefabEditor == null)
                 return string.Empty;
 
-            return AssetDatabase.GetAssetPath(_targetGraph.MapPrefab.gameObject);
+            return AssetDatabase.GetAssetPath(_targetGraph.MapPrefabEditor.gameObject);
         }
 
         private static SourceInfo GetCurrentSourceInfo()

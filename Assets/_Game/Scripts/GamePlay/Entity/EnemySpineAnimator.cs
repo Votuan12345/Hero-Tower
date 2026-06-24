@@ -12,8 +12,6 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation mainSkeleton;
         [SerializeField] protected SkeletonAnimation dieSkeleton; 
         
-        [SerializeField] protected List<GameObject> disableObjectsWhenDead;
-        
         protected const float PostDieDelay = 0.25f;
         
         protected const string AnimIdle  = "idle";
@@ -76,8 +74,6 @@ namespace HeroTower.Entities
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
-            ShowDisableObjectsWhenDead(false);
-              
             if (dieSkeleton != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
@@ -168,20 +164,6 @@ namespace HeroTower.Entities
             mainSkeleton.gameObject.SetActive(true);
             ResetHitFlash();
             PlayIdle();
-
-            ShowDisableObjectsWhenDead(true);
-        }
-        
-        protected virtual void ShowDisableObjectsWhenDead(bool show)
-        {
-            if (disableObjectsWhenDead != null && disableObjectsWhenDead.Count > 0)
-            {
-                foreach (var obj in disableObjectsWhenDead)
-                {
-                    if(obj == null) continue;
-                    obj.SetActive(show);
-                }
-            }
         }
     }
 }

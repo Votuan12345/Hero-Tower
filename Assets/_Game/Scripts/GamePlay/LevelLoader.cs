@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using HeroTower.Entities;
 using HeroTower.Map;
 using HeroTower.Player;
@@ -14,9 +16,13 @@ namespace HeroTower.Level
         private readonly PlayerController _player;
         private readonly Transform _mapParent;
         private readonly EntityPoolManager _poolManager;
+        private readonly EntityAddressableProvider _addressableProvider;
+        private readonly MapAddressableProvider _mapAddressableProvider;
         private readonly EntitySpawner _spawner;
 
         private MapController _currentMapInstance;
+        private LevelTheme _currentTheme;
+        private bool _hasCurrentTheme;
 
         public LevelLoader(LevelDatabaseSO database, PlayerController player,
             Transform mapParent, Transform entityRoot)  
@@ -25,13 +31,13 @@ namespace HeroTower.Level
             _player      = player;
             _mapParent   = mapParent;
             _poolManager = new EntityPoolManager(entityRoot);
-            _spawner     = new EntitySpawner(_poolManager);
+            _addressableProvider = new EntityAddressableProvider();
+            _mapAddressableProvider = new MapAddressableProvider();
+            _spawner     = new EntitySpawner(_poolManager, _addressableProvider);
         }
 
-        public LevelConfigSO LoadLevel(int levelId)
+        public async UniTask<LevelConfigSO> LoadLevelAsync(int levelId, CancellationToken cancellationToken)
         {
-            UnloadCurrentLevel();
-
             if (_database == null)
             {
                 Debug.LogError("[LevelLoader] Cannot load level: LevelDatabaseSO is null.");
@@ -41,28 +47,52 @@ namespace HeroTower.Level
             var config = _database.GetConfig(levelId);
             if (config == null) return null;
 
+            bool themeChanged = !_hasCurrentTheme || _currentTheme != config.levelTheme;
+
             if (config.mapGraphSO == null)
             {
                 Debug.LogError($"[LevelLoader] Level {levelId} has no MapGraphSO.");
                 return null;
             }
 
-            if (config.mapGraphSO.MapPrefab == null)
+            UnloadCurrentLevel(clearThemedPools: themeChanged);
+            if (themeChanged)
             {
-                Debug.LogError(
-                    $"[LevelLoader] Level {levelId} map graph '{config.mapGraphSO.name}' has no map prefab.");
+                _addressableProvider.ReleaseAll();
+                _hasCurrentTheme = false;
+            }
+
+            bool entityAssetsReady = await _addressableProvider.PreloadEnemyBossAsync(config, cancellationToken);
+            if (!entityAssetsReady)
+            {
+                Debug.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId}.");
                 return null;
             }
 
-            _currentMapInstance = Object.Instantiate(config.mapGraphSO.MapPrefab, _mapParent);
-            
+            cancellationToken.ThrowIfCancellationRequested();
+
+            _currentMapInstance = await _mapAddressableProvider.LoadMapAsync(
+                config.mapGraphSO,
+                _mapParent,
+                cancellationToken);
+
+            if (_currentMapInstance == null)
+            {
+                Debug.LogError(
+                    $"[LevelLoader] Level {levelId} map graph '{config.mapGraphSO.name}' has no map prefab.");
+                UnloadCurrentLevel();
+                return null;
+            }
+
             if (MapController.Current == null)
             {
                 Debug.LogError("[LevelLoader] MapController.Current is null after map instantiate. Check map prefab.");
                 UnloadCurrentLevel();
                 return null;
             }
-            
+
+            cancellationToken.ThrowIfCancellationRequested();
+
             _currentMapInstance.Initialize(config.mapGraphSO);
             SpawnEntities(config);
 
@@ -84,10 +114,13 @@ namespace HeroTower.Level
             
             startNode.ClearEntities();
             _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
+
+            _currentTheme = config.levelTheme;
+            _hasCurrentTheme = true;
             return config;
         }
 
-        public void UnloadCurrentLevel()
+        public void UnloadCurrentLevel(bool clearThemedPools = false)
         {
             var releaseSet = new HashSet<BaseEntity>();
 
@@ -118,11 +151,28 @@ namespace HeroTower.Level
 
             _spawnedEntities.Clear();
 
+            if (clearThemedPools)
+                _poolManager.ClearThemedPools();
+
+            ReleaseAddressableMap();
+        }
+
+        public void ReleaseAddressableMap()
+        {
             if (_currentMapInstance != null)
-            {
                 Object.Destroy(_currentMapInstance.gameObject);
-                _currentMapInstance = null;
-            }
+
+            _currentMapInstance = null;
+            _mapAddressableProvider.Release();
+        }
+
+        public void ReleaseAddessableMap() => ReleaseAddressableMap();
+
+        public void ReleaseAddressableEntities()
+        {
+            _poolManager.ClearThemedPools();
+            _addressableProvider.ReleaseAll();
+            _hasCurrentTheme = false;
         }
 
         public void DespawnEntity(BaseEntity entity)

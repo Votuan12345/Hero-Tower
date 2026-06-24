@@ -752,7 +752,7 @@ namespace HeroTower.Editor
                     for (int i = 0; i < cfg.entities.Count; i++)
                     {
                         var entry = cfg.entities[i];
-                        var prefab = entry?.data?.prefab;
+                        var prefab = entry?.data?.GetEditorPrefab();
                         if (prefab == null) continue;
 
                         var offset = cfg.offsets != null && i < cfg.offsets.Count ? cfg.offsets[i] : Vector2.zero;

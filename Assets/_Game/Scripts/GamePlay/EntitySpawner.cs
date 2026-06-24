@@ -8,10 +8,12 @@ namespace HeroTower.Level
     public class EntitySpawner
     {
         private readonly EntityPoolManager _pool;
+        private readonly EntityAddressableProvider _addressableProvider;
 
-        public EntitySpawner(EntityPoolManager pool)
+        public EntitySpawner(EntityPoolManager pool, EntityAddressableProvider addressableProvider)
         {
             _pool = pool;
+            _addressableProvider = addressableProvider;
         }
 
         // ─────────────────────────────────────────────────
@@ -84,18 +86,42 @@ namespace HeroTower.Level
 
         private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight) where T : BaseEntity
         {
-            if (data?.prefab == null)
+            var prefab = ResolvePrefab(data);
+            if (prefab == null)
             {
                 GameLogger.LogError($"[EntitySpawner] Prefab null: {typeof(T).Name}");
                 return null;
             }
 
-            var entity = _pool.Get<T>(data);
+            bool themedPool = data is EnemyDataSO;
+            var entity = themedPool
+                ? _pool.Get<T>(data, prefab, themedPool: true)
+                : _pool.Get<T>(data);
             if (entity == null) return null;
 
             entity.transform.position = spawnPos;
             entity.SetFacing(faceRight);
             return entity;
+        }
+
+        private GameObject ResolvePrefab(EntityDataSO data)
+        {
+            if (data == null)
+                return null;
+
+            if (data is EnemyDataSO enemyData)
+            {
+                if (_addressableProvider != null &&
+                    _addressableProvider.TryGetEnemyPrefab(enemyData, out var addressablePrefab))
+                {
+                    return addressablePrefab;
+                }
+
+                GameLogger.LogError($"[EntitySpawner] Addressable prefab missing: {enemyData.name}");
+                return null;
+            }
+
+            return data.prefab;
         }
     }
 }

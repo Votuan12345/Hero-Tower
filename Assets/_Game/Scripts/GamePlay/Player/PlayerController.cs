@@ -691,13 +691,21 @@ namespace HeroTower.Player
 
             UpdateCurrentPowerTxt(oldPower, true);
         }
-
+        
         public void ClearProjectedPower()
         {
             _hasProjectedPower = false;
             _projectedPower = 0;
         }
 
+        public void Win()
+        {
+            ResetInteractionCts();
+            SetInputEnabled(false);
+            
+            PlayDanceWinLoop();
+        }
+        
         public void Revive(int revivePower)
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;

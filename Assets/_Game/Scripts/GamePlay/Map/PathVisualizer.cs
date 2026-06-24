@@ -36,8 +36,6 @@ namespace HeroTower.Map
         private float _nextDotDistance;
         private float _lastPlayerProgress;
         private bool _hasPlayerProgress;
-        
-        private float _closeThresholdSqr;
 
         // ─── Lifecycle ───────────────────────────────────────────────────────────
 
@@ -49,9 +47,7 @@ namespace HeroTower.Map
                 enabled = false;
                 return;
             }
-
-            _closeThresholdSqr = closeThreshold * closeThreshold;
-
+            
             _pool = new ObjectPool<Transform>(
                 prefab: dotPrefab.transform,
                 parent: transform,
@@ -80,7 +76,6 @@ namespace HeroTower.Map
             dotAppearDelayStep = Mathf.Max(0f, dotAppearDelayStep);
 
             closeThreshold = Mathf.Max(0.001f, closeThreshold);
-            _closeThresholdSqr = closeThreshold * closeThreshold;
         }
 #endif
 
