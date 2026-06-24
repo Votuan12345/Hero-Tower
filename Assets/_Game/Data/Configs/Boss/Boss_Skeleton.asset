@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Boss_Skeleton
   audioProfileId: default_enemy
   displayName: Boss Skeleton
-  prefab: {fileID: 5450158147973308896, guid: d1463cc7c8a45f14e9f04fcaddd43ebd, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 5450158147973308896, guid: d1463cc7c8a45f14e9f04fcaddd43ebd,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 5.5
   powerTextOffsetY: 17
   divineSwordOffsetY: 15.2
   power: 1
+  addressablePrefab:
+    m_AssetGUID: d1463cc7c8a45f14e9f04fcaddd43ebd
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.35
     playTargetHurt: 1

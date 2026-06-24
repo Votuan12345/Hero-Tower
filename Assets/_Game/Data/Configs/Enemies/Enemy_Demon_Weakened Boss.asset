@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Demon_Weakened Boss
   audioProfileId: default_enemy
   displayName: Demon Weakened Boss
-  prefab: {fileID: 6016362130413392261, guid: 78437a85e9308be4698bc34b2943bbe0, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 6016362130413392261, guid: 78437a85e9308be4698bc34b2943bbe0,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 4.7
   powerTextOffsetY: 9.59
   divineSwordOffsetY: 9
   power: 1
+  addressablePrefab:
+    m_AssetGUID: 78437a85e9308be4698bc34b2943bbe0
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.3
     playTargetHurt: 1

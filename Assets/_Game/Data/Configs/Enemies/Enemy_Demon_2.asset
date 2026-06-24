@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Demon_2
   audioProfileId: demon
   displayName: Demon
-  prefab: {fileID: 237596195429807131, guid: ac2caed76404dbe439429bf3f3f72aa8, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 237596195429807131, guid: ac2caed76404dbe439429bf3f3f72aa8,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 5
   powerTextOffsetY: 7
   divineSwordOffsetY: 9
   power: 3
+  addressablePrefab:
+    m_AssetGUID: ac2caed76404dbe439429bf3f3f72aa8
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.35
     playTargetHurt: 1

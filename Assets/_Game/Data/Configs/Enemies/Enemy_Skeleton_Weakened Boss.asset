@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Skeleton_Weakened Boss
   audioProfileId: default_enemy
   displayName: Skeleton Weakened Boss
-  prefab: {fileID: 1273508651138808887, guid: 2e9021f341259114c89ecfc95a7865fe, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 1273508651138808887, guid: 2e9021f341259114c89ecfc95a7865fe,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 4
   powerTextOffsetY: 9
   divineSwordOffsetY: 9
   power: 1
+  addressablePrefab:
+    m_AssetGUID: 2e9021f341259114c89ecfc95a7865fe
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.3
     playTargetHurt: 1
