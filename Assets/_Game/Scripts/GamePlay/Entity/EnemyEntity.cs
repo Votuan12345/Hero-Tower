@@ -62,11 +62,6 @@ namespace HeroTower.Entities
             DisableVFX();
         }
 
-        public override void SetOutline(bool enabled)
-        {
-            base.SetOutline(enabled);
-        }
-
         // ─── Combat ──────────────────────────────────────────────────────────────
         public void FaceTarget(Vector3 targetPosition)
         {

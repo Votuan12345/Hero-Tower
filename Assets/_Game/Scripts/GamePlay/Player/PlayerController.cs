@@ -18,7 +18,8 @@ namespace HeroTower.Player
     public class PlayerController : MonoBehaviour
     {
         // ─── Inspector ───────────────────────────────────────────────────────────
-        #region Inspector Fields
+        #region Inspector Field
+
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 7.25f;
         [SerializeField] private PathType pathType = PathType.Linear;
@@ -74,9 +75,8 @@ namespace HeroTower.Player
 
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
-
         #endregion
-
+        
         // ─── Dependencies ─────────────────────────────
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
@@ -111,6 +111,8 @@ namespace HeroTower.Player
         private int _projectedPower;
         private bool _hasProjectedPower;
 
+        private UnityEngine.Camera _mainCamera;
+        
         // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
@@ -138,6 +140,7 @@ namespace HeroTower.Player
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
+            _mainCamera = UnityEngine.Camera.main;
         }
 
         private void Start()
@@ -629,6 +632,7 @@ namespace HeroTower.Player
         #endregion
 
         // ─── Private API ──────────────────────────────────────────────────────────
+        #region Private API
         private void SetStartPower(int startPower)
         {
             var oldPower = 0;
@@ -665,11 +669,13 @@ namespace HeroTower.Player
             }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
         }
+        #endregion
 
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
-
+        
+        #region Power
         public void SetPower(int power, bool isVFX = true)
         {
             if (power > 0 && isVFX)
@@ -697,6 +703,7 @@ namespace HeroTower.Player
             _hasProjectedPower = false;
             _projectedPower = 0;
         }
+        #endregion
 
         public void Win()
         {
@@ -751,6 +758,7 @@ namespace HeroTower.Player
             _interactionCts = new CancellationTokenSource();
         }
 
+        #region Animation
         public void PlayDanceWinLoop()
         {
             spineAnimator?.PlayDanceWinLoop();
@@ -918,6 +926,7 @@ namespace HeroTower.Player
             _hurtReactionCts.Dispose();
             _hurtReactionCts = null;
         }
+        #endregion
 
         #region SetItem: Weapon/Armor
         public float GetBowStopOffsetBonus() =>
@@ -948,7 +957,7 @@ namespace HeroTower.Player
 
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
         {
-            var worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(screenPos);
+            var worldPos = _mainCamera.ScreenToWorldPoint(screenPos);
             var hit = Physics2D.OverlapPoint(worldPos, nodeLayerMask);
             return hit?.GetComponent<MapNode>();
         }

@@ -28,7 +28,7 @@ namespace HeroTower.UI
         [SerializeField] private float endXPosAvatar = 108f;
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
-        
+         
         private Sequence _sequence;
         
         private void Start()
