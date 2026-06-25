@@ -1,24 +1,51 @@
-﻿using HeroTower.Core;
+﻿using System;
+using Cysharp.Threading.Tasks;
+using DG.Tweening;
+using HeroTower.Core;
 using Spine;
 using Spine.Unity;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Sequence = DG.Tweening.Sequence;
 
 namespace HeroTower.UI
 {
     public class HomePanel : MonoBehaviour
     {
+        [Header("References")]
+        [SerializeField] private RectTransform avatar;
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
+        [SerializeField] private RectTransform setting;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
+        
+        [Header("Tweening")]
+        [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private float duration = 0.3f;
+        [SerializeField] private float startXPosAvatar = -120f;
+        [SerializeField] private float endXPosAvatar = 108f;
+        [SerializeField] private float startXPosSetting = 110f;
+        [SerializeField] private float endXPosSetting = -86f;
+        
+        private Sequence _sequence;
         
         private void Start()
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
             SetupCharacterDemo();
+        }
+
+        private void OnEnable()
+        {
+            StartAnimation();
+        }
+
+        private void OnDisable()
+        {
+            StopAnimation();
         }
 
         private void OnClickStart()
@@ -83,6 +110,32 @@ namespace HeroTower.UI
             skeleton.SetSlotsToSetupPose();
 
             skeletonAnimation.AnimationState.Apply(skeleton);
+        }
+        
+        private void StartAnimation()
+        {
+            StopAnimation();
+            _sequence = DOTween.Sequence();
+
+            canvasGroup.interactable = false;
+            avatar.anchoredPosition = new Vector2(startXPosAvatar, avatar.anchoredPosition.y);
+            setting.anchoredPosition = new Vector2(startXPosSetting,  avatar.anchoredPosition.y);
+            startButton.transform.localScale = Vector3.one * 0.7f;
+
+            _sequence.AppendInterval(0.35f)
+                .Append(avatar.DOAnchorPosX(endXPosAvatar, duration).SetEase(Ease.OutSine))
+                .Join(setting.DOAnchorPosX(endXPosSetting, duration).SetEase(Ease.OutSine))
+                .Join(startButton.transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
+                .OnComplete(() => canvasGroup.interactable = true);
+        }
+
+        private void StopAnimation()
+        {
+            if (_sequence != null)
+            {
+                _sequence.Kill(true);
+                _sequence = null;
+            }
         }
     }
 }

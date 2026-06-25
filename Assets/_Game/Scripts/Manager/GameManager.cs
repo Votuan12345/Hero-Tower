@@ -48,10 +48,10 @@ public sealed class GameManager : Singleton<GameManager>
     private const float MinLoadingVisibleTime = 1f;
     private const float MinQuickFadeVisibleTime = 0.15f;
     
-    private const float FadeGoHomeDuration = 0.4f;
+    private const float FadeGoHomeDuration = 0.3f;
     private const float FadeGoHomeDelay = 0.12f;
     
-    private const float FadeReviveDuration = 0.4f;
+    private const float FadeReviveDuration = 0.3f;
     private const float FadeReviveDelay = 0.18f;
 
     private const float FadeIntroDuration = 0.25f;
@@ -292,14 +292,6 @@ public sealed class GameManager : Singleton<GameManager>
         {
             Debug.LogError("[GameManager] StartLevel failed: config is null.");
             return;
-        }
-
-        if (cameraController != null)
-        {
-            var mapGraph = _currentConfig.mapGraphSO;
-            cameraController.SetPanBounds(mapGraph != null && mapGraph.UsePanBounds,
-                mapGraph != null ? mapGraph.PanBounds : default);
-            cameraController.ResetCamera();
         }
 
         levelBackgroundController?.ApplyTheme(_currentConfig.levelTheme);

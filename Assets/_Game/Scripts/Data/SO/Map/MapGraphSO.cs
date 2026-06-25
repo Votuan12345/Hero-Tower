@@ -29,15 +29,9 @@ namespace HeroTower.Map
         [Header("Enemy Pool")]
         [SerializeField] private List<EnemyDataSO> enemyPool = new();
 
-        [Header("Camera Pan Bounds")]
-        [SerializeField] private bool usePanBounds;
-        [SerializeField] private Rect panBounds = new(-5f, -5f, 10f, 10f);
-
         public IReadOnlyList<EnemyDataSO> EnemyPool => enemyPool;
         public IReadOnlyList<MapNodeData>       Nodes       => nodes;
         public IReadOnlyList<MapConnectionData> Connections => connections;
-        public bool UsePanBounds => usePanBounds;
-        public Rect PanBounds => panBounds;
         public AssetReferenceGameObject MapPrefabReference => mapPrefabReference;
 
 #if UNITY_EDITOR
@@ -199,15 +193,6 @@ namespace HeroTower.Map
         }
 
 #if UNITY_EDITOR
-        public void SetUsePanBounds(bool enabled)
-        {
-            usePanBounds = enabled;
-        }
-
-        public void SetPanBounds(Rect bounds)
-        {
-            panBounds = NormalizeRect(bounds);
-        }
 
         private static Rect NormalizeRect(Rect rect)
         {
