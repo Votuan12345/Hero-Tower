@@ -71,7 +71,7 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: -3
   m_Sprite: {fileID: 21300000, guid: b140dbe19b6afad49946b4d9da3864ac, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -167,7 +167,7 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &882457027571033532
@@ -320,7 +320,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainSkeleton: {fileID: 882457027571033532}
   dieSkeleton: {fileID: 3207520284606472066}
-  postDieDelay: 0.5
   disableObjectsWhenDead: []
 --- !u!1 &5759390387827965983
 GameObject:
@@ -403,7 +402,7 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &3207520284606472066
@@ -496,7 +495,7 @@ PrefabInstance:
     - target: {fileID: 45869126051991785, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}

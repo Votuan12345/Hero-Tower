@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: MiniBoss_Demon_2
   audioProfileId: demon
   displayName: MiniBoss Demon 2
-  prefab: {fileID: 3288346348789154234, guid: 25145f9aac6db0049bd12b5c2e82596a, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 3288346348789154234, guid: 25145f9aac6db0049bd12b5c2e82596a,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 7
   powerTextOffsetY: 13.8
   divineSwordOffsetY: 9
   power: 1
+  addressablePrefab:
+    m_AssetGUID: 25145f9aac6db0049bd12b5c2e82596a
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.35
     playTargetHurt: 1

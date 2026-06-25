@@ -6,6 +6,7 @@ using DG.Tweening;
 using HeroTower.Player;
 using Lean.Touch;
 using Sirenix.OdinInspector;
+using Sirenix.Utilities;
 using UnityEngine;
 
 namespace HeroTower.Camera
@@ -39,12 +40,11 @@ namespace HeroTower.Camera
         [SerializeField] private float dragThreshold = 10f;
         [SerializeField] private bool invertPan = true;
         [SerializeField] private bool blockPanOverGui;
-        [SerializeField] private float maxPanDistance;
-
-        [Header("Pan Bounds")]
-        [SerializeField] private bool usePanBounds;
-        [SerializeField] private Rect panBoundsWorld = new(-5f, -5f, 10f, 10f);
-
+        
+        [Header("Pan Bounds")] 
+        [SerializeField] private float limitX = 100f;
+        [SerializeField] private float limitY = 80f;
+        
         [Header("Zoom")]
         [SerializeField] private bool enablePinchZoom = true;
         [SerializeField] private float minOrthographicSize = 4f;
@@ -73,6 +73,10 @@ namespace HeroTower.Camera
         private UnityEngine.Camera _mainCamera;
         private bool _inputEnabled = true;
         private Vector3 _followLocalPosition;
+        private float _halfScreenHeight;
+        private float _halfScreenWidth;
+        private float _anchorLimtX = 0f;
+        private float _anchorLimitY = 0f;
         
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
@@ -81,6 +85,15 @@ namespace HeroTower.Camera
         {
             _mainCamera = UnityEngine.Camera.main;
 
+            if (_mainCamera != null)
+            {
+                _halfScreenHeight = _mainCamera.orthographicSize;
+                _halfScreenWidth = _mainCamera.orthographicSize * _mainCamera.aspect;
+            }
+
+            _anchorLimtX = limitX - _halfScreenWidth;
+            _anchorLimitY = limitY - _halfScreenHeight;
+            
             if (cameraAnchor == null)
             {
                 var childAnchor = transform.Find("CameraAnchor");
@@ -197,8 +210,9 @@ namespace HeroTower.Camera
             float pixelToWorld = (_mainCamera.orthographicSize * 2f) / Screen.height;
             float sensitivityMultiplier = panSensitivity / DefaultPanSensitivity;
             var panDelta = new Vector3(frameDelta.x, frameDelta.y, 0f) * pixelToWorld * sensitivityMultiplier * direction;
+
             Anchor.localPosition += panDelta;
-            ApplyPanClamp();
+            PanAnchor();
         }
 
         private void HandleFingerUp(LeanFinger finger)
@@ -219,7 +233,17 @@ namespace HeroTower.Camera
 
             StartFocusTween(returnDuration);
         }
-
+        
+        public void PanAnchor()
+        {  
+            Vector3 worldPos = Anchor.position;
+            
+            worldPos.x = Mathf.Clamp(worldPos.x, -_anchorLimtX, _anchorLimtX);
+            worldPos.y = Mathf.Clamp(worldPos.y, -_anchorLimitY, _anchorLimitY);
+            
+            Anchor.position = worldPos;
+        }
+        
         private void HandleZoom()
         {
             if (!_inputEnabled) return;
@@ -308,39 +332,6 @@ namespace HeroTower.Camera
             return count;
         }
 
-        private void ApplyPanClamp()
-        {
-            if (usePanBounds)
-            {
-                var worldPosition = Anchor.position;
-                var clampedWorldPosition = new Vector3(
-                    Mathf.Clamp(worldPosition.x, panBoundsWorld.xMin, panBoundsWorld.xMax),
-                    Mathf.Clamp(worldPosition.y, panBoundsWorld.yMin, panBoundsWorld.yMax),
-                    worldPosition.z);
-
-                if ((worldPosition - clampedWorldPosition).sqrMagnitude > 0.000001f)
-                {
-                    Anchor.position = clampedWorldPosition;
-                    InvalidateVirtualCamera();
-                }
-
-                return;
-            }
-
-            if (maxPanDistance <= 0f) return;
-
-            var localPosition = Anchor.localPosition;
-            var offset = localPosition - _followLocalPosition;
-            var flat = new Vector2(offset.x, offset.y);
-            if (flat.sqrMagnitude <= maxPanDistance * maxPanDistance) return;
-
-            flat = flat.normalized * maxPanDistance;
-            Anchor.localPosition = new Vector3(
-                _followLocalPosition.x + flat.x,
-                _followLocalPosition.y + flat.y,
-                localPosition.z);
-        }
-
         private void NormalizeZoomLimits()
         {
             if (minOrthographicSize <= 0f)
@@ -390,15 +381,6 @@ namespace HeroTower.Camera
             if (enabled) return;
 
             CancelActivePan();
-        }
-
-        public void SetPanBounds(bool enabled, Rect bounds)
-        {
-            usePanBounds = enabled;
-            panBoundsWorld = NormalizeRect(bounds);
-
-            if (usePanBounds)
-                ApplyPanClamp();
         }
 
         public async UniTask PlayIntroPathAsync(IReadOnlyList<Transform> targets, CancellationToken token)
@@ -460,7 +442,6 @@ namespace HeroTower.Camera
             _activeFinger = null;
             _state = CameraState.Following;
             Anchor.localPosition = _followLocalPosition;
-            ApplyPanClamp();
 
             if (virtualCamera != null)
             {

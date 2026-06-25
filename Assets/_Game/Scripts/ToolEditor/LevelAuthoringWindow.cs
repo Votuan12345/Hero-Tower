@@ -4,6 +4,7 @@ using HeroTower.Entities;
 using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Shared;
+using Sirenix.Serialization;
 using UnityEditor;
 using UnityEngine;
 
@@ -1192,6 +1193,12 @@ namespace HeroTower.Editor
         private void QuickValidate()
         {
             var errors = new List<string>();
+            if (_levelConfig == null)
+            {
+                Debug.LogError("LevelConfig is null.");
+                return;
+            }
+            
             if (_levelConfig.mapGraphSO == null) errors.Add("Missing mapGraphSO.");
             if (string.IsNullOrEmpty(_levelConfig.playerStartNodeId)) errors.Add("Missing playerStartNodeId.");
             if (_levelConfig.playerStartPower < 1) errors.Add("playerStartPower must be >= 1.");
@@ -1204,6 +1211,57 @@ namespace HeroTower.Editor
                         errors.Add("Spawn config has empty nodeId.");
                     if (cfg.entities == null || cfg.entities.Count == 0)
                         errors.Add($"Node {cfg.nodeId}: no entities.");
+                    
+                    if (cfg.offsets.Count > 1)
+                    {
+                        HashSet<Vector2> checkedOffsets = new HashSet<Vector2>();
+
+                        foreach (var offset in cfg.offsets)
+                        {
+                            if (!checkedOffsets.Add(offset))
+                            {
+                                errors.Add($"Có offset bị trùng {offset}, {cfg.nodeId}");
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (_levelConfig.spawnConfigs != null)
+            {
+                var levelType = _levelConfig.levelType;
+                var spawnConfigs = _levelConfig.spawnConfigs;
+                
+                if (levelType == LevelType.Normal)
+                {
+                    bool hasEndRoom = spawnConfigs.Exists(c => 
+                        c.entities.Exists((e => e?.data is EndRoomDataSO)));
+
+                    if (!hasEndRoom)
+                    {
+                        errors.Add("Normal level nhưng không có EndRoomDataSO!");
+                    }
+                }
+
+                if (levelType == LevelType.SaveTheGirl)
+                {
+                    bool hasPrincess = spawnConfigs.Exists(c =>
+                        c.entities.Exists(e => e?.data is PrincessDataSO));
+                    if (!hasPrincess)
+                    {
+                        errors.Add($"SaveTheGirl nhưng không có PrincessDataSO!");
+                    }
+                }
+
+                if (levelType == LevelType.Boss)
+                {
+                    bool hasBoss = spawnConfigs.Exists(c =>
+                        c.entities.Exists(e => e?.data is BossEntityDataSO));
+                    if (!hasBoss)
+                    {
+                        errors.Add($"Boss level nhưng không có BossEntityDataSO!");
+                    }
                 }
             }
 

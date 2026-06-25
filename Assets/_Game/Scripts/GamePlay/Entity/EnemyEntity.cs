@@ -62,11 +62,6 @@ namespace HeroTower.Entities
             DisableVFX();
         }
 
-        public override void SetOutline(bool enabled)
-        {
-            base.SetOutline(enabled);
-        }
-
         // ─── Combat ──────────────────────────────────────────────────────────────
         public void FaceTarget(Vector3 targetPosition)
         {
@@ -106,6 +101,11 @@ namespace HeroTower.Entities
             {
                 await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
             }
+        }
+
+        public virtual void PlayIdle()
+        {
+            _spineAnimator.PlayIdle();
         }
 
         public virtual async UniTask PlayHurtAsync(CancellationToken ct)

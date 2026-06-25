@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Layout_18
   m_EditorClassIdentifier: 
-  mapPrefab: {fileID: 2938326544793371864, guid: 9cc550022c3663e4a8668a95129a8cf8,
+  mapPrefabReference:
+    m_AssetGUID: 9cc550022c3663e4a8668a95129a8cf8
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
+  mapPrefabEditor: {fileID: 2938326544793371864, guid: 9cc550022c3663e4a8668a95129a8cf8,
     type: 3}
   nodes:
   - id: Node_13
@@ -154,9 +159,11 @@ MonoBehaviour:
   - fromId: Node_6
     toId: Node_3
     waypoints:
-    - {x: 15.390934, y: 1.5422759, z: 0}
-    - {x: 17.910934, y: -0.5100002, z: 0}
-    - {x: 20.18366, y: -2.4386406, z: 0}
+    - {x: 14.76044, y: 3.837107, z: 0}
+    - {x: 16.23401, y: 1.8080542, z: 0}
+    - {x: 17.401484, y: 0.210361, z: 0}
+    - {x: 16.520329, y: -1.9833975, z: 0}
+    - {x: 15.938194, y: -4.1381493, z: 0}
   - fromId: Node_3
     toId: Node_7
     waypoints: []
@@ -181,8 +188,8 @@ MonoBehaviour:
   - fromId: Node_9
     toId: Node_13
     waypoints:
-    - {x: -17.072468, y: -2.3743849, z: 0}
-    - {x: -13.0510845, y: 2.1215267, z: 0}
+    - {x: -13.944653, y: -6.1606884, z: 0}
+    - {x: -15.136297, y: -1.3904053, z: 0}
     - {x: -9.297826, y: 6.3493214, z: 0}
   - fromId: Node_9
     toId: Node_10
@@ -267,7 +274,12 @@ MonoBehaviour:
     - {x: 5.27, y: 25.2, z: 0}
   - fromId: Node_17
     toId: Node_21
-    waypoints: []
+    waypoints:
+    - {x: 12.705519, y: 24.568926, z: 0}
+    - {x: 10.223863, y: 21.187864, z: 0}
+    - {x: 7.2987766, y: 20.082178, z: 0}
+    - {x: 5.105015, y: 18.844088, z: 0}
+    - {x: 3.7269948, y: 15.578191, z: 0}
   - fromId: Node_17
     toId: Node_14
     waypoints:
@@ -279,14 +291,17 @@ MonoBehaviour:
   - fromId: Node_21
     toId: Node_14
     waypoints:
-    - {x: 6.1634073, y: 17.791119, z: 0}
-    - {x: 6.938263, y: 20.21169, z: 0}
-    - {x: 8.368574, y: 21.89906, z: 0}
-    - {x: 10.188204, y: 22.48306, z: 0}
-    - {x: 11.37977, y: 22.015718, z: 0}
+    - {x: 3.9877543, y: 15.577954, z: 0}
+    - {x: 4.4810038, y: 17.56078, z: 0}
+    - {x: 5.543783, y: 19.443283, z: 0}
+    - {x: 6.751785, y: 20.487032, z: 0}
+    - {x: 8.3151455, y: 20.98463, z: 0}
   - fromId: Node_1
     toId: Node_4
-    waypoints: []
+    waypoints:
+    - {x: -7.3171616, y: -14.118931, z: 0}
+    - {x: -8.294313, y: -10.423565, z: 0}
+    - {x: -7.831458, y: -6.3681936, z: 0}
   - fromId: Node_1
     toId: Node_9
     waypoints: []

@@ -18,10 +18,13 @@ namespace HeroTower.Player
     public class PlayerController : MonoBehaviour
     {
         // ─── Inspector ───────────────────────────────────────────────────────────
-        #region Inspector Fields
+        #region Inspector Field
+
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 7.25f;
         [SerializeField] private PathType pathType = PathType.Linear;
+        [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 0.2f;
+        [SerializeField, Min(0f)] private float nearNodeCenterXOffset = 0.5f;
         [SerializeField] private float powerDuration = 0.35f;
 
         [Header("References")]
@@ -72,9 +75,8 @@ namespace HeroTower.Player
 
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
-
         #endregion
-
+        
         // ─── Dependencies ─────────────────────────────
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
@@ -109,6 +111,8 @@ namespace HeroTower.Player
         private int _projectedPower;
         private bool _hasProjectedPower;
 
+        private UnityEngine.Camera _mainCamera;
+        
         // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
@@ -136,6 +140,7 @@ namespace HeroTower.Player
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
+            _mainCamera = UnityEngine.Camera.main;
         }
 
         private void Start()
@@ -410,6 +415,7 @@ namespace HeroTower.Player
 
             ApplyDestinationStopOffset(destination, ref worldPath);
             AlignFinalPointYToDestination(destination, ref worldPath);
+            PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
 
             _currentWorldPath = worldPath;
 
@@ -581,6 +587,43 @@ namespace HeroTower.Player
             worldPath[lastIndex] = finalPos;
         }
 
+        private void PushFinalPointAwayFromDestinationCenter(MapNode destination, ref Vector3[] worldPath)
+        {
+            if (destination == null || worldPath == null || worldPath.Length == 0) return;
+            if (nearNodeCenterThreshold <= 0f || nearNodeCenterXOffset <= 0f) return;
+
+            int lastIndex = worldPath.Length - 1;
+            var finalPos = worldPath[lastIndex];
+            var nodeCenter = destination.transform.position;
+            var sqrDistance = new Vector2(finalPos.x - nodeCenter.x, finalPos.y - nodeCenter.y).sqrMagnitude;
+            var threshold = nearNodeCenterThreshold * nearNodeCenterThreshold;
+
+            if (sqrDistance > threshold)
+                return;
+
+            var side = GetDestinationCenterPushSide(destination, worldPath);
+            finalPos.x = nodeCenter.x + side * nearNodeCenterXOffset;
+            worldPath[lastIndex] = finalPos;
+        }
+
+        private float GetDestinationCenterPushSide(MapNode destination, Vector3[] worldPath)
+        {
+            int lastIndex = worldPath.Length - 1;
+            var nodeCenter = destination.transform.position;
+            var approachDelta = Vector3.zero;
+
+            if (lastIndex > 0)
+                approachDelta = nodeCenter - worldPath[lastIndex - 1];
+
+            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
+                approachDelta = nodeCenter - transform.position;
+
+            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
+                return _isFacingRight ? -1f : 1f;
+
+            return approachDelta.x > 0f ? -1f : 1f;
+        }
+
         private static void TrimWorldPath(ref Vector3[] path, int newLastIndex)
         {
             if (newLastIndex >= path.Length - 1) return;
@@ -589,6 +632,7 @@ namespace HeroTower.Player
         #endregion
 
         // ─── Private API ──────────────────────────────────────────────────────────
+        #region Private API
         private void SetStartPower(int startPower)
         {
             var oldPower = 0;
@@ -625,11 +669,13 @@ namespace HeroTower.Player
             }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
         }
+        #endregion
 
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
-
+        
+        #region Power
         public void SetPower(int power, bool isVFX = true)
         {
             if (power > 0 && isVFX)
@@ -651,13 +697,22 @@ namespace HeroTower.Player
 
             UpdateCurrentPowerTxt(oldPower, true);
         }
-
+        
         public void ClearProjectedPower()
         {
             _hasProjectedPower = false;
             _projectedPower = 0;
         }
+        #endregion
 
+        public void Win()
+        {
+            ResetInteractionCts();
+            SetInputEnabled(false);
+            
+            PlayDanceWinLoop();
+        }
+        
         public void Revive(int revivePower)
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
@@ -703,6 +758,7 @@ namespace HeroTower.Player
             _interactionCts = new CancellationTokenSource();
         }
 
+        #region Animation
         public void PlayDanceWinLoop()
         {
             spineAnimator?.PlayDanceWinLoop();
@@ -870,6 +926,7 @@ namespace HeroTower.Player
             _hurtReactionCts.Dispose();
             _hurtReactionCts = null;
         }
+        #endregion
 
         #region SetItem: Weapon/Armor
         public float GetBowStopOffsetBonus() =>
@@ -900,7 +957,7 @@ namespace HeroTower.Player
 
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
         {
-            var worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(screenPos);
+            var worldPos = _mainCamera.ScreenToWorldPoint(screenPos);
             var hit = Physics2D.OverlapPoint(worldPos, nodeLayerMask);
             return hit?.GetComponent<MapNode>();
         }

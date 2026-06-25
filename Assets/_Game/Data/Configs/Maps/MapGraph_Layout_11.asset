@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Layout_11
   m_EditorClassIdentifier: 
-  mapPrefab: {fileID: 930537975110984840, guid: 4d7e53df07ccaac449f271da9a5e11d2,
+  mapPrefabReference:
+    m_AssetGUID: 4d7e53df07ccaac449f271da9a5e11d2
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
+  mapPrefabEditor: {fileID: 930537975110984840, guid: 4d7e53df07ccaac449f271da9a5e11d2,
     type: 3}
   nodes:
   - id: Node_1
@@ -46,11 +51,13 @@ MonoBehaviour:
     - Node_4
     - Node_7
     - Node_3
+    - Node_6
   - id: Node_6
     localPosition: {x: -14.1, y: -26, z: 0}
     neighborIds:
     - Node_13
     - Node_7
+    - Node_5
   - id: Node_7
     localPosition: {x: 0.79, y: -21.08, z: 0}
     neighborIds:
@@ -116,9 +123,9 @@ MonoBehaviour:
   - fromId: Node_2
     toId: Node_11
     waypoints:
-    - {x: 25.990751, y: 7.1459227, z: 0}
-    - {x: 26.555017, y: 9.462495, z: 0}
-    - {x: 26.527063, y: 11.334898, z: 0}
+    - {x: 29.558983, y: 4.942014, z: 0}
+    - {x: 27.730602, y: 9.114174, z: 0}
+    - {x: 28.616991, y: 11.334898, z: 0}
   - fromId: Node_11
     toId: Node_10
     waypoints:
@@ -167,9 +174,11 @@ MonoBehaviour:
   - fromId: Node_8
     toId: Node_3
     waypoints:
-    - {x: -6.9125, y: 14.565, z: 0}
-    - {x: -0.24499989, y: 13.559999, z: 0}
-    - {x: 6.4225, y: 12.555, z: 0}
+    - {x: -9.580383, y: 18.37555, z: 0}
+    - {x: -2.7648542, y: 14.832634, z: 0}
+    - {x: 3.8430667, y: 11.917814, z: 0}
+    - {x: 7.0975213, y: 11.0172615, z: 0}
+    - {x: 11.971611, y: 10.654946, z: 0}
   - fromId: Node_3
     toId: Node_4
     waypoints:
@@ -197,6 +206,9 @@ MonoBehaviour:
     - {x: 17.930403, y: 0.6117277, z: 0}
     - {x: 11.748974, y: -8.854185, z: 0}
     - {x: 11.104576, y: -11.441622, z: 0}
+  - fromId: Node_5
+    toId: Node_6
+    waypoints: []
   enemyPool: []
   usePanBounds: 0
   panBounds:

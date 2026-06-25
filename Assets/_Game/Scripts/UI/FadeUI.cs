@@ -113,6 +113,22 @@ public class FadeUI : MonoBehaviour
         }
     }
 
+    public void SetFadeIn()
+    {
+        canvasGroup.gameObject.SetActive(true);
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.alpha = 1f;
+    }
+
+    public void SetFadeOut()
+    {
+        canvasGroup.interactable = true;
+        canvasGroup.blocksRaycasts = true;
+        canvasGroup.alpha = 0f;
+        canvasGroup.gameObject.SetActive(false);
+    }
+
     private void OnDestroy()
     {
         currentTween?.Kill();

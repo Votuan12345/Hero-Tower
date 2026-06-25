@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Layout_20
   m_EditorClassIdentifier: 
-  mapPrefab: {fileID: 5026546702743468220, guid: 01b5a0dc3f6f0584a8b767397b0b973c,
+  mapPrefabReference:
+    m_AssetGUID: 01b5a0dc3f6f0584a8b767397b0b973c
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
+  mapPrefabEditor: {fileID: 5026546702743468220, guid: 01b5a0dc3f6f0584a8b767397b0b973c,
     type: 3}
   nodes:
   - id: Node_9
@@ -30,9 +35,9 @@ MonoBehaviour:
   - id: Node_10
     localPosition: {x: -17.95, y: -14.12, z: 0}
     neighborIds:
-    - Node_11
     - Node_9
     - Node_24
+    - Node_11
   - id: Node_5
     localPosition: {x: -10.66, y: 6.6, z: 0}
     neighborIds:
@@ -46,8 +51,8 @@ MonoBehaviour:
   - id: Node_25
     localPosition: {x: 6.55, y: -1.8, z: 0}
     neighborIds:
-    - Node_2
     - Node_12
+    - Node_2
   - id: Node_27
     localPosition: {x: -29.95, y: -33.06, z: 0}
     neighborIds:
@@ -134,8 +139,8 @@ MonoBehaviour:
     localPosition: {x: 14.75, y: 2.05, z: 0}
     neighborIds:
     - Node_1
-    - Node_25
     - Node_3
+    - Node_25
   - id: Node_14
     localPosition: {x: 19.72, y: -25.84, z: 0}
     neighborIds:
@@ -237,12 +242,6 @@ MonoBehaviour:
     - {x: 16.886425, y: -0.45123768, z: 0}
     - {x: 18.042429, y: 3.4581776, z: 0}
     - {x: 13.839488, y: 10.545051, z: 0}
-  - fromId: Node_2
-    toId: Node_25
-    waypoints:
-    - {x: 15.496257, y: 25.253607, z: 0}
-    - {x: 13.612595, y: 23.792086, z: 0}
-    - {x: 12.532913, y: 23.60584, z: 0}
   - fromId: Node_25
     toId: Node_12
     waypoints:
@@ -276,12 +275,6 @@ MonoBehaviour:
     - {x: -2.0349998, y: 18.595, z: 0}
     - {x: -4.2899995, y: 17.619999, z: 0}
     - {x: -6.5449996, y: 16.645, z: 0}
-  - fromId: Node_11
-    toId: Node_10
-    waypoints:
-    - {x: -11.329459, y: 16.208847, z: 0}
-    - {x: -14.086254, y: 15.481113, z: 0}
-    - {x: -16.161041, y: 14.038895, z: 0}
   - fromId: Node_6
     toId: Node_8
     waypoints: []
@@ -306,6 +299,12 @@ MonoBehaviour:
     - {x: 4.196804, y: 19.49749, z: 0}
     - {x: 4.4943976, y: 14.431768, z: 0}
     - {x: 6.143539, y: 10.379705, z: 0}
+  - fromId: Node_2
+    toId: Node_25
+    waypoints: []
+  - fromId: Node_10
+    toId: Node_11
+    waypoints: []
   enemyPool: []
   usePanBounds: 0
   panBounds:

@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Boss_Goblin
   audioProfileId: default_enemy
   displayName: Boss Goblin
-  prefab: {fileID: 4542963524521952667, guid: b70d9c463e8abe142aed1d41594302f5, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 4542963524521952667, guid: b70d9c463e8abe142aed1d41594302f5,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 8
   powerTextOffsetY: 20.33
   divineSwordOffsetY: 15.2
   power: 1
+  addressablePrefab:
+    m_AssetGUID: b70d9c463e8abe142aed1d41594302f5
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.35
     playTargetHurt: 1

@@ -15,13 +15,20 @@ MonoBehaviour:
   entityId: Boss_Demon
   audioProfileId: default_enemy
   displayName: Boss Demon
-  prefab: {fileID: 6025377995949624768, guid: 1431227934bb4e1438b848dd97c535df, type: 3}
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 6025377995949624768, guid: 1431227934bb4e1438b848dd97c535df,
+    type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 7.5
   powerTextOffsetY: 19.29
   divineSwordOffsetY: 15.2
   power: 1
+  addressablePrefab:
+    m_AssetGUID: 1431227934bb4e1438b848dd97c535df
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.4
     playTargetHurt: 1

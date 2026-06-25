@@ -16,9 +16,11 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private TreasurePopup treasurePopup;
     [SerializeField] private SettingPopup settingPopup;
     [SerializeField] private FadeUI  fadeUI;
+    [SerializeField] private GameObject loadingLevel;
     
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
+    public GameObject LoadingLevel => loadingLevel;
     
     protected override void Awake()
     {
@@ -33,6 +35,7 @@ public class UIManager : Singleton<UIManager>
         
         if(!popupUI.activeSelf) popupUI.SetActive(true);
         if(fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
+        HideLoadingLevel();
         
         // Show
         ShowHome();
@@ -41,14 +44,18 @@ public class UIManager : Singleton<UIManager>
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
+        HideLoadingLevel();
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(false);
     }
 
-    public void ShowGameplay()
+    public void ShowGameplay(bool hideLoading = true)
     {
+        if (hideLoading)
+            HideLoadingLevel();
+
         homeUI.gameObject.SetActive(false);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
@@ -82,5 +89,19 @@ public class UIManager : Singleton<UIManager>
     {
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         settingPopup.Show();
+    }
+
+    public void ShowLoadingLevel()
+    {
+        if(loadingLevel == null) return;
+        
+        loadingLevel.SetActive(true);
+    }
+
+    public void HideLoadingLevel()
+    {
+        if(loadingLevel == null) return;
+        
+        loadingLevel.SetActive(false);
     }
 }

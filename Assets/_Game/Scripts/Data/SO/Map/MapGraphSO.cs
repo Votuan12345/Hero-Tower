@@ -2,6 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using HeroTower.Entities;
+using Sirenix.OdinInspector;
+using UnityEngine.AddressableAssets;
+using UnityEngine.Serialization;
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+#endif
 
 namespace HeroTower.Map
 {
@@ -9,24 +17,78 @@ namespace HeroTower.Map
     public class MapGraphSO : ScriptableObject
     {
         [Header("Prefab")]
-        [SerializeField] private MapController mapPrefab;
+        [SerializeField] private AssetReferenceGameObject mapPrefabReference;
+#if UNITY_EDITOR
+        [FormerlySerializedAs("mapPrefab")]
+        [SerializeField] private MapController mapPrefabEditor;
+#endif
 
         [SerializeField] private List<MapNodeData>       nodes       = new();
         [SerializeField] private List<MapConnectionData> connections = new();
-        
+
         [Header("Enemy Pool")]
         [SerializeField] private List<EnemyDataSO> enemyPool = new();
 
-        [Header("Camera Pan Bounds")]
-        [SerializeField] private bool usePanBounds;
-        [SerializeField] private Rect panBounds = new(-5f, -5f, 10f, 10f);
- 
         public IReadOnlyList<EnemyDataSO> EnemyPool => enemyPool;
-        public MapController MapPrefab => mapPrefab;
         public IReadOnlyList<MapNodeData>       Nodes       => nodes;
         public IReadOnlyList<MapConnectionData> Connections => connections;
-        public bool UsePanBounds => usePanBounds;
-        public Rect PanBounds => panBounds;
+        public AssetReferenceGameObject MapPrefabReference => mapPrefabReference;
+
+#if UNITY_EDITOR
+        public MapController MapPrefabEditor => mapPrefabEditor;
+
+        [Button("Copy Editor Prefab To Addressable Ref"), BoxGroup("Prefab")]
+        private void CopyEditorPrefabToAddressableRef()
+        {
+            if (mapPrefabEditor == null)
+            {
+                Debug.LogWarning($"[MapGraphSO] '{name}' has no editor map prefab to copy.", this);
+                return;
+            }
+
+            var prefab = mapPrefabEditor.gameObject;
+            var path = AssetDatabase.GetAssetPath(prefab);
+            var guid = AssetDatabase.AssetPathToGUID(path);
+
+            if (string.IsNullOrEmpty(guid))
+            {
+                Debug.LogError($"[MapGraphSO] Cannot find asset GUID for prefab '{prefab.name}'.", this);
+                return;
+            }
+
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null)
+            {
+                Debug.LogError("[MapGraphSO] AddressableAssetSettings not found.", this);
+                return;
+            }
+
+            var group = settings.DefaultGroup;
+            if (group == null)
+            {
+                Debug.LogError("[MapGraphSO] Addressables Default Group not found.", this);
+                return;
+            }
+
+            var entry = settings.FindAssetEntry(guid) ??
+                        settings.CreateOrMoveEntry(guid, group, readOnly: false, postEvent: false);
+
+            if (entry == null)
+            {
+                Debug.LogError($"[MapGraphSO] Failed to create addressable entry for '{prefab.name}'.", this);
+                return;
+            }
+
+            entry.address = prefab.name;
+            mapPrefabReference = new AssetReferenceGameObject(guid);
+
+            EditorUtility.SetDirty(this);
+            settings.SetDirty(AddressableAssetSettings.ModificationEvent.EntryMoved, entry, true);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log($"[MapGraphSO] Copied '{prefab.name}' to MapPrefabReference.", this);
+        }
+#endif
 
         // ─── Node Queries ────────────────────────────────────────────────────────
 
@@ -131,15 +193,6 @@ namespace HeroTower.Map
         }
 
 #if UNITY_EDITOR
-        public void SetUsePanBounds(bool enabled)
-        {
-            usePanBounds = enabled;
-        }
-
-        public void SetPanBounds(Rect bounds)
-        {
-            panBounds = NormalizeRect(bounds);
-        }
 
         private static Rect NormalizeRect(Rect rect)
         {
