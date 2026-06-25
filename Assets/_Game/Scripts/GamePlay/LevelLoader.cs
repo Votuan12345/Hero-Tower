@@ -21,6 +21,7 @@ namespace HeroTower.Level
         private readonly EntitySpawner _spawner;
 
         private MapController _currentMapInstance;
+        private MapGraphSO _currentMapGraph;
         private LevelTheme _currentTheme;
         private bool _hasCurrentTheme;
 
@@ -47,15 +48,17 @@ namespace HeroTower.Level
             var config = _database.GetConfig(levelId);
             if (config == null) return null;
 
-            bool themeChanged = !_hasCurrentTheme || _currentTheme != config.levelTheme;
-
             if (config.mapGraphSO == null)
             {
                 Debug.LogError($"[LevelLoader] Level {levelId} has no MapGraphSO.");
                 return null;
             }
 
-            UnloadCurrentLevel(clearThemedPools: themeChanged);
+            bool themeChanged = !_hasCurrentTheme || _currentTheme != config.levelTheme;
+            bool canReuseCurrentMap = _currentMapInstance != null &&
+                                      _currentMapGraph == config.mapGraphSO;
+
+            UnloadCurrentLevel(clearThemedPools: themeChanged, releaseMap: !canReuseCurrentMap);
             if (themeChanged)
             {
                 _addressableProvider.ReleaseAll();
@@ -66,15 +69,19 @@ namespace HeroTower.Level
             if (!entityAssetsReady)
             {
                 Debug.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId}.");
+                UnloadCurrentLevel(clearThemedPools: themeChanged);
                 return null;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            _currentMapInstance = await _mapAddressableProvider.LoadMapAsync(
-                config.mapGraphSO,
-                _mapParent,
-                cancellationToken);
+            if (!canReuseCurrentMap)
+            {
+                _currentMapInstance = await _mapAddressableProvider.LoadMapAsync(
+                    config.mapGraphSO,
+                    _mapParent,
+                    cancellationToken);
+            }
 
             if (_currentMapInstance == null)
             {
@@ -94,6 +101,7 @@ namespace HeroTower.Level
             cancellationToken.ThrowIfCancellationRequested();
 
             _currentMapInstance.Initialize(config.mapGraphSO);
+            _currentMapGraph = config.mapGraphSO;
             SpawnEntities(config);
 
             var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
@@ -120,19 +128,19 @@ namespace HeroTower.Level
             return config;
         }
 
-        public void UnloadCurrentLevel(bool clearThemedPools = false)
+        public void UnloadCurrentLevel(bool clearThemedPools = false, bool releaseMap = true)
         {
             var releaseSet = new HashSet<BaseEntity>();
+            var currentMap = _currentMapInstance != null ? _currentMapInstance : MapController.Current;
 
-            if (MapController.Current != null)
+            if (currentMap != null)
             {
-                foreach (var node in MapController.Current.GetAllNodes())
+                foreach (var node in currentMap.GetAllNodes())
                 {
-                    node.ResetVisited();
-
                     foreach (var entity in node.BaseEntities)
                     {
-                         releaseSet.Add(entity);
+                        if (entity != null)
+                            releaseSet.Add(entity);
                     }
                 }
             }
@@ -150,11 +158,13 @@ namespace HeroTower.Level
             }
 
             _spawnedEntities.Clear();
+            currentMap?.ResetRuntimeState();
 
             if (clearThemedPools)
                 _poolManager.ClearThemedPools();
 
-            ReleaseAddressableMap();
+            if (releaseMap)
+                ReleaseAddressableMap();
         }
 
         public void ReleaseAddressableMap()
@@ -163,6 +173,7 @@ namespace HeroTower.Level
                 Object.Destroy(_currentMapInstance.gameObject);
 
             _currentMapInstance = null;
+            _currentMapGraph = null;
             _mapAddressableProvider.Release();
         }
 

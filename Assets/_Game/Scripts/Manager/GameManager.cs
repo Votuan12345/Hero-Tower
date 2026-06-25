@@ -13,7 +13,7 @@ using HeroTower.Shared;
 using HeroTower.UI;
 using UnityEngine;
 
-public class GameManager : Singleton<GameManager>
+public sealed class GameManager : Singleton<GameManager>
 {
     [SerializeField] private bool enableLog = true;
     [SerializeField] private NodeEffectController nodeEffectController;
@@ -27,7 +27,7 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     
     private int _reviveCount;
-    private const int coinEarned = 200; 
+    private const int CoinEarned = 200; 
 
     private LevelLoader _levelLoader;
     private LevelConfigSO _currentConfig;
@@ -43,9 +43,30 @@ public class GameManager : Singleton<GameManager>
     private readonly HashSet<string> _claimedRewardRoomKeys = new();
     private int _claimedRewardRoomKeyLevelId = -1;
     
+    private const float LoadingFadeDuration = 0.15f;
+    private const float QuickFadeDuration = 0.12f;
+    private const float MinLoadingVisibleTime = 1f;
+    private const float MinQuickFadeVisibleTime = 0.15f;
+    
+    private const float FadeGoHomeDuration = 0.4f;
+    private const float FadeGoHomeDelay = 0.12f;
+    
+    private const float FadeReviveDuration = 0.4f;
+    private const float FadeReviveDelay = 0.18f;
+
+    private const float FadeIntroDuration = 0.25f;
+    private const float FadeIntroDelay = 0.1f;
+    
+    private enum LevelTransitionMode
+    {
+        LoadingScreen,
+        QuickFade
+    }
+    
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
-    
+
+    #region Unity Event
     protected override void Awake()
     {
         base.Awake();
@@ -88,57 +109,151 @@ public class GameManager : Singleton<GameManager>
         _introCts?.Dispose();
         _introCts = null;
     }
+    #endregion
 
     // ─── Level Loading ──────────────────────────────────────────────────────
     public void LoadLevel(int levelId, bool playIntro = true)
     {
-        LoadLevelFlowAsync(levelId, playIntro).Forget();
+        LoadLevelFlowAsync(levelId, playIntro, LevelTransitionMode.LoadingScreen).Forget();
     }
     
-    private async UniTaskVoid LoadLevelFlowAsync(int levelId, bool playIntro)
+    private async UniTaskVoid LoadLevelFlowAsync(int levelId, bool playIntro, LevelTransitionMode transitionMode)
     {
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
-        _gameStateFlowCts = new CancellationTokenSource();
-        var flowToken = _gameStateFlowCts.Token;
+        var flowCts = new CancellationTokenSource();
+        _gameStateFlowCts = flowCts;
+        var flowToken = flowCts.Token;
 
         try
         {
-            player?.SetInputEnabled(false);
-            cameraController?.SetInputEnabled(false);
-
-            UIManager.Instance?.InGameUI?.SetIntroFadeMode();
-            
-            var fadeUI = UIManager.Instance?.FadeUI;
-            if (fadeUI != null) fadeUI.SetFadeIn();
-
-            float loadStartTime = Time.realtimeSinceStartup;
-            await LoadLevelImmediateAsync(levelId, flowToken);
-            float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
-
-            GameLogger.Log("Await Addressable: " + loadElapsedTime);
-
-            if (_currentConfig == null)
-            {
-                player?.SetInputEnabled(true);
-                cameraController?.SetInputEnabled(true);
-                if (fadeUI != null)
-                    await fadeUI.FadeOutAsync();
-                return;
-            }
-
-            float minLoadingVisibleTime = 0.2f;
-            float fadeDelay = Mathf.Max(0f, minLoadingVisibleTime - loadElapsedTime);
-
-            if (fadeUI != null)
-                await fadeUI.FadeOutAsync(delay: fadeDelay);
-
-            if (playIntro)
-                await PlayLevelIntroAsync(flowToken);
+            if (transitionMode == LevelTransitionMode.LoadingScreen)
+                await LoadLevelWithLoadingScreenAsync(levelId, playIntro, flowToken);
             else
-                EnableGameplayAfterLevelLoad(flowToken);
+                await LoadLevelWithQuickFadeAsync(levelId, playIntro, flowToken);
         }
         catch (System.OperationCanceledException) { }
+        finally
+        {
+            if (_gameStateFlowCts == flowCts && flowToken.IsCancellationRequested)
+                UIManager.Instance?.HideLoadingLevel();
+        }
+    }
+
+    private async UniTask LoadLevelWithLoadingScreenAsync(int levelId, bool playIntro, CancellationToken flowToken)
+    {
+        PrepareLevelTransition();
+
+        var ui = UIManager.Instance;
+        var fadeUI = ui?.FadeUI;
+
+        if (fadeUI != null)
+            await fadeUI.FadeInAsync(duration: LoadingFadeDuration);
+
+        flowToken.ThrowIfCancellationRequested();
+
+        ShowGameplayForLevelLoad();
+        ui?.ShowLoadingLevel();
+
+        if (fadeUI != null)
+            await fadeUI.FadeOutAsync(duration: LoadingFadeDuration);
+
+        flowToken.ThrowIfCancellationRequested();
+
+        float loadStartTime = Time.realtimeSinceStartup;
+        await LoadLevelImmediateAsync(levelId, flowToken);
+        float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
+
+        GameLogger.Log("Await Addressable: " + loadElapsedTime);
+
+        float fadeDelay = Mathf.Max(0f, MinLoadingVisibleTime - loadElapsedTime);
+        await DelayRealtimeIfNeeded(fadeDelay, flowToken);
+
+        if (fadeUI != null)
+            await fadeUI.FadeInAsync(duration: LoadingFadeDuration);
+
+        flowToken.ThrowIfCancellationRequested();
+
+        ui?.HideLoadingLevel();
+        await FinishLevelTransitionAsync(playIntro, fadeUI, LoadingFadeDuration, flowToken);
+    }
+
+    private async UniTask LoadLevelWithQuickFadeAsync(int levelId, bool playIntro, CancellationToken flowToken)
+    {
+        PrepareLevelTransition();
+
+        var ui = UIManager.Instance;
+        var fadeUI = ui?.FadeUI;
+        ui?.HideLoadingLevel();
+
+        if (fadeUI != null)
+            await fadeUI.FadeInAsync(duration: QuickFadeDuration);
+
+        flowToken.ThrowIfCancellationRequested();
+
+        ShowGameplayForLevelLoad();
+
+        float loadStartTime = Time.realtimeSinceStartup;
+        await LoadLevelImmediateAsync(levelId, flowToken);
+        float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
+
+        GameLogger.Log("Reload Level: " + loadElapsedTime);
+
+        float fadeDelay = Mathf.Max(0f, MinQuickFadeVisibleTime - loadElapsedTime);
+        await DelayRealtimeIfNeeded(fadeDelay, flowToken);
+
+        await FinishLevelTransitionAsync(playIntro, fadeUI, QuickFadeDuration, flowToken);
+    }
+
+    private void PrepareLevelTransition()
+    {
+        player?.SetInputEnabled(false);
+        cameraController?.SetInputEnabled(false);
+        UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+    }
+
+    private void ShowGameplayForLevelLoad()
+    {
+        UIManager.Instance?.ShowGameplay(hideLoading: false);
+        UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+    }
+
+    private async UniTask FinishLevelTransitionAsync(
+        bool playIntro,
+        FadeUI fadeUI,
+        float fadeDuration,
+        CancellationToken flowToken)
+    {
+        if (_currentConfig == null)
+        {
+            player?.SetInputEnabled(true);
+            cameraController?.SetInputEnabled(true);
+
+            if (fadeUI != null)
+                await fadeUI.FadeOutAsync(duration: fadeDuration);
+
+            return;
+        }
+
+        if (fadeUI != null)
+            await fadeUI.FadeOutAsync(duration: fadeDuration);
+
+        flowToken.ThrowIfCancellationRequested();
+
+        if (playIntro)
+            await PlayLevelIntroAsync(flowToken);
+        else
+            EnableGameplayAfterLevelLoad(flowToken);
+    }
+
+    private static async UniTask DelayRealtimeIfNeeded(float delay, CancellationToken token)
+    {
+        if (delay <= 0f) return;
+
+        await UniTask.Delay(
+            TimeSpan.FromSeconds(delay),
+            ignoreTimeScale: true,
+            cancellationToken: token);
     }
     
     private async UniTask LoadLevelImmediateAsync(int levelId, CancellationToken flowToken)
@@ -210,7 +325,8 @@ public class GameManager : Singleton<GameManager>
         LoadLevel(nextId);
     }
 
-    public void RestartLevel() => LoadLevel(_currentLevelId, playIntro: false);
+    public void RestartLevel() =>
+        LoadLevelFlowAsync(_currentLevelId, playIntro: false, LevelTransitionMode.QuickFade).Forget();
 
     public void SkipIntro()
     {
@@ -239,7 +355,7 @@ public class GameManager : Singleton<GameManager>
             player?.SetInputEnabled(false);
 
             if (UIManager.Instance?.FadeUI != null)
-                await UIManager.Instance.FadeUI.FadeInAsync();
+                await UIManager.Instance.FadeUI.FadeInAsync(duration: FadeGoHomeDuration);
 
             _levelLoader?.UnloadCurrentLevel(clearThemedPools: true);
             _levelLoader?.ReleaseAddressableEntities();
@@ -254,7 +370,7 @@ public class GameManager : Singleton<GameManager>
             UIManager.Instance?.ShowHome();
 
             if (UIManager.Instance?.FadeUI != null)
-                await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.1f);
+                await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeGoHomeDuration, delay: FadeGoHomeDelay);
         }
         catch (System.OperationCanceledException) { }
     }
@@ -272,7 +388,7 @@ public class GameManager : Singleton<GameManager>
             new WinData
             {
                 LevelId    = _currentLevelId,
-                CoinEarned = coinEarned
+                CoinEarned = CoinEarned
             },
             onClosed: HandleWinPopupClosed
         );
@@ -302,7 +418,7 @@ public class GameManager : Singleton<GameManager>
         player.SetInputEnabled(false);
         player.ShowRevivePowerVFX();
         
-        await UIManager.Instance.FadeUI.FadeOutAsync(delay: 0.2f);
+        await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
         
         await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f));
 
@@ -408,10 +524,10 @@ public class GameManager : Singleton<GameManager>
 
         flowToken.ThrowIfCancellationRequested();
 
-        await fadeUI.FadeInAsync(duration: 0.25f);
+        await fadeUI.FadeInAsync(duration: FadeIntroDuration);
 
         cameraController?.SnapToFollowTarget();
-        await fadeUI.FadeOutAsync(duration: 0.25f, delay: 0.1f);
+        await fadeUI.FadeOutAsync(duration: FadeIntroDuration, delay: FadeIntroDelay);
     }
 
     private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)

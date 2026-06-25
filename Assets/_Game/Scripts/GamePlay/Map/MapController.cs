@@ -202,6 +202,12 @@ namespace HeroTower.Map
 
         public IEnumerable<MapNode> GetAllNodes() => allNodes;
 
+        public void ResetRuntimeState()
+        {
+            foreach (var node in allNodes)
+                node?.ResetRuntimeState();
+        }
+
 #if UNITY_EDITOR
         [Button("Find All Nodes")]
         private void FindAllNodes()

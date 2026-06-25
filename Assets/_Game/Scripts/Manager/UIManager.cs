@@ -35,6 +35,7 @@ public class UIManager : Singleton<UIManager>
         
         if(!popupUI.activeSelf) popupUI.SetActive(true);
         if(fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
+        HideLoadingLevel();
         
         // Show
         ShowHome();
@@ -43,14 +44,18 @@ public class UIManager : Singleton<UIManager>
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
+        HideLoadingLevel();
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(false);
     }
 
-    public void ShowGameplay()
+    public void ShowGameplay(bool hideLoading = true)
     {
+        if (hideLoading)
+            HideLoadingLevel();
+
         homeUI.gameObject.SetActive(false);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
@@ -91,5 +96,12 @@ public class UIManager : Singleton<UIManager>
         if(loadingLevel == null) return;
         
         loadingLevel.SetActive(true);
+    }
+
+    public void HideLoadingLevel()
+    {
+        if(loadingLevel == null) return;
+        
+        loadingLevel.SetActive(false);
     }
 }

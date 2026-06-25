@@ -18,6 +18,7 @@ namespace HeroTower.Map
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
         private Collider2D _collider2D;
+        private bool _initialColliderEnabled;
         private const int SortingBaseOrder = 3000;
         private const int SortingYMultiplier = 100;
         private const int SortingEntityStep = 1;
@@ -49,6 +50,7 @@ namespace HeroTower.Map
         private void Awake()
         {
             _collider2D = GetComponent<Collider2D>();
+            _initialColliderEnabled = _collider2D == null || _collider2D.enabled;
         }
 
         public int GetEntitySortingOrder(BaseEntity entity, int index = 0)
@@ -112,6 +114,9 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
+            if (_collider2D != null)
+                _collider2D.enabled = true;
+
             RefreshPowerDisplay();
         }
 
@@ -128,6 +133,21 @@ namespace HeroTower.Map
             _entities.Clear();
             baseEntities.Clear();
             if (_collider2D != null) _collider2D.enabled = false;
+            RefreshPowerDisplay();
+        }
+
+        public void ResetRuntimeState()
+        {
+            ResetVisited();
+            _entities.Clear();
+            baseEntities.Clear();
+
+            if (_collider2D == null)
+                _collider2D = GetComponent<Collider2D>();
+
+            if (_collider2D != null)
+                _collider2D.enabled = _initialColliderEnabled;
+
             RefreshPowerDisplay();
         }
 

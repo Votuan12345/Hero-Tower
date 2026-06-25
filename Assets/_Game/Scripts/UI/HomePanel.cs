@@ -24,7 +24,6 @@ namespace HeroTower.UI
         private void OnClickStart()
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-            UIManager.Instance?.ShowGameplay();
 
             var levelId = DataManager.Instance != null
                 ? DataManager.Instance.PlayerData.CurrentLevelId
