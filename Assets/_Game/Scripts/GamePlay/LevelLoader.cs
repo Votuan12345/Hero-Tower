@@ -22,8 +22,12 @@ namespace HeroTower.Level
 
         private MapController _currentMapInstance;
         private MapGraphSO _currentMapGraph;
-        private LevelTheme _currentTheme;
+
+        private EnemyTheme _currentTheme;
         private bool _hasCurrentTheme;
+
+        private MapType _currentMapType;
+        private bool _hasCurrentMapType;
 
         public LevelLoader(LevelDatabaseSO database, PlayerController player,
             Transform mapParent, Transform entityRoot)  
@@ -37,7 +41,10 @@ namespace HeroTower.Level
             _spawner     = new EntitySpawner(_poolManager, _addressableProvider);
         }
 
-        public async UniTask<LevelConfigSO> LoadLevelAsync(int levelId, CancellationToken cancellationToken)
+        public async UniTask<LevelConfigSO> LoadLevelAsync(
+            int levelId,
+            bool reuseMapInstance,
+            CancellationToken cancellationToken)
         {
             if (_database == null)
             {
@@ -54,11 +61,17 @@ namespace HeroTower.Level
                 return null;
             }
 
-            bool themeChanged = !_hasCurrentTheme || _currentTheme != config.levelTheme;
-            bool canReuseCurrentMap = _currentMapInstance != null &&
-                                      _currentMapGraph == config.mapGraphSO;
+            bool themeChanged = !_hasCurrentTheme || _currentTheme != config.enemyTheme;
+            bool mapTypeChanged = !_hasCurrentMapType || _currentMapType != config.mapType;
+            bool canReuseCurrentMapInstance = reuseMapInstance &&
+                                              !mapTypeChanged &&
+                                              _currentMapInstance != null &&
+                                              _currentMapGraph == config.mapGraphSO;
 
-            UnloadCurrentLevel(clearThemedPools: themeChanged, releaseMap: !canReuseCurrentMap);
+            UnloadCurrentLevel(
+                clearThemedPools: themeChanged,
+                destroyMapInstance: !canReuseCurrentMapInstance,
+                releaseMapAddressables: mapTypeChanged);
             if (themeChanged)
             {
                 _addressableProvider.ReleaseAll();
@@ -69,13 +82,16 @@ namespace HeroTower.Level
             if (!entityAssetsReady)
             {
                 Debug.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId}.");
-                UnloadCurrentLevel(clearThemedPools: themeChanged);
+                UnloadCurrentLevel(
+                    clearThemedPools: themeChanged,
+                    destroyMapInstance: true,
+                    releaseMapAddressables: mapTypeChanged);
                 return null;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!canReuseCurrentMap)
+            if (!canReuseCurrentMapInstance)
             {
                 _currentMapInstance = await _mapAddressableProvider.LoadMapAsync(
                     config.mapGraphSO,
@@ -102,6 +118,9 @@ namespace HeroTower.Level
 
             _currentMapInstance.Initialize(config.mapGraphSO);
             _currentMapGraph = config.mapGraphSO;
+            _currentMapType = config.mapType;
+            _hasCurrentMapType = true;
+
             SpawnEntities(config);
 
             var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
@@ -123,12 +142,15 @@ namespace HeroTower.Level
             startNode.ClearEntities();
             _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
 
-            _currentTheme = config.levelTheme;
+            _currentTheme = config.enemyTheme;
             _hasCurrentTheme = true;
             return config;
         }
 
-        public void UnloadCurrentLevel(bool clearThemedPools = false, bool releaseMap = true)
+        public void UnloadCurrentLevel(
+            bool clearThemedPools = false,
+            bool destroyMapInstance = true,
+            bool releaseMapAddressables = true)
         {
             var releaseSet = new HashSet<BaseEntity>();
             var currentMap = _currentMapInstance != null ? _currentMapInstance : MapController.Current;
@@ -163,18 +185,32 @@ namespace HeroTower.Level
             if (clearThemedPools)
                 _poolManager.ClearThemedPools();
 
-            if (releaseMap)
-                ReleaseAddressableMap();
+            if (destroyMapInstance)
+                DestroyCurrentMapInstance();
+
+            if (releaseMapAddressables)
+                ReleaseMapAddressables();
         }
 
-        public void ReleaseAddressableMap()
+        public void DestroyCurrentMapInstance()
         {
             if (_currentMapInstance != null)
                 Object.Destroy(_currentMapInstance.gameObject);
 
             _currentMapInstance = null;
             _currentMapGraph = null;
-            _mapAddressableProvider.Release();
+        }
+
+        public void ReleaseMapAddressables()
+        {
+            _hasCurrentMapType = false;
+            _mapAddressableProvider.ReleaseAll();
+        }
+
+        public void ReleaseAddressableMap()
+        {
+            DestroyCurrentMapInstance();
+            ReleaseMapAddressables();
         }
 
         public void ReleaseAddessableMap() => ReleaseAddressableMap();

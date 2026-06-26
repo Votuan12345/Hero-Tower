@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
   m_Name: MapGraph_Layout_27
   m_EditorClassIdentifier: 
-  mapPrefab: {fileID: 4417921795137186377, guid: ba3f3af509c91344a898b89bd29e5d92,
+  mapPrefabReference:
+    m_AssetGUID: ba3f3af509c91344a898b89bd29e5d92
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 0
+  mapPrefabEditor: {fileID: 4417921795137186377, guid: ba3f3af509c91344a898b89bd29e5d92,
     type: 3}
   nodes:
   - id: Node_12
@@ -167,10 +172,3 @@ MonoBehaviour:
     - {x: 18.940815, y: 12.24432, z: 0}
     - {x: 22.612522, y: 13.295728, z: 0}
   enemyPool: []
-  usePanBounds: 0
-  panBounds:
-    serializedVersion: 2
-    x: -5
-    y: -5
-    width: 10
-    height: 10

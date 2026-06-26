@@ -17,6 +17,20 @@ public class ThemeProgressBar : MonoBehaviour
 
         [Header("Dots")]
         [SerializeField] private List<ThemeDotSlot> dots; 
+
+        [Header("Enter Tween")]
+        [SerializeField] private float enterDuration = 0.3f;
+        [SerializeField] private Ease enterEase = Ease.OutSine;
+
+        private RectTransform _rectTransform;
+        private Vector3 _baseScale;
+        private Tween _enterTween;
+        private bool _layoutCached;
+
+        private void Awake()
+        {
+            CacheLayout();
+        }
         
         public void Refresh(int levelId)
         {
@@ -57,13 +71,70 @@ public class ThemeProgressBar : MonoBehaviour
         {
             currentThemeIcon.transform.DOKill();
             currentThemeIcon.transform
-                .DOPunchScale(Vector3.one * 0.5f, 0.4f, vibrato: 6)
-                .SetUpdate(true);
+                .DOPunchScale(Vector3.one * 0.5f, 0.4f, vibrato: 6);
+        }
+
+        public void PrepareEnterTweenHidden(bool hidden = true)
+        {
+            CacheLayout();
+            KillEnterTween();
+
+            if (_rectTransform != null)
+            {
+                var hiddenScale = _baseScale;
+                hiddenScale.x *= 0.01f;
+                _rectTransform.localScale = hiddenScale;
+            }
+
+            if(hidden) gameObject.SetActive(false);
+        }
+
+        public void ShowImmediate()
+        {
+            CacheLayout();
+            KillEnterTween();
+
+            if (_rectTransform != null)
+                _rectTransform.localScale = _baseScale;
+        }
+
+        public Tween PlayEnterTween()
+        {
+            CacheLayout();
+            PrepareEnterTweenHidden(false);
+            
+            if(!gameObject.activeSelf) gameObject.SetActive(true);
+            
+            var sequence = DOTween.Sequence().SetLink(gameObject);
+
+            if (_rectTransform != null)
+                sequence.Join(_rectTransform.DOScale(_baseScale, enterDuration).SetEase(enterEase));
+            
+            sequence.OnComplete(ShowImmediate);
+            _enterTween = sequence;
+            return _enterTween;
         }
 
         private void OnDestroy()
         {
+            KillEnterTween();
             currentThemeIcon.transform.DOKill();
             nextThemeIcon.transform.DOKill();
+        }
+
+        private void CacheLayout()
+        {
+            if (_layoutCached) return;
+
+            _rectTransform = GetComponent<RectTransform>();
+
+            _baseScale = transform.localScale;
+            _layoutCached = true;
+        }
+
+        private void KillEnterTween()
+        {
+            _enterTween?.Kill();
+            _enterTween = null;
         }
     }

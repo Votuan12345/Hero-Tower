@@ -42,10 +42,17 @@ namespace HeroTower.Shared
         Armor
     }
 
-    public enum LevelTheme
+    public enum EnemyTheme
     {
         Skeleton,
         Goblin,
         Demon
+    }
+    
+    public enum MapType
+    {
+        Map1,
+        Map2,
+        Map3,
     }
 }

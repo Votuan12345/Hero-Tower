@@ -1,4 +1,5 @@
 ﻿using System;
+using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using TMPro;
@@ -15,7 +16,27 @@ namespace HeroTower.UI
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
         [SerializeField] private BoosterBar boosterBar;
-        
+
+        [Header("Enter Tween")]
+        [SerializeField] private CanvasGroup interactionCanvasGroup;
+        [SerializeField] private float sideButtonOffset = 160f;
+        [SerializeField] private float buttonEnterDuration = 0.32f;
+        [SerializeField] private float boosterEnterDelay = 0.08f;
+        [SerializeField] private float themeProgressEnterDelay = 0.04f;
+        [SerializeField] private Ease buttonEnterEase = Ease.OutSine;
+
+        private RectTransform _homeButtonRect;
+        private RectTransform _replayButtonRect;
+        private Vector2 _homeButtonPosition;
+        private Vector2 _replayButtonPosition;
+        private Sequence _enterSequence;
+        private bool _layoutCached;
+
+        private void Awake()
+        {
+            CacheLayout();
+        }
+
         private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
         private void OnDisable() => EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
 
@@ -48,23 +69,76 @@ namespace HeroTower.UI
             GameManager.Instance.SkipIntro();
         }
 
-        public void SetIntroMode(bool active)
+        public void SetIntroMode(bool active, bool playEnterTween = false)
         {
-            if (homeButton != null)
-                homeButton.gameObject.SetActive(!active);
+            if (active)
+            {
+                KillEnterTween();
+                SetHudInputEnabled(true);
+                SetGameplayControlsImmediate(false);
 
-            if (replayButton != null)
-                replayButton.gameObject.SetActive(!active);
+                if (skipIntroButton != null)
+                    skipIntroButton.gameObject.SetActive(true);
+
+                return;
+            }
 
             if (skipIntroButton != null)
-                skipIntroButton.gameObject.SetActive(active);
+                skipIntroButton.gameObject.SetActive(false);
+
+            if (playEnterTween)
+            {
+                PlayEnterTween();
+            }
+            else
+            {
+                KillEnterTween();
+                SetHudInputEnabled(true);
+                SetGameplayControlsImmediate(true);
+            }
         }
         
         public void SetIntroFadeMode()
         {
-            if (homeButton != null) homeButton.gameObject.SetActive(false);
-            if (replayButton != null) replayButton.gameObject.SetActive(false);
-            if (skipIntroButton != null) skipIntroButton.gameObject.SetActive(false);
+            KillEnterTween();
+            SetHudInputEnabled(false);
+            SetGameplayControlsImmediate(false);
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(false);
+        }
+
+        public void PlayEnterTween()
+        {
+            CacheLayout();
+            KillEnterTween();
+            SetHudInputEnabled(false);
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(false);
+
+            PrepareButtonForEnter(homeButton, _homeButtonRect, _homeButtonPosition, -1f);
+            PrepareButtonForEnter(replayButton, _replayButtonRect, _replayButtonPosition, 1f);
+            boosterBar?.PrepareEnterTweenHidden();
+            themeProgressBar?.PrepareEnterTweenHidden();
+
+            _enterSequence = DOTween.Sequence().SetLink(gameObject);
+            AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, 0f);
+            AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, 0.04f);
+
+            var themeTween = themeProgressBar?.PlayEnterTween();
+            if (themeTween != null)
+                _enterSequence.Insert(themeProgressEnterDelay, themeTween);
+
+            var boosterTween = boosterBar?.PlayEnterTween();
+            if (boosterTween != null)
+                _enterSequence.Insert(boosterEnterDelay, boosterTween);
+
+            _enterSequence.OnComplete(() =>
+            {
+                SetGameplayControlsImmediate(true);
+                SetHudInputEnabled(true);
+            });
         }
 
         public void UpdateLevelText(int levelId)
@@ -85,6 +159,8 @@ namespace HeroTower.UI
 
         private void OnDestroy()
         {
+            KillEnterTween();
+
             if (homeButton != null)
                 homeButton.onClick.RemoveListener(OnClickHome);
 
@@ -93,6 +169,106 @@ namespace HeroTower.UI
 
             if (skipIntroButton != null)
                 skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
+        }
+
+        private void CacheLayout()
+        {
+            if (_layoutCached) return;
+
+            if (interactionCanvasGroup == null)
+                interactionCanvasGroup = GetComponent<CanvasGroup>();
+
+            if (interactionCanvasGroup == null)
+                interactionCanvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+            _homeButtonRect = homeButton != null ? homeButton.GetComponent<RectTransform>() : null;
+            _replayButtonRect = replayButton != null ? replayButton.GetComponent<RectTransform>() : null;
+
+            if (_homeButtonRect != null)
+                _homeButtonPosition = _homeButtonRect.anchoredPosition;
+
+            if (_replayButtonRect != null)
+                _replayButtonPosition = _replayButtonRect.anchoredPosition;
+
+            _layoutCached = true;
+        }
+
+        private static CanvasGroup GetOrAddCanvasGroup(Button button)
+        {
+            if (button == null) return null;
+
+            var group = button.GetComponent<CanvasGroup>();
+            if (group == null)
+                group = button.gameObject.AddComponent<CanvasGroup>();
+
+            return group;
+        }
+
+        private void SetGameplayControlsImmediate(bool visible)
+        {
+            CacheLayout();
+            SetButtonImmediate(homeButton, _homeButtonRect, _homeButtonPosition, visible);
+            SetButtonImmediate(replayButton, _replayButtonRect, _replayButtonPosition, visible);
+
+            if (visible)
+            {
+                boosterBar?.ShowImmediate();
+                themeProgressBar?.ShowImmediate();
+            }
+            else
+            {
+                boosterBar?.PrepareEnterTweenHidden();
+                themeProgressBar?.PrepareEnterTweenHidden();
+            }
+        }
+
+        private void SetHudInputEnabled(bool interactable)
+        {
+            CacheLayout();
+            interactionCanvasGroup.interactable = interactable;
+        }
+
+        private void PrepareButtonForEnter(
+            Button button,
+            RectTransform rect,
+            Vector2 basePosition,
+            float direction)
+        {
+            if (button == null || rect == null) return;
+
+            button.gameObject.SetActive(true);
+            rect.DOKill();
+            rect.anchoredPosition = basePosition + Vector2.right * sideButtonOffset * direction;
+        }
+
+        private void AddButtonEnterTween(
+            Sequence sequence,
+            RectTransform rect,
+            Vector2 basePosition,
+            float delay)
+        {
+            if (sequence == null || rect == null) return;
+
+            sequence.Insert(delay, rect.DOAnchorPos(basePosition, buttonEnterDuration).SetEase(buttonEnterEase));
+        }
+
+        private static void SetButtonImmediate(
+            Button button,
+            RectTransform rect,
+            Vector2 basePosition,
+            bool visible)
+        {
+            if (button == null || rect == null) return;
+
+            rect.DOKill();
+            button.gameObject.SetActive(visible);
+            rect.anchoredPosition = basePosition;
+        }
+
+        private void KillEnterTween()
+        {
+            _enterSequence?.Kill();
+            _enterSequence = null;
         }
     }
 }

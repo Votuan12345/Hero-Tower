@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using HeroTower.Core;
@@ -75,6 +76,12 @@ public class Test : MonoBehaviour
     private void ResetAnimation()
     {
         skeletonAnimation.AnimationState.SetAnimation(0, AnimMove, loop: true);
+    }
+    
+    [Button("Check Time")]
+    private void CheckTimeNow()
+    {
+        Debug.Log(DateTime.Now.Minute);
     }
 }
 
