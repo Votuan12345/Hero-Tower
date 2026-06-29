@@ -82,6 +82,7 @@ namespace HeroTower.Level
     private void Validate()
     {
         int errors = 0;
+        bool changed = false;
         
         foreach (var cfg in spawnConfigs)
         {
@@ -173,6 +174,17 @@ namespace HeroTower.Level
                                          $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId}!");
                         errors++;
                     }
+
+                    if (itemData.itemType == ItemType.DeBuff || itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
+                    {
+                        if (entry.useItemTypeOverride && entry.powerOverride < 0)
+                        {
+                            errors++;
+                            Debug.LogWarning($"[LevelConfig] Level {levelId+1}/Node {cfg.nodeId}: Power Override < 0 => Auto Set > 0");
+                            entry.powerOverride = Mathf.Abs(entry.powerOverride);
+                            changed = true;
+                        }
+                    }
                 }
             }
         }
@@ -197,6 +209,12 @@ namespace HeroTower.Level
 
         if (errors == 0)
             Debug.Log($"[LevelConfig] Level {levelId+1}: ✓ Validate passed.");
+        
+        if (changed)
+        {
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+        }
     }
     
     [OnInspectorGUI]

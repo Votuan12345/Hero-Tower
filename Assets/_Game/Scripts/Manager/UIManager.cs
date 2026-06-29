@@ -64,15 +64,19 @@ public class UIManager : Singleton<UIManager>
     // ─── Popups ──────────────────────────────────────────────────────────────
     public void ShowWinPopup(WinData data, Action onClosed = null)
     {
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxVictory);
-        winPopup.Setup(data, onClosed);
+        int index = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxVictory);
+        winPopup.Setup(data, () =>
+        {
+            onClosed?.Invoke();
+            AudioManager.Instance.StopSfx(index);
+        });
         winPopup.Show();
     }
 
     public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
     {
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxDefeat);
-        losePopup.Setup(onRestart, onRevive, canRevive);
+        int index = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxDefeat);
+        losePopup.Setup(onRestart, onRevive, canRevive, () => AudioManager.Instance.StopSfx(index));
         losePopup.Show();
     }
 

@@ -54,9 +54,6 @@ public sealed class GameManager : Singleton<GameManager>
     private const float FadeReviveDuration = 0.3f;
     private const float FadeReviveDelay = 0.18f;
 
-    private const float FadeIntroDuration = 0.25f;
-    private const float FadeIntroDelay = 0.1f;
-    
     private enum LevelTransitionMode
     {
         LoadingScreen,
@@ -86,7 +83,11 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Subscribe(HandleEndRoomRescued);
 
-        if(player != null) player.MovementCompleted += HandleMovementCompleted;
+        if (player != null)
+        {
+            player.MovementStarted += HandleMovementStarted;
+            player.MovementCompleted += HandleMovementCompleted;
+        }
     }
 
     private void OnDisable()
@@ -100,7 +101,11 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Unsubscribe(HandleEndRoomRescued);
         
-        if(player != null) player.MovementCompleted -= HandleMovementCompleted;
+        if (player != null)
+        {
+            player.MovementStarted -= HandleMovementStarted;
+            player.MovementCompleted -= HandleMovementCompleted;
+        }
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
@@ -235,6 +240,8 @@ public sealed class GameManager : Singleton<GameManager>
             return;
         }
 
+        cameraController.ResetCamera();
+        
         if (fadeUI != null)
             await fadeUI.FadeOutAsync(duration: fadeDuration);
 
@@ -379,10 +386,12 @@ public sealed class GameManager : Singleton<GameManager>
     // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
+        var nextLevel = Mathf.Clamp(_currentLevelId+1, 0, levelDatabase.TotalLevels-1);
+        
         UIManager.Instance?.ShowWinPopup(
             new WinData
             {
-                LevelId    = _currentLevelId,
+                LevelId    = nextLevel,
                 CoinEarned = CoinEarned
             },
             onClosed: HandleWinPopupClosed
@@ -469,7 +478,7 @@ public sealed class GameManager : Singleton<GameManager>
             if (cameraController != null && targets.Count > 0)
             {
                 await PlayIntroSegmentsAsync(targets, introToken);
-                await FadeIntroBackToStartAsync(flowToken);
+                await cameraController.PlayIntroReturnToFollowTargetAsync(introToken);
             }
             else
             {
@@ -478,7 +487,7 @@ public sealed class GameManager : Singleton<GameManager>
         }
         catch (System.OperationCanceledException) when (!flowToken.IsCancellationRequested)
         {
-            await FadeIntroBackToStartAsync(flowToken);
+            cameraController?.SnapToFollowTarget();
         }
         finally
         {
@@ -503,26 +512,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
         cameraController?.SetInputEnabled(true);
         player?.SetInputEnabled(true);
-    }
-
-    private async UniTask FadeIntroBackToStartAsync(CancellationToken flowToken)
-    {
-        UIManager.Instance?.InGameUI?.SetIntroFadeMode();
-
-        var fadeUI = UIManager.Instance?.FadeUI;
-
-        if (fadeUI == null)
-        {
-            cameraController?.SnapToFollowTarget();
-            return;
-        }
-
-        flowToken.ThrowIfCancellationRequested();
-
-        await fadeUI.FadeInAsync(duration: FadeIntroDuration);
-
-        cameraController?.SnapToFollowTarget();
-        await fadeUI.FadeOutAsync(duration: FadeIntroDuration, delay: FadeIntroDelay);
     }
 
     private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
@@ -575,6 +564,7 @@ public sealed class GameManager : Singleton<GameManager>
                 }
             }
             GameLogger.Log("Skip!!!");
+            throw;
         }
     }
 
@@ -705,11 +695,16 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleMovementCompleted()
     {
-        var interactable = BoosterManager.Instance.HasAvailableDivineSwordTarget();
-        UIManager.Instance.InGameUI.SetInteractableSwordBooster(interactable);
+        var interactable = BoosterManager.Instance != null && BoosterManager.Instance.HasAvailableDivineSwordTarget();
+        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(interactable);
     }
 
     public void CheckInteractableSwordBooster() => HandleMovementCompleted();
+
+    private void HandleMovementStarted()
+    {
+        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(false);
+    }
 
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)

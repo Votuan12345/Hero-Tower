@@ -13,7 +13,8 @@ namespace HeroTower.UI
 
         private Action _onRestart;
         private Action _onRevive;
-
+        private Action _onClosed;
+        
         private new void Start()
         {
             base.Start();
@@ -21,10 +22,11 @@ namespace HeroTower.UI
             reviveButton.onClick.AddListener(OnClickRevive);
         }
 
-        public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
+        public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true, Action onClosed = null)
         {
             _onRestart = onRestart;
             _onRevive  = onRevive;
+            _onClosed = onClosed;
             reviveButton.gameObject.SetActive(canRevive);
         }
 
@@ -54,6 +56,7 @@ namespace HeroTower.UI
 
         public override void Hide(Action callback = null)
         {
+            _onClosed?.Invoke();
             base.Hide(callback);
             Time.timeScale = 1f;
         }

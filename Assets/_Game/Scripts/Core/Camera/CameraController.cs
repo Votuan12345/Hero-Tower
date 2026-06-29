@@ -85,14 +85,7 @@ namespace HeroTower.Camera
         {
             _mainCamera = UnityEngine.Camera.main;
 
-            if (_mainCamera != null)
-            {
-                _halfScreenHeight = _mainCamera.orthographicSize;
-                _halfScreenWidth = _mainCamera.orthographicSize * _mainCamera.aspect;
-            }
-
-            _anchorLimtX = limitX - _halfScreenWidth;
-            _anchorLimitY = limitY - _halfScreenHeight;
+            UpdateAnchorLimits();
             
             if (cameraAnchor == null)
             {
@@ -266,6 +259,16 @@ namespace HeroTower.Camera
             virtualCamera.m_Lens.OrthographicSize = Mathf.Clamp(size, minOrthographicSize, maxOrthographicSize);
             virtualCamera.PreviousStateIsValid = false;
         }
+        
+        private void UpdateAnchorLimits()
+        {
+            if (_mainCamera == null) return;
+            _halfScreenHeight = _mainCamera.orthographicSize;
+            _halfScreenWidth = _mainCamera.orthographicSize * _mainCamera.aspect;
+            _anchorLimtX = limitX - _halfScreenWidth;
+            _anchorLimitY = limitY - _halfScreenHeight;
+        }
+
 
         private void StartFocusTween(float duration)
         {
@@ -283,6 +286,7 @@ namespace HeroTower.Camera
             _returnTween = Anchor
                 .DOLocalMove(_followLocalPosition, duration)
                 .SetEase(focusEase)
+                .OnUpdate(InvalidateVirtualCamera)
                 .OnComplete(() =>
                 {
                     _state = CameraState.Following;
@@ -411,15 +415,35 @@ namespace HeroTower.Camera
                 _returnTween = Anchor
                     .DOLocalMove(path[0], introMoveSpeed)
                     .SetSpeedBased()
-                    .SetEase(introEase);
+                    .SetEase(introEase)
+                    .OnUpdate(InvalidateVirtualCamera);
             }
             else
             {
                 _returnTween = Anchor
                     .DOLocalPath(path.ToArray(), introMoveSpeed, introPathType)
                     .SetSpeedBased()
-                    .SetEase(introEase);
+                    .SetEase(introEase)
+                    .OnUpdate(InvalidateVirtualCamera);
             }
+
+            await _returnTween.ToUniTask(cancellationToken: token);
+            _state = CameraState.Following;
+
+            InvalidateVirtualCamera();
+        }
+
+        public async UniTask PlayIntroReturnToFollowTargetAsync(CancellationToken token)
+        {
+            _activeFinger = null;
+            _returnTween?.Kill();
+            _state = CameraState.Returning;
+
+            _returnTween = Anchor
+                .DOLocalMove(_followLocalPosition, introMoveSpeed)
+                .SetSpeedBased()
+                .SetEase(introEase)
+                .OnUpdate(InvalidateVirtualCamera);
 
             await _returnTween.ToUniTask(cancellationToken: token);
             _state = CameraState.Following;

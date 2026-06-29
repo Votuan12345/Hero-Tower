@@ -1225,6 +1225,23 @@ namespace HeroTower.Editor
                             }
                         }
                     }
+                    
+                    if(cfg.entities == null || cfg.entities.Count == 0) continue;
+                    
+                    foreach (var entry in cfg.entities)
+                    {
+                        if (entry?.data is not ItemDataSO itemData) continue;
+                    
+                        if (itemData.itemType == ItemType.DeBuff || itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
+                        {
+                            if (entry.useItemTypeOverride && entry.powerOverride < 0)
+                            {
+                                Debug.LogWarning($"[Node {cfg.nodeId}]: Power Override < 0 => Auto Set > 0");
+                                entry.powerOverride = Mathf.Abs(entry.powerOverride);
+                                EditorUtility.SetDirty(_levelConfig);
+                            }
+                        }
+                    }
                 }
             }
 
