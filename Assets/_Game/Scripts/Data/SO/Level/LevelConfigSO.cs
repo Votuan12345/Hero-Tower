@@ -156,7 +156,7 @@ namespace HeroTower.Level
                                          $"không có trong ItemUnlockDatabase!");
                         errors++;
                     }
-                    else if (unlockLevel > levelId)
+                    else if (unlockLevel > levelId && !entry.requireRewardedAd)
                     {
                         Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Item '{itemData.entityId}' " +
                                          $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId}!");
