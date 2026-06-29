@@ -53,9 +53,10 @@ MonoBehaviour:
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets: []
-  outline: {fileID: 0}
+  outlines: []
   adsObject: {fileID: 0}
-  interactVisualBehaviour: {fileID: 6368201228456141414}
+  interactVisualBehaviours:
+  - {fileID: 6368201228456141414}
   triggerSfx: {fileID: 8300000, guid: 7bea8729fff4b304cb2e8a78dbf40f78, type: 3}
   shakeCamera: 0
   shakeForce: 1
@@ -421,7 +422,7 @@ PrefabInstance:
     - target: {fileID: 3288817697693201139, guid: 3871dc6180ae5e444aae3f6becddf794,
         type: 3}
       propertyPath: m_ConstrainProportionsScale
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7110265097797983074, guid: 3871dc6180ae5e444aae3f6becddf794,
         type: 3}

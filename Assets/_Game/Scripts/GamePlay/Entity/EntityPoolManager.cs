@@ -9,6 +9,7 @@ namespace HeroTower.Level
         private readonly Dictionary<GameObject, ObjectPool<BaseEntity>> _pools = new();
         private readonly Dictionary<BaseEntity, GameObject> _instanceMap = new();
         private readonly HashSet<GameObject> _themedPoolPrefabs = new();
+        private readonly HashSet<GameObject> _levelAddressablePoolPrefabs = new();
         private readonly Transform _entityRoot;
 
         public EntityPoolManager(Transform entityRoot)
@@ -27,7 +28,11 @@ namespace HeroTower.Level
             return Get<T>(data, data.prefab, themedPool: false);
         }
 
-        public T Get<T>(EntityDataSO data, GameObject prefab, bool themedPool) where T : BaseEntity
+        public T Get<T>(
+            EntityDataSO data,
+            GameObject prefab,
+            bool themedPool,
+            bool levelAddressablePool = false) where T : BaseEntity
         {
             if (data == null || prefab == null)
             {
@@ -35,7 +40,7 @@ namespace HeroTower.Level
                 return null;
             }
 
-            var pool = GetOrCreatePool(prefab, themedPool);
+            var pool = GetOrCreatePool(prefab, themedPool, levelAddressablePool);
             if (pool == null) return null;
 
             var entity = pool.Get();
@@ -58,6 +63,8 @@ namespace HeroTower.Level
                 _instanceMap.Remove(entity);
                 if (_pools.TryGetValue(prefab, out var pool))
                     pool.Release(entity);
+                else
+                    Object.Destroy(entity.gameObject);
             }
             else
             {
@@ -67,32 +74,23 @@ namespace HeroTower.Level
 
         public void ClearThemedPools()
         {
-            if (_themedPoolPrefabs.Count == 0)
-                return;
+            ClearPools(_themedPoolPrefabs);
+        }
 
-            var prefabs = new List<GameObject>(_themedPoolPrefabs);
-            foreach (var prefab in prefabs)
-            {
-                if (prefab == null)
-                    continue;
-
-                if (!_pools.TryGetValue(prefab, out var pool))
-                    continue;
-
-                pool.Clear();
-                _pools.Remove(prefab);
-            }
-
-            _themedPoolPrefabs.Clear();
+        public void ClearLevelAddressablePools()
+        {
+            ClearPools(_levelAddressablePoolPrefabs);
         }
 
         // ─────────────────────────────────────────────────
-        private ObjectPool<BaseEntity> GetOrCreatePool(GameObject prefab, bool themedPool)
+        private ObjectPool<BaseEntity> GetOrCreatePool(
+            GameObject prefab,
+            bool themedPool,
+            bool levelAddressablePool)
         {
             if (_pools.TryGetValue(prefab, out var existing))
             {
-                if (themedPool)
-                    _themedPoolPrefabs.Add(prefab);
+                TrackPoolPrefab(prefab, themedPool, levelAddressablePool);
 
                 return existing;
             }
@@ -112,10 +110,44 @@ namespace HeroTower.Level
             );
 
             _pools[prefab] = pool;
+            TrackPoolPrefab(prefab, themedPool, levelAddressablePool);
+
+            return pool;
+        }
+
+        private void TrackPoolPrefab(GameObject prefab, bool themedPool, bool levelAddressablePool)
+        {
+            if (prefab == null)
+                return;
+
             if (themedPool)
                 _themedPoolPrefabs.Add(prefab);
 
-            return pool;
+            if (levelAddressablePool)
+                _levelAddressablePoolPrefabs.Add(prefab);
+        }
+
+        private void ClearPools(HashSet<GameObject> poolPrefabs)
+        {
+            if (poolPrefabs.Count == 0)
+                return;
+
+            var prefabs = new List<GameObject>(poolPrefabs);
+            foreach (var prefab in prefabs)
+            {
+                if (prefab == null)
+                    continue;
+
+                if (!_pools.TryGetValue(prefab, out var pool))
+                    continue;
+
+                pool.Clear();
+                _pools.Remove(prefab);
+                _themedPoolPrefabs.Remove(prefab);
+                _levelAddressablePoolPrefabs.Remove(prefab);
+            }
+
+            poolPrefabs.Clear();
         }
     }
 }

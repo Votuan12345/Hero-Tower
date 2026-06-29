@@ -8,12 +8,17 @@ namespace HeroTower.Level
     public class EntitySpawner
     {
         private readonly EntityPoolManager _pool;
-        private readonly EntityAddressableProvider _addressableProvider;
+        private readonly EnemyAddressableProvider _addressableProvider;
+        private readonly ItemAddressableProvider _itemAddressableProvider;
 
-        public EntitySpawner(EntityPoolManager pool, EntityAddressableProvider addressableProvider)
+        public EntitySpawner(
+            EntityPoolManager pool,
+            EnemyAddressableProvider addressableProvider,
+            ItemAddressableProvider itemAddressableProvider)
         {
             _pool = pool;
             _addressableProvider = addressableProvider;
+            _itemAddressableProvider = itemAddressableProvider;
         }
 
         // ─────────────────────────────────────────────────
@@ -86,7 +91,7 @@ namespace HeroTower.Level
 
         private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight) where T : BaseEntity
         {
-            var prefab = ResolvePrefab(data);
+            var prefab = ResolvePrefab(data, out bool levelAddressablePool);
             if (prefab == null)
             {
                 GameLogger.LogError($"[EntitySpawner] Prefab null: {typeof(T).Name}");
@@ -94,8 +99,12 @@ namespace HeroTower.Level
             }
 
             bool themedPool = data is EnemyDataSO;
-            var entity = themedPool
-                ? _pool.Get<T>(data, prefab, themedPool: true)
+            var entity = themedPool || levelAddressablePool
+                ? _pool.Get<T>(
+                    data,
+                    prefab,
+                    themedPool: themedPool,
+                    levelAddressablePool: levelAddressablePool)
                 : _pool.Get<T>(data);
             if (entity == null) return null;
 
@@ -104,8 +113,10 @@ namespace HeroTower.Level
             return entity;
         }
 
-        private GameObject ResolvePrefab(EntityDataSO data)
+        private GameObject ResolvePrefab(EntityDataSO data, out bool levelAddressablePool)
         {
+            levelAddressablePool = false;
+
             if (data == null)
                 return null;
 
@@ -118,6 +129,19 @@ namespace HeroTower.Level
                 }
 
                 GameLogger.LogError($"[EntitySpawner] Addressable prefab missing: {enemyData.name}");
+                return null;
+            }
+
+            if (data is ItemDataSO itemData && itemData.HasAddressablePrefab)
+            {
+                if (_itemAddressableProvider != null &&
+                    _itemAddressableProvider.TryGetItemPrefab(itemData, out var addressablePrefab))
+                {
+                    levelAddressablePool = true;
+                    return addressablePrefab;
+                }
+
+                GameLogger.LogError($"[EntitySpawner] Addressable item prefab missing: {itemData.name}");
                 return null;
             }
 

@@ -1,6 +1,7 @@
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 
 namespace HeroTower.Entities
 {
@@ -19,9 +20,12 @@ namespace HeroTower.Entities
             "false (default): player must tap on item to move to and collect it.\n" +
             "true: auto-collect when player passes through node — no tap needed.")]
         public bool autoCollect = false;
+
+        [Header("Addressables")]
+        [Tooltip("Optional runtime prefab loaded through Addressables. Leave empty to use the base prefab field.")]
+        public AssetReferenceGameObject addressablePrefab;
         
         [Header("Appearance")]
-        
         [Tooltip("Null = không phải weapon")]
         [HideIf(nameof(HideWeaponData))]
         public WeaponDataSO weaponData;
@@ -33,6 +37,7 @@ namespace HeroTower.Entities
         public bool IsWeapon => weaponData != null;
         public bool IsSkin => skinData != null;
         public bool IsEquipment => IsWeapon || IsSkin;
+        public bool HasAddressablePrefab => addressablePrefab != null && addressablePrefab.RuntimeKeyIsValid();
 
         private bool HideWeaponData => IsSkin;
         private bool HideSkinData => IsWeapon;
