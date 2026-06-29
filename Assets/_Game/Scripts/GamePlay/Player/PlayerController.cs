@@ -1081,13 +1081,15 @@ namespace HeroTower.Player
             return _interactionHandler.CalculateProjectedPower(node, startPower);
         }
 
-        public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData)
+        public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData, bool playSfx = true)
         {
             if (itemData != null)
             {
                 if (itemData.IsEquipment)
                 {
-                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
+                    if (playSfx)
+                        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
+
                     vfxWeaponCollected?.SetActive(true);
                     return;
                 }
@@ -1096,14 +1098,18 @@ namespace HeroTower.Player
             switch (type)
             {
                 case InteractionResultType.KeyCollected:
-                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
+                    if (playSfx)
+                        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectKey);
+
                     vfxKey?.SetActive(true);
                     break;
                 case InteractionResultType.DeBuffCollected:
                 case InteractionResultType.Empty:
                     break;
                 default:
-                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
+                    if (playSfx)
+                        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCollectItem);
+
                     vfxCollectItem?.SetActive(true);
                     break;
             }

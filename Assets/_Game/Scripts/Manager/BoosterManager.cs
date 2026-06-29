@@ -73,6 +73,12 @@ public class BoosterManager : Singleton<BoosterManager>
             return;
         }
 
+        if (evt.BoosterId == DivineSwordDataSO.ID && !CanActivateDivineSword())
+        {
+            GameLogger.Log("[BoosterManager] Divine Sword is not available right now.");
+            return;
+        }
+
         var dataManager = DataManager.Instance;
 
         if (dataManager.HasBooster(evt.BoosterId))
@@ -300,6 +306,7 @@ public class BoosterManager : Singleton<BoosterManager>
     {
         _isExecutingBooster = true;
         player.SetInputEnabled(false);
+        var shouldEnablePlayerInput = true;
 
         try
         {
@@ -344,6 +351,14 @@ public class BoosterManager : Singleton<BoosterManager>
 
             player.SetPower(player.CurrentPower + powerReward);
             RaiseDelayedDefeatEvents(defeatedEvents);
+
+            if (HasPrincess(targetNode))
+            {
+                shouldEnablePlayerInput = false;
+                player.ResetInteractionCts();
+                player.StateMachine.SaveTheGirlState.Setup(targetNode);
+                player.StateMachine.ChangeState(player.StateMachine.SaveTheGirlState);
+            }
         }
         catch (OperationCanceledException) { }
         finally
@@ -357,7 +372,8 @@ public class BoosterManager : Singleton<BoosterManager>
             if (player.StateMachine.IsState<PlayerMovingState>())
                 player.StateMachine.ChangeState(player.StateMachine.IdleState);
 
-            player.SetInputEnabled(true);
+            if (shouldEnablePlayerInput)
+                player.SetInputEnabled(true);
         }
     }
 
@@ -399,6 +415,14 @@ public class BoosterManager : Singleton<BoosterManager>
             _ => false
         };
 
+    private bool CanActivateDivineSword()
+    {
+        if (player == null || player.StateMachine == null) return false;
+        if (!CanCheckDivineSwordTarget()) return false;
+
+        return HasAvailableDivineSwordTarget();
+    }
+
     private bool IsValidDivineSwordTarget(MapNode node)
     {
         if (node == null) return false;
@@ -419,6 +443,11 @@ public class BoosterManager : Singleton<BoosterManager>
                 or EntityType.Boss)
                 return true;
         return false;
+    }
+
+    private static bool HasPrincess(MapNode node)
+    {
+        return node != null && node.Entities.OfType<PrincessEntity>().Any();
     }
 
     private static void RaiseDelayedDefeatEvents(List<DivineSwordDefeatInfo> defeatedEvents)

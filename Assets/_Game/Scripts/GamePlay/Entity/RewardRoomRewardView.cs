@@ -91,8 +91,8 @@ namespace HeroTower.Entities
         public async UniTask PlayAsync()
         {
             _sequence?.Kill();
-            transform.localPosition = _startLocalPosition;
-
+            transform.localPosition = _startLocalPosition; 
+            
             _sequence = DOTween.Sequence()
                 .SetLink(gameObject)
                 .Join(transform.DOLocalMoveY(_startLocalPosition.y + moveUpDistance, showDuration).SetEase(Ease.OutCubic))

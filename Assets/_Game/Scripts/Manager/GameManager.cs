@@ -83,7 +83,11 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Subscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Subscribe(HandleEndRoomRescued);
 
-        if(player != null) player.MovementCompleted += HandleMovementCompleted;
+        if (player != null)
+        {
+            player.MovementStarted += HandleMovementStarted;
+            player.MovementCompleted += HandleMovementCompleted;
+        }
     }
 
     private void OnDisable()
@@ -97,7 +101,11 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<PrincessRescuedEvent>.Unsubscribe(HandlePrincessSaved);
         EventBus<EndRoomRescuedEvent>.Unsubscribe(HandleEndRoomRescued);
         
-        if(player != null) player.MovementCompleted -= HandleMovementCompleted;
+        if (player != null)
+        {
+            player.MovementStarted -= HandleMovementStarted;
+            player.MovementCompleted -= HandleMovementCompleted;
+        }
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
@@ -232,9 +240,8 @@ public sealed class GameManager : Singleton<GameManager>
             return;
         }
 
-        if (playIntro)
-            cameraController?.SnapToFollowTarget();
-
+        cameraController.ResetCamera();
+        
         if (fadeUI != null)
             await fadeUI.FadeOutAsync(duration: fadeDuration);
 
@@ -688,11 +695,16 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleMovementCompleted()
     {
-        var interactable = BoosterManager.Instance.HasAvailableDivineSwordTarget();
-        UIManager.Instance.InGameUI.SetInteractableSwordBooster(interactable);
+        var interactable = BoosterManager.Instance != null && BoosterManager.Instance.HasAvailableDivineSwordTarget();
+        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(interactable);
     }
 
     public void CheckInteractableSwordBooster() => HandleMovementCompleted();
+
+    private void HandleMovementStarted()
+    {
+        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(false);
+    }
 
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)

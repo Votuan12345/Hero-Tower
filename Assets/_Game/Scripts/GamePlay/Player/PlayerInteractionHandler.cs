@@ -276,7 +276,7 @@ namespace HeroTower.Player
             {
                 var visibleRewards = BuildVisibleRewardRoomRewards(rewardRoom);
                 var visibleRewardEntries = visibleRewards.Select(reward => reward.Reward).ToList();
-                var rewardRevealIndex = 0;
+                var rewardApplyIndex = 0;
                 var rewardRoomPower = _player.CurrentPower;
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
@@ -297,25 +297,32 @@ namespace HeroTower.Player
                     _player.SetPower(rewardRoomPower, false, false);
                 }
                 
-                await rewardRoom.PlayOpenAsync(visibleRewardEntries, ct, _ =>
-                {
-                    if (rewardRevealIndex >= visibleRewards.Count)
-                        return;
+                await rewardRoom.PlayOpenAsync(
+                    visibleRewardEntries,
+                    ct,
+                    _ => PlayGetPointSfx(),
+                    _ =>
+                    {
+                        if (rewardApplyIndex >= visibleRewards.Count)
+                            return;
 
-                    ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
-                });
+                        ApplyRevealedReward(visibleRewards[rewardApplyIndex++]);
+                    });
 
-                while (rewardRevealIndex < visibleRewards.Count)
-                    ApplyRevealedReward(visibleRewards[rewardRevealIndex++]);
+                while (rewardApplyIndex < visibleRewards.Count)
+                    ApplyRevealedReward(visibleRewards[rewardApplyIndex++]);
 
                 rewardRoom.Collect();
                 _player.SetProjectedPower(rewardRoomPower);
 
                 if (hasSpecialReward)
-                    _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward);
+                    _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
 
                 if (hasSpecialReward && _player.SpineAnimator != null)
+                {
+                    PlayClaimItemSfx();
                     await _player.SpineAnimator.PlayDanceRewardAsync(ct);
+                }
                 else
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
 
@@ -386,7 +393,6 @@ namespace HeroTower.Player
             switch (reward.rewardType)
             {
                 case RewardRoomRewardType.Coin:
-                    PlayClaimItemSfx();
                     EventBus<CoinCollectedEvent>.Raise(new CoinCollectedEvent
                     {
                         Value = Mathf.Max(0, reward.value)
@@ -396,7 +402,6 @@ namespace HeroTower.Player
                     if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
                         return;
                     
-                    PlayClaimItemSfx();
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
                     {
                         ItemType = ItemType.Key,
@@ -423,12 +428,10 @@ namespace HeroTower.Player
 
                     if (reward.itemData.IsWeapon)
                     {
-                        PlayClaimItemSfx();
                         _player.SetWeapon(reward.itemData.weaponData);
                     }
                     else if (reward.itemData.IsSkin)
                     {
-                        PlayClaimItemSfx();
                         _player.SetSkin(reward.itemData.skinData);
                     }
 
@@ -456,6 +459,12 @@ namespace HeroTower.Player
         {
             if (AudioManager.Instance == null) return;
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxClaimItem);
+        }
+
+        private static void PlayGetPointSfx()
+        {
+            if (AudioManager.Instance == null) return;
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
         }
 
         private static bool TryGetRewardedAdItem(MapNode node, out ItemEntity rewardedAdItem)
