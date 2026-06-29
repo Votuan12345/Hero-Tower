@@ -99,18 +99,6 @@ namespace HeroTower.Level
                 continue;
             }
 
-            if (cfg.entities.Count > 3)
-            {
-                Debug.LogError($"[LevelConfig] Level {levelId}: Node '{cfg.nodeId}' có quá 3 entity ({cfg.entities.Count})!");
-                errors++;
-            }
-
-            // Mixed type warning
-            var firstType = cfg.entities[0]?.data?.GetType();
-            bool hasMixed = cfg.entities.Exists(e => e?.data != null && e.data.GetType() != firstType);
-            if (hasMixed)
-                Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Node '{cfg.nodeId}' có nhiều loại entity khác nhau!");
-
             // Non-enemy multi warning
             bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
                                     cfg.entities.Exists(e => e?.data is not EnemyDataSO);
@@ -162,7 +150,7 @@ namespace HeroTower.Level
                     if (entry?.data is not ItemDataSO itemData) continue;
 
                     var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
-                    if (unlockLevel < 0)
+                    if (unlockLevel < 0 && (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier))
                     {
                         Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Item '{itemData.entityId}' " +
                                          $"không có trong ItemUnlockDatabase!");
@@ -265,7 +253,7 @@ namespace HeroTower.Level
                     if (entry?.data is not ItemDataSO itemData) continue;
 
                     var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
-                    if (unlockLevel < 0)
+                    if (unlockLevel < 0 && (itemData.itemType == ItemType.Buff ||  itemData.itemType == ItemType.Multiplier))
                         errors.Add($"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
                     else if (unlockLevel > levelId)
                         errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
