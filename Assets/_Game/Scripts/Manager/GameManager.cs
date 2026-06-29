@@ -54,9 +54,6 @@ public sealed class GameManager : Singleton<GameManager>
     private const float FadeReviveDuration = 0.3f;
     private const float FadeReviveDelay = 0.18f;
 
-    private const float FadeIntroDuration = 0.25f;
-    private const float FadeIntroDelay = 0.1f;
-    
     private enum LevelTransitionMode
     {
         LoadingScreen,
@@ -234,6 +231,9 @@ public sealed class GameManager : Singleton<GameManager>
 
             return;
         }
+
+        if (playIntro)
+            cameraController?.SnapToFollowTarget();
 
         if (fadeUI != null)
             await fadeUI.FadeOutAsync(duration: fadeDuration);
@@ -471,7 +471,7 @@ public sealed class GameManager : Singleton<GameManager>
             if (cameraController != null && targets.Count > 0)
             {
                 await PlayIntroSegmentsAsync(targets, introToken);
-                await FadeIntroBackToStartAsync(flowToken);
+                await cameraController.PlayIntroReturnToFollowTargetAsync(introToken);
             }
             else
             {
@@ -480,7 +480,7 @@ public sealed class GameManager : Singleton<GameManager>
         }
         catch (System.OperationCanceledException) when (!flowToken.IsCancellationRequested)
         {
-            await FadeIntroBackToStartAsync(flowToken);
+            cameraController?.SnapToFollowTarget();
         }
         finally
         {
@@ -505,26 +505,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
         cameraController?.SetInputEnabled(true);
         player?.SetInputEnabled(true);
-    }
-
-    private async UniTask FadeIntroBackToStartAsync(CancellationToken flowToken)
-    {
-        UIManager.Instance?.InGameUI?.SetIntroFadeMode();
-
-        var fadeUI = UIManager.Instance?.FadeUI;
-
-        if (fadeUI == null)
-        {
-            cameraController?.SnapToFollowTarget();
-            return;
-        }
-
-        flowToken.ThrowIfCancellationRequested();
-
-        await fadeUI.FadeInAsync(duration: FadeIntroDuration);
-
-        cameraController?.SnapToFollowTarget();
-        await fadeUI.FadeOutAsync(duration: FadeIntroDuration, delay: FadeIntroDelay);
     }
 
     private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
@@ -577,6 +557,7 @@ public sealed class GameManager : Singleton<GameManager>
                 }
             }
             GameLogger.Log("Skip!!!");
+            throw;
         }
     }
 

@@ -415,15 +415,35 @@ namespace HeroTower.Camera
                 _returnTween = Anchor
                     .DOLocalMove(path[0], introMoveSpeed)
                     .SetSpeedBased()
-                    .SetEase(introEase);
+                    .SetEase(introEase)
+                    .OnUpdate(InvalidateVirtualCamera);
             }
             else
             {
                 _returnTween = Anchor
                     .DOLocalPath(path.ToArray(), introMoveSpeed, introPathType)
                     .SetSpeedBased()
-                    .SetEase(introEase);
+                    .SetEase(introEase)
+                    .OnUpdate(InvalidateVirtualCamera);
             }
+
+            await _returnTween.ToUniTask(cancellationToken: token);
+            _state = CameraState.Following;
+
+            InvalidateVirtualCamera();
+        }
+
+        public async UniTask PlayIntroReturnToFollowTargetAsync(CancellationToken token)
+        {
+            _activeFinger = null;
+            _returnTween?.Kill();
+            _state = CameraState.Returning;
+
+            _returnTween = Anchor
+                .DOLocalMove(_followLocalPosition, introMoveSpeed)
+                .SetSpeedBased()
+                .SetEase(introEase)
+                .OnUpdate(InvalidateVirtualCamera);
 
             await _returnTween.ToUniTask(cancellationToken: token);
             _state = CameraState.Following;
