@@ -76,7 +76,7 @@ namespace HeroTower.Player
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
         #endregion
-        
+
         // ─── Dependencies ─────────────────────────────
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
@@ -113,7 +113,7 @@ namespace HeroTower.Player
         private bool _hasProjectedPower;
 
         private UnityEngine.Camera _mainCamera;
-        
+
         // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
@@ -360,7 +360,7 @@ namespace HeroTower.Player
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
             ClearHover();
-    
+
             var sqrDistance = (transform.position - targetPosition).sqrMagnitude;
             if (sqrDistance <= PathPointEpsilon * PathPointEpsilon)
             {
@@ -637,7 +637,7 @@ namespace HeroTower.Player
                 float segLen = Vector3.Distance(worldPath[i - 1], worldPath[i]);
                 if (segLen <= PathPointEpsilon)
                     continue;
-                
+
                 if (accumulated + segLen >= targetLength)
                 {
                     float t = (targetLength - accumulated) / segLen;
@@ -746,13 +746,17 @@ namespace HeroTower.Player
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
-        
+
         #region Power
-        public void SetPower(int power, bool isVFX = true)
+        public void SetPower(int power, bool isVFX = true, bool isSFX = true)
         {
             if (power > 0 && isVFX)
             {
                 vfxPowerUp?.SetActive(true);
+            }
+
+            if (power > 0 && isSFX)
+            {
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
             }
 
@@ -769,7 +773,7 @@ namespace HeroTower.Player
 
             UpdateCurrentPowerTxt(oldPower, true);
         }
-        
+
         public void ClearProjectedPower()
         {
             _hasProjectedPower = false;
@@ -781,10 +785,10 @@ namespace HeroTower.Player
         {
             ResetInteractionCts();
             SetInputEnabled(false);
-            
+
             PlayDanceWinLoop();
         }
-        
+
         public void Revive(int revivePower)
         {
             if (!StateMachine.IsState<PlayerDeadState>()) return;
@@ -792,7 +796,7 @@ namespace HeroTower.Player
             ResetHurtReaction();
             _isDying = false;
 
-            SetPower(revivePower, false);
+            SetPower(revivePower, false, false);
             StateMachine.DeadState.OnRevived();
             spineAnimator.PlayIdle();
         }
@@ -841,7 +845,7 @@ namespace HeroTower.Player
             Vector3? arrowTarget = null,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit = null)
         {
-            AudioManager.Instance.PlayPlayerAttack(CurrentWeapon);
+            var attackWeapon = CurrentWeapon;
             var hitTasks = new List<UniTask>();
 
             if (spineAnimator != null)
@@ -852,7 +856,7 @@ namespace HeroTower.Player
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
                     _weaponVFXController.PlayAttackStepVFX(step, hasSequenceData, token);
-                    ScheduleAttackStepHits(step, onHit, hitTasks, token);
+                    ScheduleAttackStepHits(step, attackWeapon, onHit, hitTasks, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step)
@@ -878,7 +882,7 @@ namespace HeroTower.Player
             else
             {
                 _lastAttackWasA = !_lastAttackWasA;
-                ScheduleAttackHit(new AttackHitEvent(), onHit, hitTasks, ct);
+                ScheduleAttackHit(new AttackHitEvent(), attackWeapon, onHit, hitTasks, ct);
                 await UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
             }
 
@@ -888,34 +892,37 @@ namespace HeroTower.Player
 
         private static void ScheduleAttackStepHits(
             WeaponAttackStep step,
+            WeaponType weaponType,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit,
             List<UniTask> hitTasks,
             CancellationToken ct)
         {
-            if (onHit == null || hitTasks == null)
+            if (hitTasks == null)
                 return;
 
             if (step?.hitEvents == null || step.hitEvents.Count == 0)
                 return;
 
             foreach (var hitEvent in step.hitEvents)
-                ScheduleAttackHit(hitEvent, onHit, hitTasks, ct);
+                ScheduleAttackHit(hitEvent, weaponType, onHit, hitTasks, ct);
         }
 
         private static void ScheduleAttackHit(
             AttackHitEvent hitEvent,
+            WeaponType weaponType,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit,
             List<UniTask> hitTasks,
             CancellationToken ct)
         {
-            if (onHit == null || hitTasks == null)
+            if (hitTasks == null)
                 return;
 
-            hitTasks.Add(PlayAttackHitAsync(hitEvent ?? new AttackHitEvent(), onHit, ct));
+            hitTasks.Add(PlayAttackHitAsync(hitEvent ?? new AttackHitEvent(), weaponType, onHit, ct));
         }
 
         private static async UniTask PlayAttackHitAsync(
             AttackHitEvent hitEvent,
+            WeaponType weaponType,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit,
             CancellationToken ct)
         {
@@ -924,7 +931,10 @@ namespace HeroTower.Player
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
 
             ct.ThrowIfCancellationRequested();
-            await onHit(hitEvent, ct);
+            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+
+            if (onHit != null)
+                await onHit(hitEvent, ct);
         }
 
         public async UniTask PlayHurtAsync(CancellationToken ct)
@@ -1058,7 +1068,7 @@ namespace HeroTower.Player
         {
             _interactionHandler.ResolveDestinationInteraction();
         }
-        
+
         #region Interaction API
         public void SetProjectedPower(int power)
         {

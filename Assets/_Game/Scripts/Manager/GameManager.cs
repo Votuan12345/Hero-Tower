@@ -379,10 +379,12 @@ public sealed class GameManager : Singleton<GameManager>
     // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
+        var nextLevel = Mathf.Clamp(_currentLevelId+1, 0, levelDatabase.TotalLevels-1);
+        
         UIManager.Instance?.ShowWinPopup(
             new WinData
             {
-                LevelId    = _currentLevelId,
+                LevelId    = nextLevel,
                 CoinEarned = CoinEarned
             },
             onClosed: HandleWinPopupClosed

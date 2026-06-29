@@ -82,7 +82,7 @@ namespace HeroTower.Player
             await player.PlayDieAsync(ct);
 
             sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
-            player.SetPower(0);
+            player.SetPower(0, false, false);
             EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
             sm.ChangeState(sm.DeadState);
         }
@@ -98,7 +98,7 @@ namespace HeroTower.Player
             if (!_powerApplied)
             {
                 GameLogger.LogWarning("[PlayerAttackState] Combat win has no player hit event. Applying power before enemy die.");
-                ApplyPower(false);
+                ApplyPower(false, true);
             }
 
             await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
@@ -120,7 +120,7 @@ namespace HeroTower.Player
         }
 
         // ─────────────────────────────────────────────────────────────────────────
-        private void ApplyPower(bool isVFX = true)
+        private void ApplyPower(bool isVFX = true, bool isSFX = true)
         {
             if (_powerApplied)
                 return;
@@ -128,9 +128,9 @@ namespace HeroTower.Player
             _powerApplied = true;
 
             if (_pendingResult.PowerMultiplier > 0f)
-                player.SetPower(Mathf.RoundToInt(player.CurrentPower * _pendingResult.PowerMultiplier), isVFX);
+                player.SetPower(Mathf.RoundToInt(player.CurrentPower * _pendingResult.PowerMultiplier), isVFX, isSFX);
             else if (_pendingResult.PowerDelta != 0)
-                player.SetPower(player.CurrentPower + _pendingResult.PowerDelta, isVFX);
+                player.SetPower(player.CurrentPower + _pendingResult.PowerDelta, isVFX, isSFX);
         }
 
         private static void DefeatEntities(MapNode node)
@@ -155,7 +155,7 @@ namespace HeroTower.Player
                 _remainingPowerHitEvents--;
                 
                 if (_remainingPowerHitEvents <= 0)
-                    ApplyPower(false);
+                    ApplyPower(false, true);
 
                 foreach (var enemy in enemies)
                     enemy?.PlayHurtAsync(ct).Forget();

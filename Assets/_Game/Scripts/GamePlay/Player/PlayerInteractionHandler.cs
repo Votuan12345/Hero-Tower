@@ -35,7 +35,7 @@ namespace HeroTower.Player
             if (result.IsLethal)
             {
                 _player.StateMachine.DeadState.SetDeathContext(result.RevivePower, node);
-                _player.SetPower(0, false);
+                _player.SetPower(0, false, false);
                 EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
                 _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                 return;
@@ -232,7 +232,7 @@ namespace HeroTower.Player
                 {
                     _player.SetProjectedPower(0);
                     _player.StateMachine.DeadState.SetDeathContext(lethalRevivePower, _player.CurrentNode);
-                    _player.SetPower(0, false);
+                    _player.SetPower(0, false, false);
                     EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
                     _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
                     return;
@@ -247,7 +247,7 @@ namespace HeroTower.Player
                     && vfxType != InteractionResultType.DeBuffCollected;
 
                 if (shouldApplyPowerBeforeRewardAnim)
-                    _player.SetPower(finalPower, false);
+                    _player.SetPower(finalPower, false, false);
 
                 if (hasSpecialEffect && _player.SpineAnimator != null)
                     await _player.SpineAnimator.PlayDanceRewardAsync(ct);
@@ -255,7 +255,7 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
 
                 if (!shouldApplyPowerBeforeRewardAnim && finalPower != _player.CurrentPower)
-                    _player.SetPower(finalPower, false);
+                    _player.SetPower(finalPower, false, false);
             }
             catch (OperationCanceledException) { }
             finally
@@ -294,7 +294,7 @@ namespace HeroTower.Player
                         return;
 
                     rewardRoomPower = nextPower;
-                    _player.SetPower(rewardRoomPower, false);
+                    _player.SetPower(rewardRoomPower, false, false);
                 }
                 
                 await rewardRoom.PlayOpenAsync(visibleRewardEntries, ct, _ =>
