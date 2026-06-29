@@ -192,11 +192,11 @@ namespace HeroTower.Editor
                     EditorUtility.SetDirty(_levelConfig);
                 }
                 
-                var nextLevelTheme = (LevelTheme)EditorGUILayout.EnumPopup("Level Theme", _levelConfig.levelTheme);
-                if (nextLevelTheme != _levelConfig.levelTheme)
+                var nextLevelTheme = (EnemyTheme)EditorGUILayout.EnumPopup("Level Theme", _levelConfig.enemyTheme);
+                if (nextLevelTheme != _levelConfig.enemyTheme)
                 {
                     Undo.RecordObject(_levelConfig, "Change level theme");
-                    _levelConfig.levelTheme = nextLevelTheme;
+                    _levelConfig.enemyTheme = nextLevelTheme;
                     EditorUtility.SetDirty(_levelConfig);
                 }
             }

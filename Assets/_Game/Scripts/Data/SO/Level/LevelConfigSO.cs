@@ -5,6 +5,7 @@ using HeroTower.Map;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace HeroTower.Level
 {
@@ -19,9 +20,15 @@ namespace HeroTower.Level
         [LabelWidth(100)]
         public LevelType levelType;
 
+        [FormerlySerializedAs("levelTheme")]
         [BoxGroup("Level Info")]
         [LabelWidth(100)]
-        public LevelTheme levelTheme;
+        public EnemyTheme enemyTheme;
+        
+        [BoxGroup("Level Info")]
+        [LabelWidth(100)]
+        public MapType mapType;
+        
         // ─── Map ─────────────────────────────────────────────────────────────────
 
         [BoxGroup("Map")]

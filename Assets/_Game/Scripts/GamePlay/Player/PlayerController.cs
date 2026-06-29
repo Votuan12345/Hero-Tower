@@ -108,6 +108,7 @@ namespace HeroTower.Player
         private Vector3 _lastPosition;
         private Vector3 _currentMoveAnchorWorld;
         private const float PathPointEpsilon = 0.001f;
+        private const float SortingMarkerSearchDistance = 0.15f;
         private int _projectedPower;
         private bool _hasProjectedPower;
 
@@ -129,6 +130,18 @@ namespace HeroTower.Player
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
+
+        private readonly struct PathSortingMarker
+        {
+            public readonly int WaypointIndex;
+            public readonly MapNode Node;
+
+            public PathSortingMarker(int waypointIndex, MapNode node)
+            {
+                WaypointIndex = waypointIndex;
+                Node = node;
+            }
+        }
 
         #endregion
 
@@ -403,7 +416,7 @@ namespace HeroTower.Player
             StateMachine.MovingState.Setup(nodePath);
             StateMachine.ChangeState(StateMachine.MovingState);
             MovementStarted?.Invoke();
-            RefreshSortingForNode(destination);
+            RefreshSortingForNode(CurrentNode);
 
             foreach (var node in nodePath)
                 node.MarkVisited();
@@ -418,6 +431,18 @@ namespace HeroTower.Player
             PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
 
             _currentWorldPath = worldPath;
+            var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath);
+            var nextSortingMarkerIndex = 0;
+
+            void ApplySortingMarkersUpTo(int waypointIndex)
+            {
+                while (nextSortingMarkerIndex < sortingMarkers.Count &&
+                       sortingMarkers[nextSortingMarkerIndex].WaypointIndex <= waypointIndex)
+                {
+                    RefreshSortingForNode(sortingMarkers[nextSortingMarkerIndex].Node);
+                    nextSortingMarkerIndex++;
+                }
+            }
 
             var visualPath = BuildVisualPath(transform.position, worldPath);
             pathVisualizer?.ShowPath(visualPath);
@@ -433,6 +458,7 @@ namespace HeroTower.Player
                 .DOPath(worldPath, moveSpeed, pathType)
                 .SetSpeedBased()
                 .SetEase(Ease.Linear)
+                .OnWaypointChange(ApplySortingMarkersUpTo)
                 .OnUpdate(() =>
                 {
                     pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
@@ -503,6 +529,52 @@ namespace HeroTower.Player
             result[0] = startPos;
             worldPath.CopyTo(result, 1);
             return result;
+        }
+
+        private static List<PathSortingMarker> BuildPathSortingMarkers(List<MapNode> nodePath, Vector3[] worldPath)
+        {
+            var markers = new List<PathSortingMarker>();
+            if (nodePath == null || nodePath.Count <= 2) return markers;
+            if (worldPath == null || worldPath.Length == 0) return markers;
+
+            var searchStartIndex = 0;
+            for (int i = 1; i < nodePath.Count - 1; i++)
+            {
+                var node = nodePath[i];
+                if (node == null) continue;
+
+                if (!TryFindPathPointIndex(worldPath, node.transform.position, searchStartIndex, out var waypointIndex))
+                    continue;
+
+                markers.Add(new PathSortingMarker(waypointIndex, node));
+                searchStartIndex = Mathf.Min(waypointIndex + 1, worldPath.Length - 1);
+            }
+
+            return markers;
+        }
+
+        private static bool TryFindPathPointIndex(
+            Vector3[] worldPath,
+            Vector3 targetPosition,
+            int startIndex,
+            out int waypointIndex)
+        {
+            waypointIndex = -1;
+            if (worldPath == null || worldPath.Length == 0) return false;
+
+            var from = Mathf.Clamp(startIndex, 0, worldPath.Length - 1);
+            var bestSqrDistance = float.MaxValue;
+            for (int i = from; i < worldPath.Length; i++)
+            {
+                var sqrDistance = (worldPath[i] - targetPosition).sqrMagnitude;
+                if (sqrDistance >= bestSqrDistance) continue;
+
+                bestSqrDistance = sqrDistance;
+                waypointIndex = i;
+            }
+
+            return waypointIndex >= 0 &&
+                   bestSqrDistance <= SortingMarkerSearchDistance * SortingMarkerSearchDistance;
         }
 
         private void AlignPathStartToCurrentAnchor(ref Vector3[] worldPath)

@@ -14,8 +14,7 @@ namespace HeroTower.Entities
         
         public override EntityType EntityType => EntityType.Boss;
 
-        [Header("Boss Anim Duration (Phase 1 stub)")] [SerializeField]
-        private float roarDuration = 1f;
+        [SerializeField] private float roarDuration = 1f;
 
         private BossEntityDataSO _bossData;
 

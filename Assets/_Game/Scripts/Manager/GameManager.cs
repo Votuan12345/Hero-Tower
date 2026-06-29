@@ -161,7 +161,7 @@ public sealed class GameManager : Singleton<GameManager>
         flowToken.ThrowIfCancellationRequested();
 
         float loadStartTime = Time.realtimeSinceStartup;
-        await LoadLevelImmediateAsync(levelId, flowToken);
+        await LoadLevelImmediateAsync(levelId, reuseMapInstance: false, flowToken);
         float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
 
         GameLogger.Log("Await Addressable: " + loadElapsedTime);
@@ -194,7 +194,7 @@ public sealed class GameManager : Singleton<GameManager>
         ShowGameplayForLevelLoad();
 
         float loadStartTime = Time.realtimeSinceStartup;
-        await LoadLevelImmediateAsync(levelId, flowToken);
+        await LoadLevelImmediateAsync(levelId, reuseMapInstance: true, flowToken);
         float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
 
         GameLogger.Log("Reload Level: " + loadElapsedTime);
@@ -256,7 +256,10 @@ public sealed class GameManager : Singleton<GameManager>
             cancellationToken: token);
     }
     
-    private async UniTask LoadLevelImmediateAsync(int levelId, CancellationToken flowToken)
+    private async UniTask LoadLevelImmediateAsync(
+        int levelId,
+        bool reuseMapInstance,
+        CancellationToken flowToken)
     {
         if (_claimedRewardRoomKeyLevelId != levelId)
         {
@@ -270,7 +273,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (_levelLoader == null)
             _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
 
-        var config = await _levelLoader.LoadLevelAsync(levelId, flowToken);
+        var config = await _levelLoader.LoadLevelAsync(levelId, reuseMapInstance, flowToken);
         if (config == null) return;
 
         BoosterManager.Instance?.SetLevelContext(config);
@@ -294,7 +297,7 @@ public sealed class GameManager : Singleton<GameManager>
             return;
         }
 
-        levelBackgroundController?.ApplyTheme(_currentConfig.levelTheme);
+        levelBackgroundController?.ApplyTheme(_currentConfig.mapType);
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
@@ -485,7 +488,7 @@ public sealed class GameManager : Singleton<GameManager>
 
             if (!flowToken.IsCancellationRequested)
             {
-                UIManager.Instance?.InGameUI?.SetIntroMode(false);
+                UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
                 cameraController?.SetInputEnabled(true);
                 player?.SetInputEnabled(true);
             }
@@ -497,7 +500,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (flowToken.IsCancellationRequested) return;
 
         _introRunning = false;
-        UIManager.Instance?.InGameUI?.SetIntroMode(false);
+        UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
         cameraController?.SetInputEnabled(true);
         player?.SetInputEnabled(true);
     }

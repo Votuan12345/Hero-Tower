@@ -6,13 +6,13 @@ namespace HeroTower.Level
     public class LevelBackgroundController : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer backgroundRenderer;
-        [SerializeField] private LevelThemeVisualConfigSO themeVisualConfig;
+        [SerializeField] private MapTypeVisualConfigSO themeVisualConfig;
 
-        public void ApplyTheme(LevelTheme theme)
+        public void ApplyTheme(MapType mapType)
         {
             if (backgroundRenderer == null || themeVisualConfig == null) return;
 
-            backgroundRenderer.color = themeVisualConfig.GetBackgroundColor(theme);
+            backgroundRenderer.color = themeVisualConfig.GetBackgroundColor(mapType);
         }
     }
 }

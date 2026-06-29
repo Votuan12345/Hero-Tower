@@ -1,5 +1,6 @@
 ﻿using System.Threading;
 using Cysharp.Threading.Tasks;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -8,7 +9,7 @@ namespace HeroTower.Map
 {
     public sealed class MapAddressableProvider
     {
-        private AsyncOperationHandle<GameObject>? _currentHandle;
+        private readonly Dictionary<string, AsyncOperationHandle<GameObject>> _handles = new();
 
         public async UniTask<MapController> LoadMapAsync(
             MapGraphSO mapGraphSO,
@@ -36,23 +37,33 @@ namespace HeroTower.Map
                 return null;
             }
 
-            var handle = Addressables.LoadAssetAsync<GameObject>(reference.RuntimeKey);
-            _currentHandle = handle;
+            var key = reference.RuntimeKey.ToString();
+            var loadedNewHandle = false;
+
+            if (!_handles.TryGetValue(key, out var handle) || !handle.IsValid())
+            {
+                handle = Addressables.LoadAssetAsync<GameObject>(reference.RuntimeKey);
+                _handles[key] = handle;
+                loadedNewHandle = true;
+            }
 
             try
             {
-                await UniTask.WaitUntil(() => handle.IsDone, cancellationToken: token);
+                if (!handle.IsDone)
+                    await UniTask.WaitUntil(() => handle.IsDone, cancellationToken: token);
             }
             catch (System.OperationCanceledException)
             {
-                Release();
+                if (loadedNewHandle)
+                    Release(key);
+
                 throw;
             }
 
             if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
             {
                 Debug.LogError($"[MapAddressableProvider] Failed to load map prefab for '{mapGraphSO.name}'.");
-                Release();
+                Release(key);
                 return null;
             }
 
@@ -66,16 +77,23 @@ namespace HeroTower.Map
             return null;
         }
 
-        public void Release()
+        public void ReleaseAll()
         {
-            if (_currentHandle == null)
+            foreach (var key in new List<string>(_handles.Keys))
+                Release(key);
+        }
+
+        public void Release() => ReleaseAll();
+
+        private void Release(string key)
+        {
+            if (!_handles.TryGetValue(key, out var handle))
                 return;
 
-            var handle = _currentHandle.Value;
             if (handle.IsValid())
                 Addressables.Release(handle);
 
-            _currentHandle = null;
+            _handles.Remove(key);
         }
     }
 }
