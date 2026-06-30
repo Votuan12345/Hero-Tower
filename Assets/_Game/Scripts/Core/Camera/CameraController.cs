@@ -122,7 +122,7 @@ namespace HeroTower.Camera
             LeanTouch.OnFingerUp -= HandleFingerUp;
             UnsubscribePlayerEvents();
 
-            _returnTween?.Kill();
+            KillReturnTween();
             _activeFinger = null;
         }
 
@@ -167,7 +167,7 @@ namespace HeroTower.Camera
             
             if (_state == CameraState.Returning)
             {
-                _returnTween?.Kill();
+                KillReturnTween();
                 _state = CameraState.Following;
             }
         }
@@ -190,7 +190,7 @@ namespace HeroTower.Camera
 
             if (_state != CameraState.Panning)
             {
-                _returnTween?.Kill();
+                KillReturnTween();
                 _state = CameraState.Panning;
             }
             
@@ -265,6 +265,7 @@ namespace HeroTower.Camera
             if (_mainCamera == null) return;
             _halfScreenHeight = _mainCamera.orthographicSize;
             _halfScreenWidth = _mainCamera.orthographicSize * _mainCamera.aspect;
+
             _anchorLimtX = limitX - _halfScreenWidth;
             _anchorLimitY = limitY - _halfScreenHeight;
         }
@@ -272,7 +273,7 @@ namespace HeroTower.Camera
 
         private void StartFocusTween(float duration)
         {
-            _returnTween?.Kill();
+            KillReturnTween();
             _state = CameraState.Returning;
 
             if (duration <= 0f)
@@ -289,9 +290,18 @@ namespace HeroTower.Camera
                 .OnUpdate(InvalidateVirtualCamera)
                 .OnComplete(() =>
                 {
+                    _returnTween = null;
                     _state = CameraState.Following;
                     InvalidateVirtualCamera();
                 });
+        }
+
+        private void KillReturnTween()
+        {
+            if (_returnTween != null && _returnTween.IsActive())
+                _returnTween.Kill();
+
+            _returnTween = null;
         }
 
         private void CancelActivePan()
@@ -390,7 +400,7 @@ namespace HeroTower.Camera
         public async UniTask PlayIntroPathAsync(IReadOnlyList<Transform> targets, CancellationToken token)
         {
             _activeFinger = null;
-            _returnTween?.Kill();
+            KillReturnTween();
             _state = CameraState.Returning;
 
             var path = new List<Vector3>();
@@ -427,7 +437,10 @@ namespace HeroTower.Camera
                     .OnUpdate(InvalidateVirtualCamera);
             }
 
-            await _returnTween.ToUniTask(cancellationToken: token);
+            await _returnTween.ToUniTask(
+                TweenCancelBehaviour.CancelAwait,
+                cancellationToken: token);
+            _returnTween = null;
             _state = CameraState.Following;
 
             InvalidateVirtualCamera();
@@ -436,7 +449,7 @@ namespace HeroTower.Camera
         public async UniTask PlayIntroReturnToFollowTargetAsync(CancellationToken token)
         {
             _activeFinger = null;
-            _returnTween?.Kill();
+            KillReturnTween();
             _state = CameraState.Returning;
 
             _returnTween = Anchor
@@ -445,7 +458,10 @@ namespace HeroTower.Camera
                 .SetEase(introEase)
                 .OnUpdate(InvalidateVirtualCamera);
 
-            await _returnTween.ToUniTask(cancellationToken: token);
+            await _returnTween.ToUniTask(
+                TweenCancelBehaviour.CancelAwait,
+                cancellationToken: token);
+            _returnTween = null;
             _state = CameraState.Following;
 
             InvalidateVirtualCamera();
@@ -454,7 +470,7 @@ namespace HeroTower.Camera
         [Button("Focus Player")]
         public void FocusPlayer()
         {
-            _returnTween?.Kill();
+            KillReturnTween();
             _activeFinger = null;
             StartFocusTween(focusDuration);
         }
@@ -462,7 +478,7 @@ namespace HeroTower.Camera
         [Button("Reset Camera")]
         public void ResetCamera()
         {
-            _returnTween?.Kill();
+            KillReturnTween();
             _activeFinger = null;
             _state = CameraState.Following;
             Anchor.localPosition = _followLocalPosition;
@@ -476,7 +492,7 @@ namespace HeroTower.Camera
 
         public void SnapToFollowTarget()
         {
-            _returnTween?.Kill();
+            KillReturnTween();
             _activeFinger = null;
             StartFocusTween(0f);
         }

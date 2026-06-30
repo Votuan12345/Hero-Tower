@@ -105,10 +105,15 @@ public class ThemeProgressBar : MonoBehaviour
             
             if(!gameObject.activeSelf) gameObject.SetActive(true);
             
-            var sequence = DOTween.Sequence().SetLink(gameObject);
+            var sequence = DOTween.Sequence()
+                .SetUpdate(true)
+                .SetLink(gameObject);
 
             if (_rectTransform != null)
-                sequence.Join(_rectTransform.DOScale(_baseScale, enterDuration).SetEase(enterEase));
+                sequence.Join(_rectTransform
+                    .DOScale(_baseScale, enterDuration)
+                    .SetEase(enterEase)
+                    .SetUpdate(true));
             
             sequence.OnComplete(ShowImmediate);
             _enterTween = sequence;

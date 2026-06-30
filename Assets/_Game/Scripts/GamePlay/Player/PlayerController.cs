@@ -748,14 +748,14 @@ namespace HeroTower.Player
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
         #region Power
-        public void SetPower(int power, bool isVFX = true, bool isSFX = true)
+        public void SetPower(int power, bool isVfx = true, bool isSfx = true)
         {
-            if (power > 0 && isVFX)
+            if (power > 0 && isVfx)
             {
                 vfxPowerUp?.SetActive(true);
             }
 
-            if (power > 0 && isSFX)
+            if (power > 0 && isSfx)
             {
                 AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxGetPoint);
             }
@@ -942,6 +942,11 @@ namespace HeroTower.Player
             if (_isDying)
                 return;
 
+            EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+            {
+                Type = VibrationType.Medium
+            });
+            
             AudioManager.Instance.PlayPlayerHurt();
 
             var reactionToken = BeginHurtReaction(ct, out var version);

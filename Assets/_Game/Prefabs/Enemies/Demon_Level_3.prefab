@@ -116,7 +116,7 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 3
+  m_SortingLayer: 4
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &2785853620682919777
@@ -176,9 +176,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainSkeleton: {fileID: 2785853620682919777}
   dieSkeleton: {fileID: 0}
-  disableObjectsWhenDead:
-  - {fileID: 5552982624236422727}
-  - {fileID: 6338200804997579908}
 --- !u!1 &4826862045989180615
 GameObject:
   m_ObjectHideFlags: 0
@@ -249,8 +246,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: -1813620069
-  m_SortingLayer: 3
+  m_SortingLayerID: -1972224071
+  m_SortingLayer: 1
   m_SortingOrder: -3
   m_Sprite: {fileID: 21300000, guid: b140dbe19b6afad49946b4d9da3864ac, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -313,6 +310,8 @@ MonoBehaviour:
   _powerDisplay: {fileID: 7372292570238174397}
   renderers:
   - {fileID: 1649559877776340376}
+  effectFloorRenderers:
+  - {fileID: 1899680853306246318}
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets:
@@ -449,7 +448,7 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 3
+  m_SortingLayer: 4
   m_SortingOrder: -1
   m_Sprite: {fileID: 21300000, guid: 529db5348877770479936785736a2401, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

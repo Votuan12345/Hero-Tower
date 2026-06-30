@@ -243,29 +243,51 @@ namespace HeroTower.Map
             allNodes = GetComponentsInChildren<MapNode>(true).ToList();
 
             var createdCount = 0;
-            var assignedCount = 0;
+            var deletedCount = 0;
+            var skippedCount = 0;
 
             UnityEditor.Undo.IncrementCurrentGroup();
             var undoGroup = UnityEditor.Undo.GetCurrentGroup();
-            UnityEditor.Undo.SetCurrentGroupName("Ensure node power displays");
+            UnityEditor.Undo.SetCurrentGroupName("Recreate node power displays");
 
             foreach (var node in allNodes)
             {
                 if (node == null) continue;
 
-                var existing = node.GetComponentInChildren<PowerDisplay>(true);
-                if (existing != null)
+                // Lấy toàn bộ PowerDisplay đang nằm trong node này.
+                // Filter thêm để tránh xóa nhầm PowerDisplay của node con nếu sau này có nested node.
+                var existingDisplays = node
+                    .GetComponentsInChildren<PowerDisplay>(true)
+                    .Where(display => display != null && display.GetComponentInParent<MapNode>(true) == node)
+                    .ToArray();
+
+                foreach (var display in existingDisplays)
                 {
-                    node.AssignPowerDisplay(existing);
-                    assignedCount++;
-                    continue;
+                    if (display == null) continue;
+
+                    // Tránh trường hợp PowerDisplay nằm trực tiếp trên chính GameObject node,
+                    // vì DestroyObjectImmediate(display.gameObject) sẽ xóa luôn node.
+                    if (display.gameObject == node.gameObject)
+                    {
+                        UnityEditor.Undo.DestroyObjectImmediate(display);
+                        deletedCount++;
+                        continue;
+                    }
+
+                    UnityEditor.Undo.DestroyObjectImmediate(display.gameObject);
+                    deletedCount++;
                 }
 
-                var instanceGo = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(powerDisplayPrefab.gameObject, node.transform);
+                var instanceGo = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(
+                    powerDisplayPrefab.gameObject,
+                    node.transform);
+
                 var instance = instanceGo != null ? instanceGo.GetComponent<PowerDisplay>() : null;
+
                 if (instance == null)
                 {
                     GameLogger.LogWarning($"[MapController] Cannot instantiate PowerDisplay for node {node.name}.");
+                    skippedCount++;
                     continue;
                 }
 
@@ -275,15 +297,22 @@ namespace HeroTower.Map
                 instance.transform.localScale = Vector3.one;
 
                 UnityEditor.Undo.RegisterCreatedObjectUndo(instance.gameObject, "Create node power display");
+
                 node.AssignPowerDisplay(instance);
+
+                UnityEditor.EditorUtility.SetDirty(node);
+                UnityEditor.EditorUtility.SetDirty(instance);
+
                 createdCount++;
             }
 
             UnityEditor.Undo.CollapseUndoOperations(undoGroup);
+
             UnityEditor.EditorUtility.SetDirty(this);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
 
-            GameLogger.Log($"[MapController] PowerDisplay check done. Created={createdCount}, Assigned={assignedCount}.");
+            Debug.Log(
+                $"[MapController] PowerDisplay recreate done. Deleted={deletedCount}, Created={createdCount}, Skipped={skippedCount}.");
         }
 #endif
     }

@@ -7,12 +7,14 @@ using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class LoadingLevelTween : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI loadingText;
     [SerializeField] private string baseText = "Loading";
     [SerializeField] private float interval = 0.35f;
+    [SerializeField] private Image loadingImage;
     
     private CancellationTokenSource _cts;
 
@@ -30,6 +32,13 @@ public class LoadingLevelTween : MonoBehaviour
     {
         StopAnimate();
 
+        var gameManager = GameManager.Instance;
+        if (DataManager.Instance != null && gameManager != null)
+        {
+            var level = DataManager.Instance.PlayerData.CurrentLevelId;
+            var colorTheme = gameManager.GetColorTheme(gameManager.GetMapType(level));
+            loadingImage.color = colorTheme;
+        } 
         _cts = new CancellationTokenSource();
         AnimateAsync(_cts.Token).Forget();
     }

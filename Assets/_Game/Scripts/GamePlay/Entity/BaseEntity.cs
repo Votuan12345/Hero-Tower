@@ -15,7 +15,8 @@ namespace HeroTower.Entities
         [SerializeField] protected Transform model;
         [SerializeField] protected PowerDisplay _powerDisplay;
         [SerializeField] protected List<Renderer> renderers = new();
-
+        [SerializeField] protected List<Renderer> effectFloorRenderers = new();
+        
         [Header("Highlight")] [SerializeField] protected GameObject OutlineOb;
         [SerializeField] private Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
         [SerializeField] private List<SkeletonAnimation> spineHighlightTargets = new();
@@ -109,6 +110,14 @@ namespace HeroTower.Entities
 
                 ren.sortingLayerName = GameConst.EntitySortingLayer;
                 ren.sortingOrder = order;
+            }
+
+            foreach (var effectRenderer in effectFloorRenderers)
+            {
+                if(effectRenderer == null) continue;
+                
+                effectRenderer.sortingLayerName = GameConst.EntitySortingLayer;
+                effectRenderer.sortingOrder = order - 1;
             }
         }
 
@@ -245,6 +254,38 @@ namespace HeroTower.Entities
             {
                 OutlineOb = null;
             }
+        }
+
+        [Button("Find And Set Shadow")]
+        protected virtual void FindAndSetShadow()
+        {
+            var shadow = FindShadow();
+
+            if (shadow != null)
+            {
+                var render =  shadow.GetComponent<SpriteRenderer>();
+
+                if (render != null)
+                {
+                    render.sortingLayerName = GameConst.ShadowSortingLayer;
+                    Debug.Log(gameObject.name + ": ShadowSortingLayer: " + render.sortingLayerName);
+                }
+            }
+        }
+
+        protected virtual Transform FindShadow()
+        {
+            var shadow = model.Find("Shadow");
+            if (shadow == null)
+            {
+                for (int i = model.childCount - 1; i >= 0; i--)
+                {
+                    shadow = model.GetChild(0).Find("Shadow");
+                    if(shadow != null) break;
+                }
+            }
+
+            return shadow;
         }
     }
 }
