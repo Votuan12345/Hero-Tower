@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
@@ -7,17 +8,18 @@ using HeroTower.Map;
 using HeroTower.Shared;
 using UnityEngine;
 using EPOOutline;
+using Sirenix.OdinInspector;
+using UnityEngine.Serialization;
 
 namespace HeroTower.Entities
 {
     public class ItemEntity : BaseEntity
     {
-        [SerializeField] protected Outlinable outline;
+        [SerializeField] protected List<Outlinable> outlines;
         [SerializeField] protected GameObject adsObject;
         
         protected int _value;
         protected ItemType _type;
-        protected IItemInteractVisual _interactVisual;
         
         public override EntityType EntityType => EntityType.Item;
         public override int Power => _value;
@@ -34,7 +36,7 @@ namespace HeroTower.Entities
         
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
+        public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
             bool requireRewardedAd = false)
         {
             base.Initialize(data);
@@ -43,8 +45,6 @@ namespace HeroTower.Entities
             _type = overrideType ?? data.itemType;
             RequireRewardedAd = requireRewardedAd;
             if(adsObject != null) adsObject.SetActive(requireRewardedAd);
-            CacheInteractVisual();
-            _interactVisual?.ResetInteractVisual();
             
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
@@ -99,29 +99,33 @@ namespace HeroTower.Entities
 
         public virtual UniTask PlayInteractVisualAsync(CancellationToken ct)
         {
-            CacheInteractVisual();
-            return _interactVisual != null
-                ? _interactVisual.PlayInteractVisualAsync(ct)
-                : UniTask.CompletedTask;
+            return UniTask.CompletedTask;
         }
 
         public override void SetOutline(bool enabled)
         {
             base.SetOutline(enabled);
-            if (outline == null)
+            if (outlines == null)
                 return;
 
-            outline.enabled = !HasSpineHighlightTargets && enabled;
+            foreach (var outline in outlines)
+            {
+                outline.enabled = !HasSpineHighlightTargets && enabled;
+            }
         }
 
         protected virtual void PlayCollectEffect()
         {
             RequestDespawn();
         }
-
-        protected virtual void CacheInteractVisual()
+        
+        #if UNITY_EDITOR
+        [Button]
+        private void FindOutlinables()
         {
-            _interactVisual = null;
+            outlines = new List<Outlinable>();
+            outlines.AddRange(GetComponentsInChildren<Outlinable>());
         }
+        #endif
     }
 }

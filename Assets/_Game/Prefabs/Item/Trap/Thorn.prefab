@@ -82,8 +82,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 3
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &6394811461525626966
 MonoBehaviour:
@@ -227,8 +227,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 4
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &2788615837545892064
 MonoBehaviour:
@@ -301,7 +301,7 @@ GameObject:
   - component: {fileID: 6662405354263641309}
   - component: {fileID: 8976018239739232432}
   m_Layer: 0
-  m_Name: Spike
+  m_Name: Thorn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -351,10 +351,27 @@ MonoBehaviour:
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets:
+  - {fileID: 6394811461525626966}
+  - {fileID: 1229192952286857508}
+  - {fileID: 1057360691867748266}
+  - {fileID: 9010220534356238372}
+  - {fileID: 6610968484010634529}
   - {fileID: 2788615837545892064}
-  outline: {fileID: 0}
+  - {fileID: 163796462093643218}
+  - {fileID: 6175185453652679388}
+  - {fileID: 8647904600472064574}
+  outlines: []
   adsObject: {fileID: 0}
-  interactVisualBehaviour: {fileID: 2788615837545892064}
+  interactVisualBehaviours:
+  - {fileID: 5340125425712894364}
+  - {fileID: 5238534350247046644}
+  - {fileID: 3471861575656962670}
+  - {fileID: 9185569300608551088}
+  - {fileID: 8314343877178168919}
+  - {fileID: 2322895718024161573}
+  - {fileID: 2901429179564831000}
+  - {fileID: 4481197048285333401}
+  - {fileID: 8444582290710337307}
   triggerSfx: {fileID: 8300000, guid: 0946a0b2fb799114abd70904385b6a67, type: 3}
   shakeCamera: 0
   shakeForce: 1
@@ -440,8 +457,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 5
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &6175185453652679388
 MonoBehaviour:
@@ -585,7 +602,7 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &1057360691867748266
@@ -730,8 +747,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 6
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &1229192952286857508
 MonoBehaviour:
@@ -875,8 +892,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 1
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &9010220534356238372
 MonoBehaviour:
@@ -1020,8 +1037,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 2
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &6610968484010634529
 MonoBehaviour:
@@ -1165,8 +1182,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 8
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &8647904600472064574
 MonoBehaviour:
@@ -1310,8 +1327,8 @@ MeshRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 2
-  m_SortingOrder: 0
+  m_SortingLayer: 3
+  m_SortingOrder: 7
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!114 &163796462093643218
 MonoBehaviour:
@@ -1414,7 +1431,7 @@ PrefabInstance:
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4.12
+      value: 5.11
       objectReference: {fileID: 0}
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}

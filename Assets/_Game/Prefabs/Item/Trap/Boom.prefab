@@ -392,9 +392,19 @@ MonoBehaviour:
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets: []
-  outline: {fileID: 6279450678900083377}
+  outlines:
+  - {fileID: 6279450678900083377}
+  - {fileID: 44829751449432814}
+  - {fileID: 4480251031575232653}
+  - {fileID: 1351812502607707082}
+  - {fileID: 287218634951365240}
   adsObject: {fileID: 0}
-  interactVisualBehaviour: {fileID: 4817999896037898740}
+  interactVisualBehaviours:
+  - {fileID: 4817999896037898740}
+  - {fileID: 1943036947232356382}
+  - {fileID: 2263986857368739620}
+  - {fileID: 4013455207853359719}
+  - {fileID: 5568749516153348573}
   triggerSfx: {fileID: 8300000, guid: 9d4ea46167e7e7741aceb1d40b466ae3, type: 3}
   shakeCamera: 1
   shakeForce: 0.8
@@ -940,7 +950,7 @@ PrefabInstance:
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5.25
+      value: 6.43
       objectReference: {fileID: 0}
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
@@ -1050,6 +1060,21 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
         type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
+        type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -1096,6 +1121,11 @@ PrefabInstance:
     - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6649054028639474542, guid: 17749527f24a38e4a8518725a42d1df3,
+        type: 3}
+      propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6649054028645614184, guid: 17749527f24a38e4a8518725a42d1df3,

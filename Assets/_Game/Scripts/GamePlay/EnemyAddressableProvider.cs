@@ -8,7 +8,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace HeroTower.Level
 {
-    public sealed class EntityAddressableProvider
+    public sealed class EnemyAddressableProvider
     {
         private readonly Dictionary<string, AsyncOperationHandle<GameObject>> _handlesByKey = new();
         private readonly Dictionary<EnemyDataSO, GameObject> _prefabsByData = new();
