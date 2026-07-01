@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading;
+using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using HeroTower.Map;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace HeroTower.Entities
 
         private RewardRoomDataSO _rewardRoomData;
         private int _power = 0;
+        private string _powerTypeTxt = "";
         
         public override EntityType EntityType => EntityType.RewardRoom;
         public override int Power => _power;
@@ -23,7 +25,24 @@ namespace HeroTower.Entities
 
         public void Initialize(RewardRoomDataSO data, MapNode node)
         {
-            _power = data.GetTotalPower();
+            var totalPowerAdd = data.GetTotalPowerAdd();
+            var totalPowerMuti = data.GetTotalPowerMultiplier();
+
+            if (totalPowerMuti > 1)
+            {
+                _power = totalPowerMuti;
+                _powerTypeTxt = "x";
+            }
+            else if (totalPowerAdd > 0)
+            {
+                _power = totalPowerAdd;
+                _powerTypeTxt = "+";
+            }
+            else
+            {
+                _power = 0;
+                _powerTypeTxt = "";
+            }
             
             base.Initialize(data);
             _rewardRoomData = data;
@@ -76,7 +95,7 @@ namespace HeroTower.Entities
             if (_powerDisplay == null) return;
 
             if (Power <= 0) _powerDisplay.Show("?");
-            else _powerDisplay.Show(Power.ToString());
+            else _powerDisplay.Show(ZString.Concat(_powerTypeTxt, Power));
         }
         
         public override void RefreshPowerTextVisual()

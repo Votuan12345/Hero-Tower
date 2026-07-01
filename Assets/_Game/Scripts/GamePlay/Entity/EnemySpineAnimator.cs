@@ -132,9 +132,19 @@ namespace HeroTower.Entities
             {
                 throw;
             }
-            
+
             if (returnToIdle && animName != AnimDie)
+            {
                 skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+            }
+        }
+
+        protected virtual void SetupBeforeIdleAnimation()
+        {
+            if (!mainSkeleton.gameObject.activeSelf)
+            {
+                mainSkeleton.gameObject.SetActive(true);
+            }
         }
 
         protected static Color GetSkeletonColor(Skeleton skeleton)
