@@ -36,9 +36,10 @@ namespace HeroTower.Entities
         [Tooltip("Coin: amount. Key: amount. Power Add: +power. Power Multiply: x value.")]
         public int value = 1;
 
-        public bool IsPowerReward => powerMode != RewardRoomPowerMode.None;
-        public bool IsItemReward => rewardType == RewardRoomRewardType.Item;
-
+        public bool IsPowerReward => powerMode != RewardRoomPowerMode.None && IsPowerMode;
+        public bool IsItemReward => rewardType == RewardRoomRewardType.Item && IsPowerMode;
+        public bool IsPowerMode => rewardType is  RewardRoomRewardType.Power or RewardRoomRewardType.Item;
+        
         public int ApplyPower(int currentPower)
         {
             return powerMode switch
@@ -48,7 +49,8 @@ namespace HeroTower.Entities
                 _ => currentPower
             };
         }
-
+        
+        #region Editor
         private bool ShowValue()
         {
             return rewardType is RewardRoomRewardType.Coin
@@ -65,6 +67,8 @@ namespace HeroTower.Entities
         {
             return rewardType == RewardRoomRewardType.Item;
         }
+        #endregion
+        
     }
 
     [CreateAssetMenu(fileName = "RewardRoom_", menuName = "HeroTower/Entities/Reward Room")]
@@ -73,15 +77,18 @@ namespace HeroTower.Entities
         [Header("Reward Room")]
         public List<RewardRoomRewardEntry> rewards = new();
 
-        public int GetPreviewPower(int startPower = 1)
+        public int GetTotalPower()
         {
-            var power = Mathf.Max(1, startPower);
+            int power = 0;
+
             foreach (var reward in rewards)
             {
-                if (reward == null) continue;
+                if(reward == null) continue;
+                if(!reward.IsPowerMode) continue;
+                
                 power = reward.ApplyPower(power);
             }
-
+            
             return power;
         }
     }

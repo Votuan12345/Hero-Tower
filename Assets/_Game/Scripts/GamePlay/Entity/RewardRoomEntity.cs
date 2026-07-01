@@ -13,15 +13,18 @@ namespace HeroTower.Entities
         [SerializeField] private RewardRoomVisual visual;
 
         private RewardRoomDataSO _rewardRoomData;
-
+        private int _power = 0;
+        
         public override EntityType EntityType => EntityType.RewardRoom;
-        public override int Power => 0;
+        public override int Power => _power;
         public IReadOnlyList<RewardRoomRewardEntry> Rewards => _rewardRoomData != null
             ? _rewardRoomData.rewards
             : System.Array.Empty<RewardRoomRewardEntry>();
 
         public void Initialize(RewardRoomDataSO data, MapNode node)
         {
+            _power = data.GetTotalPower();
+            
             base.Initialize(data);
             _rewardRoomData = data;
             chestAnimator?.Init();
@@ -41,7 +44,8 @@ namespace HeroTower.Entities
             System.Action<RewardRoomRewardEntry> onRewardHidden = null)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
-
+            SetPowerTextVisible(false);
+            
             if (chestAnimator != null)
             {
                 chestAnimator.ShowVfxOpenChest(true);
@@ -65,6 +69,19 @@ namespace HeroTower.Entities
 
             OnRemoved();
             RequestDespawn();
+        }
+        
+        protected override void UpdateCurrentPowerText()
+        {
+            if (_powerDisplay == null) return;
+
+            if (Power <= 0) _powerDisplay.Show("?");
+            else _powerDisplay.Show(Power.ToString());
+        }
+        
+        public override void RefreshPowerTextVisual()
+        {
+
         }
     }
 }
