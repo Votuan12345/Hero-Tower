@@ -152,6 +152,11 @@ namespace HeroTower.Player
 
             if (hitEvent == null || hitEvent.playTargetHurt)
             {
+                EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+                {
+                    Type = VibrationType.Light
+                });
+                
                 _remainingPowerHitEvents--;
                 
                 if (_remainingPowerHitEvents <= 0)

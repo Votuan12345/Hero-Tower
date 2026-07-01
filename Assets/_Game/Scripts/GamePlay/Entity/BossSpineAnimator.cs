@@ -17,11 +17,16 @@ namespace HeroTower.Entities
             {
                 mainSkeleton.gameObject.SetActive(false);
                 roarSkeleton.gameObject.SetActive(true);
-                
-                await PlayOneShotAsync(roarSkeleton, AnimRoar, ct);
-                
-                roarSkeleton.gameObject.SetActive(false);
-                mainSkeleton.gameObject.SetActive(true);
+
+                try
+                {
+                    await PlayOneShotAsync(roarSkeleton, AnimRoar, ct);
+                }
+                finally
+                {
+                    roarSkeleton.gameObject.SetActive(false);
+                    mainSkeleton.gameObject.SetActive(true);
+                }
             }
             else
             {

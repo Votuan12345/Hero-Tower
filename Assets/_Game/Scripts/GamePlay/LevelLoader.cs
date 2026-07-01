@@ -289,9 +289,11 @@ namespace HeroTower.Level
                 {
                     var entry = cfg.entities[i];
                     if (entry?.data == null) continue;
-
-                    Vector2 offset = cfg.offsets[i];
-
+                    
+                    Vector2 offset = (cfg.offsets != null && i < cfg.offsets.Count)
+                        ? cfg.offsets[i]
+                        : Vector2.zero;
+                    
                     Vector3 spawnPos = node.transform.position + new Vector3(offset.x, offset.y, 0f);
 
                     var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight, i);

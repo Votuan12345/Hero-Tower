@@ -13,6 +13,7 @@ namespace HeroTower.Editor
     {
         public List<MapBlockDataSO> wallBlocks = new();
         public List<MapBlockDataSO> decoBlocks = new();
+        public List<MapBlockDataSO> lampBlocks = new();
         public List<UnityEngine.Object> targets = new();
         public string sortingLayerName = GameConst.EntitySortingLayer;
         public int baseOrder = 3000;
@@ -27,6 +28,12 @@ namespace HeroTower.Editor
         public bool logChangedDecoRenderers;
         public bool showWallBlockList;
         public bool showDecoBlockList;
+        public bool showLampBlockList;
+        public GameObject lampVfxPrefab;
+        public Vector3 lampVfxLocalPosition;
+        public Vector3 lampVfxLocalRotation;
+        public Vector3 lampVfxLocalScale = Vector3.one;
+        public bool logChangedLampVfx;
         public Vector2 nodeColliderOffset = new(0f, 2f);
         public bool logChangedNodeColliders;
 
@@ -68,6 +75,8 @@ namespace HeroTower.Editor
             EditorGUILayout.Space(8);
             DrawDecoBlocks(settings);
             EditorGUILayout.Space(8);
+            DrawLampBlocks(settings);
+            EditorGUILayout.Space(8);
             DrawTargets(settings);
             EditorGUILayout.Space(8);
             DrawNodeColliderOptions(settings);
@@ -75,6 +84,8 @@ namespace HeroTower.Editor
             DrawSortingOptions(settings);
             EditorGUILayout.Space(8);
             DrawDecoSortingOptions(settings);
+            EditorGUILayout.Space(8);
+            DrawLampVfxOptions(settings);
             EditorGUILayout.Space(8);
             DrawActions(settings);
             DrawReports();
@@ -107,13 +118,21 @@ namespace HeroTower.Editor
                     $"Added deco blocks: {result.addedBlocks}, targets: {result.addedTargets}, skipped: {result.skipped}"));
             }
 
+            if (GUILayout.Button("Add Selection As Lamp/Targets", GUILayout.Height(28)))
+            {
+                var result = AddCurrentSelection(settings, BlockSelectionMode.Lamp);
+                ShowNotification(new GUIContent(
+                    $"Added lamp blocks: {result.addedBlocks}, targets: {result.addedTargets}, skipped: {result.skipped}"));
+            }
+
             if (GUILayout.Button("Clean Duplicates", GUILayout.Height(28), GUILayout.Width(130)))
             {
                 var removedBlocks = RemoveDuplicateReferences(settings.wallBlocks);
                 var removedDecoBlocks = RemoveDuplicateReferences(settings.decoBlocks);
+                var removedLampBlocks = RemoveDuplicateReferences(settings.lampBlocks);
                 var removedTargets = RemoveDuplicateReferences(settings.targets);
                 ShowNotification(new GUIContent(
-                    $"Removed duplicates - wall: {removedBlocks}, deco: {removedDecoBlocks}, targets: {removedTargets}"));
+                    $"Removed duplicates - wall: {removedBlocks}, deco: {removedDecoBlocks}, lamp: {removedLampBlocks}, targets: {removedTargets}"));
             }
 
             EditorGUILayout.EndHorizontal();
@@ -213,6 +232,55 @@ namespace HeroTower.Editor
 
             if (GUILayout.Button("Remove Null Deco Blocks"))
                 settings.decoBlocks.RemoveAll(x => x == null);
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawLampBlocks(WallSortingPrefabToolSettings settings)
+        {
+            EditorGUILayout.LabelField("Lamp Blocks", EditorStyles.boldLabel);
+            var validCount = settings.lampBlocks.Count(x => x != null);
+
+            EditorGUILayout.BeginVertical("box");
+            EditorGUILayout.BeginHorizontal();
+            settings.showLampBlockList = EditorGUILayout.Foldout(
+                settings.showLampBlockList,
+                $"Selected Lamp Blocks ({validCount}/{settings.lampBlocks.Count})",
+                true);
+
+            if (GUILayout.Button("Clean", GUILayout.Width(62)))
+            {
+                settings.lampBlocks.RemoveAll(x => x == null);
+                RemoveDuplicateReferences(settings.lampBlocks);
+            }
+
+            EditorGUILayout.EndHorizontal();
+
+            if (settings.showLampBlockList)
+            {
+                DrawList(
+                    settings.lampBlocks,
+                    "Add Lamp Block Slot",
+                    value => (MapBlockDataSO)EditorGUILayout.ObjectField(value, typeof(MapBlockDataSO), false));
+            }
+            else
+            {
+                EditorGUILayout.LabelField(
+                    "List is folded to keep the tool compact. Use the foldout to edit individual blocks.",
+                    EditorStyles.miniLabel);
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Add Selected MapBlockDataSO As Lamp"))
+            {
+                foreach (var block in Selection.objects.OfType<MapBlockDataSO>())
+                    AddUnique(settings.lampBlocks, block);
+
+                RemoveDuplicateReferences(settings.lampBlocks);
+            }
+
+            if (GUILayout.Button("Remove Null Lamp Blocks"))
+                settings.lampBlocks.RemoveAll(x => x == null);
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
         }
@@ -341,6 +409,62 @@ namespace HeroTower.Editor
                 EditorGUILayout.HelpBox("Need at least 1 Deco Block with a sprite and 1 Target.", MessageType.None);
         }
 
+        private void DrawLampVfxOptions(WallSortingPrefabToolSettings settings)
+        {
+            EditorGUILayout.LabelField("Lamp VFX", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Matches Lamp Blocks by SpriteRenderer.sprite, then adds or updates a nested prefab VFX as a direct child of each matched lamp object.",
+                MessageType.None);
+
+            settings.lampVfxPrefab = (GameObject)EditorGUILayout.ObjectField(
+                "VFX Prefab",
+                settings.lampVfxPrefab,
+                typeof(GameObject),
+                false);
+            settings.lampVfxLocalPosition = EditorGUILayout.Vector3Field(
+                "Local Position",
+                settings.lampVfxLocalPosition);
+            settings.lampVfxLocalRotation = EditorGUILayout.Vector3Field(
+                "Local Rotation",
+                settings.lampVfxLocalRotation);
+            settings.lampVfxLocalScale = EditorGUILayout.Vector3Field(
+                "Local Scale",
+                settings.lampVfxLocalScale);
+            settings.logChangedLampVfx = EditorGUILayout.ToggleLeft(
+                "Log changed lamp VFX",
+                settings.logChangedLampVfx);
+
+            var canRun = settings.lampBlocks.Any(x => x != null && x.sprite != null)
+                         && settings.targets.Any(x => x != null)
+                         && IsPrefabAsset(settings.lampVfxPrefab);
+
+            using (new EditorGUI.DisabledScope(!canRun))
+            {
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Preview Add VFX Lamp", GUILayout.Height(28)))
+                    ProcessLampVfxTargets(settings, dryRun: true);
+
+                if (GUILayout.Button("Apply Add VFX Lamp", GUILayout.Height(28)))
+                {
+                    if (EditorUtility.DisplayDialog(
+                            "Apply Add VFX Lamp",
+                            "This will edit and save prefab assets directly. Continue?",
+                            "Apply",
+                            "Cancel"))
+                    {
+                        ProcessLampVfxTargets(settings, dryRun: false);
+                    }
+                }
+
+                EditorGUILayout.EndHorizontal();
+            }
+
+            if (!canRun)
+                EditorGUILayout.HelpBox(
+                    "Need at least 1 Lamp Block with a sprite, 1 Target, and a prefab asset in VFX Prefab.",
+                    MessageType.None);
+        }
+
         private void DrawActions(WallSortingPrefabToolSettings settings)
         {
             var canRun = settings.wallBlocks.Any(x => x != null && x.sprite != null)
@@ -458,6 +582,34 @@ namespace HeroTower.Editor
 
             foreach (var target in settings.targets.Where(x => x != null))
                 _lastReports.Add(ProcessNodeColliderTarget(settings, target, dryRun));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private void ProcessLampVfxTargets(WallSortingPrefabToolSettings settings, bool dryRun)
+        {
+            _lastReports.Clear();
+
+            if (!IsPrefabAsset(settings.lampVfxPrefab))
+            {
+                _lastReports.Add(ProcessReport.Failed("Lamp VFX", "VFX Prefab must be a prefab asset."));
+                return;
+            }
+
+            var lookup = BuildBlockLookup(settings.lampBlocks, out var lookupMessages);
+            if (lookup.Count == 0)
+            {
+                _lastReports.Add(ProcessReport.Failed("Lamp Blocks", "No valid Lamp MapBlockDataSO with sprite."));
+                return;
+            }
+
+            foreach (var target in settings.targets.Where(x => x != null))
+            {
+                var report = ProcessLampVfxTarget(settings, lookup, target, dryRun);
+                report.messages.InsertRange(0, lookupMessages);
+                _lastReports.Add(report);
+            }
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -600,6 +752,52 @@ namespace HeroTower.Editor
             return report;
         }
 
+        private static ProcessReport ProcessLampVfxTarget(
+            WallSortingPrefabToolSettings settings,
+            IReadOnlyDictionary<Sprite, MapBlockDataSO> blockLookup,
+            UnityEngine.Object target,
+            bool dryRun)
+        {
+            var report = new ProcessReport
+            {
+                operationName = "Lamp VFX",
+                targetName = target != null ? target.name : "Null Target",
+                success = false,
+                dryRun = dryRun
+            };
+
+            if (!TryGetPrefabPath(target, out var prefabPath))
+            {
+                report.messages.Add("Could not resolve a prefab asset path. Select a prefab asset, prefab instance, MapController, or MapGraphSO with MapPrefabEditor.");
+                return report;
+            }
+
+            report.prefabPath = prefabPath;
+
+            GameObject prefabRoot = null;
+            try
+            {
+                prefabRoot = PrefabUtility.LoadPrefabContents(prefabPath);
+                ProcessLampVfxInPrefab(settings, blockLookup, prefabRoot, report, dryRun);
+
+                if (!dryRun && report.changedLampVfx > 0)
+                    PrefabUtility.SaveAsPrefabAsset(prefabRoot, prefabPath);
+
+                report.success = true;
+            }
+            catch (Exception ex)
+            {
+                report.messages.Add(ex.Message);
+            }
+            finally
+            {
+                if (prefabRoot != null)
+                    PrefabUtility.UnloadPrefabContents(prefabRoot);
+            }
+
+            return report;
+        }
+
         private static void ProcessPrefabRoot(
             WallSortingPrefabToolSettings settings,
             IReadOnlyDictionary<Sprite, MapBlockDataSO> blockLookup,
@@ -675,6 +873,61 @@ namespace HeroTower.Editor
                 renderer.sortingLayerName = settings.decoSortingLayerName;
                 renderer.sortingOrder = settings.decoSortingOrder;
                 EditorUtility.SetDirty(renderer);
+            }
+        }
+
+        private static void ProcessLampVfxInPrefab(
+            WallSortingPrefabToolSettings settings,
+            IReadOnlyDictionary<Sprite, MapBlockDataSO> blockLookup,
+            GameObject prefabRoot,
+            ProcessReport report,
+            bool dryRun)
+        {
+            var renderers = prefabRoot.GetComponentsInChildren<SpriteRenderer>(settings.includeInactive);
+            report.scannedRenderers = renderers.Length;
+
+            foreach (var renderer in renderers)
+            {
+                if (renderer == null || renderer.sprite == null) continue;
+                if (!blockLookup.TryGetValue(renderer.sprite, out _)) continue;
+
+                report.matchedRenderers++;
+
+                var lampTransform = renderer.transform;
+                var existingVfx = FindExistingLampVfx(lampTransform, settings.lampVfxPrefab);
+                var transformMatches = existingVfx != null && LampVfxTransformMatches(existingVfx.transform, settings);
+                if (transformMatches)
+                    continue;
+
+                report.changedLampVfx++;
+                if (existingVfx == null)
+                    report.addedLampVfx++;
+                else
+                    report.updatedLampVfx++;
+
+                if (settings.logChangedLampVfx)
+                {
+                    var action = existingVfx == null ? "add" : "update";
+                    report.messages.Add(
+                        $"{lampTransform.GetHierarchyPath(prefabRoot.transform)} -> {action} {settings.lampVfxPrefab.name}");
+                }
+
+                if (dryRun) continue;
+
+                var vfx = existingVfx;
+                if (vfx == null)
+                {
+                    vfx = PrefabUtility.InstantiatePrefab(settings.lampVfxPrefab, lampTransform) as GameObject;
+                    if (vfx == null)
+                    {
+                        report.messages.Add($"Failed to instantiate VFX prefab for {lampTransform.GetHierarchyPath(prefabRoot.transform)}.");
+                        continue;
+                    }
+                }
+
+                ApplyLampVfxTransform(vfx.transform, settings);
+                EditorUtility.SetDirty(vfx);
+                EditorUtility.SetDirty(lampTransform.gameObject);
             }
         }
 
@@ -775,6 +1028,50 @@ namespace HeroTower.Editor
             return settings.baseOrder + Mathf.RoundToInt(yOrder + xOrder) + settings.orderOffset;
         }
 
+        private static GameObject FindExistingLampVfx(Transform lampTransform, GameObject vfxPrefab)
+        {
+            if (lampTransform == null || vfxPrefab == null)
+                return null;
+
+            var prefabPath = AssetDatabase.GetAssetPath(vfxPrefab);
+            for (var i = 0; i < lampTransform.childCount; i++)
+            {
+                var child = lampTransform.GetChild(i);
+                if (child == null) continue;
+
+                var childGo = child.gameObject;
+                var source = PrefabUtility.GetCorrespondingObjectFromSource(childGo);
+                if (source == vfxPrefab)
+                    return childGo;
+
+                var childPrefabPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(childGo);
+                if (!string.IsNullOrEmpty(prefabPath) && childPrefabPath == prefabPath)
+                    return childGo;
+            }
+
+            return null;
+        }
+
+        private static bool LampVfxTransformMatches(Transform vfxTransform, WallSortingPrefabToolSettings settings)
+        {
+            if (vfxTransform == null)
+                return false;
+
+            return (vfxTransform.localPosition - settings.lampVfxLocalPosition).sqrMagnitude <= 0.000001f
+                   && (vfxTransform.localScale - settings.lampVfxLocalScale).sqrMagnitude <= 0.000001f
+                   && Quaternion.Angle(vfxTransform.localRotation, Quaternion.Euler(settings.lampVfxLocalRotation)) <= 0.001f;
+        }
+
+        private static void ApplyLampVfxTransform(Transform vfxTransform, WallSortingPrefabToolSettings settings)
+        {
+            if (vfxTransform == null)
+                return;
+
+            vfxTransform.localPosition = settings.lampVfxLocalPosition;
+            vfxTransform.localEulerAngles = settings.lampVfxLocalRotation;
+            vfxTransform.localScale = settings.lampVfxLocalScale;
+        }
+
         private static bool TryGetPrefabPath(UnityEngine.Object target, out string prefabPath)
         {
             prefabPath = null;
@@ -794,6 +1091,16 @@ namespace HeroTower.Editor
         private static bool IsSupportedTarget(UnityEngine.Object target)
         {
             return TryGetPrefabPath(target, out _);
+        }
+
+        private static bool IsPrefabAsset(GameObject gameObject)
+        {
+            if (gameObject == null)
+                return false;
+
+            var path = AssetDatabase.GetAssetPath(gameObject);
+            return !string.IsNullOrEmpty(path)
+                   && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool TryGetTargetGameObject(UnityEngine.Object target, out GameObject gameObject)
@@ -866,9 +1173,12 @@ namespace HeroTower.Editor
             BlockSelectionMode blockSelectionMode)
         {
             var result = new SelectionAddResult();
-            var blockList = blockSelectionMode == BlockSelectionMode.Deco
-                ? settings.decoBlocks
-                : settings.wallBlocks;
+            var blockList = blockSelectionMode switch
+            {
+                BlockSelectionMode.Deco => settings.decoBlocks,
+                BlockSelectionMode.Lamp => settings.lampBlocks,
+                _ => settings.wallBlocks
+            };
 
             foreach (var selected in Selection.objects)
             {
@@ -944,7 +1254,8 @@ namespace HeroTower.Editor
         private enum BlockSelectionMode
         {
             Wall,
-            Deco
+            Deco,
+            Lamp
         }
 
         private sealed class ProcessReport
@@ -959,6 +1270,9 @@ namespace HeroTower.Editor
             public int matchedNodeColliders;
             public int changedNodeColliders;
             public int nodesWithoutCollider;
+            public int addedLampVfx;
+            public int updatedLampVfx;
+            public int changedLampVfx;
             public bool success;
             public bool dryRun;
             public readonly List<string> messages = new();
@@ -989,6 +1303,12 @@ namespace HeroTower.Editor
                 {
                     var decoAction = dryRun ? "Preview" : "Applied";
                     return $"{decoAction}: {targetName} - Deco Sorting\nPath: {prefabPath}\nScanned: {scannedRenderers}, Matched deco: {matchedRenderers}, {(dryRun ? "Would change" : "Changed")}: {changedRenderers}";
+                }
+
+                if (operationName == "Lamp VFX")
+                {
+                    var lampAction = dryRun ? "Preview" : "Applied";
+                    return $"{lampAction}: {targetName} - Lamp VFX\nPath: {prefabPath}\nScanned: {scannedRenderers}, Matched lamps: {matchedRenderers}, {(dryRun ? "Would change" : "Changed")}: {changedLampVfx}, Add: {addedLampVfx}, Update: {updatedLampVfx}";
                 }
 
                 var action = dryRun ? "Preview" : "Applied";

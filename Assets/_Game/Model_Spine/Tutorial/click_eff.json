@@ -1,0 +1,66 @@
+{
+"skeleton": {
+	"hash": "Fws7Qxq3uNA",
+	"spine": "4.2.43",
+	"x": -59.36,
+	"y": -57.22,
+	"width": 120,
+	"height": 120,
+	"images": "",
+	"audio": ""
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "icon_hand_circle", "parent": "root", "x": -0.42, "y": 3.13 }
+],
+"slots": [
+	{ "name": "icon_hand_circle", "bone": "icon_hand_circle", "attachment": "icon_hand_circle" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"icon_hand_circle": {
+				"icon_hand_circle": { "x": 1.06, "y": -0.35, "width": 120, "height": 120 }
+			}
+		}
+	}
+],
+"animations": {
+	"animation": {
+		"slots": {
+			"icon_hand_circle": {
+				"rgba": [
+					{
+						"color": "ffffff00",
+						"curve": [ 0.05, 1, 0.15, 1, 0.05, 1, 0.15, 1, 0.05, 1, 0.15, 1, 0.05, 0, 0.15, 1 ]
+					},
+					{ "time": 0.2, "color": "ffffffff", "curve": "stepped" },
+					{
+						"time": 0.4667,
+						"color": "ffffffff",
+						"curve": [ 0.5, 1, 0.567, 1, 0.5, 1, 0.567, 1, 0.5, 1, 0.567, 1, 0.5, 1, 0.567, 0 ]
+					},
+					{ "time": 0.6, "color": "ffffff00" }
+				]
+			}
+		},
+		"bones": {
+			"icon_hand_circle": {
+				"scale": [
+					{
+						"curve": [ 0.15, 1, 0.45, 2.503, 0.15, 1, 0.45, 2.503 ]
+					},
+					{
+						"time": 0.6,
+						"x": 2.503,
+						"y": 2.503,
+						"curve": [ 0.617, 2.503, 0.65, 1, 0.617, 2.503, 0.65, 1 ]
+					},
+					{ "time": 0.6667 }
+				]
+			}
+		}
+	}
+}
+}

@@ -49,6 +49,11 @@ namespace HeroTower.Entities
             if(_bossData.isMale) AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxMaleBossRoar);
             else AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxFemaleBossRoar);
             
+            EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+            {
+                Type = VibrationType.Heavy
+            });
+            
             if (_bossSpineAnimator != null)
             {
                 await _bossSpineAnimator.PlayRoarAsync(ct);

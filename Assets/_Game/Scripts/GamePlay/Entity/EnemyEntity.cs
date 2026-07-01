@@ -112,7 +112,7 @@ namespace HeroTower.Entities
         {
             if (_isDying)
                 return;
-
+            
             var reactionToken = BeginHurtReaction(ct, out var version);
 
             try

@@ -68,6 +68,19 @@ namespace HeroTower.Events
         public int OldPower;
         public int NewPower;
     }
+    
+    // ─── Vibration Events ────────────────────────────────────────────────────────────
+    public enum VibrationType
+    {
+        Light,
+        Medium,
+        Heavy
+    }
+
+    public struct VibrationRequestedEvent
+    {
+        public VibrationType Type;
+    }
 
     // ─── Level Events ────────────────────────────────────────────────────────────
 

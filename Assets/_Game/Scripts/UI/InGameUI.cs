@@ -122,7 +122,9 @@ namespace HeroTower.UI
             boosterBar?.PrepareEnterTweenHidden();
             themeProgressBar?.PrepareEnterTweenHidden();
 
-            _enterSequence = DOTween.Sequence().SetLink(gameObject);
+            _enterSequence = DOTween.Sequence()
+                .SetUpdate(true)
+                .SetLink(gameObject);
             AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, 0f);
             AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, 0.04f);
 
@@ -249,7 +251,10 @@ namespace HeroTower.UI
         {
             if (sequence == null || rect == null) return;
 
-            sequence.Insert(delay, rect.DOAnchorPos(basePosition, buttonEnterDuration).SetEase(buttonEnterEase));
+            sequence.Insert(delay, rect
+                .DOAnchorPos(basePosition, buttonEnterDuration)
+                .SetEase(buttonEnterEase)
+                .SetUpdate(true));
         }
 
         private static void SetButtonImmediate(

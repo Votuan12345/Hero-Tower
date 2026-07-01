@@ -91,7 +91,9 @@ public class BoosterBar : MonoBehaviour
         CacheLayout();
         PrepareEnterTweenHidden(false);
         
-        _enterSequence = DOTween.Sequence().SetLink(gameObject);
+        _enterSequence = DOTween.Sequence()
+            .SetUpdate(true)
+            .SetLink(gameObject);
         var visibleIndex = 0;
 
         for (int i = 0; i < _slotRects.Count; i++)
@@ -104,7 +106,10 @@ public class BoosterBar : MonoBehaviour
             if(!slot.gameObject.activeSelf) slot.gameObject.SetActive(true);
             
             var delay = visibleIndex * enterStagger;
-            _enterSequence.Insert(delay, rect.DOAnchorPos(_slotPositions[i], enterDuration).SetEase(enterEase));
+            _enterSequence.Insert(delay, rect
+                .DOAnchorPos(_slotPositions[i], enterDuration)
+                .SetEase(enterEase)
+                .SetUpdate(true));
 
             visibleIndex++;
         }

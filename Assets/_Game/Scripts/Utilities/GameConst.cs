@@ -9,4 +9,5 @@ public static class GameConst
     
     public const string PlayerSortingLayer =  "Player";
     public const string EntitySortingLayer =  "Entity";
+    public const string ShadowSortingLayer =  "Shadow";
 }

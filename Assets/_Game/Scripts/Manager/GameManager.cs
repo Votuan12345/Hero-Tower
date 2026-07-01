@@ -24,6 +24,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
     [SerializeField] private int maxRevivesPerLevel = 10;
+    [SerializeField] private MapTypeVisualConfigSO themeVisualConfig;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     
     private int _reviveCount;
@@ -39,6 +40,7 @@ public sealed class GameManager : Singleton<GameManager>
     private CancellationTokenSource _gameStateFlowCts;
     private CancellationTokenSource _introCts;
     private bool _introRunning;
+    private bool _introCompletionHandled;
     private bool _introduced;
     private readonly HashSet<string> _claimedRewardRoomKeys = new();
     private int _claimedRewardRoomKeyLevelId = -1;
@@ -288,7 +290,6 @@ public sealed class GameManager : Singleton<GameManager>
         StartLevel(config);
     }
     
-
     public void StartLevel(LevelConfigSO config)
     {
         _currentConfig   = config;
@@ -297,14 +298,14 @@ public sealed class GameManager : Singleton<GameManager>
         _levelCompleted  = false;
         _levelFailed     = false;
         _reviveCount = 0;
-        
+
         if (_currentConfig == null)
         {
             Debug.LogError("[GameManager] StartLevel failed: config is null.");
             return;
         }
 
-        levelBackgroundController?.ApplyTheme(_currentConfig.mapType);
+        levelBackgroundController?.ApplyColorTheme(GetColorTheme(_currentConfig.mapType));
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
@@ -335,6 +336,8 @@ public sealed class GameManager : Singleton<GameManager>
         if (!_introRunning) return;
 
         _introCts?.Cancel();
+        cameraController?.SnapToFollowTarget();
+        CompleteIntroForGameplay(playEnterTween: true);
     }
 
     public void GoHome()
@@ -379,8 +382,28 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void OnRevive()
     {
-        _levelFailed = false; 
+        _levelFailed = false;
         // TODO: Respawn player
+    }
+
+    // Public API
+    public Color GetColorTheme(MapType mapType)
+    {
+        if (themeVisualConfig == null)
+        {
+            Debug.LogError("[GameManager] GetColorTheme failed: config is null.");
+            return Color.white;
+        }
+
+        return themeVisualConfig.GetBackgroundColor(mapType);
+    }
+
+    public MapType GetMapType(int level)
+    {
+        var levelConfig = levelDatabase.GetConfig(level);
+
+        if(levelConfig == null) return default(MapType);
+        return levelConfig.mapType;
     }
 
     // ─── Popups — delegate sang UIManager ────────────────────────────────────
@@ -469,6 +492,7 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetIntroMode(true);
 
         _introRunning = true;
+        _introCompletionHandled = false;
         player?.SetInputEnabled(false);
         cameraController?.SetInputEnabled(false);
 
@@ -491,15 +515,18 @@ public sealed class GameManager : Singleton<GameManager>
         }
         finally
         {
-            _introRunning = false;
             _introCts?.Dispose();
             _introCts = null;
 
-            if (!flowToken.IsCancellationRequested)
+            if (flowToken.IsCancellationRequested)
             {
-                UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
-                cameraController?.SetInputEnabled(true);
-                player?.SetInputEnabled(true);
+                cameraController?.SnapToFollowTarget();
+                _introRunning = false;
+                _introCompletionHandled = true;
+            }
+            else
+            {
+                CompleteIntroForGameplay(playEnterTween: true);
             }
         }
     }
@@ -508,8 +535,18 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (flowToken.IsCancellationRequested) return;
 
+        _introCompletionHandled = false;
+        CompleteIntroForGameplay(playEnterTween: true);
+    }
+
+    private void CompleteIntroForGameplay(bool playEnterTween)
+    {
+        if (_introCompletionHandled)
+            return;
+
+        _introCompletionHandled = true;
         _introRunning = false;
-        UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween: true);
+        UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween);
         cameraController?.SetInputEnabled(true);
         player?.SetInputEnabled(true);
     }
