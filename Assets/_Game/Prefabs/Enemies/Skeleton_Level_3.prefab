@@ -154,8 +154,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 4144036515088589366}
   - {fileID: 7968634882592199555}
@@ -178,6 +178,9 @@ MonoBehaviour:
   renderers:
   - {fileID: 559877421678857586}
   - {fileID: 3357900319510011631}
+  effectFloorRenderers: []
+  rendererPositionSplitDistance: 0.2
+  rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets:
