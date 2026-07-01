@@ -20,12 +20,14 @@ namespace HeroTower.Entities
 
                 try
                 {
-                    await PlayOneShotAsync(roarSkeleton, AnimRoar, ct);
+                    await PlayOneShotAsync(roarSkeleton, AnimRoar, ct, false);
                 }
                 finally
                 {
                     roarSkeleton.gameObject.SetActive(false);
                     mainSkeleton.gameObject.SetActive(true);
+                    
+                    mainSkeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
                 }
             }
             else

@@ -91,5 +91,47 @@ namespace HeroTower.Entities
             
             return power;
         }
+        
+        public int GetTotalPowerAdd()
+        {
+            int totalAdd = 0;
+
+            foreach (var reward in rewards)
+            {
+                if (reward == null) continue;
+                if (!reward.IsPowerReward) continue;
+                if (reward.powerMode != RewardRoomPowerMode.Add) continue;
+
+                totalAdd += reward.value;
+            }
+
+            return totalAdd;
+        }
+
+        public int GetTotalPowerMultiplier()
+        {
+            int totalMultiplier = 1;
+
+            foreach (var reward in rewards)
+            {
+                if (reward == null) continue;
+                if (!reward.IsPowerReward) continue;
+                if (reward.powerMode != RewardRoomPowerMode.Multiply) continue;
+
+                totalMultiplier *= Mathf.Max(1, reward.value);
+            }
+
+            return totalMultiplier;
+        }
+
+        public bool HasPowerAddReward()
+        {
+            return GetTotalPowerAdd() != 0;
+        }
+
+        public bool HasPowerMultiplyReward()
+        {
+            return GetTotalPowerMultiplier() > 1;
+        }
     }
 }
