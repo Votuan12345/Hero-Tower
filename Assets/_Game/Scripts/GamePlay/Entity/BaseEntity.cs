@@ -16,6 +16,10 @@ namespace HeroTower.Entities
         [SerializeField] protected PowerDisplay _powerDisplay;
         [SerializeField] protected List<Renderer> renderers = new();
         [SerializeField] protected List<Renderer> effectFloorRenderers = new();
+
+        [Header("Renderer Sorting")]
+        [SerializeField] private float rendererPositionSplitDistance = 0.2f;
+        [SerializeField] private int rendererSortingMaxBackOffset = 2;
         
         [Header("Highlight")] [SerializeField] protected GameObject OutlineOb;
         [SerializeField] private Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
@@ -35,12 +39,13 @@ namespace HeroTower.Entities
         public MapNode OccupiedNode { get; set; }
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
-        public int CurrentSortingOrder { get; private set; }
+        public int CurrentSortingOrder { get; protected set; }
 
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
         protected readonly Dictionary<SkeletonAnimation, Color> _spineHighlightRestoreColors = new();
+        private readonly List<RendererSortingGroup> _rendererSortingGroups = new();
 
         public bool IsActive { get; private set; }
 
@@ -103,21 +108,98 @@ namespace HeroTower.Entities
         public virtual void SetOrderSorting(int order)
         {
             CurrentSortingOrder = order;
+            var minRendererOrder = ApplyRendererSorting(order);
+
+            foreach (var effectRenderer in effectFloorRenderers)
+            {
+                if(effectRenderer == null) continue;
+
+                effectRenderer.sortingLayerName = GameConst.EntitySortingLayer;
+                effectRenderer.sortingOrder = minRendererOrder - 1;
+            }
+        }
+
+        private int ApplyRendererSorting(int order)
+        {
+            _rendererSortingGroups.Clear();
 
             foreach (var ren in renderers)
             {
                 if (ren == null) continue;
 
                 ren.sortingLayerName = GameConst.EntitySortingLayer;
-                ren.sortingOrder = order;
+                AddRendererSortingGroup(ren);
             }
 
-            foreach (var effectRenderer in effectFloorRenderers)
+            if (_rendererSortingGroups.Count <= 1)
             {
-                if(effectRenderer == null) continue;
-                
-                effectRenderer.sortingLayerName = GameConst.EntitySortingLayer;
-                effectRenderer.sortingOrder = order - 1;
+                ApplySingleRendererOrder(order);
+                return order;
+            }
+
+            _rendererSortingGroups.Sort((a, b) => a.IsoKey.CompareTo(b.IsoKey));
+
+            var maxBackOffset = Mathf.Max(0, rendererSortingMaxBackOffset);
+            var minOrder = order;
+
+            for (int i = 0; i < _rendererSortingGroups.Count; i++)
+            {
+                var distanceFromFront = _rendererSortingGroups.Count - 1 - i;
+                var offset = -Mathf.Min(distanceFromFront, maxBackOffset);
+                var rendererOrder = order + offset;
+                minOrder = Mathf.Min(minOrder, rendererOrder);
+
+                var group = _rendererSortingGroups[i];
+                foreach (var ren in group.Renderers)
+                    if (ren != null)
+                        ren.sortingOrder = rendererOrder;
+            }
+
+            return minOrder;
+        }
+
+        private void ApplySingleRendererOrder(int order)
+        {
+            foreach (var ren in renderers)
+                if (ren != null)
+                    ren.sortingOrder = order;
+        }
+
+        private void AddRendererSortingGroup(Renderer renderer)
+        {
+            var position = renderer.transform.position;
+            var splitDistance = Mathf.Max(0f, rendererPositionSplitDistance);
+            var splitDistanceSqr = splitDistance * splitDistance;
+
+            foreach (var group in _rendererSortingGroups)
+            {
+                if (((Vector2)position - group.Position).sqrMagnitude > splitDistanceSqr)
+                    continue;
+
+                group.Renderers.Add(renderer);
+                return;
+            }
+
+            _rendererSortingGroups.Add(new RendererSortingGroup(position, GetRendererIsoKey(position), renderer));
+        }
+
+        private static float GetRendererIsoKey(Vector3 worldPosition)
+        {
+            const float xTieBreakWeight = 0.1f;
+            return -worldPosition.y + worldPosition.x * xTieBreakWeight;
+        }
+
+        private sealed class RendererSortingGroup
+        {
+            public readonly Vector2 Position;
+            public readonly float IsoKey;
+            public readonly List<Renderer> Renderers = new List<Renderer>();
+
+            public RendererSortingGroup(Vector3 worldPosition, float isoKey, Renderer renderer)
+            {
+                Position = worldPosition;
+                IsoKey = isoKey;
+                Renderers.Add(renderer);
             }
         }
 
