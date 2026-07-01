@@ -33,7 +33,13 @@ namespace HeroTower.Entities
 
         public virtual void PlayIdleClick()
         {
-            PlayLoop(AnimIdleClick);
+            //PlayLoop(AnimIdleClick);
+            PlayIdleClickOneShotAsync(CancellationToken.None).Forget();
+        }
+
+        public UniTask PlayIdleClickOneShotAsync(CancellationToken ct)
+        {
+            return PlayOneShotAsync(skeletonAnimation, AnimIdleClick, ct);
         }
 
         public UniTask PlayClickOpenAsync(CancellationToken ct)
