@@ -26,7 +26,8 @@ namespace HeroTower.Shared
     {
         Unarmed,
         Sword,
-        Bow
+        Bow,
+        Sword_God
     }
     
     public enum WeaponTier
@@ -39,7 +40,8 @@ namespace HeroTower.Shared
     public enum ClothesType
     {
         Original,
-        Armor
+        Armor,
+        Armor_God
     }
 
     public enum EnemyTheme

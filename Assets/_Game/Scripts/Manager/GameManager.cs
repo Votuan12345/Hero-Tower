@@ -311,6 +311,8 @@ public sealed class GameManager : Singleton<GameManager>
         {
             LevelId = _currentConfig.levelId
         });
+
+        RefreshSwordBoosterInteractable();
     }
 
     // ─── Level Flow ──────────────────────────────────────────────────────────
@@ -546,9 +548,69 @@ public sealed class GameManager : Singleton<GameManager>
 
         _introCompletionHandled = true;
         _introRunning = false;
+
+        var tutorialManager = FindObjectOfType<BoosterTutorialManager>();
+        if (tutorialManager != null && tutorialManager.HasPendingUnlockTutorial(_currentLevelId))
+        {
+            CompleteIntroWithBoosterTutorialAsync(playEnterTween, tutorialManager).Forget();
+            return;
+        }
+
+        EnableGameplayInputAfterIntro(playEnterTween);
+    }
+
+    private async UniTaskVoid CompleteIntroWithBoosterTutorialAsync(
+        bool playEnterTween,
+        BoosterTutorialManager tutorialManager)
+    {
+        var token = _gameStateFlowCts?.Token ?? CancellationToken.None;
+        var inGameUI = UIManager.Instance?.InGameUI;
+
+        player?.SetInputEnabled(false);
+        cameraController?.SetInputEnabled(false);
+
+        try
+        {
+            var enterTween = inGameUI?.SetIntroMode(
+                false,
+                playEnterTween,
+                enableHudInputOnComplete: false);
+
+            if (enterTween != null)
+            {
+                await enterTween.ToUniTask(
+                    TweenCancelBehaviour.CancelAwait,
+                    cancellationToken: token);
+            }
+
+            // SoftMask filters the tutorial click area, so HUD raycasts must stay on for the highlighted booster.
+            inGameUI?.SetGameplayHudInputEnabled(true);
+
+            await tutorialManager.TryPlayUnlockTutorialAsync(_currentLevelId, token);
+
+            inGameUI?.SetGameplayHudInputEnabled(true);
+            RefreshSwordBoosterInteractable();
+            cameraController?.SetInputEnabled(true);
+            EnablePlayerInputIfIdle();
+        }
+        catch (System.OperationCanceledException) { }
+    }
+
+    private void EnableGameplayInputAfterIntro(bool playEnterTween)
+    {
         UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween);
+        RefreshSwordBoosterInteractable();
         cameraController?.SetInputEnabled(true);
         player?.SetInputEnabled(true);
+    }
+
+    private void EnablePlayerInputIfIdle()
+    {
+        if (player == null)
+            return;
+
+        if (player.StateMachine == null || player.StateMachine.IsState<PlayerIdleState>())
+            player.SetInputEnabled(true);
     }
 
     private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
@@ -732,8 +794,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleMovementCompleted()
     {
-        var interactable = BoosterManager.Instance != null && BoosterManager.Instance.HasAvailableDivineSwordTarget();
-        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(interactable);
+        RefreshSwordBoosterInteractable();
     }
 
     public void CheckInteractableSwordBooster() => HandleMovementCompleted();
@@ -741,6 +802,14 @@ public sealed class GameManager : Singleton<GameManager>
     private void HandleMovementStarted()
     {
         UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(false);
+    }
+
+    private void RefreshSwordBoosterInteractable()
+    {
+        var interactable = BoosterManager.Instance != null
+                           && BoosterManager.Instance.HasAvailableDivineSwordTarget();
+
+        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(interactable);
     }
 
     // ─── Win Flow ────────────────────────────────────────────────────────────

@@ -54,6 +54,20 @@ public class BoosterBar : MonoBehaviour
         slots[indexSlots].SetInteractable(interactable);
     }
 
+    public BoosterSlot GetSlot(string boosterId)
+    {
+        if (string.IsNullOrEmpty(boosterId))
+            return null;
+
+        foreach (var slot in slots)
+        {
+            if (slot != null && slot.BoosterId == boosterId)
+                return slot;
+        }
+
+        return null;
+    }
+
     public void PrepareEnterTweenHidden(bool hidden = true)
     {
         CacheLayout();

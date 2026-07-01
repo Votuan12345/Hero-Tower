@@ -46,7 +46,8 @@ namespace HeroTower.Map
 
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
-
+        public Collider2D Collider => _collider2D;
+        
         private void Awake()
         {
             _collider2D = GetComponent<Collider2D>();

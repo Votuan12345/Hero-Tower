@@ -49,7 +49,7 @@ namespace HeroTower.Entities
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
-        
+
         protected override void UpdateCurrentPowerText()
         {
             if(_powerDisplay == null) return;

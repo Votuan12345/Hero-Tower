@@ -467,6 +467,35 @@ namespace HeroTower.Camera
             InvalidateVirtualCamera();
         }
 
+        public async UniTask FocusWorldPositionAsync(Vector3 worldPosition, float duration, CancellationToken token)
+        {
+            _activeFinger = null;
+            KillReturnTween();
+            _state = CameraState.Returning;
+
+            var targetLocalPosition = GetAnchorLocalPositionForWorld(worldPosition);
+            if (duration <= 0f)
+            {
+                Anchor.localPosition = targetLocalPosition;
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+                return;
+            }
+
+            _returnTween = Anchor
+                .DOLocalMove(targetLocalPosition, duration)
+                .SetEase(focusEase)
+                .OnUpdate(InvalidateVirtualCamera);
+
+            await _returnTween.ToUniTask(
+                TweenCancelBehaviour.CancelAwait,
+                cancellationToken: token);
+            _returnTween = null;
+            _state = CameraState.Following;
+
+            InvalidateVirtualCamera();
+        }
+
         [Button("Focus Player")]
         public void FocusPlayer()
         {

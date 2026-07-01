@@ -126,7 +126,8 @@ namespace HeroTower.Player
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
-        // ─── Helper — Divine Sword mode check ────────────────────────────────────
+        // ─── Helper — Booster mode check ────────────────────────────────────
+        private bool _isGodBlessing; 
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
@@ -195,6 +196,7 @@ namespace HeroTower.Player
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
             CurrentSkinData = defaultSkinData;
+            _isGodBlessing = false;
             SetInputEnabled(true);
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
@@ -814,9 +816,12 @@ namespace HeroTower.Player
             ClearHover();
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
-
-        public void SetGodBlessingSkin()
+        
+        public void SetGodBlessingSkin(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
         {
+            SetWeapon(weaponDataSo);
+            SetSkin(skinDataSo);
+            _isGodBlessing = true;
             appearanceController.SetGodBlessing(true);
         }
 
@@ -1021,6 +1026,8 @@ namespace HeroTower.Player
 
         public void SetWeapon(WeaponDataSO weaponData)
         {
+            if (_isGodBlessing) return;
+            
             CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
             appearanceController?.SetWeapon(CurrentWeaponData);
 
@@ -1030,6 +1037,8 @@ namespace HeroTower.Player
 
         public void SetSkin(SkinDataSO skinData)
         {
+            if(_isGodBlessing)  return;
+            
             CurrentSkinData = skinData != null ? skinData : defaultSkinData;
             appearanceController?.SetSkin(CurrentSkinData);
         }

@@ -44,6 +44,9 @@ namespace HeroTower.Player
 
         public void SetWeapon(WeaponDataSO weaponData)
         {
+            if (_isGodBlessing) return;
+            if(weaponData == null) return;
+            
             _currentWeapon = weaponData?.weaponType ?? WeaponType.Unarmed;
             _currentTier   = weaponData?.tier ?? WeaponTier.Tier1;
             _currentWeaponSkinName = weaponData != null
@@ -109,7 +112,6 @@ namespace HeroTower.Player
         public void SetGodBlessing(bool active)
         {
             _isGodBlessing = active;
-            RebuildSkin();
         }
 
         private void RebuildSkin()
@@ -118,12 +120,14 @@ namespace HeroTower.Player
             var skin     = new Skin("runtime_combo");
 
             string clothesName = _isGodBlessing
-                ? SkinDataSO.GetDefaultSkinName(ClothesType.Armor)
+                ? SkinDataSO.GetDefaultSkinName(ClothesType.Armor_God)
                 : string.IsNullOrWhiteSpace(_currentClothesSkinName)
                     ? SkinDataSO.GetDefaultSkinName(_currentClothes)
                     : _currentClothesSkinName;
             
-            string weaponName = string.IsNullOrWhiteSpace(_currentWeaponSkinName)
+            string weaponName = _isGodBlessing
+                ? WeaponDataSO.GetDefaultSkinName(WeaponType.Sword_God)
+                :string.IsNullOrWhiteSpace(_currentWeaponSkinName)
                 ? WeaponDataSO.GetDefaultSkinName(_currentWeapon)
                 : _currentWeaponSkinName;
             

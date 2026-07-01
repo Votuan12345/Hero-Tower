@@ -81,6 +81,7 @@ namespace HeroTower.Entities
             {
                 WeaponType.Bow => "weapon/bow_1",
                 WeaponType.Sword => "weapon/sword_1",
+                WeaponType.Sword_God => "weapon/sword_god",
                 _ => "weapon/unarmed"
             };
         }

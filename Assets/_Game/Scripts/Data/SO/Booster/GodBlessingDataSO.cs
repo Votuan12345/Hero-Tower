@@ -1,4 +1,5 @@
 using System;
+using HeroTower.Entities;
 using UnityEngine;
 
 namespace HeroTower.Booster
@@ -12,5 +13,8 @@ namespace HeroTower.Booster
         [Header("God Blessing Config")]
         [Tooltip("Hệ số nhân power khi activate. Default = 2 (nhân đôi).")]
         public int powerMultiplier = 2;
+        
+        public SkinDataSO skinData;
+        public WeaponDataSO weaponData;
     }
 }

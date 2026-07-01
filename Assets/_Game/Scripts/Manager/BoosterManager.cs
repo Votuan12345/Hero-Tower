@@ -23,12 +23,15 @@ public class BoosterManager : Singleton<BoosterManager>
     public bool IsGodBlessingActive { get; private set; }
     public bool IsGodGuidesActive { get; private set; }
     public bool IsDivineSwordActive { get; private set; }
+    public bool IsExecutingBooster => _isExecutingBooster;
 
     private LevelConfigSO _currentConfig;
     private DivineSwordDataSO _divineSwordData;
     private MapNode _divineSwordHoveredNode;
     private CancellationTokenSource _divineSwordCts;
     private bool _isExecutingBooster;
+    private string _freeBoosterId;
+    private bool _freeBoosterConsumed;
 
     private void OnEnable()
     {
@@ -46,6 +49,7 @@ public class BoosterManager : Singleton<BoosterManager>
     public void SetLevelContext(LevelConfigSO config)
     {
         _currentConfig = config;
+        PrepareFreeBooster(config);
     }
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
@@ -81,7 +85,11 @@ public class BoosterManager : Singleton<BoosterManager>
 
         var dataManager = DataManager.Instance;
 
-        if (dataManager.HasBooster(evt.BoosterId))
+        if (HasFreeUse(evt.BoosterId))
+        {
+            UseFreeAndActivate(data);
+        }
+        else if (dataManager.HasBooster(evt.BoosterId))
         {
             UseAndActivate(data);
         }
@@ -96,6 +104,12 @@ public class BoosterManager : Singleton<BoosterManager>
     private void UseAndActivate(BoosterDataSO data)
     {
         DataManager.Instance.UseBooster(data.BoosterId);
+        Activate(data);
+    }
+
+    private void UseFreeAndActivate(BoosterDataSO data)
+    {
+        _freeBoosterConsumed = true;
         Activate(data);
     }
 
@@ -146,16 +160,16 @@ public class BoosterManager : Singleton<BoosterManager>
 
         IsGodBlessingActive = true;
         int newPower = player.CurrentPower * data.powerMultiplier;
-        player.SetPower(newPower);
-        ApplyGodBlessingVisual();
+        player.SetPower(newPower, false);
+        ApplyGodBlessingVisual(data.weaponData, data.skinData);
 
         GameLogger.Log($"[BoosterManager] God Blessing activated. Power x{data.powerMultiplier} = {newPower}");
     }
 
-    private void ApplyGodBlessingVisual()
+    private void ApplyGodBlessingVisual(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
     {
         player.ShowGodBlessingVFX(true);
-        player.SetGodBlessingSkin();
+        player.SetGodBlessingSkin(weaponDataSo, skinDataSo);
     }
 
     private void ResetGodBlessingVisual()
@@ -284,6 +298,10 @@ public class BoosterManager : Singleton<BoosterManager>
         if (IsValidDivineSwordTarget(node))
         {
             ExecuteDivineSword(node);
+            EventBus<DivineSwordTargetSelectedEvent>.Raise(new DivineSwordTargetSelectedEvent
+            {
+                NodeId = node.NodeId
+            });
         }
         else
         {
@@ -297,6 +315,7 @@ public class BoosterManager : Singleton<BoosterManager>
     {
         if (targetNode == null) return;
 
+        _isExecutingBooster = true;
         _divineSwordCts?.Cancel();
         _divineSwordCts = new CancellationTokenSource();
         ExecuteDivineSwordAsync(targetNode, _divineSwordCts.Token).Forget();
@@ -304,7 +323,6 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private async UniTaskVoid ExecuteDivineSwordAsync(MapNode targetNode, CancellationToken token)
     {
-        _isExecutingBooster = true;
         player.SetInputEnabled(false);
         var shouldEnablePlayerInput = true;
 
@@ -415,6 +433,32 @@ public class BoosterManager : Singleton<BoosterManager>
             _ => false
         };
 
+    public bool HasFreeUse(string boosterId)
+    {
+        return !string.IsNullOrEmpty(boosterId)
+               && !_freeBoosterConsumed
+               && _freeBoosterId == boosterId;
+    }
+
+    public BoosterDataSO GetUnlockBoosterForLevel(int levelId)
+    {
+        var db = database != null ? database : DataManager.Instance?.BoosterDatabase;
+        return db != null ? db.GetUnlockAtLevel(levelId) : null;
+    }
+
+    private void PrepareFreeBooster(LevelConfigSO config)
+    {
+        _freeBoosterId = null;
+        _freeBoosterConsumed = false;
+
+        if (config == null)
+            return;
+
+        var unlockedBooster = GetUnlockBoosterForLevel(config.levelId);
+        if (unlockedBooster != null)
+            _freeBoosterId = unlockedBooster.BoosterId;
+    }
+
     private bool CanActivateDivineSword()
     {
         if (player == null || player.StateMachine == null) return false;
@@ -503,6 +547,74 @@ public class BoosterManager : Singleton<BoosterManager>
         if (!HasCombatEntities(targetNode)) return false;
 
         return MapController.Current.HasValidPath(fromNode, targetNode);
+    }
+
+    public bool TryGetSuggestedDivineSwordTarget(out MapNode targetNode, out EnemyEntity targetEnemy)
+    {
+        targetNode = null;
+        targetEnemy = null;
+
+        if (!CanCheckDivineSwordTarget())
+            return false;
+
+        var currentNode = player.CurrentNode;
+        var neighbors = MapController.Current.GetNeighbors(currentNode);
+        var bestRank = -1;
+        var bestPower = int.MinValue;
+
+        foreach (var node in neighbors)
+        {
+            if (!IsValidDivineSwordTargetFrom(currentNode, node))
+                continue;
+
+            var candidate = GetBestDivineSwordEnemy(node);
+            if (candidate == null)
+                continue;
+
+            var rank = candidate is BossEntity ? 2 : 1;
+            var power = candidate.Power;
+
+            if (rank < bestRank)
+                continue;
+
+            if (rank == bestRank && power <= bestPower)
+                continue;
+
+            bestRank = rank;
+            bestPower = power;
+            targetNode = node;
+            targetEnemy = candidate;
+        }
+
+        return targetNode != null;
+    }
+
+    private static EnemyEntity GetBestDivineSwordEnemy(MapNode node)
+    {
+        EnemyEntity best = null;
+        var bestRank = -1;
+        var bestPower = int.MinValue;
+
+        foreach (var enemy in node.Entities.OfType<EnemyEntity>())
+        {
+            if (enemy == null || !enemy.IsActive)
+                continue;
+
+            var rank = enemy is BossEntity ? 2 : 1;
+            var power = enemy.Power;
+
+            if (rank < bestRank)
+                continue;
+
+            if (rank == bestRank && power <= bestPower)
+                continue;
+
+            best = enemy;
+            bestRank = rank;
+            bestPower = power;
+        }
+
+        return best;
     }
 
     private readonly struct DivineSwordDefeatInfo

@@ -25,6 +25,7 @@ namespace HeroTower.Entities
             return clothesType switch
             {
                 ClothesType.Armor => "clothes/armor_1",
+                ClothesType.Armor_God => "clothes/armor_god",
                 _ => "clothes/original"
             };
         }

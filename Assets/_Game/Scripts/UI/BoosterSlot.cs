@@ -20,8 +20,20 @@ using UnityEngine.UI;
         [SerializeField] private CanvasGroup canvasGroup;
         
         private BoosterDataSO _data;
+        private RectTransform _rectTransform;
 
         private bool _isUsed;
+        public string BoosterId => _data != null ? _data.BoosterId : string.Empty;
+        public RectTransform TargetRect
+        {
+            get
+            {
+                if (_rectTransform == null)
+                    _rectTransform = GetComponent<RectTransform>();
+
+                return _rectTransform;
+            }
+        }
         
         // ─── Init ────────────────────────────────────────────────────────────────
 
@@ -29,12 +41,14 @@ using UnityEngine.UI;
         {
             _data = data;
             _isUsed  = false;
+            _rectTransform = GetComponent<RectTransform>();
             iconImage.sprite = data.icon;
+            if(!iconImage.gameObject.activeSelf) iconImage.gameObject.SetActive(true);
 
             bool isUnlocked = currentLevelId + 1 >= data.unlockAtLevel;
             lockedOverlay.SetActive(!isUnlocked);
             button.interactable = isUnlocked;
-            
+
             SetAlpha(bg, 1);
             RefreshCostDisplay();
         }
@@ -91,7 +105,8 @@ using UnityEngine.UI;
             
             var dataManager = DataManager.Instance;
             
-            bool isCollected = dataManager != null && dataManager.HasBooster(_data.BoosterId);
+            bool hasFreeUse = BoosterManager.Instance != null && BoosterManager.Instance.HasFreeUse(_data.BoosterId);
+            bool isCollected = hasFreeUse || (dataManager != null && dataManager.HasBooster(_data.BoosterId));
             bool canAfford = dataManager != null &&
                              dataManager.PlayerData.Currency >= _data.coinCost;
             
@@ -99,7 +114,11 @@ using UnityEngine.UI;
             coinCostRoot.SetActive(canAfford && !isCollected);
             adsCostRoot.SetActive(!canAfford && !isCollected);
 
-            if (isCollected)
+            if (hasFreeUse)
+            {
+                collectedText.SetText("1");
+            }
+            else if (isCollected)
             {
                 collectedText.SetText(dataManager.GetBoosterCount(_data.BoosterId).ToString());
             }
@@ -127,11 +146,13 @@ using UnityEngine.UI;
             {
                 canvasGroup.alpha = 1f;
                 canvasGroup.interactable = true;
+                canvasGroup.blocksRaycasts = true;
             }
             else
             {
                 canvasGroup.alpha = 0.5f;
                 canvasGroup.interactable = false;
+                canvasGroup.blocksRaycasts = false;
             }
         }
     }

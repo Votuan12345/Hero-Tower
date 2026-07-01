@@ -113,4 +113,9 @@ namespace HeroTower.Events
     {
         public string BoosterId;
     }
+
+    public struct DivineSwordTargetSelectedEvent
+    {
+        public string NodeId;
+    }
 }

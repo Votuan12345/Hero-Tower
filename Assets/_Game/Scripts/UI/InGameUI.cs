@@ -1,5 +1,6 @@
 ﻿using System;
 using DG.Tweening;
+using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using TMPro;
@@ -69,7 +70,7 @@ namespace HeroTower.UI
             GameManager.Instance.SkipIntro();
         }
 
-        public void SetIntroMode(bool active, bool playEnterTween = false)
+        public Tween SetIntroMode(bool active, bool playEnterTween = false, bool enableHudInputOnComplete = true)
         {
             if (active)
             {
@@ -80,7 +81,7 @@ namespace HeroTower.UI
                 if (skipIntroButton != null)
                     skipIntroButton.gameObject.SetActive(true);
 
-                return;
+                return null;
             }
 
             if (skipIntroButton != null)
@@ -88,13 +89,14 @@ namespace HeroTower.UI
 
             if (playEnterTween)
             {
-                PlayEnterTween();
+                return PlayEnterTween(enableHudInputOnComplete);
             }
             else
             {
                 KillEnterTween();
-                SetHudInputEnabled(true);
+                SetHudInputEnabled(enableHudInputOnComplete);
                 SetGameplayControlsImmediate(true);
+                return null;
             }
         }
         
@@ -108,7 +110,7 @@ namespace HeroTower.UI
                 skipIntroButton.gameObject.SetActive(false);
         }
 
-        public void PlayEnterTween()
+        public Tween PlayEnterTween(bool enableHudInputOnComplete = true)
         {
             CacheLayout();
             KillEnterTween();
@@ -139,8 +141,11 @@ namespace HeroTower.UI
             _enterSequence.OnComplete(() =>
             {
                 SetGameplayControlsImmediate(true);
-                SetHudInputEnabled(true);
+                if (enableHudInputOnComplete)
+                    SetHudInputEnabled(true);
             });
+
+            return _enterSequence;
         }
 
         public void UpdateLevelText(int levelId)
@@ -150,7 +155,21 @@ namespace HeroTower.UI
 
         public void SetInteractableSwordBooster(bool interactable)
         {
-            boosterBar.SetInteractable(interactable, 2);
+            var swordBoosterSlot = GetBoosterSlot(DivineSwordDataSO.ID);
+
+            if (swordBoosterSlot != null)
+            {
+                swordBoosterSlot.SetInteractable(interactable);
+            }
+        }
+
+        public BoosterSlot GetBoosterSlot(string boosterId) => boosterBar != null
+            ? boosterBar.GetSlot(boosterId)
+            : null;
+
+        public void SetGameplayHudInputEnabled(bool interactable)
+        {
+            SetHudInputEnabled(interactable);
         }
 
         private void OnLevelStarted(LevelStartedEvent evt)
@@ -228,6 +247,7 @@ namespace HeroTower.UI
         {
             CacheLayout();
             interactionCanvasGroup.interactable = interactable;
+            interactionCanvasGroup.blocksRaycasts = interactable;
         }
 
         private void PrepareButtonForEnter(
