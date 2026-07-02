@@ -57,8 +57,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: -2, y: 0}
-    - {x: 2, y: 0}
+    - {x: -1, y: -2}
+    - {x: 0, y: 1}
   - nodeId: Node_5
     faceRight: 1
     entities:
@@ -83,8 +83,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: -2, y: 0}
-    - {x: 2, y: 0}
+    - {x: 0, y: 2}
+    - {x: 0, y: -2}
   - nodeId: Node_7
     faceRight: 1
     entities:
@@ -121,24 +121,24 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
-      powerOverride: -1
+      powerOverride: 200
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
     - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
-      powerOverride: -1
+      powerOverride: 200
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
     - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
-      powerOverride: -1
+      powerOverride: 50
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
-    - {x: 0, y: 0}
+    - {x: 2, y: 2}
+    - {x: 1, y: -2.5}
+    - {x: -1, y: 0}
   - nodeId: Node_10
     faceRight: 1
     entities:
@@ -163,8 +163,8 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
+    - {x: -1, y: 1}
+    - {x: -1, y: -2}
   - nodeId: Node_12
     faceRight: 1
     entities:
@@ -179,17 +179,17 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
+    - {x: 0, y: 1}
+    - {x: -2, y: -2}
   - nodeId: Node_13
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
+    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
       powerOverride: 100
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
       powerOverride: 300
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -200,14 +200,14 @@ MonoBehaviour:
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 2, y: 0}
+    - {x: 2, y: 1}
     - {x: -2, y: 0}
-    - {x: 0, y: 0}
+    - {x: 0, y: -2}
   - nodeId: Node_14
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 1200
+      powerOverride: 1800
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
@@ -217,7 +217,7 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 1200
+      powerOverride: 2500
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
@@ -236,18 +236,74 @@ MonoBehaviour:
   - nodeId: Node_16
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
-      powerOverride: 500
-      useItemTypeOverride: 1
+    - data: {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
+      powerOverride: 100
+      useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
     offsets:
-    - {x: 0, y: 0}
+    - {x: 0, y: -1}
   - nodeId: Node_15
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
-      powerOverride: 50
+      powerOverride: 70
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 1.5, y: 0}
+  - nodeId: Node_19
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
+      powerOverride: 250
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_20
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+      powerOverride: 350
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+      powerOverride: 350
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: -0.5, y: 1}
+    - {x: -4, y: -1}
+  - nodeId: Node_22
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
+      powerOverride: 500
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_23
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 6735ec3cb0bcd994f8ec1b041d08c2d2, type: 2}
+      powerOverride: 2
+      useItemTypeOverride: 1
+      itemTypeOverride: 2
+      requireRewardedAd: 1
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_21
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: ccc4386047cb22d47bc28f01e9b35a55, type: 2}
+      powerOverride: -100
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
