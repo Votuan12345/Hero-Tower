@@ -12,8 +12,6 @@ namespace HeroTower.UI
         [RequiredListLength(9)]
         [SerializeField] private List<TreasurePrize> prizes = new();
         [SerializeField] private CoinEntityDataSO coinEntityDataSo;
-        [SerializeField] private Sprite chestClosed;
-        [SerializeField] private Sprite chestOpen;
         
         public List<TreasurePrize> PickRandom9()
         {
@@ -39,7 +37,5 @@ namespace HeroTower.UI
         }
         
         public Sprite CoinSprite => coinEntityDataSo != null && coinEntityDataSo.icon != null ? coinEntityDataSo.icon : null;
-        public Sprite ChestClosed => chestClosed;
-        public Sprite ChestOpen => chestOpen;
     }
 }

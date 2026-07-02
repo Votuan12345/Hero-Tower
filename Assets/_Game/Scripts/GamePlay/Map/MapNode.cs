@@ -191,6 +191,11 @@ namespace HeroTower.Map
 
                 powerDisplay?.Hide();
             }
+
+            // Set Bg power display
+            var isRedBg = baseEntities.Any(e => e is EnemyEntity or TrapEntity);
+            if(isRedBg) powerDisplay?.SetSpriteRed();
+            else powerDisplay?.SetSpriteBlue();
         }
 
         public bool HasEntityOfType(EntityType type) =>

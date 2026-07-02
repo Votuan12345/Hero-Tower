@@ -40,6 +40,7 @@ namespace HeroTower.Entities
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         public int CurrentSortingOrder { get; protected set; }
+        protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
 
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
@@ -222,9 +223,26 @@ namespace HeroTower.Entities
         public virtual void RefreshPowerTextVisual()
         {
             if (_powerDisplay == null) return;
+            SetLocalPositionPower();
+            SetBgPowerDisplay();
+        }
+
+        public virtual void SetLocalPositionPower()
+        {
+            if (_powerDisplay == null) return;
             var p = _powerDisplay.transform.localPosition;
             p.y = GetDisplayHeight();
             _powerDisplay.SetLocalPosition(p);
+        }
+
+        public virtual void SetBgPowerDisplay()
+        {
+            if (_powerDisplay == null) return;
+
+            if (UseRedPowerDisplayBg)
+                _powerDisplay.SetSpriteRed();
+            else
+                _powerDisplay.SetSpriteBlue();
         }
 
         public virtual void SetOutline(bool enabled)

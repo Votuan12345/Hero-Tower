@@ -31,15 +31,11 @@ namespace HeroTower.UI
         public bool IsRevealed { get; private set; }
 
         private TreasurePrize _prize;
-        private Sprite chestClosed;
-        private Sprite chestOpen;
         private Sprite coinIcon;
         
         // ─────────────────────────────────────────────────
-        public void Init(Sprite chestClosed, Sprite chestOpen, Sprite coinIcon)
+        public void Init(Sprite coinIcon)
         {
-            this.chestClosed = chestClosed;
-            this.chestOpen = chestOpen;
             this.coinIcon = coinIcon;
         }
         

@@ -51,7 +51,7 @@ public class BoosterBar : MonoBehaviour
     {
         if (indexSlots >= slots.Count) return;
         
-        slots[indexSlots].SetInteractable(interactable);
+        slots[indexSlots].SetExternalInteractable(interactable);
     }
 
     public BoosterSlot GetSlot(string boosterId)

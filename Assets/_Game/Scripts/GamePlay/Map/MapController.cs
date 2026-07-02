@@ -314,6 +314,33 @@ namespace HeroTower.Map
             Debug.Log(
                 $"[MapController] PowerDisplay recreate done. Deleted={deletedCount}, Created={createdCount}, Skipped={skippedCount}.");
         }
+
+        [Button]
+        private void FindBlockMapOrderSorting()
+        {
+            var renders = GetComponentsInChildren<SpriteRenderer>();
+
+            Dictionary<string, HashSet<int>> blockMapOrder = new Dictionary<string, HashSet<int>>();
+            
+            foreach (var render in renders)
+            {
+                if (render.sprite == null) continue;
+                if (render.transform.parent.name == "Power") continue;
+
+                if (blockMapOrder.ContainsKey(render.sortingLayerName))
+                {
+                    var hashSet = new HashSet<int>(blockMapOrder[render.sortingLayerName]);
+
+                    if (!hashSet.Add(render.sortingOrder))
+                    {
+                        Debug.Log("Duplicate sorting order in " + render.gameObject.name);
+                    }
+                    
+                    blockMapOrder[render.sortingLayerName] = hashSet;
+                }
+                else blockMapOrder[render.sortingLayerName] = new HashSet<int>(render.sortingOrder);
+            }
+        }
 #endif
     }
 }

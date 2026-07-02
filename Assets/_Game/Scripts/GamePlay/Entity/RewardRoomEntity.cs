@@ -97,10 +97,9 @@ namespace HeroTower.Entities
             if (Power <= 0) _powerDisplay.Show("?");
             else _powerDisplay.Show(ZString.Concat(_powerTypeTxt, Power));
         }
-        
-        public override void RefreshPowerTextVisual()
-        {
 
+        public override void SetLocalPositionPower()
+        {
         }
     }
 }

@@ -1,37 +1,49 @@
 ﻿using System.Collections.Generic;
+using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "ThemeDatabase", menuName = "HeroTower/UI/Theme Database")]
 public class ThemeDatabaseSO : ScriptableObject
 {
-    public const int SegmentLength = 5; 
-        
     [ListDrawerSettings(ShowIndexLabels = true)]
     [SerializeField] private List<ThemeDataSO> themes = new();
 
+    private Dictionary<EnemyTheme, ThemeDataSO> _map;
+
+    private void OnEnable() => Build();
+
+    public void Build()
+    {
+        _map = new Dictionary<EnemyTheme, ThemeDataSO>();
+        foreach (var theme in themes)
+        {
+            if (theme == null)
+                continue;
+
+            if (_map.ContainsKey(theme.enemyTheme))
+            {
+                Debug.LogWarning($"[ThemeDatabase] Duplicate enemy theme: {theme.enemyTheme}", this);
+                continue;
+            }
+
+            _map.Add(theme.enemyTheme, theme);
+        }
+    }
+
     // ─── API ─────────────────────────────────────────────────────────────────
-        
-    public ThemeDataSO GetCurrentTheme(int levelId)
+
+    public ThemeDataSO Get(EnemyTheme enemyTheme)
     {
-        int index = GetThemeIndex(levelId);
-        return index < themes.Count ? themes[index] : themes[^1];
+        if (_map == null)
+            Build();
+
+        return _map.TryGetValue(enemyTheme, out var theme) ? theme : null;
     }
-        
-    public ThemeDataSO GetNextTheme(int levelId)
-    {
-        int nextIndex = GetThemeIndex(levelId) + 1;
-        return nextIndex < themes.Count ? themes[nextIndex] : null;
-    }
-        
-    public int GetFilledDots(int levelId)
-    {
-        return levelId % SegmentLength + 1; // 0→1, 1→2, ..., 4→5
-    }
+
+    public Sprite GetIcon(EnemyTheme enemyTheme) => Get(enemyTheme)?.icon;
 
     public int TotalThemes => themes.Count;
-
-    private int GetThemeIndex(int levelId) => levelId / SegmentLength;
 
 #if UNITY_EDITOR
     [Button("Validate")]
@@ -43,17 +55,23 @@ public class ThemeDatabaseSO : ScriptableObject
             return;
         }
 
+        var seen = new HashSet<EnemyTheme>();
         for (int i = 0; i < themes.Count; i++)
         {
             if (themes[i] == null)
+            {
                 Debug.LogError($"[ThemeDatabase] Theme slot {i} is null!");
-            else if (themes[i].icon == null)
+                continue;
+            }
+
+            if (!seen.Add(themes[i].enemyTheme))
+                Debug.LogError($"[ThemeDatabase] Duplicate enemy theme: {themes[i].enemyTheme}");
+
+            if (themes[i].icon == null)
                 Debug.LogWarning($"[ThemeDatabase] Theme '{themes[i].themeId}' thiếu icon!");
         }
 
-        Debug.Log($"[ThemeDatabase] ✓ {themes.Count} themes. " +
-                  $"Mỗi theme = {SegmentLength} levels. " +
-                  $"Cover tối đa level {themes.Count * SegmentLength}.");
+        Debug.Log($"[ThemeDatabase] ✓ {themes.Count} themes.");
     }
 #endif
 }

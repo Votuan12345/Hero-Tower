@@ -894,28 +894,39 @@ namespace HeroTower.Editor
                 report.matchedRenderers++;
 
                 var lampTransform = renderer.transform;
-                var existingVfx = FindExistingLampVfx(lampTransform, settings.lampVfxPrefab);
-                var transformMatches = existingVfx != null && LampVfxTransformMatches(existingVfx.transform, settings);
-                if (transformMatches)
+                var existingVfxInstances = FindExistingLampVfxInstances(lampTransform, settings.lampVfxPrefab);
+                var keptVfx = SelectLampVfxToKeep(existingVfxInstances, settings);
+                var duplicateCount = Mathf.Max(0, existingVfxInstances.Count - 1);
+                var needsAdd = keptVfx == null;
+                var needsUpdate = keptVfx != null && !LampVfxTransformMatches(keptVfx.transform, settings);
+                if (!needsAdd && !needsUpdate && duplicateCount == 0)
                     continue;
 
                 report.changedLampVfx++;
-                if (existingVfx == null)
+                if (needsAdd)
                     report.addedLampVfx++;
-                else
+                if (needsUpdate)
                     report.updatedLampVfx++;
+                report.removedDuplicateLampVfx += duplicateCount;
 
                 if (settings.logChangedLampVfx)
                 {
-                    var action = existingVfx == null ? "add" : "update";
+                    var actions = new List<string>();
+                    if (needsAdd)
+                        actions.Add("add");
+                    if (needsUpdate)
+                        actions.Add("update");
+                    if (duplicateCount > 0)
+                        actions.Add($"remove duplicate x{duplicateCount}");
+
                     report.messages.Add(
-                        $"{lampTransform.GetHierarchyPath(prefabRoot.transform)} -> {action} {settings.lampVfxPrefab.name}");
+                        $"{lampTransform.GetHierarchyPath(prefabRoot.transform)} -> {string.Join(", ", actions)} {settings.lampVfxPrefab.name}");
                 }
 
                 if (dryRun) continue;
 
-                var vfx = existingVfx;
-                if (vfx == null)
+                var vfx = keptVfx;
+                if (needsAdd)
                 {
                     vfx = PrefabUtility.InstantiatePrefab(settings.lampVfxPrefab, lampTransform) as GameObject;
                     if (vfx == null)
@@ -925,8 +936,13 @@ namespace HeroTower.Editor
                     }
                 }
 
-                ApplyLampVfxTransform(vfx.transform, settings);
-                EditorUtility.SetDirty(vfx);
+                if (vfx != null && (needsAdd || needsUpdate))
+                {
+                    ApplyLampVfxTransform(vfx.transform, settings);
+                    EditorUtility.SetDirty(vfx);
+                }
+
+                RemoveDuplicateLampVfxInstances(existingVfxInstances, vfx);
                 EditorUtility.SetDirty(lampTransform.gameObject);
             }
         }
@@ -1028,10 +1044,11 @@ namespace HeroTower.Editor
             return settings.baseOrder + Mathf.RoundToInt(yOrder + xOrder) + settings.orderOffset;
         }
 
-        private static GameObject FindExistingLampVfx(Transform lampTransform, GameObject vfxPrefab)
+        private static List<GameObject> FindExistingLampVfxInstances(Transform lampTransform, GameObject vfxPrefab)
         {
+            var result = new List<GameObject>();
             if (lampTransform == null || vfxPrefab == null)
-                return null;
+                return result;
 
             var prefabPath = AssetDatabase.GetAssetPath(vfxPrefab);
             for (var i = 0; i < lampTransform.childCount; i++)
@@ -1042,14 +1059,55 @@ namespace HeroTower.Editor
                 var childGo = child.gameObject;
                 var source = PrefabUtility.GetCorrespondingObjectFromSource(childGo);
                 if (source == vfxPrefab)
-                    return childGo;
+                {
+                    result.Add(childGo);
+                    continue;
+                }
 
                 var childPrefabPath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(childGo);
                 if (!string.IsNullOrEmpty(prefabPath) && childPrefabPath == prefabPath)
-                    return childGo;
+                    result.Add(childGo);
+            }
+
+            return result;
+        }
+
+        private static GameObject SelectLampVfxToKeep(
+            IReadOnlyList<GameObject> vfxInstances,
+            WallSortingPrefabToolSettings settings)
+        {
+            if (vfxInstances == null || vfxInstances.Count == 0)
+                return null;
+
+            foreach (var vfx in vfxInstances)
+            {
+                if (vfx != null && LampVfxTransformMatches(vfx.transform, settings))
+                    return vfx;
+            }
+
+            foreach (var vfx in vfxInstances)
+            {
+                if (vfx != null)
+                    return vfx;
             }
 
             return null;
+        }
+
+        private static void RemoveDuplicateLampVfxInstances(
+            IReadOnlyList<GameObject> vfxInstances,
+            GameObject keep)
+        {
+            if (vfxInstances == null || vfxInstances.Count <= 1)
+                return;
+
+            foreach (var vfx in vfxInstances)
+            {
+                if (vfx == null || vfx == keep)
+                    continue;
+
+                UnityEngine.Object.DestroyImmediate(vfx);
+            }
         }
 
         private static bool LampVfxTransformMatches(Transform vfxTransform, WallSortingPrefabToolSettings settings)
@@ -1272,6 +1330,7 @@ namespace HeroTower.Editor
             public int nodesWithoutCollider;
             public int addedLampVfx;
             public int updatedLampVfx;
+            public int removedDuplicateLampVfx;
             public int changedLampVfx;
             public bool success;
             public bool dryRun;
@@ -1308,7 +1367,7 @@ namespace HeroTower.Editor
                 if (operationName == "Lamp VFX")
                 {
                     var lampAction = dryRun ? "Preview" : "Applied";
-                    return $"{lampAction}: {targetName} - Lamp VFX\nPath: {prefabPath}\nScanned: {scannedRenderers}, Matched lamps: {matchedRenderers}, {(dryRun ? "Would change" : "Changed")}: {changedLampVfx}, Add: {addedLampVfx}, Update: {updatedLampVfx}";
+                    return $"{lampAction}: {targetName} - Lamp VFX\nPath: {prefabPath}\nScanned: {scannedRenderers}, Matched lamps: {matchedRenderers}, {(dryRun ? "Would change" : "Changed")}: {changedLampVfx}, Add: {addedLampVfx}, Update: {updatedLampVfx}, Remove duplicate: {removedDuplicateLampVfx}";
                 }
 
                 var action = dryRun ? "Preview" : "Applied";

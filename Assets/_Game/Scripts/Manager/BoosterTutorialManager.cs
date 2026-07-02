@@ -11,12 +11,12 @@ using HeroTower.UI;
 using UnityEngine;
 using CameraController = HeroTower.Camera.CameraController;
 
-public class BoosterTutorialManager : Singleton<BoosterTutorialManager>
+public class BoosterTutorialManager : MonoBehaviour
 {
     private static readonly HashSet<string> ShownBoosterTutorials = new();
 
     [SerializeField] private BoosterDatabaseSO boosterDatabase;
-    [SerializeField] private BoosterTutorialOverlay overlay;
+    [SerializeField] private TutorialOverlay overlay;
     [SerializeField] private Camera worldCamera;
     [SerializeField] private CameraController cameraController;
     [SerializeField] private PlayerController player;

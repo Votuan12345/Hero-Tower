@@ -51,7 +51,7 @@ namespace HeroTower.UI
 
             foreach (var s in slots)
             {
-                s.Init(treasurePool.ChestClosed, treasurePool.ChestOpen, treasurePool.CoinSprite);
+                s.Init(treasurePool.CoinSprite);
             }
         }
 

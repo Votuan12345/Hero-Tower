@@ -17,10 +17,12 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private SettingPopup settingPopup;
     [SerializeField] private FadeUI  fadeUI;
     [SerializeField] private GameObject loadingLevel;
+    [SerializeField] private CurrencyDisplay currencyDisplay;
     
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
+    public CurrencyDisplay CurrencyDisplay => currencyDisplay;
     
     protected override void Awake()
     {

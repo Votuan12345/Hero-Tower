@@ -13,6 +13,14 @@ namespace HeroTower.Camera
 {
     public class CameraController : MonoBehaviour
     {
+        public enum CameraInputMode
+        {
+            Disabled,
+            PanOnly,
+            ZoomOnly,
+            PanAndZoom
+        }
+
         public enum CameraMoveFocusMode
         {
             KeepOffset,
@@ -65,13 +73,16 @@ namespace HeroTower.Camera
 
         [Header("VFX")] 
         [SerializeField] private ParticleSystem touchVFX;
+
+        public event System.Action<float> PanApplied;
+        public event System.Action<float> ZoomApplied;
         
         private CameraState _state = CameraState.Following;
         private LeanFinger _activeFinger;
         private float _accumulatedDrag;
         private Tween _returnTween;
         private UnityEngine.Camera _mainCamera;
-        private bool _inputEnabled = true;
+        private CameraInputMode _inputMode = CameraInputMode.PanAndZoom;
         private Vector3 _followLocalPosition;
         private float _halfScreenHeight;
         private float _halfScreenWidth;
@@ -80,6 +91,8 @@ namespace HeroTower.Camera
         
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
+        private bool CanPan => _inputMode is CameraInputMode.PanOnly or CameraInputMode.PanAndZoom;
+        private bool CanZoom => _inputMode is CameraInputMode.ZoomOnly or CameraInputMode.PanAndZoom;
 
         private void Awake()
         {
@@ -149,7 +162,7 @@ namespace HeroTower.Camera
 
         private void HandleFingerDown(LeanFinger finger)
         {
-            if (!_inputEnabled) return;
+            if (!CanPan) return;
             if (_activeFinger != null) return;
             if (blockPanOverGui && (finger.StartedOverGui || finger.IsOverGui)) return;
 
@@ -174,7 +187,7 @@ namespace HeroTower.Camera
 
         private void HandleFingerUpdate(LeanFinger finger)
         {
-            if (!_inputEnabled) return;
+            if (!CanPan) return;
             if (finger != _activeFinger) return;
 
             if (HasOtherActiveFinger(finger))
@@ -206,11 +219,12 @@ namespace HeroTower.Camera
 
             Anchor.localPosition += panDelta;
             PanAnchor();
+            PanApplied?.Invoke(frameDelta.magnitude);
         }
 
         private void HandleFingerUp(LeanFinger finger)
         {
-            if (!_inputEnabled) return;
+            if (!CanPan) return;
             if (finger != _activeFinger) return;
 
             _activeFinger = null;
@@ -239,7 +253,7 @@ namespace HeroTower.Camera
         
         private void HandleZoom()
         {
-            if (!_inputEnabled) return;
+            if (!CanZoom) return;
             if (!enablePinchZoom || virtualCamera == null) return;
             NormalizeZoomLimits();
 
@@ -255,9 +269,14 @@ namespace HeroTower.Camera
             if (Mathf.Approximately(pinchRatio, 1f)) return;
 
             var zoomRatio = Mathf.Lerp(1f, pinchRatio, zoomSensitivity);
-            var size = virtualCamera.m_Lens.OrthographicSize * zoomRatio;
-            virtualCamera.m_Lens.OrthographicSize = Mathf.Clamp(size, minOrthographicSize, maxOrthographicSize);
+            var oldSize = virtualCamera.m_Lens.OrthographicSize;
+            var size = oldSize * zoomRatio;
+            var newSize = Mathf.Clamp(size, minOrthographicSize, maxOrthographicSize);
+            if (Mathf.Approximately(oldSize, newSize)) return;
+
+            virtualCamera.m_Lens.OrthographicSize = newSize;
             virtualCamera.PreviousStateIsValid = false;
+            ZoomApplied?.Invoke(Mathf.Abs(newSize - oldSize));
         }
         
         private void UpdateAnchorLimits()
@@ -391,8 +410,13 @@ namespace HeroTower.Camera
 
         public void SetInputEnabled(bool enabled)
         {
-            _inputEnabled = enabled;
-            if (enabled) return;
+            SetInputMode(enabled ? CameraInputMode.PanAndZoom : CameraInputMode.Disabled);
+        }
+
+        public void SetInputMode(CameraInputMode inputMode)
+        {
+            _inputMode = inputMode;
+            if (inputMode is CameraInputMode.PanOnly or CameraInputMode.PanAndZoom) return;
 
             CancelActivePan();
         }

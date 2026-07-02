@@ -68,6 +68,12 @@ namespace HeroTower.Events
         public int OldPower;
         public int NewPower;
     }
+
+    public struct PlayerTargetSelectedEvent
+    {
+        public string NodeId;
+        public bool HasCombatEntity;
+    }
     
     // ─── Vibration Events ────────────────────────────────────────────────────────────
     public enum VibrationType

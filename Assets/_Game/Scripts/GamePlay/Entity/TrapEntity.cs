@@ -22,6 +22,7 @@ namespace HeroTower.Entities
         private bool isInitInteractVisuals;
         private bool HideShakeForce => !shakeCamera;
         private readonly List<IItemInteractVisual> _interactVisuals = new();
+        protected override bool UseRedPowerDisplayBg => true;
         
         public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
             bool requireRewardedAd = false)

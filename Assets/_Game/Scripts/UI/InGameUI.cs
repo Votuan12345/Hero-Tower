@@ -159,7 +159,7 @@ namespace HeroTower.UI
 
             if (swordBoosterSlot != null)
             {
-                swordBoosterSlot.SetInteractable(interactable);
+                swordBoosterSlot.SetExternalInteractable(interactable);
             }
         }
 

@@ -295,6 +295,11 @@ namespace HeroTower.Player
             }
 
             NodeEffectController?.ShowTapConfirmEffect(hoveredNode);
+            EventBus<PlayerTargetSelectedEvent>.Raise(new PlayerTargetSelectedEvent
+            {
+                NodeId = hoveredNode.NodeId,
+                HasCombatEntity = hoveredNode.HasCombatEntity()
+            });
             ClearHover();
             StartMovement(path);
         }

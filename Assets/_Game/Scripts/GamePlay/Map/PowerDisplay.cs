@@ -8,6 +8,9 @@ namespace HeroTower.Map
     {
         [SerializeField] private TextMeshPro text;
         [SerializeField] private MeshRenderer textRenderer;
+        [SerializeField] private SpriteRenderer bgSpriteRenderer;
+        [SerializeField] private Sprite blueSprite;
+        [SerializeField] private Sprite redSprite;
         
         private void Start()
         {
@@ -22,6 +25,9 @@ namespace HeroTower.Map
         {
             transform.localPosition = localPosition;
         }
+        
+        public void SetSpriteBlue() => bgSpriteRenderer.sprite = blueSprite;
+        public void SetSpriteRed() => bgSpriteRenderer.sprite = redSprite;
         
         public void Show(string value, Vector3 localPosition)
         {

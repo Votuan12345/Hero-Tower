@@ -33,6 +33,7 @@ public sealed class GameManager : Singleton<GameManager>
     private LevelLoader _levelLoader;
     private LevelConfigSO _currentConfig;
     private int _currentLevelId;
+    private int _currentConfigLevelId = -1;
     private int _enemyRemaining;
     private bool _pendingTreasure;
     private bool _levelCompleted;
@@ -64,6 +65,9 @@ public sealed class GameManager : Singleton<GameManager>
     
     public NodeEffectController NodeEffectController => nodeEffectController;
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
+    public int CurrentProgressLevelId => _currentLevelId;
+    public int CurrentConfigLevelId => _currentConfigLevelId;
+    public LevelDatabaseSO LevelDatabase => levelDatabase;
 
     #region Unity Event
     protected override void Awake()
@@ -270,28 +274,44 @@ public sealed class GameManager : Singleton<GameManager>
         bool reuseMapInstance,
         CancellationToken flowToken)
     {
-        if (_claimedRewardRoomKeyLevelId != levelId)
+        int progressLevelId = Mathf.Max(0, levelId);
+        int configLevelId = ResolveConfigLevelId(progressLevelId);
+        if (configLevelId < 0)
+            return;
+
+        if (_claimedRewardRoomKeyLevelId != progressLevelId)
         {
             _claimedRewardRoomKeys.Clear();
-            _claimedRewardRoomKeyLevelId = levelId;
+            _claimedRewardRoomKeyLevelId = progressLevelId;
         }
 
-        _currentLevelId = levelId;
+        _currentLevelId = progressLevelId;
+        _currentConfigLevelId = configLevelId;
         _currentConfig = null;
 
         if (_levelLoader == null)
             _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
 
-        var config = await _levelLoader.LoadLevelAsync(levelId, reuseMapInstance, flowToken);
+        var config = await _levelLoader.LoadLevelAsync(configLevelId, reuseMapInstance, flowToken);
         if (config == null) return;
 
-        BoosterManager.Instance?.SetLevelContext(config);
+        BoosterManager.Instance?.SetLevelContext(config, progressLevelId);
 
-        StartLevel(config);
+        StartLevel(config, progressLevelId);
     }
     
-    public void StartLevel(LevelConfigSO config)
+    public void StartLevel(LevelConfigSO config, int progressLevelId = -1)
     {
+        if (progressLevelId >= 0)
+        {
+            _currentLevelId = progressLevelId;
+        }
+        else if (config != null)
+        {
+            _currentLevelId = config.levelId;
+            _currentConfigLevelId = config.levelId;
+        }
+
         _currentConfig   = config;
         _enemyRemaining  = CountEnemyTargets(config);
         _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
@@ -309,7 +329,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
-            LevelId = _currentConfig.levelId
+            LevelId = _currentLevelId
         });
 
         RefreshSwordBoosterInteractable();
@@ -318,16 +338,7 @@ public sealed class GameManager : Singleton<GameManager>
     // ─── Level Flow ──────────────────────────────────────────────────────────
     public void NextLevel()
     {
-        var nextConfig = levelDatabase.GetNext(_currentLevelId);
-        if (nextConfig == null)
-        {
-            GameLogger.Log("[GameManager] Đã hoàn thành tất cả level!");
-            UIManager.Instance?.ShowHome();
-            return;
-        }
-
-        var nextId = nextConfig.levelId;
-        LoadLevel(nextId);
+        LoadLevel(_currentLevelId + 1);
     }
 
     public void RestartLevel() =>
@@ -402,7 +413,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     public MapType GetMapType(int level)
     {
-        var levelConfig = levelDatabase.GetConfig(level);
+        var levelConfig = levelDatabase.GetConfigForProgressLevel(level);
 
         if(levelConfig == null) return default(MapType);
         return levelConfig.mapType;
@@ -411,7 +422,7 @@ public sealed class GameManager : Singleton<GameManager>
     // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
-        var nextLevel = Mathf.Clamp(_currentLevelId+1, 0, levelDatabase.TotalLevels-1);
+        var nextLevel = _currentLevelId + 1;
         
         UIManager.Instance?.ShowWinPopup(
             new WinData
@@ -549,19 +560,29 @@ public sealed class GameManager : Singleton<GameManager>
         _introCompletionHandled = true;
         _introRunning = false;
 
-        var tutorialManager = FindObjectOfType<BoosterTutorialManager>();
-        if (tutorialManager != null && tutorialManager.HasPendingUnlockTutorial(_currentLevelId))
+        var gameplayTutorialManager = FindObjectOfType<GameplayTutorialManager>();
+        var boosterTutorialManager = FindObjectOfType<BoosterTutorialManager>();
+        var hasGameplayTutorial = gameplayTutorialManager != null
+                                  && gameplayTutorialManager.HasPendingTutorial(_currentLevelId);
+        var hasBoosterTutorial = boosterTutorialManager != null
+                                 && boosterTutorialManager.HasPendingUnlockTutorial(_currentLevelId);
+
+        if (hasGameplayTutorial || hasBoosterTutorial)
         {
-            CompleteIntroWithBoosterTutorialAsync(playEnterTween, tutorialManager).Forget();
+            CompleteIntroWithTutorialsAsync(
+                playEnterTween,
+                gameplayTutorialManager,
+                boosterTutorialManager).Forget();
             return;
         }
 
         EnableGameplayInputAfterIntro(playEnterTween);
     }
 
-    private async UniTaskVoid CompleteIntroWithBoosterTutorialAsync(
+    private async UniTaskVoid CompleteIntroWithTutorialsAsync(
         bool playEnterTween,
-        BoosterTutorialManager tutorialManager)
+        GameplayTutorialManager gameplayTutorialManager,
+        BoosterTutorialManager boosterTutorialManager)
     {
         var token = _gameStateFlowCts?.Token ?? CancellationToken.None;
         var inGameUI = UIManager.Instance?.InGameUI;
@@ -583,10 +604,19 @@ public sealed class GameManager : Singleton<GameManager>
                     cancellationToken: token);
             }
 
-            // SoftMask filters the tutorial click area, so HUD raycasts must stay on for the highlighted booster.
-            inGameUI?.SetGameplayHudInputEnabled(true);
+            if (gameplayTutorialManager != null
+                && gameplayTutorialManager.HasPendingTutorial(_currentLevelId))
+            {
+                await gameplayTutorialManager.TryPlayTutorialAsync(_currentLevelId, token);
+            }
 
-            await tutorialManager.TryPlayUnlockTutorialAsync(_currentLevelId, token);
+            if (boosterTutorialManager != null
+                && boosterTutorialManager.HasPendingUnlockTutorial(_currentLevelId))
+            {
+                // SoftMask filters the tutorial click area, so HUD raycasts must stay on for the highlighted booster.
+                inGameUI?.SetGameplayHudInputEnabled(true);
+                await boosterTutorialManager.TryPlayUnlockTutorialAsync(_currentLevelId, token);
+            }
 
             inGameUI?.SetGameplayHudInputEnabled(true);
             RefreshSwordBoosterInteractable();
@@ -863,14 +893,28 @@ public sealed class GameManager : Singleton<GameManager>
     // ─── Helpers ─────────────────────────────────────────────────────────────
     private void SaveNextLevelProgress()
     {
-        var nextConfig = levelDatabase != null
-            ? levelDatabase.GetNext(_currentLevelId)
-            : null;
+        DataManager.Instance.SetCurrentLevel(_currentLevelId + 1);
+    }
 
-        if (nextConfig == null)
-            return;
+    private int ResolveConfigLevelId(int progressLevelId)
+    {
+        if (levelDatabase == null)
+        {
+            Debug.LogError("[GameManager] Cannot resolve level config: LevelDatabaseSO is null.");
+            return -1;
+        }
 
-        DataManager.Instance.SetCurrentLevel(nextConfig.levelId);
+        int configLevelId = levelDatabase.ResolveConfigLevelId(progressLevelId);
+        if (configLevelId < 0)
+            return -1;
+
+        if (configLevelId != progressLevelId)
+        {
+            GameLogger.Log(
+                $"[GameManager] Progress level {progressLevelId + 1} uses config level {configLevelId + 1}.");
+        }
+
+        return configLevelId;
     }
 
     private static int CountEnemyTargets(LevelConfigSO config)

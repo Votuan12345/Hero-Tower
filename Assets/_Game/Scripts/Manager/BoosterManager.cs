@@ -46,10 +46,10 @@ public class BoosterManager : Singleton<BoosterManager>
     }
 
     // ─── Level Context ───────────────────────────────────────────────────────
-    public void SetLevelContext(LevelConfigSO config)
+    public void SetLevelContext(LevelConfigSO config, int progressLevelId = -1)
     {
         _currentConfig = config;
-        PrepareFreeBooster(config);
+        PrepareFreeBooster(config, progressLevelId);
     }
 
     // ─── Event Handlers ──────────────────────────────────────────────────────
@@ -446,7 +446,7 @@ public class BoosterManager : Singleton<BoosterManager>
         return db != null ? db.GetUnlockAtLevel(levelId) : null;
     }
 
-    private void PrepareFreeBooster(LevelConfigSO config)
+    private void PrepareFreeBooster(LevelConfigSO config, int progressLevelId)
     {
         _freeBoosterId = null;
         _freeBoosterConsumed = false;
@@ -454,7 +454,8 @@ public class BoosterManager : Singleton<BoosterManager>
         if (config == null)
             return;
 
-        var unlockedBooster = GetUnlockBoosterForLevel(config.levelId);
+        int unlockLevelId = progressLevelId >= 0 ? progressLevelId : config.levelId;
+        var unlockedBooster = GetUnlockBoosterForLevel(unlockLevelId);
         if (unlockedBooster != null)
             _freeBoosterId = unlockedBooster.BoosterId;
     }

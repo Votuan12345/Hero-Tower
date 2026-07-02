@@ -121,7 +121,7 @@ namespace HeroTower.UI
         if (adsButtonCoinText == null) return;
 
         int target = _data.CoinEarned * multiplier;
-        adsButtonCoinText.SetText(ZString.Concat(target));
+        adsButtonCoinText.SetText(ZString.Concat("+", target));
     }
 
     // ─────────────────────────────────────────

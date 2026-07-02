@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BoosterTutorialOverlay : MonoBehaviour
+public class TutorialOverlay : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private GameObject root;
@@ -31,10 +31,10 @@ public class BoosterTutorialOverlay : MonoBehaviour
         ShowAt(bounds.center, (Vector2)bounds.size + uiPadding);
     }
 
-    public void ShowForWorld(Vector3 worldPosition, Camera worldCamera)
+    public void ShowForWorld(Vector3 worldPosition, Camera worldCamera, bool blocksRaycasts = false)
     {
         ResolveReferences();
-        SetBlocksRaycasts(false);
+        SetBlocksRaycasts(blocksRaycasts);
 
         if (worldCamera == null)
             worldCamera = Camera.main;
@@ -56,13 +56,17 @@ public class BoosterTutorialOverlay : MonoBehaviour
         ShowAt(localPosition, worldTargetSize);
     }
 
-    public bool ShowForCollider(Collider2D targetCollider, Camera worldCamera, Vector2 padding)
+    public bool ShowForCollider(
+        Collider2D targetCollider,
+        Camera worldCamera,
+        Vector2 padding,
+        bool blocksRaycasts = false)
     {
         if (targetCollider == null)
             return false;
 
         ResolveReferences();
-        SetBlocksRaycasts(false);
+        SetBlocksRaycasts(blocksRaycasts);
 
         if (worldCamera == null)
             worldCamera = Camera.main;
