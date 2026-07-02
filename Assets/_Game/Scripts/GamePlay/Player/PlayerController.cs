@@ -69,6 +69,9 @@ namespace HeroTower.Player
         [SerializeField] private GameObject vfxCollectItem;
         [SerializeField] private GameObject vfxRevive;
 
+        [Header("VFX Die")]
+        [SerializeField] private GameObject vfxDeath;
+        
         [Header("Rewarded Ads Mock")]
         [SerializeField] private bool mockRewardedAdSuccess = true;
         [SerializeField] private float mockRewardedAdDelay = 0.25f;
@@ -166,6 +169,7 @@ namespace HeroTower.Player
             vfxKey?.SetActive(false);
             vfxCollectItem?.SetActive(false);
             vfxWeaponCollected?.SetActive(false);
+            vfxDeath?.SetActive(false);
         }
 
         private void OnDestroy()
@@ -989,6 +993,7 @@ namespace HeroTower.Player
             AudioManager.Instance.PlayPlayerDie();
             if (spineAnimator != null)
             {
+                vfxDeath?.SetActive(true);
                 await spineAnimator.PlayDieAsync(ct);
             }
             else

@@ -4,6 +4,7 @@ using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class BoosterBar : MonoBehaviour
 {
@@ -16,8 +17,11 @@ public class BoosterBar : MonoBehaviour
     [SerializeField] private float enterStagger = 0.06f;
     [SerializeField] private Ease enterEase = Ease.OutSine;
 
-    private readonly List<RectTransform> _slotRects = new();
-    private readonly List<Vector2> _slotPositions = new();
+    [Header("Use Hide Tween")]
+    [SerializeField] private float usedHideDuration = 0.18f;
+    [SerializeField] private Ease usedHideEase = Ease.InBack;
+
+    private RectTransform _rectTransform;
     private Sequence _enterSequence;
     private bool _layoutCached;
 
@@ -38,18 +42,34 @@ public class BoosterBar : MonoBehaviour
     
     private void OnLevelStarted(LevelStartedEvent evt)
     {
+        CacheLayout();
+        KillEnterTween();
+
         var allBoosters = database.GetAll();
         for (int i = 0; i < slots.Count; i++)
         {
-            if (i >= allBoosters.Count) { slots[i].gameObject.SetActive(false); continue; }
-            slots[i].gameObject.SetActive(true);
-            slots[i].Setup(allBoosters[i], evt.LevelId);
+            var slot = slots[i];
+            if (slot == null)
+                continue;
+
+            if (i >= allBoosters.Count)
+            {
+                slot.gameObject.SetActive(false);
+                continue;
+            }
+
+            slot.gameObject.SetActive(true);
+            slot.Setup(allBoosters[i], evt.LevelId);
+            slot.ShowImmediate();
         }
+
+        RebuildLayout();
     }
 
     public void SetInteractable(bool interactable, int indexSlots = 0)
     {
-        if (indexSlots >= slots.Count) return;
+        if (indexSlots < 0 || indexSlots >= slots.Count) return;
+        if (slots[indexSlots] == null) return;
         
         slots[indexSlots].SetExternalInteractable(interactable);
     }
@@ -73,16 +93,18 @@ public class BoosterBar : MonoBehaviour
         CacheLayout();
         KillEnterTween();
 
-        for (int i = 0; i < _slotRects.Count; i++)
+        foreach (var slot in slots)
         {
-            var rect = _slotRects[i];
-            if (rect == null) continue;
+            if (slot == null || !slot.HasData || slot.IsUsed)
+                continue;
 
-            rect.DOKill();
-            rect.anchoredPosition = _slotPositions[i] + Vector2.down * enterOffsetY;
-            
-            if(hidden) rect.gameObject.SetActive(false);
+            slot.PrepareEnterTweenHidden(enterOffsetY);
+
+            if (hidden)
+                slot.gameObject.SetActive(false);
         }
+
+        RebuildLayout();
     }
 
     public void ShowImmediate()
@@ -90,14 +112,16 @@ public class BoosterBar : MonoBehaviour
         CacheLayout();
         KillEnterTween();
 
-        for (int i = 0; i < _slotRects.Count; i++)
+        foreach (var slot in slots)
         {
-            var rect = _slotRects[i];
-            if (rect == null) continue;
+            if (slot == null || !slot.HasData || slot.IsUsed)
+                continue;
 
-            rect.DOKill();
-            rect.anchoredPosition = _slotPositions[i];
+            slot.gameObject.SetActive(true);
+            slot.ShowImmediate();
         }
+
+        RebuildLayout();
     }
 
     public Tween PlayEnterTween()
@@ -110,20 +134,18 @@ public class BoosterBar : MonoBehaviour
             .SetLink(gameObject);
         var visibleIndex = 0;
 
-        for (int i = 0; i < _slotRects.Count; i++)
+        foreach (var slot in slots)
         {
-            var slot = slots[i];
-            var rect = _slotRects[i];
-            if (slot == null || rect == null)
+            if (slot == null || !slot.HasData || slot.IsUsed)
                 continue;
             
-            if(!slot.gameObject.activeSelf) slot.gameObject.SetActive(true);
+            if (!slot.gameObject.activeSelf)
+                slot.gameObject.SetActive(true);
             
             var delay = visibleIndex * enterStagger;
-            _enterSequence.Insert(delay, rect
-                .DOAnchorPos(_slotPositions[i], enterDuration)
-                .SetEase(enterEase)
-                .SetUpdate(true));
+            var tween = slot.PlayEnterTween(enterOffsetY, enterDuration, enterEase);
+            if (tween != null)
+                _enterSequence.Insert(delay, tween);
 
             visibleIndex++;
         }
@@ -136,15 +158,15 @@ public class BoosterBar : MonoBehaviour
     {
         if (_layoutCached) return;
 
-        _slotRects.Clear();
-        _slotPositions.Clear();
+        _rectTransform = GetComponent<RectTransform>();
 
         foreach (var slot in slots)
         {
-            var rect = slot != null ? slot.GetComponent<RectTransform>() : null;
+            if (slot == null)
+                continue;
 
-            _slotRects.Add(rect);
-            _slotPositions.Add(rect != null ? rect.anchoredPosition : Vector2.zero);
+            slot.Used -= HandleSlotUsed;
+            slot.Used += HandleSlotUsed;
         }
 
         _layoutCached = true;
@@ -156,8 +178,42 @@ public class BoosterBar : MonoBehaviour
         _enterSequence = null;
     }
 
+    private void HandleSlotUsed(BoosterSlot slot)
+    {
+        if (slot == null)
+            return;
+
+        var hideTween = slot.PlayUsedHideTween(usedHideDuration, usedHideEase);
+        if (hideTween == null)
+        {
+            HideUsedSlotImmediate(slot);
+            return;
+        }
+
+        hideTween.OnComplete(() => HideUsedSlotImmediate(slot));
+    }
+
+    private void HideUsedSlotImmediate(BoosterSlot slot)
+    {
+        if (slot == null)
+            return;
+
+        slot.gameObject.SetActive(false);
+        RebuildLayout();
+    }
+
+    private void RebuildLayout()
+    {
+        if (_rectTransform != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_rectTransform);
+    }
+
     private void OnDestroy()
     {
         KillEnterTween();
+
+        foreach (var slot in slots)
+            if (slot != null)
+                slot.Used -= HandleSlotUsed;
     }
 }

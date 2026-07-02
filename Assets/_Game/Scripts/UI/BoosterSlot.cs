@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -17,6 +18,8 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private GameObject lockedOverlay;
     [SerializeField] private GameObject collectedRoot;
     [SerializeField] private TextMeshProUGUI collectedText;
+    [SerializeField] private RectTransform visualRoot;
+    [SerializeField] private CanvasGroup visualCanvasGroup;
 
     [Header("Visual")]
     [SerializeField] private float normalAlpha = 1f;
@@ -24,11 +27,19 @@ public class BoosterSlot : MonoBehaviour
 
     private BoosterDataSO _data;
     private RectTransform _rectTransform;
+    private Vector2 _visualBasePosition;
+    private Vector3 _visualBaseScale;
+    private Tween _visualTween;
     private int _currentLevelId;
     private bool _isUsed;
     private bool _externalInteractable = true;
+    private bool _visualLayoutCached;
 
     public string BoosterId => _data != null ? _data.BoosterId : string.Empty;
+    public bool HasData => _data != null;
+    public bool IsUsed => _isUsed;
+
+    public event Action<BoosterSlot> Used;
 
     public RectTransform TargetRect
     {
@@ -62,6 +73,7 @@ public class BoosterSlot : MonoBehaviour
     {
         EventBus<BoosterActivatedEvent>.Unsubscribe(OnBoosterActivated);
         EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
+        KillVisualTween();
     }
 
     public void Setup(BoosterDataSO data, int currentLevelId)
@@ -72,6 +84,7 @@ public class BoosterSlot : MonoBehaviour
         _externalInteractable = true;
 
         CacheReferences();
+        ShowImmediate();
 
         if (_data == null)
         {
@@ -95,6 +108,20 @@ public class BoosterSlot : MonoBehaviour
 
         if (button == null)
             button = GetComponent<Button>();
+
+        if (visualRoot != null && visualCanvasGroup == null)
+        {
+            visualCanvasGroup = visualRoot.GetComponent<CanvasGroup>();
+            if (visualCanvasGroup == null)
+                visualCanvasGroup = visualRoot.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        if (!_visualLayoutCached && visualRoot != null)
+        {
+            _visualBasePosition = visualRoot.anchoredPosition;
+            _visualBaseScale = visualRoot.localScale;
+            _visualLayoutCached = true;
+        }
     }
 
     private void OnClick()
@@ -118,6 +145,7 @@ public class BoosterSlot : MonoBehaviour
         _isUsed = true;
 
         ApplyUsedState();
+        Used?.Invoke(this);
     }
 
     private void OnCurrencyChanged(CurrencyChangedEvent evt)
@@ -138,7 +166,7 @@ public class BoosterSlot : MonoBehaviour
         RefreshLockState(unlocked);
         RefreshCostState(unlocked);
         RefreshInteractable(unlocked);
-        //RefreshVisualAlpha(unlocked);
+        RefreshVisualAlpha(unlocked);
     }
 
     private void RefreshLockState(bool unlocked)
@@ -209,7 +237,7 @@ public class BoosterSlot : MonoBehaviour
     private void RefreshVisualAlpha(bool unlocked)
     {
         bool disabled = !unlocked || _isUsed || !_externalInteractable;
-        //SetAlpha(bg, disabled ? disabledAlpha : normalAlpha);
+        SetAlpha(iconImage, disabled ? disabledAlpha : normalAlpha);
     }
 
     private void ApplyUsedState()
@@ -219,7 +247,7 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        //SetAlpha(bg, disabledAlpha);
+        SetAlpha(iconImage, disabledAlpha);
     }
 
     private void HideAllCostRoots()
@@ -250,7 +278,98 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        //SetAlpha(bg, disabledAlpha);
+        SetAlpha(iconImage, disabledAlpha);
+    }
+
+    public void PrepareEnterTweenHidden(float enterOffsetY)
+    {
+        CacheReferences();
+        KillVisualTween();
+
+        if (visualRoot != null)
+        {
+            visualRoot.anchoredPosition = _visualBasePosition + Vector2.down * enterOffsetY;
+            visualRoot.localScale = _visualBaseScale;
+        }
+
+        SetVisualAlpha(1f);
+    }
+
+    public Tween PlayEnterTween(float enterOffsetY, float duration, Ease ease)
+    {
+        CacheReferences();
+        PrepareEnterTweenHidden(enterOffsetY);
+
+        if (visualRoot == null)
+            return null;
+
+        _visualTween = visualRoot
+            .DOAnchorPos(_visualBasePosition, duration)
+            .SetEase(ease)
+            .SetUpdate(true)
+            .SetLink(gameObject);
+
+        return _visualTween;
+    }
+
+    public Tween PlayUsedHideTween(float duration, Ease ease)
+    {
+        CacheReferences();
+        KillVisualTween();
+
+        if (visualRoot == null)
+            return null;
+
+        var sequence = DOTween.Sequence()
+            .SetUpdate(true)
+            .SetLink(gameObject);
+
+        sequence.Join(visualRoot
+            .DOScale(Vector3.zero, duration)
+            .SetEase(ease)
+            .SetUpdate(true));
+
+        if (visualCanvasGroup != null)
+        {
+            sequence.Join(visualCanvasGroup
+                .DOFade(0f, duration)
+                .SetUpdate(true));
+        }
+
+        _visualTween = sequence;
+        return _visualTween;
+    }
+
+    public void ShowImmediate()
+    {
+        CacheReferences();
+        KillVisualTween();
+
+        if (visualRoot != null)
+        {
+            visualRoot.anchoredPosition = _visualBasePosition;
+            visualRoot.localScale = _visualBaseScale;
+        }
+
+        SetVisualAlpha(1f);
+    }
+
+    private void KillVisualTween()
+    {
+        _visualTween?.Kill();
+        _visualTween = null;
+
+        if (visualRoot != null)
+            visualRoot.DOKill();
+
+        if (visualCanvasGroup != null)
+            visualCanvasGroup.DOKill();
+    }
+
+    private void SetVisualAlpha(float alpha)
+    {
+        if (visualCanvasGroup != null)
+            visualCanvasGroup.alpha = alpha;
     }
 
     private bool IsUnlocked()
