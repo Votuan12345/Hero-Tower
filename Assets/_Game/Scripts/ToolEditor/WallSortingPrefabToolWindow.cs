@@ -898,7 +898,15 @@ namespace HeroTower.Editor
                 var keptVfx = SelectLampVfxToKeep(existingVfxInstances, settings);
                 var duplicateCount = Mathf.Max(0, existingVfxInstances.Count - 1);
                 var needsAdd = keptVfx == null;
-                var needsUpdate = keptVfx != null && !LampVfxTransformMatches(keptVfx.transform, settings);
+
+                var needsTransformUpdate = keptVfx != null &&
+                                           !LampVfxTransformMatches(keptVfx.transform, settings);
+
+                var needsSortingUpdate = keptVfx != null &&
+                                         !LampVfxSortingMatches(keptVfx, renderer);
+
+                var needsUpdate = needsTransformUpdate || needsSortingUpdate;
+
                 if (!needsAdd && !needsUpdate && duplicateCount == 0)
                     continue;
 
@@ -914,8 +922,10 @@ namespace HeroTower.Editor
                     var actions = new List<string>();
                     if (needsAdd)
                         actions.Add("add");
-                    if (needsUpdate)
-                        actions.Add("update");
+                    if (needsTransformUpdate)
+                        actions.Add("update transform");
+                    if (needsSortingUpdate)
+                        actions.Add("update sorting");
                     if (duplicateCount > 0)
                         actions.Add($"remove duplicate x{duplicateCount}");
 
@@ -936,10 +946,16 @@ namespace HeroTower.Editor
                     }
                 }
 
-                if (vfx != null && (needsAdd || needsUpdate))
+                if (vfx != null)
                 {
-                    ApplyLampVfxTransform(vfx.transform, settings);
-                    EditorUtility.SetDirty(vfx);
+                    if (needsAdd || needsTransformUpdate)
+                        ApplyLampVfxTransform(vfx.transform, settings);
+
+                    if (needsAdd || needsSortingUpdate)
+                        ApplyLampVfxSorting(vfx, renderer);
+
+                    if (needsAdd || needsUpdate)
+                        EditorUtility.SetDirty(vfx);
                 }
 
                 RemoveDuplicateLampVfxInstances(existingVfxInstances, vfx);
@@ -1301,6 +1317,53 @@ namespace HeroTower.Editor
 
             return removed;
         }
+        
+        private static bool LampVfxSortingMatches(GameObject vfxRoot, SpriteRenderer parentRenderer)
+        {
+            if (vfxRoot == null || parentRenderer == null)
+                return false;
+
+            var particleRenderers = vfxRoot.GetComponentsInChildren<ParticleSystemRenderer>(true);
+            if (particleRenderers == null || particleRenderers.Length == 0)
+                return true;
+
+            var targetLayerName = parentRenderer.sortingLayerName;
+            var targetOrder = parentRenderer.sortingOrder + 1;
+
+            foreach (var particleRenderer in particleRenderers)
+            {
+                if (particleRenderer == null) continue;
+
+                if (particleRenderer.sortingLayerName != targetLayerName ||
+                    particleRenderer.sortingOrder != targetOrder)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void ApplyLampVfxSorting(GameObject vfxRoot, SpriteRenderer parentRenderer)
+        {
+            if (vfxRoot == null || parentRenderer == null)
+                return;
+
+            var targetLayerName = parentRenderer.sortingLayerName;
+            var targetOrder = parentRenderer.sortingOrder + 1;
+
+            var particleRenderers = vfxRoot.GetComponentsInChildren<ParticleSystemRenderer>(true);
+
+            foreach (var particleRenderer in particleRenderers)
+            {
+                if (particleRenderer == null) continue;
+
+                particleRenderer.sortingLayerName = targetLayerName;
+                particleRenderer.sortingOrder = targetOrder;
+
+                EditorUtility.SetDirty(particleRenderer);
+            }
+        }
 
         private struct SelectionAddResult
         {
@@ -1395,5 +1458,6 @@ namespace HeroTower.Editor
             return string.Join("/", stack);
         }
     }
+    
 }
 #endif

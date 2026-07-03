@@ -57,6 +57,7 @@ public class GameplayTutorialManager : MonoBehaviour
             if (!await PlaySwipeStepAsync(token))
                 return false;
 
+            await UniTask.Delay(System.TimeSpan.FromSeconds(0.4f), cancellationToken: token);
             // if (!await PlayZoomStepAsync(token))
             //     return false;
 

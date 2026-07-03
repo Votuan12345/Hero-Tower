@@ -121,15 +121,17 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private void ShowAdsAndActivate(BoosterDataSO data)
     {
-        // TODO: AdsManager.ShowRewarded(() => Activate(data), "BOOSTER_" + data.boosterId);
-        GameLogger.Log($"[BoosterManager] Show Ads for {data.BoosterId} — stub");
-        Activate(data);
+        ManagerAds.ins?.ShowRewarded(x =>
+        {
+            Activate(data);
+            GameLogger.Log($"[BoosterManager] Show Ads for {data.BoosterId} — stub");
+        }, "REWARD_BOOSTER_" + data.BoosterId);
     }
 
     private void Activate(BoosterDataSO data)
     {
         AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxUseBooster);
-        
+
         switch (data.BoosterId)
         {
             case GodBlessingDataSO.ID:
@@ -238,7 +240,7 @@ public class BoosterManager : Singleton<BoosterManager>
 
         return MapController.Current.GetFullMovePath(fullNodes);
     }
-    
+
     // ─── Divine Sword ────────────────────────────────────────────────────────
 
     private void ActivateDivineSword(DivineSwordDataSO data)
@@ -348,10 +350,10 @@ public class BoosterManager : Singleton<BoosterManager>
                 await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
 
             GameManager.Instance.PlayShake();
-            
+
             if (divineSwordTargeting != null)
                 divineSwordTargeting.PlayerSwordVFXAsync(token).Forget();
-            
+
             var dieTasks = new List<UniTask>(enemies.Count);
             foreach (var enemy in enemies)
                 if (enemy != null && enemy.IsActive)
@@ -378,7 +380,9 @@ public class BoosterManager : Singleton<BoosterManager>
                 player.StateMachine.ChangeState(player.StateMachine.SaveTheGirlState);
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+        }
         finally
         {
             IsDivineSwordActive = false;
@@ -474,8 +478,8 @@ public class BoosterManager : Singleton<BoosterManager>
         if (player == null || player.CurrentNode == null) return false;
         if (MapController.Current == null) return false;
         if (!HasCombatEntities(node)) return false;
-        if(!player.StateMachine.IsState<PlayerIdleState>()) return false;
-        
+        if (!player.StateMachine.IsState<PlayerIdleState>()) return false;
+
         var neighbors = MapController.Current.GetNeighbors(player.CurrentNode);
         if (!neighbors.Contains(node)) return false;
         return MapController.Current.HasValidPath(player.CurrentNode, node);
@@ -518,11 +522,11 @@ public class BoosterManager : Singleton<BoosterManager>
             }
         }
     }
-    
+
     public bool HasAvailableDivineSwordTarget()
     {
         if (!CanCheckDivineSwordTarget()) return false;
-        
+
         var currentNode = player.CurrentNode;
         var neighbors = MapController.Current.GetNeighbors(currentNode);
 
@@ -560,34 +564,69 @@ public class BoosterManager : Singleton<BoosterManager>
 
         var currentNode = player.CurrentNode;
         var neighbors = MapController.Current.GetNeighbors(currentNode);
-        var bestRank = -1;
+
         var bestPower = int.MinValue;
+        var bestHasBoss = false;
 
         foreach (var node in neighbors)
         {
             if (!IsValidDivineSwordTargetFrom(currentNode, node))
                 continue;
 
-            var candidate = GetBestDivineSwordEnemy(node);
-            if (candidate == null)
+            if (!TryGetDivineSwordNodeInfo(
+                    node,
+                    out var nodePower,
+                    out var hasBoss,
+                    out var suggestedEnemy))
+            {
+                continue;
+            }
+            
+            if (nodePower < bestPower)
+                continue;
+            
+            if (nodePower == bestPower && !hasBoss && bestHasBoss)
                 continue;
 
-            var rank = candidate is BossEntity ? 2 : 1;
-            var power = candidate.Power;
-
-            if (rank < bestRank)
-                continue;
-
-            if (rank == bestRank && power <= bestPower)
-                continue;
-
-            bestRank = rank;
-            bestPower = power;
+            bestPower = nodePower;
+            bestHasBoss = hasBoss;
             targetNode = node;
-            targetEnemy = candidate;
+            targetEnemy = suggestedEnemy;
         }
 
         return targetNode != null;
+    }
+
+    private static bool TryGetDivineSwordNodeInfo(
+        MapNode node,
+        out int nodePower,
+        out bool hasBoss,
+        out EnemyEntity suggestedEnemy)
+    {
+        nodePower = 0;
+        hasBoss = false;
+        suggestedEnemy = null;
+
+        if (node == null)
+            return false;
+
+        var enemies = node.Entities
+            .OfType<EnemyEntity>()
+            .Where(enemy => enemy != null && enemy.IsActive)
+            .ToList();
+
+        if (enemies.Count == 0)
+            return false;
+
+        nodePower = enemies.Sum(enemy => enemy.Power);
+        hasBoss = enemies.Any(enemy => enemy is BossEntity);
+
+        suggestedEnemy = enemies
+            .OrderByDescending(enemy => enemy is BossEntity)
+            .ThenByDescending(enemy => enemy.Power)
+            .FirstOrDefault();
+
+        return suggestedEnemy != null;
     }
 
     private static EnemyEntity GetBestDivineSwordEnemy(MapNode node)

@@ -146,7 +146,7 @@ public class BoosterTutorialManager : MonoBehaviour
 
             var targetCollider = targetNode != null ? targetNode.Collider : null;
             if (targetCollider == null
-                || !overlay.ShowForCollider(targetCollider, worldCamera, divineSwordNodeHighlightPadding))
+                || !overlay.ShowForCollider(targetCollider, worldCamera, divineSwordNodeHighlightPadding, true))
             {
                 overlay.ShowForWorld(targetPosition, worldCamera);
             }
