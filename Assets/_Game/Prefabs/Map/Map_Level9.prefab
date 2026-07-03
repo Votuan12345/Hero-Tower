@@ -3799,7 +3799,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8075908980743564360}
   - component: {fileID: 5783970465373508226}
-  - component: {fileID: 4083494406145617655}
   m_Layer: 0
   m_Name: Terrain_-10_12_L3_lamp_bowl
   m_TagString: Untagged
@@ -3874,21 +3873,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &4083494406145617655
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1845157521755323713}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -10, y: 12}
-  layerSlot: 2
-  blockData: {fileID: 11400000, guid: 1d4897080f379bf4c987791625fcea13, type: 2}
 --- !u!1 &1864965615444811931
 GameObject:
   m_ObjectHideFlags: 0
@@ -13404,7 +13388,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6987736508614740748}
   - component: {fileID: 6288183042415222608}
-  - component: {fileID: 464720069637813593}
   m_Layer: 0
   m_Name: Terrain_5_6_L3_lamp_bowl
   m_TagString: Untagged
@@ -13480,21 +13463,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &464720069637813593
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6057319788761894332}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 5, y: 6}
-  layerSlot: 2
-  blockData: {fileID: 11400000, guid: 1d4897080f379bf4c987791625fcea13, type: 2}
 --- !u!1 &6081434610855440873
 GameObject:
   m_ObjectHideFlags: 0
@@ -15017,7 +14985,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8794911837417135913}
   - component: {fileID: 8267064933508584488}
-  - component: {fileID: 912562702714260826}
   m_Layer: 0
   m_Name: Terrain_-2_6_L3_lamp_bowl
   m_TagString: Untagged
@@ -15093,21 +15060,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &912562702714260826
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7128511272260685625}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -2, y: 6}
-  layerSlot: 2
-  blockData: {fileID: 11400000, guid: 1d4897080f379bf4c987791625fcea13, type: 2}
 --- !u!1 &7163429712546679775
 GameObject:
   m_ObjectHideFlags: 0
@@ -20239,6 +20191,36 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingOrder
+      value: 2961
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayerID
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingOrder
+      value: 2961
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayerID
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -20857,6 +20839,36 @@ PrefabInstance:
     - target: {fileID: 1216017913654636221, guid: 6199451a31915da41aff7907d32be7fc,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingOrder
+      value: 2891
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017913654636223, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayerID
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingOrder
+      value: 2891
+      objectReference: {fileID: 0}
+    - target: {fileID: 1216017914144851065, guid: 6199451a31915da41aff7907d32be7fc,
+        type: 3}
+      propertyPath: m_SortingLayerID
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
