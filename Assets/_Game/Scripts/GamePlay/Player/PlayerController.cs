@@ -900,7 +900,13 @@ namespace HeroTower.Player
 
                 _lastAttackWasA = !_lastAttackWasA;
 
-                var trigger = (CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue)
+                bool isBowAttack = CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue;
+                if (isBowAttack)
+                {
+                    appearanceController.SetArrowIconTranform(isA ? CurrentWeaponData?.arrowIconInAttackA : CurrentWeaponData?.arrowIconInAttackB);
+                }
+                
+                var trigger = isBowAttack
                     ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, OnStepStarted,
                         OnStepEnded, OnMotionStarted)
                     : spineAnimator.PlayAttackAsync(CurrentWeaponData, isA, ct, OnStepStarted, OnStepEnded,

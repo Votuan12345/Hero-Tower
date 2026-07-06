@@ -146,5 +146,16 @@ namespace HeroTower.Player
             else
                 GameLogger.LogWarning($"[Appearance] Skin not found: '{skinName}'");
         }
+
+        public void SetArrowIconTranform(ArrowIconTranform value)
+        {
+            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
+            {
+                if (arrowSpriteRenderer == null) continue;
+                arrowSpriteRenderer.transform.localPosition = value.localPosition;
+                arrowSpriteRenderer.transform.localRotation = Quaternion.Euler(value.localRotation);
+                arrowSpriteRenderer.transform.localScale = value.localScale;
+            }
+        }
     }
 }

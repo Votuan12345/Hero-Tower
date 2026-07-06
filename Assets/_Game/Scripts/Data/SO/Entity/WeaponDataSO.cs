@@ -27,7 +27,12 @@ namespace HeroTower.Entities
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
-
+        
+        [HideIf(nameof(IsHideArrowSprite))]
+        public ArrowIconTranform arrowIconInAttackA;
+        [HideIf(nameof(IsHideArrowSprite))]
+        public ArrowIconTranform arrowIconInAttackB;
+        
         public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
 
         private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
@@ -225,5 +230,13 @@ namespace HeroTower.Entities
 
         [Tooltip("0 = không tự tắt. > 0 thì VFX tự tắt sau số giây này, tính từ lúc được bật.")]
         public float autoDisableAfter;
+    }
+
+    [System.Serializable]
+    public class ArrowIconTranform
+    {
+        public Vector3 localPosition;
+        public Vector3 localRotation;
+        public Vector3 localScale = Vector3.one;
     }
 }
