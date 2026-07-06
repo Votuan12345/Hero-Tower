@@ -458,6 +458,8 @@ MonoBehaviour:
   renderers:
   - {fileID: 4592019870128689934}
   effectFloorRenderers: []
+  rendererPositionSplitDistance: 0.2
+  rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets:
@@ -1261,17 +1263,17 @@ PrefabInstance:
     - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 2
+      value: 2.5
       objectReference: {fileID: 0}
     - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 2
+      value: 2.5
       objectReference: {fileID: 0}
     - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 2
+      value: 2.5
       objectReference: {fileID: 0}
     - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
         type: 3}
@@ -1321,6 +1323,11 @@ PrefabInstance:
     - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5878499724787354112, guid: 888a851e82aeb344abb8da49a966d0fd,
+        type: 3}
+      propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6000416022602127856, guid: 888a851e82aeb344abb8da49a966d0fd,

@@ -121,10 +121,16 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private void ShowAdsAndActivate(BoosterDataSO data)
     {
-        ManagerAds.ins?.ShowRewarded(x =>
+        ManagerAds.ins?.ShowRewarded(success =>
         {
+            if (!success)
+            {
+                GameLogger.Log($"[BoosterManager] Rewarded ad failed for {data.BoosterId}");
+                return;
+            }
+
             Activate(data);
-            GameLogger.Log($"[BoosterManager] Show Ads for {data.BoosterId} — stub");
+            GameLogger.Log($"[BoosterManager] Rewarded ad success for {data.BoosterId}");
         }, "REWARD_BOOSTER_" + data.BoosterId);
     }
 

@@ -66,6 +66,33 @@ namespace HeroTower.Entities
             target = pasted;
             EditorUtility.SetDirty(this);
         }
+
+        [Button]
+        private void SetShakeHitEvent(float value)
+        {
+            SetShakeHitEventByAttack(attackA, value);
+            SetShakeHitEventByAttack(attackB, value);
+            
+            UnityEditor.EditorUtility.SetDirty(this);
+            AssetDatabase.SaveAssets();
+        }
+
+        private void SetShakeHitEventByAttack(WeaponAttackSequence attackSequence, float value)
+        {
+            foreach (var step in attackSequence.steps)
+            {
+                if(step == null) continue;
+                foreach (var hitEvent in step.hitEvents)
+                {
+                    if (hitEvent.shakeCamera)
+                    {
+                        hitEvent.shakeForce = value;
+                    }
+                }
+            }
+            
+            UnityEditor.EditorUtility.SetDirty(this);
+        }
 #endif
 
         public string GetSkinNameOrDefault()
@@ -179,7 +206,7 @@ namespace HeroTower.Entities
         public bool shakeCamera;
 
         [Min(0f), HideIf(nameof(HideShakeForce))]
-        public float shakeForce = 0.35f;
+        public float shakeForce = 0.55f;
 
         private bool HideShakeForce => !shakeCamera;
     }

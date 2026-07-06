@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.UI;
+using HeroTower.Ads;
 
 namespace HeroTower.UI
 {
@@ -107,7 +108,8 @@ namespace HeroTower.UI
             {
                 if (!TrySpendTreasureKey())
                 {
-                    var success = await ShowRewardedAdAsync(ct);
+                    bool success = await RewardedAdsAwaiter.ShowAsync("REWARD_TREASURE_KEY", ct);
+
                     if (!success)
                     {
                         RefreshButtonState();
@@ -136,15 +138,7 @@ namespace HeroTower.UI
                 _isRevealing = false;
             }
         }
-
-        // ─────────────────────────────────────────────────
-        private static async UniTask<bool> ShowRewardedAdAsync(CancellationToken ct)
-        {
-            // TODO: AdsManager.ShowRewarded(onSuccess: () => { ... })
-            GameLogger.Log("[TreasurePopup] Watch Ads +3 keys - stub success");
-            await UniTask.Yield(cancellationToken: ct);
-            return true;
-        }
+        
 
         private void OnClickContinue()
         {

@@ -57,11 +57,13 @@ namespace HeroTower.UI
 
         public void OnClickHome()
         {
+            GameManager.Instance.ShowAdsInter("GoHome_Level");
             GameManager.Instance.GoHome();
         }
 
         public void OnClickReplay()
         {
+            GameManager.Instance.ShowAdsInter("Replay_Level");
             GameManager.Instance.RestartLevel();
         }
 

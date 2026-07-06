@@ -1,4 +1,5 @@
 using System;
+using Coffee.UIEffects;
 using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
@@ -20,7 +21,8 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private TextMeshProUGUI collectedText;
     [SerializeField] private RectTransform visualRoot;
     [SerializeField] private CanvasGroup visualCanvasGroup;
-
+    [SerializeField] private UIEffect iconEffect;
+    
     [Header("Visual")]
     [SerializeField] private float normalAlpha = 1f;
     [SerializeField] private float disabledAlpha = 0.7f;
@@ -98,7 +100,7 @@ public class BoosterSlot : MonoBehaviour
             iconImage.gameObject.SetActive(_data.icon != null);
         }
 
-        RefreshView();
+        RefreshView(); 
     }
 
     private void CacheReferences()
@@ -179,7 +181,14 @@ public class BoosterSlot : MonoBehaviour
     {
         HideAllCostRoots();
 
-        if (!unlocked) return;
+        if (!unlocked)
+        {
+            if(collectedRoot.gameObject.activeSelf) collectedRoot.SetActive(false);
+            if(coinCostRoot.gameObject.activeSelf) coinCostRoot.SetActive(false);
+            if(adsCostRoot.gameObject.activeSelf) adsCostRoot.SetActive(false);
+            return;
+        }
+        
         if (_isUsed) return;
 
         var dataManager = DataManager.Instance;
@@ -237,7 +246,15 @@ public class BoosterSlot : MonoBehaviour
     private void RefreshVisualAlpha(bool unlocked)
     {
         bool disabled = !unlocked || _isUsed || !_externalInteractable;
-        SetAlpha(iconImage, disabled ? disabledAlpha : normalAlpha);
+        if (!unlocked)
+        {
+            iconEffect.toneIntensity = 1f;
+        }
+        else
+        {
+            if (!Mathf.Approximately(iconEffect.toneIntensity, 0f)) iconEffect.toneFilter = 0f;
+            SetAlpha(iconImage, disabled ? disabledAlpha : normalAlpha);
+        }
     }
 
     private void ApplyUsedState()

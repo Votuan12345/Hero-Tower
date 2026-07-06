@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Firebase.Analytics;
 using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
@@ -331,7 +332,8 @@ public sealed class GameManager : Singleton<GameManager>
         {
             LevelId = _currentLevelId
         });
-
+        
+        FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId+1));
         RefreshSwordBoosterInteractable();
     }
 
@@ -442,6 +444,12 @@ public sealed class GameManager : Singleton<GameManager>
             onRevive:   ExecuteReviveAsync,   
             canRevive:  canRevive            
         );
+    }
+
+    public void ShowAdsInter(string placement)
+    {
+        if(_currentLevelId > 0 && AdsCountDownManager.Instance != null) 
+            AdsCountDownManager.Instance.ShowInterAds(placement);
     }
     
     private async void ExecuteReviveAsync()
@@ -789,12 +797,15 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = new CancellationTokenSource();
         
+        FirebaseAnalytics.LogEvent("Level_fail_" + (_currentLevelId+1));
         LoseFlowAsync(_gameStateFlowCts.Token).Forget();
     }
     
     private async UniTask LoseFlowAsync(CancellationToken token)
     {
         await UniTask.WaitForSeconds(1f, cancellationToken: token);
+        
+        ShowAdsInter("Lose_Level");
         ShowLosePopup();
     }
 
@@ -859,6 +870,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = new CancellationTokenSource();
 
+        FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId+1));
         WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
     
@@ -873,6 +885,7 @@ public sealed class GameManager : Singleton<GameManager>
                 System.TimeSpan.FromSeconds(winPopupDelay),
                 cancellationToken: ct);
 
+            ShowAdsInter("Win_Level");
             ShowWinPopup();
         }
         catch (System.OperationCanceledException) { }

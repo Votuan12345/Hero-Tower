@@ -22,11 +22,14 @@ namespace HeroTower.Player
 
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 7.25f;
+        [SerializeField, Min(1)] private int longPathBoostStartStepCount = 3;
+        [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 7;
+        [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 3f;
         [SerializeField] private PathType pathType = PathType.Linear;
         [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 0.2f;
         [SerializeField, Min(0f)] private float nearNodeCenterXOffset = 0.5f;
         [SerializeField] private float powerDuration = 0.35f;
-
+        
         [Header("References")]
         [SerializeField] private PathVisualizer pathVisualizer;
         [SerializeField] private Transform visualRoot;
@@ -72,10 +75,6 @@ namespace HeroTower.Player
         [Header("VFX Die")]
         [SerializeField] private GameObject vfxDeath;
         
-        [Header("Rewarded Ads Mock")]
-        [SerializeField] private bool mockRewardedAdSuccess = true;
-        [SerializeField] private float mockRewardedAdDelay = 0.25f;
-
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
         #endregion
@@ -97,8 +96,6 @@ namespace HeroTower.Player
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
         public bool IsInputEnabled => _inputEnabled;
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
-        public bool MockRewardedAdSuccess => mockRewardedAdSuccess;
-        public float MockRewardedAdDelay => mockRewardedAdDelay;
 
         private Tween _moveTween;
         private Tween _powerTween;
@@ -463,10 +460,12 @@ namespace HeroTower.Player
                 OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
-
+            
+            float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
+            
             _moveTween?.Kill();
             _moveTween = transform
-                .DOPath(worldPath, moveSpeed, pathType)
+                .DOPath(worldPath, effectiveMoveSpeed, pathType)
                 .SetSpeedBased()
                 .SetEase(Ease.Linear)
                 .OnWaypointChange(ApplySortingMarkersUpTo)
@@ -711,6 +710,22 @@ namespace HeroTower.Player
         {
             if (newLastIndex >= path.Length - 1) return;
             System.Array.Resize(ref path, newLastIndex + 1);
+        }
+        
+        private float GetMoveSpeedForPath(IReadOnlyList<MapNode> nodePath)
+        {
+            if (nodePath == null)
+                return moveSpeed;
+
+            int stepCount = Mathf.Max(0, nodePath.Count - 1);
+            if (stepCount < longPathBoostStartStepCount)
+                return moveSpeed;
+
+            int boostRange = Mathf.Max(1, longPathBoostMaxStepCount - longPathBoostStartStepCount);
+            float t = Mathf.Clamp01((stepCount - longPathBoostStartStepCount) / (float)boostRange);
+            float multiplier = Mathf.Lerp(1f, longPathMaxSpeedMultiplier, t);
+
+            return moveSpeed * multiplier;
         }
         #endregion
 

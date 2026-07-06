@@ -10,6 +10,7 @@ using HeroTower.Gameplay;
 using HeroTower.Map;
 using HeroTower.Shared;
 using UnityEngine;
+using HeroTower.Ads;
 
 namespace HeroTower.Player
 {
@@ -266,7 +267,7 @@ namespace HeroTower.Player
                 }
             }
         }
-
+        
         private async UniTaskVoid CollectRewardRoomAsync(RewardRoomEntity rewardRoom, CancellationToken ct)
         {
             _player.SetInputEnabled(false);
@@ -482,11 +483,14 @@ namespace HeroTower.Player
 
             try
             {
-                var success = await ShowRewardedItemAdAsync(item, ct);
+                bool success = await RewardedAdsAwaiter.ShowAsync("REWARD_ITEM_" + item.EntityId, ct);
+                
                 if (!success)
                 {
                     _player.SetProjectedPower(_player.CurrentPower);
                     RemoveSkippedRewardedAdItem(item);
+                    _player.SpineAnimator.PlayIdle();
+                    
                     GameLogger.Log("[RewardedAd] Item reward skipped. Reward was not granted.");
                     return;
                 }
@@ -508,17 +512,6 @@ namespace HeroTower.Player
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                 }
             }
-        }
-
-        private async UniTask<bool> ShowRewardedItemAdAsync(ItemEntity item, CancellationToken ct)
-        {
-            GameLogger.Log($"[RewardedAd] Show item reward ad placeholder. Item={item?.EntityId}");
-
-            if (_player.MockRewardedAdDelay > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(_player.MockRewardedAdDelay), cancellationToken: ct);
-
-            GameLogger.Log($"[RewardedAd] Placeholder result: {(_player.MockRewardedAdSuccess ? "success" : "failed")}");
-            return _player.MockRewardedAdSuccess;
         }
 
         private static void RemoveSkippedRewardedAdItem(ItemEntity item)

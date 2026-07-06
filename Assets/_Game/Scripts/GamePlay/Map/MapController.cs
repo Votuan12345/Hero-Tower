@@ -341,6 +341,36 @@ namespace HeroTower.Map
                 else blockMapOrder[render.sortingLayerName] = new HashSet<int>(render.sortingOrder);
             }
         }
+
+        [Button]
+        private void SetOrderInLayerLampVFX()
+        {
+            var list = GetComponentsInChildren<ParticleSystemRenderer>();
+
+            foreach (var particleSystemRenderer in list)
+            {
+                if (particleSystemRenderer.sortingLayerName == GameConst.VFXSortingLayer && particleSystemRenderer.transform.parent.name.Contains("Terrain")
+                    && particleSystemRenderer.transform.parent != this.transform)
+                {
+                    var renderer = particleSystemRenderer.transform.parent.GetComponent<SpriteRenderer>();
+                    
+                    if (renderer != null)
+                    {
+                        particleSystemRenderer.sortingLayerName = renderer.sortingLayerName;
+                        particleSystemRenderer.sortingOrder = renderer.sortingOrder + 1;
+                        
+                        var render2 = particleSystemRenderer.GetComponentsInChildren<ParticleSystemRenderer>();
+                        foreach (var particleSystemRenderer2 in render2)
+                        {
+                            if(particleSystemRenderer2 == particleSystemRenderer) continue;
+                            
+                            particleSystemRenderer2.sortingLayerName = renderer.sortingLayerName;
+                            particleSystemRenderer2.sortingOrder = renderer.sortingOrder + 1;
+                        }
+                    }
+                }
+            }
+        }
 #endif
     }
 }

@@ -33,12 +33,12 @@ public class LoadingLevelTween : MonoBehaviour
         StopAnimate();
 
         var gameManager = GameManager.Instance;
-        if (DataManager.Instance != null && gameManager != null)
-        {
-            var level = DataManager.Instance.PlayerData.CurrentLevelId;
-            var colorTheme = gameManager.GetColorTheme(gameManager.GetMapType(level));
-            loadingImage.color = colorTheme;
-        } 
+        // if (DataManager.Instance != null && gameManager != null)
+        // {
+        //     var level = DataManager.Instance.PlayerData.CurrentLevelId;
+        //     var colorTheme = gameManager.GetColorTheme(gameManager.GetMapType(level));
+        //     loadingImage.color = colorTheme;
+        // } 
         _cts = new CancellationTokenSource();
         AnimateAsync(_cts.Token).Forget();
     }

@@ -49,6 +49,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 7.25
+  longPathBoostStartStepCount: 3
+  longPathBoostMaxStepCount: 7
+  longPathMaxSpeedMultiplier: 3
   pathType: 0
   nearNodeCenterThreshold: 0.2
   nearNodeCenterXOffset: 0.5
@@ -76,8 +79,6 @@ MonoBehaviour:
   vfxCollectItem: {fileID: 1803637590135434675}
   vfxRevive: {fileID: 7107740225746798987}
   vfxDeath: {fileID: 1408084819234396561}
-  mockRewardedAdSuccess: 1
-  mockRewardedAdDelay: 0.25
   vfxSlot: {fileID: 6291690928748880270}
 --- !u!1 &750006801690301250
 GameObject:

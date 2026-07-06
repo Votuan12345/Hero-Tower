@@ -7,27 +7,41 @@ namespace HeroTower.UI
 {
     public class LosePopup : PopupUI
     {
-        [Header("Buttons")]
-        [SerializeField] private Button restartButton;
-        [SerializeField] private Button reviveButton; 
+        [Header("Buttons")] [SerializeField] private Button restartButton;
+        [SerializeField] private Button reviveButton;
+        [SerializeField] private Button outOfReviveButton;
 
         private Action _onRestart;
         private Action _onRevive;
         private Action _onClosed;
-        
+
         private new void Start()
         {
             base.Start();
             restartButton.onClick.AddListener(OnClickRestart);
             reviveButton.onClick.AddListener(OnClickRevive);
+            outOfReviveButton.onClick.AddListener(OnClickRestart);
         }
 
-        public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true, Action onClosed = null)
+        public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true,
+            Action onClosed = null)
         {
             _onRestart = onRestart;
-            _onRevive  = onRevive;
+            _onRevive = onRevive;
             _onClosed = onClosed;
-            reviveButton.gameObject.SetActive(canRevive);
+
+            if (canRevive)
+            {
+                reviveButton.gameObject.SetActive(true);
+                restartButton.gameObject.SetActive(true);
+                outOfReviveButton.gameObject.SetActive(false);
+            }
+            else
+            {
+                reviveButton.gameObject.SetActive(false);
+                restartButton.gameObject.SetActive(false);
+                outOfReviveButton.gameObject.SetActive(true);
+            }
         }
 
         private void OnClickRestart()
@@ -41,11 +55,21 @@ namespace HeroTower.UI
         private void OnClickRevive()
         {
             if (!canClick) return;
-            canClick = false;
 
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
-            
-            Hide(() => _onRevive?.Invoke());
+            ManagerAds.ins.ShowRewarded(success =>
+            {
+                if (!success)
+                {
+                    GameLogger.Log("Ads Revive Failed");
+                    return;
+                }
+                
+                canClick = false;
+
+                AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
+
+                Hide(() => _onRevive?.Invoke());
+            }, "REWARD_REVIVE");
         }
 
         public override void Show(Action callback = null)
@@ -66,6 +90,7 @@ namespace HeroTower.UI
             base.OnDestroy();
             restartButton.onClick.RemoveListener(OnClickRestart);
             reviveButton.onClick.RemoveListener(OnClickRevive);
+            outOfReviveButton.onClick.RemoveListener(OnClickRevive);
         }
     }
 }
