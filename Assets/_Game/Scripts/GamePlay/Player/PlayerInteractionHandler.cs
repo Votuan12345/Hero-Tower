@@ -33,7 +33,7 @@ namespace HeroTower.Player
             if (result.CoinDelta > 0)
                 CollectAllCoins(node);
 
-            if (result.IsLethal)
+            if (result.IsLethal && !IsItemResult(result.ResultType))
             {
                 _player.StateMachine.DeadState.SetDeathContext(result.RevivePower, node);
                 _player.SetPower(0, false, false);
@@ -183,19 +183,22 @@ namespace HeroTower.Player
                     var itemData = item.GetData<ItemDataSO>();
                     var result = InteractionResolver.ResolveItem(item, virtualPower);
 
+                    if (result.IsLethal)
+                    {
+                        await PlayLethalItemInteractionAsync(item, ct);
+                        item.Collect();
+
+                        hasLethal = true;
+                        lethalRevivePower = result.RevivePower;
+                        break;
+                    }
+
                     if (item is TrapEntity trap)
                         await UniTask.WhenAll(trap.PlayInteractVisualAsync(ct), _player.PlayHurtAsync(ct));
                     else if (item.ItemType == ItemType.DeBuff)
                         await item.PlayInteractVisualAsync(ct);
 
                     item.Collect();
-
-                    if (result.IsLethal)
-                    {
-                        hasLethal = true;
-                        lethalRevivePower = result.RevivePower;
-                        break;
-                    }
 
                     if (result.PowerMultiplier > 0f)
                         virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
@@ -266,6 +269,17 @@ namespace HeroTower.Player
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                 }
             }
+        }
+
+        private async UniTask PlayLethalItemInteractionAsync(ItemEntity item, CancellationToken ct)
+        {
+            var visualTask = item != null
+                ? item.PlayInteractVisualAsync(ct)
+                : UniTask.CompletedTask;
+            var feedbackTask = _player.PlayHitFeedbackAsync(ct);
+            var dieTask = _player.PlayDieAsync(ct);
+
+            await UniTask.WhenAll(visualTask, feedbackTask, dieTask);
         }
         
         private async UniTaskVoid CollectRewardRoomAsync(RewardRoomEntity rewardRoom, CancellationToken ct)

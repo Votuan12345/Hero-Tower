@@ -12,7 +12,8 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation mainSkeleton;
         [SerializeField] protected SkeletonAnimation dieSkeleton; 
         
-        protected const float PostDieDelay = 0.25f;
+        protected const float DieFadeDelay = 0.1f;
+        protected const float FadeDieDuration = 0.15f;
         
         protected const string AnimIdle  = "idle";
         protected const string AnimFight = "fight";
@@ -22,6 +23,7 @@ namespace HeroTower.Entities
         private int _flashVersion;
         private bool _hasFlashRestoreColor;
         private Color _flashRestoreColor;
+        private SkeletonAnimation _flashRestoreTarget;
         
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
@@ -43,15 +45,19 @@ namespace HeroTower.Entities
 
         public async UniTask PlayHitFlashAsync(Color flashColor, float duration, CancellationToken ct)
         {
-            var skeleton = mainSkeleton?.Skeleton;
+            var target = GetHitFlashTarget();
+            var skeleton = target?.Skeleton;
             if (skeleton == null)
                 return;
 
             var version = ++_flashVersion;
+            RestoreHitFlashColor();
+
             if (!_hasFlashRestoreColor)
             {
                 _flashRestoreColor = GetSkeletonColor(skeleton);
                 _hasFlashRestoreColor = true;
+                _flashRestoreTarget = target;
             }
 
             SetSkeletonColor(skeleton, flashColor);
@@ -64,30 +70,40 @@ namespace HeroTower.Entities
             catch (System.OperationCanceledException) { }
             finally
             {
-                if (_flashVersion == version && mainSkeleton?.Skeleton != null)
-                {
-                    SetSkeletonColor(mainSkeleton.Skeleton, _flashRestoreColor);
-                    _hasFlashRestoreColor = false;
-                }
+                if (_flashVersion == version)
+                    RestoreHitFlashColor();
             }
         }
 
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
+            SkeletonAnimation fadeTarget;
+
             if (dieSkeleton != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
+                ResetSkeletonForReuse(dieSkeleton);
                 dieSkeleton.gameObject.SetActive(true);
+                fadeTarget = dieSkeleton;
                 await PlayOneShotAsync(dieSkeleton, AnimDie, ct);
             }
             else
             {
+                fadeTarget = mainSkeleton;
                 await PlayOneShotAsync(mainSkeleton, AnimDie, ct);
             }
             
+            ResetHitFlash();
+            
             await UniTask.Delay(
-                System.TimeSpan.FromSeconds(PostDieDelay),
+                System.TimeSpan.FromSeconds(DieFadeDelay),
                 cancellationToken: ct); 
+
+            await FadeSkeletonAlphaAsync(
+                fadeTarget,
+                targetAlpha: 0f,
+                duration: FadeDieDuration,
+                ct);
         }
 
         
@@ -161,19 +177,101 @@ namespace HeroTower.Entities
         protected void ResetHitFlash()
         {
             _flashVersion++;
+            RestoreHitFlashColor();
+        }
 
-            if (_hasFlashRestoreColor && mainSkeleton?.Skeleton != null)
-                SetSkeletonColor(mainSkeleton.Skeleton, _flashRestoreColor);
+        private SkeletonAnimation GetHitFlashTarget()
+        {
+            if (dieSkeleton != null && dieSkeleton.gameObject.activeInHierarchy)
+                return dieSkeleton;
+
+            return mainSkeleton;
+        }
+
+        private void RestoreHitFlashColor()
+        {
+            if (_hasFlashRestoreColor && _flashRestoreTarget?.Skeleton != null)
+                SetSkeletonColor(_flashRestoreTarget.Skeleton, _flashRestoreColor);
 
             _hasFlashRestoreColor = false;
+            _flashRestoreTarget = null;
+        }
+
+        protected static void SetSkeletonAlpha(SkeletonAnimation skeletonAnimation, float alpha)
+        {
+            if (skeletonAnimation?.Skeleton == null)
+                return;
+
+            var skeleton = skeletonAnimation.Skeleton;
+            skeleton.A = alpha;
+        }
+
+        protected static async UniTask FadeSkeletonAlphaAsync(
+            SkeletonAnimation skeletonAnimation,
+            float targetAlpha,
+            float duration,
+            CancellationToken ct)
+        {
+            if (skeletonAnimation?.Skeleton == null)
+                return;
+
+            var skeleton = skeletonAnimation.Skeleton;
+
+            float startAlpha = skeleton.A;
+
+            if (duration <= 0f)
+            {
+                skeleton.A = targetAlpha;
+                return;
+            }
+
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                elapsed += Time.deltaTime;
+
+                float t = Mathf.Clamp01(elapsed / duration);
+                skeleton.A = Mathf.Lerp(startAlpha, targetAlpha, t);
+
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+
+            skeleton.A = targetAlpha;
         }
 
         public virtual void ResetToIdle()
         {
-            if (dieSkeleton != null) dieSkeleton.gameObject.SetActive(false);
-            mainSkeleton.gameObject.SetActive(true);
             ResetHitFlash();
+            ResetSkeletonForReuse(mainSkeleton);
+
+            if (dieSkeleton != null)
+            {
+                ResetSkeletonForReuse(dieSkeleton);
+                dieSkeleton.gameObject.SetActive(false);
+            }
+
+            mainSkeleton.gameObject.SetActive(true);
+
             PlayIdle();
+        }
+
+        private static void ResetSkeletonForReuse(SkeletonAnimation skeletonAnimation)
+        {
+            if (skeletonAnimation == null)
+                return;
+
+            skeletonAnimation.AnimationState?.ClearTracks();
+
+            if (skeletonAnimation.Skeleton != null)
+            {
+                skeletonAnimation.Skeleton.SetToSetupPose();
+            }
+
+            SetSkeletonAlpha(skeletonAnimation, 1f);
+            skeletonAnimation.Update(0f);
         }
     }
 }

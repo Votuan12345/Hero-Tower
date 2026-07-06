@@ -135,8 +135,17 @@ namespace HeroTower.Entities
             }
         }
 
+        public virtual async UniTask PlayHitFeedbackAsync(CancellationToken ct)
+        {
+            if (_spineAnimator != null)
+                await _spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
+        }
+
         public virtual async UniTask PlayDieAsync(CancellationToken ct)
         {
+            if (_isDying)
+                return;
+
             _isDying = true;
             CancelHurtReaction();
 

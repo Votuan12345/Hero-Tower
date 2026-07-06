@@ -57,6 +57,8 @@ public class WeaponVFXTester : MonoBehaviour
     [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
 
     private const string AnimIdle = "idle";
+    private const string AnimHurt = "hurt";
+    private const string AnimDie = "die";
     private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _vfxInstances = new();
     private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
     private Coroutine _playRoutine;
@@ -123,6 +125,30 @@ public class WeaponVFXTester : MonoBehaviour
 
         if (skeletonAnimation != null)
             skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
+    }
+
+    [Button("Play Hurt")]
+    private void SetHurtAnim()
+    {
+        StopCurrentRoutine();
+        HideAllVFX();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
+        
+        if (skeletonAnimation != null)
+            skeletonAnimation.AnimationState.SetAnimation(0, AnimHurt, loop: false);
+    }
+    
+    [Button("Play Die")]
+    private void SetDieAnim()
+    {
+        StopCurrentRoutine();
+        HideAllVFX();
+        ResetAttackMotion(GetDefaultMotionLocalPosition());
+        ResetTargetReaction();
+        
+        if (skeletonAnimation != null)
+            skeletonAnimation.AnimationState.SetAnimation(0, AnimDie, loop: false);
     }
 
     [Button("Hide All VFX")]

@@ -18,9 +18,12 @@ namespace HeroTower.Player
         private InteractionResult _pendingResult;
         private MapNode _targetNode;
         private readonly List<EnemyEntity> enemies = new();
+        private readonly List<UniTask> _enemyDeathTasks = new();
         private const float EnemyHitMergeWindow = 0.05f;
         private bool _powerApplied;
         private int _remainingPowerHitEvents;
+        private bool _playerDeathStarted;
+        private UniTask _playerDeathTask;
         
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
@@ -30,6 +33,9 @@ namespace HeroTower.Player
             _targetNode    = targetNode;
             _powerApplied = false;
             _remainingPowerHitEvents = 0;
+            _playerDeathStarted = false;
+            _playerDeathTask = default;
+            _enemyDeathTasks.Clear();
         }
 
         public override void OnEnter()
@@ -79,7 +85,13 @@ namespace HeroTower.Player
                 );
             }
             
-            await player.PlayDieAsync(ct);
+            if (!_playerDeathStarted)
+            {
+                player.PlayHitFeedbackAsync(ct).Forget();
+                StartPlayerDeath(ct);
+            }
+
+            await AwaitPlayerDeathAsync();
 
             sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
             player.SetPower(0, false, false);
@@ -99,9 +111,13 @@ namespace HeroTower.Player
             {
                 GameLogger.LogWarning("[PlayerAttackState] Combat win has no player hit event. Applying power before enemy die.");
                 ApplyPower(false, true);
+                StartEnemyDeath(ct);
+
+                foreach (var enemy in enemies)
+                    enemy?.PlayHitFeedbackAsync(ct).Forget();
             }
 
-            await UniTask.WhenAll(enemies.Select(e => e.PlayDieAsync(ct)));
+            await AwaitEnemyDeathAsync(ct);
 
             DefeatEntities(_targetNode); 
             player.RefreshSortingForCurrentNode();
@@ -160,10 +176,18 @@ namespace HeroTower.Player
                 _remainingPowerHitEvents--;
                 
                 if (_remainingPowerHitEvents <= 0)
+                {
                     ApplyPower(false, true);
+                    StartEnemyDeath(ct);
 
-                foreach (var enemy in enemies)
-                    enemy?.PlayHurtAsync(ct).Forget();
+                    foreach (var enemy in enemies)
+                        enemy?.PlayHitFeedbackAsync(ct).Forget();
+                }
+                else
+                {
+                    foreach (var enemy in enemies)
+                        enemy?.PlayHurtAsync(ct).Forget();
+                }
             }
 
             return UniTask.CompletedTask;
@@ -174,16 +198,64 @@ namespace HeroTower.Player
             var hitDelays = BuildMergedEnemyHitDelays();
 
             var elapsed = 0f;
-            foreach (var delay in hitDelays)
+            for (var i = 0; i < hitDelays.Count; i++)
             {
+                var delay = hitDelays[i];
                 var wait = Mathf.Max(0f, delay - elapsed);
                 if (wait > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
                 elapsed = delay;
 
-                player.PlayHurtAsync(ct).Forget();
+                bool isFinalKillingHit = i == hitDelays.Count - 1;
+                if (isFinalKillingHit)
+                {
+                    player.PlayHitFeedbackAsync(ct).Forget();
+                    StartPlayerDeath(ct);
+                }
+                else
+                {
+                    player.PlayHurtAsync(ct).Forget();
+                }
             }
+        }
+
+        private void StartEnemyDeath(CancellationToken ct)
+        {
+            if (_enemyDeathTasks.Count > 0)
+                return;
+
+            foreach (var enemy in enemies)
+            {
+                if (enemy == null)
+                    continue;
+
+                _enemyDeathTasks.Add(enemy.PlayDieAsync(ct));
+            }
+        }
+
+        private async UniTask AwaitEnemyDeathAsync(CancellationToken ct)
+        {
+            if (_enemyDeathTasks.Count == 0)
+                StartEnemyDeath(ct);
+
+            if (_enemyDeathTasks.Count > 0)
+                await UniTask.WhenAll(_enemyDeathTasks);
+        }
+
+        private void StartPlayerDeath(CancellationToken ct)
+        {
+            if (_playerDeathStarted)
+                return;
+
+            _playerDeathStarted = true;
+            _playerDeathTask = player.PlayDieAsync(ct);
+        }
+
+        private async UniTask AwaitPlayerDeathAsync()
+        {
+            if (_playerDeathStarted)
+                await _playerDeathTask;
         }
 
         private List<float> BuildMergedEnemyHitDelays()

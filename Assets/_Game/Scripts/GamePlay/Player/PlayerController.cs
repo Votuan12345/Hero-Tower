@@ -1006,8 +1006,22 @@ namespace HeroTower.Player
             }
         }
 
+        public async UniTask PlayHitFeedbackAsync(CancellationToken ct)
+        {
+            EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+            {
+                Type = VibrationType.Medium
+            });
+            
+            if (spineAnimator != null)
+                await spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
+        }
+
         public async UniTask PlayDieAsync(CancellationToken ct)
         {
+            if (_isDying)
+                return;
+
             _isDying = true;
             CancelHurtReaction();
 
