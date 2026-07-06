@@ -11,11 +11,16 @@ namespace HeroTower.Booster
         [Header("References")] 
         [SerializeField] private Transform swordModel;
         [SerializeField] private GameObject vfxSword;
-
+        [SerializeField] private SpriteRenderer swordSpriteRenderer;
+        
         [Header("Animation")] 
         [SerializeField] private float swordModelY = 9f;
-        //[SerializeField] private float moveDuration = 0.25f;
-        [SerializeField] private float swordFallDuration = 0.4f;
+        [SerializeField] private float flyOffsetY = 2.5f;
+        [SerializeField] private float fallOffsetY = -4.25f;
+        [SerializeField] private float swordFlyDuration = 0.2f;
+        [SerializeField] private float swordFallDuration = 0.5f;
+        [SerializeField] private float delayBeforeFade = 0.15f;
+        [SerializeField] private float fadeSwordDuration = 0.2f;
         [SerializeField] private float vfxDuration = 1f;
         
         private Tween _moveTween;
@@ -30,6 +35,7 @@ namespace HeroTower.Booster
             {
                 swordModel.gameObject.SetActive(true);
                 swordModel.localPosition = new Vector3(0f, swordModelY, 0f);
+                ResetColorModel();
             }
             
             gameObject.SetActive(true);
@@ -94,11 +100,40 @@ namespace HeroTower.Booster
             if(swordModel == null) return;
             
             _swordTween?.Kill();
-            _swordTween = swordModel.DOMoveY(targetNode.transform.position.y, swordFallDuration)
+
+            _swordTween = swordModel.DOLocalMoveY(swordModelY + flyOffsetY, swordFlyDuration)
+                .SetEase(Ease.OutQuad);
+
+            await _swordTween.ToUniTask(cancellationToken: token);
+            
+            _swordTween?.Kill();
+            
+            var worldPos = targetNode.transform.position;
+            Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
+            
+            _swordTween = swordModel.DOLocalMoveY(localPos.y + fallOffsetY, swordFallDuration)
                             .SetEase(Ease.InCubic);
                             
             await _swordTween.ToUniTask(cancellationToken: token);
+        }
+
+        public async UniTask PlayDisableSwordAsync(CancellationToken token)
+        {
+            if (swordModel == null) return;
             
+            await UniTask.Delay(System.TimeSpan.FromSeconds(delayBeforeFade), cancellationToken: token);
+            
+            _swordTween?.Kill();
+            _swordTween = swordSpriteRenderer.DOFade(0f, fadeSwordDuration);
+            
+            await _swordTween.ToUniTask(cancellationToken: token);
+            
+            DisableSwordModel();
+            ResetColorModel();
+        }
+        
+        public void DisableSwordModel()
+        {
             swordModel.gameObject.SetActive(false);
             swordModel.localPosition = new Vector3(0f, swordModelY, 0f);
         }
@@ -113,6 +148,13 @@ namespace HeroTower.Booster
             vfxSword.SetActive(false);
         }
 
+        private void ResetColorModel()
+        {
+            Color a = swordSpriteRenderer.color;
+            a.a = 1f;
+            swordSpriteRenderer.color = a;
+        }
+        
         private void OnDestroy()
         {
             _moveTween?.Kill();

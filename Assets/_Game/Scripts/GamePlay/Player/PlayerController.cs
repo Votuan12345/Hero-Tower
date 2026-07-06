@@ -418,7 +418,12 @@ namespace HeroTower.Player
             appearanceController?.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder(transform.position));
         }
 
-        public void StartMovement(List<MapNode> nodePath, bool resolveOnComplete = true, Action onComplete = null)
+        public void StartMovement(
+            List<MapNode> nodePath,
+            bool resolveOnComplete = true,
+            Action onComplete = null,
+            bool showPath = true,
+            bool updateProjectedPower = true)
         {
             var destination = nodePath[^1];
             StateMachine.MovingState.Setup(nodePath);
@@ -429,7 +434,11 @@ namespace HeroTower.Player
             foreach (var node in nodePath)
                 node.MarkVisited();
 
-            SetProjectedPower(CalculateProjectedPower(destination, CurrentPower));
+            if (updateProjectedPower)
+                SetProjectedPower(CalculateProjectedPower(destination, CurrentPower));
+            else
+                ClearProjectedPower();
+
             _currentMoveAnchorWorld = transform.position;
             var worldPath = MapController.Current.GetFullMovePath(nodePath);
             AlignPathStartToCurrentAnchor(ref worldPath);
@@ -453,7 +462,10 @@ namespace HeroTower.Player
             }
 
             var visualPath = BuildVisualPath(transform.position, worldPath);
-            pathVisualizer?.ShowPath(visualPath);
+            if (showPath)
+                pathVisualizer?.ShowPath(visualPath);
+            else
+                pathVisualizer?.HidePath();
 
             if (worldPath.Length <= 1)
             {
@@ -471,7 +483,8 @@ namespace HeroTower.Player
                 .OnWaypointChange(ApplySortingMarkersUpTo)
                 .OnUpdate(() =>
                 {
-                    pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
+                    if (showPath)
+                        pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
 
                     Vector3 delta = transform.position - _lastPosition;
 
@@ -483,6 +496,48 @@ namespace HeroTower.Player
                     _lastPosition = transform.position;
                 })
                 .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
+        }
+
+        public async UniTask MoveToNodeWithoutInteractionAsync(MapNode destination, CancellationToken ct)
+        {
+            if (destination == null)
+                return;
+
+            ct.ThrowIfCancellationRequested();
+
+            if (MapController.Current == null || CurrentNode == null)
+            {
+                GameLogger.LogWarning("[PlayerController] Missing map/current node. Fallback teleport for booster movement.");
+                TeleportToNode(destination, forceIdle: false);
+                return;
+            }
+
+            var path = MapController.Current.FindPath(CurrentNode, destination);
+            if (path == null || path.Count == 0)
+            {
+                GameLogger.LogWarning($"[PlayerController] Could not find path to {destination.NodeId}. Fallback teleport for booster movement.");
+                TeleportToNode(destination, forceIdle: false);
+                return;
+            }
+
+            var completion = new UniTaskCompletionSource();
+
+            try
+            {
+                StartMovement(
+                    path,
+                    resolveOnComplete: false,
+                    onComplete: () => completion.TrySetResult(),
+                    showPath: true,
+                    updateProjectedPower: false);
+
+                await completion.Task.AttachExternalCancellation(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                _moveTween?.Kill();
+                throw;
+            }
         }
 
         public void TeleportToNode(MapNode node, bool forceIdle = true)

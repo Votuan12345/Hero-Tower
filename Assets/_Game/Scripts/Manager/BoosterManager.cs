@@ -358,8 +358,11 @@ public class BoosterManager : Singleton<BoosterManager>
             GameManager.Instance.PlayShake();
 
             if (divineSwordTargeting != null)
+            {
                 divineSwordTargeting.PlayerSwordVFXAsync(token).Forget();
-
+                divineSwordTargeting.PlayDisableSwordAsync(token).Forget();
+            }
+            
             var dieTasks = new List<UniTask>(enemies.Count);
             foreach (var enemy in enemies)
                 if (enemy != null && enemy.IsActive)
@@ -372,8 +375,7 @@ public class BoosterManager : Singleton<BoosterManager>
                 if (enemy != null)
                     enemy.OnDefeated(raiseEvent: false);
 
-            player.TeleportToNode(targetNode);
-            GameManager.Instance?.SnapCameraToPlayer();
+            await player.MoveToNodeWithoutInteractionAsync(targetNode, token);
 
             player.SetPower(player.CurrentPower + powerReward);
             RaiseDelayedDefeatEvents(defeatedEvents);
