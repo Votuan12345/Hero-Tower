@@ -3,6 +3,8 @@ using HeroTower.Entities;
 using HeroTower.Map;
 using HeroTower.Player;
 using UnityEngine;
+using HeroTower.Core;
+using HeroTower.Events;
 
 namespace HeroTower.UI
 {
@@ -17,20 +19,28 @@ namespace HeroTower.UI
         [SerializeField] private Sprite fallbackIcon;
 
         [Header("Rules")]
-        [SerializeField] private bool showOnlyWhenPlayerIdle = true;
-        [SerializeField] private bool showOnlyDefeatableEnemies = true;
-        [SerializeField] private int maxIndicators = 4;
+        [SerializeField] private bool showVerticalIndicators = false;
         [SerializeField] private float refreshInterval = 0.15f;
-
+        
         [Header("Screen Clamp")]
         [SerializeField] private Vector2 screenPadding = new Vector2(64f, 96f);
         [SerializeField] private float visibleViewportPadding = 0.04f;
-        [SerializeField] private float overlapOffset = 42f;
 
+        private const int DirectionCount = 4;
         private readonly List<IndicatorTarget> _targets = new();
         private readonly List<OffscreenIndicatorItem> _items = new();
+        private readonly IndicatorTarget[] _directionTargets = new IndicatorTarget[DirectionCount];
+        private readonly bool[] _hasDirectionTarget = new bool[DirectionCount];
         private float _nextRefreshTime;
 
+        private readonly List<CachedEnemyTarget> _enemyCache = new();
+        private readonly List<CachedEnemyTarget> _reachableCache = new();
+
+        private bool _enemyCacheDirty = true;
+        private bool _reachableCacheDirty = true;
+        private MapNode _lastPlayerNode;
+        private MapController _lastMap;
+        
         private RectTransform Root => indicatorRoot != null ? indicatorRoot : transform as RectTransform;
 
         private void Awake()
@@ -40,20 +50,59 @@ namespace HeroTower.UI
 
         private void OnEnable()
         {
-            RefreshTargets();
+            EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+            EventBus<EnemyDefeatedEvent>.Subscribe(OnEnemyDefeated);
+            EventBus<BossDefeatedEvent>.Subscribe(OnBossDefeated);
+
+            MarkEnemyCacheDirty();
         }
 
         private void OnDisable()
         {
-            HideAll();
+            EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+            EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
+            EventBus<BossDefeatedEvent>.Unsubscribe(OnBossDefeated);
+            
+            ClearRuntimeCache();
+        }
+
+        private void OnLevelStarted(LevelStartedEvent evt) => MarkEnemyCacheDirty();
+        private void OnEnemyDefeated(EnemyDefeatedEvent evt) => MarkEnemyCacheDirty();
+        private void OnBossDefeated(BossDefeatedEvent evt) => MarkEnemyCacheDirty();
+
+        private void MarkEnemyCacheDirty()
+        {
+            _enemyCacheDirty = true;
+            _reachableCacheDirty = true;
         }
 
         private void LateUpdate()
         {
-            if (Time.unscaledTime >= _nextRefreshTime)
+            ResolveReferences();
+
+            if (_lastMap != MapController.Current)
+            {
+                _lastMap = MapController.Current;
+                MarkEnemyCacheDirty();
+            }
+
+            var currentNode = player != null ? player.CurrentNode : null;
+            if (_lastPlayerNode != currentNode)
+            {
+                _lastPlayerNode = currentNode;
+                _reachableCacheDirty = true;
+            }
+
+            if (_enemyCacheDirty)
+                RebuildEnemyCache();
+
+            if (_reachableCacheDirty)
+                RebuildReachableCache();
+
+            if (Time.time >= _nextRefreshTime)
             {
                 RefreshTargets();
-                _nextRefreshTime = Time.unscaledTime + Mathf.Max(0.02f, refreshInterval);
+                _nextRefreshTime = Time.time + Mathf.Max(0.02f, refreshInterval);
             }
 
             UpdateIndicators();
@@ -63,6 +112,7 @@ namespace HeroTower.UI
         {
             ResolveReferences();
             _targets.Clear();
+            ClearDirectionTargets();
 
             if (!CanShowIndicators())
             {
@@ -71,51 +121,128 @@ namespace HeroTower.UI
             }
 
             var currentNode = player.CurrentNode;
-            if (currentNode?.Neighbors == null)
+            if (currentNode == null || MapController.Current == null)
             {
                 HideAll();
                 return;
             }
-
-            foreach (var neighbor in currentNode.Neighbors)
+            
+            foreach (var cached in _reachableCache)
             {
-                if (_targets.Count >= maxIndicators) break;
-                if (!IsValidTargetNode(neighbor)) continue;
+                if (!IsValidCachedTarget(cached))
+                    continue;
 
-                var entity = GetRepresentativeEntity(neighbor);
-                if (entity == null) continue;
+                var targetPosition = cached.Entity.transform.position;
+                var viewport = worldCamera.WorldToViewportPoint(targetPosition);
 
-                _targets.Add(new IndicatorTarget
+                if (IsVisible(viewport)) continue;
+                if (!TryGetDirection(viewport, out var direction)) continue;
+
+                TrySetDirectionTarget(new IndicatorTarget
                 {
-                    Node = neighbor,
-                    Icon = entity.Icon,
-                    Power = neighbor.TotalPower
+                    Node = cached.Node,
+                    Icon = cached.Entity.Icon,
+                    Power = cached.Node.TotalPower,
+                    WorldPosition = targetPosition,
+                    Direction = direction,
+                    PathLength = cached.PathLength,
+                    SqrDistanceToPlayer = cached.SqrDistanceToPlayer
                 });
             }
+
+            AddDirectionTarget(IndicatorDirection.Left);
+            AddDirectionTarget(IndicatorDirection.Right);
+            AddDirectionTarget(IndicatorDirection.Top);
+            AddDirectionTarget(IndicatorDirection.Bottom);
 
             EnsureItemCount(_targets.Count);
         }
 
+        private void RebuildEnemyCache()
+        {
+            _enemyCacheDirty = false;
+            _reachableCacheDirty = true;
+            _enemyCache.Clear();
+            if (MapController.Current == null)
+                return;
+            foreach (var node in MapController.Current.GetAllNodes())
+            {
+                if (node == null || !node.HasCombatEntity())
+                    continue;
+                var entity = GetRepresentativeEntity(node);
+                if (entity == null || !entity.IsActive)
+                    continue;
+                _enemyCache.Add(new CachedEnemyTarget
+                {
+                    Node = node,
+                    Entity = entity
+                });
+            }
+        }
+        
+        private void RebuildReachableCache()
+        {
+            _reachableCacheDirty = false;
+            _reachableCache.Clear();
+
+            if (player == null || player.CurrentNode == null || MapController.Current == null)
+                return;
+
+            var currentNode = player.CurrentNode;
+
+            foreach (var target in _enemyCache)
+            {
+                if (!IsValidCachedTarget(target))
+                    continue;
+
+                var path = MapController.Current.FindPath(currentNode, target.Node);
+                if (path == null || path.Count == 0)
+                    continue;
+
+                _reachableCache.Add(new CachedEnemyTarget
+                {
+                    Node = target.Node,
+                    Entity = target.Entity,
+                    PathLength = path.Count,
+                    SqrDistanceToPlayer = (target.Node.transform.position - currentNode.transform.position).sqrMagnitude
+                });
+            }
+        }
+        
         private bool CanShowIndicators()
         {
             if (player == null || worldCamera == null || Root == null || indicatorPrefab == null)
                 return false;
 
-            if (!player.IsInputEnabled)
-                return false;
-
-            if (!showOnlyWhenPlayerIdle)
-                return true;
-
-            return player.StateMachine != null && player.StateMachine.IsState<PlayerIdleState>();
+            return player.CurrentNode != null && MapController.Current != null;
         }
 
-        private bool IsValidTargetNode(MapNode node)
+        private void TrySetDirectionTarget(IndicatorTarget candidate)
         {
-            if (node == null || !node.HasCombatEntity())
-                return false;
+            var index = (int)candidate.Direction;
+            if (!_hasDirectionTarget[index] || IsBetterTarget(candidate, _directionTargets[index]))
+            {
+                _directionTargets[index] = candidate;
+                _hasDirectionTarget[index] = true;
+            }
+        }
 
-            return !showOnlyDefeatableEnemies || player.CurrentPower > node.TotalPower;
+        private static bool IsBetterTarget(IndicatorTarget candidate, IndicatorTarget current)
+        {
+            if (candidate.PathLength != current.PathLength)
+                return candidate.PathLength < current.PathLength;
+
+            if (candidate.Power != current.Power)
+                return candidate.Power > current.Power;
+
+            return candidate.SqrDistanceToPlayer < current.SqrDistanceToPlayer;
+        }
+
+        private void AddDirectionTarget(IndicatorDirection direction)
+        {
+            var index = (int)direction;
+            if (_hasDirectionTarget[index])
+                _targets.Add(_directionTargets[index]);
         }
 
         private static BaseEntity GetRepresentativeEntity(MapNode node)
@@ -158,7 +285,6 @@ namespace HeroTower.UI
                 return;
             }
 
-            var visibleCount = 0;
             for (var i = 0; i < _items.Count; i++)
             {
                 if (i >= _targets.Count)
@@ -174,7 +300,7 @@ namespace HeroTower.UI
                     continue;
                 }
 
-                var viewport = worldCamera.WorldToViewportPoint(target.Node.transform.position);
+                var viewport = worldCamera.WorldToViewportPoint(target.WorldPosition);
                 if (IsVisible(viewport))
                 {
                     _items[i].gameObject.SetActive(false);
@@ -184,8 +310,7 @@ namespace HeroTower.UI
                 var item = _items[i];
                 item.gameObject.SetActive(true);
                 item.Setup(target.Icon, fallbackIcon, target.Power);
-                item.SetAnchoredPosition(GetClampedCanvasPosition(viewport, visibleCount));
-                visibleCount++;
+                item.SetAnchoredPosition(GetClampedCanvasPosition(viewport));
             }
         }
 
@@ -198,7 +323,50 @@ namespace HeroTower.UI
                    viewport.y <= 1f - visibleViewportPadding;
         }
 
-        private Vector2 GetClampedCanvasPosition(Vector3 viewport, int visibleIndex)
+        private bool TryGetDirection(Vector3 viewport, out IndicatorDirection direction)
+        {
+            var isBehindCamera = viewport.z < 0f;
+            if (isBehindCamera)
+            {
+                viewport.x = 1f - viewport.x;
+                viewport.y = 1f - viewport.y;
+            }
+
+            if (viewport.x < visibleViewportPadding)
+            {
+                direction = IndicatorDirection.Left;
+                return true;
+            }
+
+            if (viewport.x > 1f - visibleViewportPadding)
+            {
+                direction = IndicatorDirection.Right;
+                return true;
+            }
+
+            if (showVerticalIndicators && viewport.y > 1f - visibleViewportPadding)
+            {
+                direction = IndicatorDirection.Top;
+                return true;
+            }
+
+            if (showVerticalIndicators && viewport.y < visibleViewportPadding)
+            {
+                direction = IndicatorDirection.Bottom;
+                return true;
+            }
+
+            if (isBehindCamera)
+            {
+                direction = viewport.x < 0.5f ? IndicatorDirection.Left : IndicatorDirection.Right;
+                return true;
+            }
+
+            direction = IndicatorDirection.Right;
+            return false;
+        }
+
+        private Vector2 GetClampedCanvasPosition(Vector3 viewport)
         {
             if (viewport.z < 0f)
             {
@@ -216,9 +384,6 @@ namespace HeroTower.UI
                 screenPosition,
                 uiCamera,
                 out var localPosition);
-
-            if (visibleIndex > 0)
-                localPosition.y -= overlapOffset * visibleIndex;
 
             return localPosition;
         }
@@ -242,6 +407,37 @@ namespace HeroTower.UI
             }
         }
 
+        private void ClearDirectionTargets()
+        {
+            for (var i = 0; i < DirectionCount; i++)
+                _hasDirectionTarget[i] = false;
+        }
+
+        private static bool IsValidCachedTarget(CachedEnemyTarget target)
+        {
+            return target.Node != null
+                   && target.Entity != null
+                   && target.Entity.IsActive
+                   && target.Node.HasCombatEntity();
+        }
+        
+        public void ClearRuntimeCache()
+        {
+            _enemyCache.Clear();
+            _reachableCache.Clear();
+            _targets.Clear();
+            ClearDirectionTargets();
+            HideAll();
+        }
+
+        private struct CachedEnemyTarget
+        {
+            public MapNode Node;
+            public BaseEntity Entity;
+            public int PathLength;
+            public float SqrDistanceToPlayer;
+        }
+        
         private void ResolveReferences()
         {
             if (canvas == null)
@@ -259,6 +455,18 @@ namespace HeroTower.UI
             public MapNode Node;
             public Sprite Icon;
             public int Power;
+            public Vector3 WorldPosition;
+            public IndicatorDirection Direction;
+            public int PathLength;
+            public float SqrDistanceToPlayer;
+        }
+
+        private enum IndicatorDirection
+        {
+            Left = 0,
+            Right = 1,
+            Top = 2,
+            Bottom = 3
         }
     }
 }

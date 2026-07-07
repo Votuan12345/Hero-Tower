@@ -9,6 +9,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private HomePanel homeUI;
     [SerializeField] private InGameUI gameplayUI;
     [SerializeField] private GameObject popupUI;
+    [SerializeField] private RectTransform tutorialPanel;
     
     [Header("Popups")]
     [SerializeField] private WinPopup winPopup;
@@ -36,6 +37,9 @@ public class UIManager : Singleton<UIManager>
         treasurePopup.Init();
         
         if(!popupUI.activeSelf) popupUI.SetActive(true);
+        if(!tutorialPanel.gameObject.activeSelf) tutorialPanel.gameObject.SetActive(true);
+        if(!currencyDisplay.gameObject.activeSelf) currencyDisplay.gameObject.SetActive(true);
+        
         if(fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
         HideLoadingLevel();
         

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7863103155187262651}
   - component: {fileID: 6798414613224922482}
+  - component: {fileID: 1772935863072484216}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -48,16 +49,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b72f3909ef72f74294be3f6414a8466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 7.25
-  longPathBoostStartStepCount: 2
-  longPathBoostMaxStepCount: 7
-  longPathMaxSpeedMultiplier: 3
-  pathType: 0
-  nearNodeCenterThreshold: 0.2
-  nearNodeCenterXOffset: 0.5
   powerDuration: 0.35
-  pathVisualizer: {fileID: 0}
-  visualRoot: {fileID: 1584212253687716699}
+  movement: {fileID: 1772935863072484216}
   powerDisplay: {fileID: 9161197736008490367}
   nodeLayerMask:
     serializedVersion: 2
@@ -80,6 +73,29 @@ MonoBehaviour:
   vfxRevive: {fileID: 7107740225746798987}
   vfxDeath: {fileID: 1408084819234396561}
   vfxSlot: {fileID: 6291690928748880270}
+--- !u!114 &1772935863072484216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404412358282781640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e92c6a3197f1e4745a52ca3910889dd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  moveSpeed: 7.55
+  longPathBoostStartStepCount: 2
+  longPathBoostMaxStepCount: 7
+  longPathMaxSpeedMultiplier: 3
+  pathType: 0
+  nearNodeCenterThreshold: 0.2
+  nearNodeCenterXOffset: 0.5
+  normalMovePreviewDelay: 0.25
+  player: {fileID: 6798414613224922482}
+  pathVisualizer: {fileID: 0}
+  visualRoot: {fileID: 1584212253687716699}
 --- !u!1 &750006801690301250
 GameObject:
   m_ObjectHideFlags: 0

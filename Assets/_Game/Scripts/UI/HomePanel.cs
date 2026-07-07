@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HeroTower.Core;
@@ -20,32 +21,48 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform setting;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
-        
-        [Header("Tweening")]
+
+        [Header("Tweening")] 
+        [SerializeField] private bool isSantoAnim;
+        [SerializeField] private float delaySantoAnim = 10f;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private float duration = 0.3f;
         [SerializeField] private float startXPosAvatar = -120f;
         [SerializeField] private float endXPosAvatar = 108f;
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
-         
+
+        private const string AnimIdle = "idle";
+        private const string AnimSanto = "unarmed_attacks_2/unarmed_attacks_2_3";
+
+        private CancellationTokenSource _cts;
         private Sequence _sequence;
+        private bool _isSetupDemo;
         
         private void Start()
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
-            SetupCharacterDemo();
         }
 
         private void OnEnable()
         {
             StartAnimation();
+            
+            if (!_isSetupDemo)
+            {
+                _isSetupDemo = true;
+                SetupCharacterDemo();
+            }
+
+            if(isSantoAnim) LoopCharacterAnimation();
+            else PlayIdle();
         }
 
         private void OnDisable()
         {
             StopAnimation();
+            StopTask();
         }
 
         private void OnClickStart()
@@ -79,7 +96,6 @@ namespace HeroTower.UI
         private void SetupCharacterDemo()
         {
             SetCharacterSkin("clothes/armor_1", "weapon/unarmed");
-            skeletonAnimation.AnimationState.SetAnimation(0, "idle", loop: true);
         }
         
         private void SetCharacterSkin(string clothesSkin, string weaponSkin)
@@ -128,13 +144,69 @@ namespace HeroTower.UI
                 .Join(startButton.transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
                 .OnComplete(() => canvasGroup.interactable = true);
         }
+        
+        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
+        
+        private async UniTask PlayOneShotAsync(
+            string animName,
+            CancellationToken ct)
+        {
+            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
+            {
+                return;
+            }
 
+            if (string.IsNullOrWhiteSpace(animName) ||
+                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
+            {
+                return;
+            }
+
+            var tcs = new UniTaskCompletionSource();
+            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
+
+            trackEntry.Complete += _ => tcs.TrySetResult();
+            trackEntry.Interrupt += _ => tcs.TrySetResult();
+
+            await tcs.Task.AttachExternalCancellation(ct);
+            
+            skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+        }
+
+        private void LoopCharacterAnimation()
+        {
+            PlayIdle();
+            StopTask();
+
+            _cts = new CancellationTokenSource();
+            LoopCharacterAnimationAsync(_cts.Token).Forget();
+        }
+
+        private async UniTask LoopCharacterAnimationAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await UniTask.Delay(TimeSpan.FromSeconds(delaySantoAnim), cancellationToken: ct);
+                await PlayOneShotAsync(AnimSanto, ct);
+            }
+        }
+        
         private void StopAnimation()
         {
             if (_sequence != null)
             {
                 _sequence.Kill(true);
                 _sequence = null;
+            }
+        }
+
+        private void StopTask()
+        {
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
             }
         }
     }

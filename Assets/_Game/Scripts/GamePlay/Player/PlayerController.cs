@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -15,24 +15,15 @@ using HeroTower.Shared;
 
 namespace HeroTower.Player
 {
+    [RequireComponent(typeof(PlayerMovementController))]
     public class PlayerController : MonoBehaviour
     {
-        // ─── Inspector ───────────────────────────────────────────────────────────
         #region Inspector Field
-
-        [Header("Movement")]
-        [SerializeField] private float moveSpeed = 7.25f;
-        [SerializeField, Min(1)] private int longPathBoostStartStepCount = 3;
-        [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 7;
-        [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 3f;
-        [SerializeField] private PathType pathType = PathType.Linear;
-        [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 0.2f;
-        [SerializeField, Min(0f)] private float nearNodeCenterXOffset = 0.5f;
+        
         [SerializeField] private float powerDuration = 0.35f;
         
         [Header("References")]
-        [SerializeField] private PathVisualizer pathVisualizer;
-        [SerializeField] private Transform visualRoot;
+        [SerializeField] private PlayerMovementController movement;
         [SerializeField] private PowerDisplay powerDisplay;
 
         [Header("Input")]
@@ -78,15 +69,23 @@ namespace HeroTower.Player
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
         #endregion
-
-        // ─── Dependencies ─────────────────────────────
+        
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
+        public PlayerAppearanceController AppearanceController => appearanceController;
         public NodeEffectController NodeEffectController { get; private set; }
-        public PathVisualizer PathVisualizer => pathVisualizer;
+        public PathVisualizer PathVisualizer
+        {
+            get
+            {
+                var module = MovementModule;
+                return module != null && module.PathVisualizer != null
+                    ? module.PathVisualizer
+                    : null;
+            }
+        }
         public WeaponDataSO CurrentWeaponData { get; private set; }
         public SkinDataSO CurrentSkinData { get; private set; }
-        // ─── State ───────────────────────────────────────────────────────────────
 
         public PlayerStateMachine StateMachine { get; private set; }
         public MapNode CurrentNode { get; private set; }
@@ -97,18 +96,10 @@ namespace HeroTower.Player
         public bool IsInputEnabled => _inputEnabled;
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
-        private Tween _moveTween;
         private Tween _powerTween;
-        private bool _isFacingRight;
         private bool _inputEnabled = true;
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
-        private Quaternion _initialRotation;
-        private Vector3[] _currentWorldPath;
-        private Vector3 _lastPosition;
-        private Vector3 _currentMoveAnchorWorld;
-        private const float PathPointEpsilon = 0.001f;
-        private const float SortingMarkerSearchDistance = 0.15f;
         private int _projectedPower;
         private bool _hasProjectedPower;
 
@@ -126,34 +117,45 @@ namespace HeroTower.Player
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
-        // ─── Helper — Booster mode check ────────────────────────────────────
+        private PlayerMovementController MovementModule
+        {
+            get
+            {
+                if (movement == null)
+                    movement = GetComponent<PlayerMovementController>();
+
+                if (movement != null)
+                    movement.Initialize(this);
+
+                return movement;
+            }
+        }
+        
         private bool _isGodBlessing; 
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
 
-        private readonly struct PathSortingMarker
-        {
-            public readonly int WaypointIndex;
-            public readonly MapNode Node;
-
-            public PathSortingMarker(int waypointIndex, MapNode node)
-            {
-                WaypointIndex = waypointIndex;
-                Node = node;
-            }
-        }
-
         #endregion
 
         #region Lifecycle / Init
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
+        private void Reset()
+        {
+            movement = GetComponent<PlayerMovementController>();
+        }
+
+        private void OnValidate()
+        {
+            if (movement == null)
+                movement = GetComponent<PlayerMovementController>();
+        }
+
         private void Awake()
         {
-            _initialRotation = transform.rotation;
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
+            _ = MovementModule;
             _mainCamera = UnityEngine.Camera.main;
         }
 
@@ -171,7 +173,7 @@ namespace HeroTower.Player
 
         private void OnDestroy()
         {
-            _moveTween?.Kill();
+            MovementModule?.Dispose();
             _powerTween?.Kill();
             _interactionCts?.Cancel();
             _interactionCts?.Dispose();
@@ -182,17 +184,11 @@ namespace HeroTower.Player
 
         private void Update() => StateMachine.OnUpdate();
 
-        // ─── Init ────────────────────────────────────────────────────────────────
-
         public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
         {
-            _moveTween?.Kill();
             CurrentNode = startNode;
             ClearProjectedPower();
             SetStartPower(startPower);
-            transform.position = startNode.transform.position;
-            _lastPosition = transform.position;
-            _currentMoveAnchorWorld = transform.position;
 
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
@@ -205,17 +201,15 @@ namespace HeroTower.Player
             ResetHurtReaction();
             _isDying = false;
 
-            SetFacing(isPlayerFaceRight);
+            MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
-            RefreshSortingForNode(CurrentNode);
+            MovementModule?.RefreshSortingForCurrentNode();
 
             GameManager.Instance.CheckInteractableSwordBooster();
         }
-
-        // ─── LeanTouch ───────────────────────────────────────────────────────────
 
         private void OnEnable()
         {
@@ -229,6 +223,7 @@ namespace HeroTower.Player
             LeanTouch.OnFingerDown -= HandleFingerDown;
             LeanTouch.OnFingerTap -= HandleFingerTap;
             LeanTouch.OnFingerUp -= HandleFingerUp;
+            MovementModule?.CancelMovementPreview();
         }
         #endregion
 
@@ -237,7 +232,7 @@ namespace HeroTower.Player
         {
             if (!_inputEnabled || finger.IsOverGui) return;
 
-            // ── Divine Sword mode ─────────────────────────────────────────────────
+            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
@@ -251,7 +246,7 @@ namespace HeroTower.Player
                 return;
             }
 
-            // ── Normal mode ───────────────────────────────────────────────────────
+            // Normal mode
             var normalNode = GetNodeAtScreenPos(finger.ScreenPosition);
             if (normalNode == null || normalNode == CurrentNode) return;
             if (!normalNode.IsInteractable) return;
@@ -263,7 +258,7 @@ namespace HeroTower.Player
         {
             if (!_inputEnabled || finger.IsOverGui) return;
 
-            // ── Divine Sword mode ─────────────────────────────────────────────────
+            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
@@ -274,7 +269,7 @@ namespace HeroTower.Player
                 return;
             }
 
-            // ── Normal mode ───────────────────────────────────────────────────────
+            // Normal mode
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             if (_hoveredNode == null) return;
             var hoveredNode = _hoveredNode;
@@ -302,14 +297,14 @@ namespace HeroTower.Player
                 HasCombatEntity = hoveredNode.HasCombatEntity()
             });
             ClearHover();
-            StartMovement(path);
+            MovementModule?.StartNormalTapMovement(path);
         }
 
         private void HandleFingerUp(LeanFinger finger)
         {
             if (!_inputEnabled) return;
 
-            // ── Divine Sword mode ─────────────────────────────────────────────────
+            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 BoosterManager.Instance.OnDivineSwordHoverEnd();
@@ -317,105 +312,27 @@ namespace HeroTower.Player
                 return;
             }
 
-            // ── Normal mode ───────────────────────────────────────────────────────
+            // Normal mode
             ClearHover();
         }
         #endregion
 
-        // ─── Movement  ───────────────────────────
+        // Movement
         #region Movement
-        private void SetFacing(bool faceRight)
-        {
-            if (_isFacingRight == faceRight)
-                return;
-
-            _isFacingRight = faceRight;
-
-            Vector3 scale = visualRoot.localScale;
-            scale.x = Mathf.Abs(scale.x) * (_isFacingRight ? -1 : 1);
-            visualRoot.localScale = scale;
-        }
-
         public void FaceTarget(Vector3 targetPosition)
         {
-            bool targetIsRight = targetPosition.x >= transform.position.x;
-            SetFacing(targetIsRight);
+            MovementModule?.FaceTarget(targetPosition);
         }
 
         public async UniTask MoveToPrincessInteractionPointAsync(PrincessEntity princess, CancellationToken ct)
         {
-            if (princess == null) return;
-
-            var targetPosition = GetPrincessInteractionPosition(princess);
-            await MoveToWorldPositionAsync(targetPosition, ct);
+            if (MovementModule != null)
+                await MovementModule.MoveToPrincessInteractionPointAsync(princess, ct);
         }
 
-        private Vector3 GetPrincessInteractionPosition(PrincessEntity princess)
+        public void RefreshSortingForCurrentNode()
         {
-            var princessPosition = princess.transform.position;
-            var side = transform.position.x < princessPosition.x ? -1f : 1f;
-
-            if (Mathf.Approximately(transform.position.x, princessPosition.x))
-                side = _isFacingRight ? -1f : 1f;
-
-            var targetPosition = princessPosition + Vector3.right * side * Mathf.Max(0f, princess.StopOffset);
-            targetPosition.z = transform.position.z;
-            return targetPosition;
-        }
-
-        private async UniTask MoveToWorldPositionAsync(Vector3 targetPosition, CancellationToken ct)
-        {
-            _moveTween?.Kill();
-            pathVisualizer?.HidePath();
-            ClearHover();
-
-            var sqrDistance = (transform.position - targetPosition).sqrMagnitude;
-            if (sqrDistance <= PathPointEpsilon * PathPointEpsilon)
-            {
-                transform.position = targetPosition;
-                _lastPosition = targetPosition;
-                _currentMoveAnchorWorld = targetPosition;
-                return;
-            }
-
-            spineAnimator?.PlayMove();
-            _lastPosition = transform.position;
-
-            var tween = transform
-                .DOMove(targetPosition, moveSpeed)
-                .SetSpeedBased()
-                .SetEase(Ease.Linear)
-                .OnUpdate(() =>
-                {
-                    var delta = transform.position - _lastPosition;
-                    if (Mathf.Abs(delta.x) > 0.001f)
-                        SetFacing(delta.x > 0);
-
-                    _lastPosition = transform.position;
-                });
-
-            _moveTween = tween;
-
-            try
-            {
-                await tween.ToUniTask(cancellationToken: ct);
-            }
-            catch (OperationCanceledException)
-            {
-                tween.Kill();
-                throw;
-            }
-
-            transform.rotation = _initialRotation;
-            _currentMoveAnchorWorld = transform.position;
-        }
-
-        public void RefreshSortingForCurrentNode() => RefreshSortingForNode(CurrentNode);
-
-        private void RefreshSortingForNode(MapNode node)
-        {
-            if (node == null) return;
-            appearanceController?.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder(transform.position));
+            MovementModule?.RefreshSortingForCurrentNode();
         }
 
         public void StartMovement(
@@ -423,368 +340,33 @@ namespace HeroTower.Player
             bool resolveOnComplete = true,
             Action onComplete = null,
             bool showPath = true,
-            bool updateProjectedPower = true)
+            bool updateProjectedPower = true,
+            bool pathAlreadyVisible = false,
+            Vector3[] preparedWorldPath = null)
         {
-            var destination = nodePath[^1];
-            StateMachine.MovingState.Setup(nodePath);
-            StateMachine.ChangeState(StateMachine.MovingState);
-            MovementStarted?.Invoke();
-            RefreshSortingForNode(CurrentNode);
-
-            foreach (var node in nodePath)
-                node.MarkVisited();
-
-            if (updateProjectedPower)
-                SetProjectedPower(CalculateProjectedPower(destination, CurrentPower));
-            else
-                ClearProjectedPower();
-
-            _currentMoveAnchorWorld = transform.position;
-            var worldPath = MapController.Current.GetFullMovePath(nodePath);
-            AlignPathStartToCurrentAnchor(ref worldPath);
-
-            ApplyDestinationStopOffset(destination, ref worldPath);
-            AlignFinalPointYToDestination(destination, ref worldPath);
-            PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
-
-            _currentWorldPath = worldPath;
-            var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath);
-            var nextSortingMarkerIndex = 0;
-
-            void ApplySortingMarkersUpTo(int waypointIndex)
-            {
-                while (nextSortingMarkerIndex < sortingMarkers.Count &&
-                       sortingMarkers[nextSortingMarkerIndex].WaypointIndex <= waypointIndex)
-                {
-                    RefreshSortingForNode(sortingMarkers[nextSortingMarkerIndex].Node);
-                    nextSortingMarkerIndex++;
-                }
-            }
-
-            var visualPath = BuildVisualPath(transform.position, worldPath);
-            if (showPath)
-                pathVisualizer?.ShowPath(visualPath);
-            else
-                pathVisualizer?.HidePath();
-
-            if (worldPath.Length <= 1)
-            {
-                OnMovementComplete(destination, resolveOnComplete, onComplete);
-                return;
-            }
-            
-            float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
-            
-            _moveTween?.Kill();
-            _moveTween = transform
-                .DOPath(worldPath, effectiveMoveSpeed, pathType)
-                .SetSpeedBased()
-                .SetEase(Ease.Linear)
-                .OnWaypointChange(ApplySortingMarkersUpTo)
-                .OnUpdate(() =>
-                {
-                    if (showPath)
-                        pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
-
-                    Vector3 delta = transform.position - _lastPosition;
-
-                    if (Mathf.Abs(delta.x) > 0.001f)
-                    {
-                        SetFacing(delta.x > 0);
-                    }
-
-                    _lastPosition = transform.position;
-                })
-                .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
+            MovementModule?.StartMovement(
+                nodePath,
+                resolveOnComplete,
+                onComplete,
+                showPath,
+                updateProjectedPower,
+                pathAlreadyVisible,
+                preparedWorldPath);
         }
 
         public async UniTask MoveToNodeWithoutInteractionAsync(MapNode destination, CancellationToken ct)
         {
-            if (destination == null)
-                return;
-
-            ct.ThrowIfCancellationRequested();
-
-            if (MapController.Current == null || CurrentNode == null)
-            {
-                GameLogger.LogWarning("[PlayerController] Missing map/current node. Fallback teleport for booster movement.");
-                TeleportToNode(destination, forceIdle: false);
-                return;
-            }
-
-            var path = MapController.Current.FindPath(CurrentNode, destination);
-            if (path == null || path.Count == 0)
-            {
-                GameLogger.LogWarning($"[PlayerController] Could not find path to {destination.NodeId}. Fallback teleport for booster movement.");
-                TeleportToNode(destination, forceIdle: false);
-                return;
-            }
-
-            var completion = new UniTaskCompletionSource();
-
-            try
-            {
-                StartMovement(
-                    path,
-                    resolveOnComplete: false,
-                    onComplete: () => completion.TrySetResult(),
-                    showPath: true,
-                    updateProjectedPower: false);
-
-                await completion.Task.AttachExternalCancellation(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                _moveTween?.Kill();
-                throw;
-            }
+            if (MovementModule != null)
+                await MovementModule.MoveToNodeWithoutInteractionAsync(destination, ct);
         }
 
         public void TeleportToNode(MapNode node, bool forceIdle = true)
         {
-            if (node == null) return;
-
-            _moveTween?.Kill();
-            pathVisualizer?.HidePath();
-            ClearHover();
-            ClearProjectedPower();
-
-            CurrentNode = node;
-            node.MarkVisited();
-
-            transform.position = node.transform.position;
-            transform.rotation = _initialRotation;
-            _lastPosition = transform.position;
-            _currentMoveAnchorWorld = transform.position;
-            _currentWorldPath = Array.Empty<Vector3>();
-            RefreshSortingForNode(CurrentNode);
-
-            spineAnimator?.PlayIdle();
-
-            if (forceIdle && !StateMachine.IsState<PlayerDeadState>())
-                StateMachine.ChangeState(StateMachine.IdleState, force: true);
-        }
-
-        private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
-        {
-            transform.rotation = _initialRotation;
-            CurrentNode = destination;
-            _currentMoveAnchorWorld = transform.position;
-            MovementCompleted?.Invoke();
-            RefreshSortingForNode(CurrentNode);
-
-            if (resolveInteraction)
-            {
-                ResolveDestinationInteraction();
-                onComplete?.Invoke();
-                return;
-            }
-
-            spineAnimator?.PlayIdle();
-            pathVisualizer?.HidePath();
-            onComplete?.Invoke();
-        }
-
-        private static Vector3[] BuildVisualPath(Vector3 startPos, Vector3[] worldPath)
-        {
-            if (worldPath == null || worldPath.Length == 0)
-                return new[] { startPos };
-
-            var result = new Vector3[worldPath.Length + 1];
-            result[0] = startPos;
-            worldPath.CopyTo(result, 1);
-            return result;
-        }
-
-        private static List<PathSortingMarker> BuildPathSortingMarkers(List<MapNode> nodePath, Vector3[] worldPath)
-        {
-            var markers = new List<PathSortingMarker>();
-            if (nodePath == null || nodePath.Count <= 2) return markers;
-            if (worldPath == null || worldPath.Length == 0) return markers;
-
-            var searchStartIndex = 0;
-            for (int i = 1; i < nodePath.Count - 1; i++)
-            {
-                var node = nodePath[i];
-                if (node == null) continue;
-
-                if (!TryFindPathPointIndex(worldPath, node.transform.position, searchStartIndex, out var waypointIndex))
-                    continue;
-
-                markers.Add(new PathSortingMarker(waypointIndex, node));
-                searchStartIndex = Mathf.Min(waypointIndex + 1, worldPath.Length - 1);
-            }
-
-            return markers;
-        }
-
-        private static bool TryFindPathPointIndex(
-            Vector3[] worldPath,
-            Vector3 targetPosition,
-            int startIndex,
-            out int waypointIndex)
-        {
-            waypointIndex = -1;
-            if (worldPath == null || worldPath.Length == 0) return false;
-
-            var from = Mathf.Clamp(startIndex, 0, worldPath.Length - 1);
-            var bestSqrDistance = float.MaxValue;
-            for (int i = from; i < worldPath.Length; i++)
-            {
-                var sqrDistance = (worldPath[i] - targetPosition).sqrMagnitude;
-                if (sqrDistance >= bestSqrDistance) continue;
-
-                bestSqrDistance = sqrDistance;
-                waypointIndex = i;
-            }
-
-            return waypointIndex >= 0 &&
-                   bestSqrDistance <= SortingMarkerSearchDistance * SortingMarkerSearchDistance;
-        }
-
-        private void AlignPathStartToCurrentAnchor(ref Vector3[] worldPath)
-        {
-            if (worldPath == null || worldPath.Length == 0) return;
-
-            var anchor = _currentMoveAnchorWorld;
-            if (Vector3.Distance(worldPath[0], anchor) <= PathPointEpsilon)
-            {
-                worldPath[0] = anchor;
-                return;
-            }
-
-            var adjusted = new Vector3[worldPath.Length + 1];
-            adjusted[0] = anchor;
-            Array.Copy(worldPath, 0, adjusted, 1, worldPath.Length);
-            worldPath = adjusted;
-
-            CompactConsecutivePathPoints(ref worldPath);
-        }
-
-        private static void CompactConsecutivePathPoints(ref Vector3[] path)
-        {
-            if (path == null || path.Length <= 1) return;
-
-            var compact = new List<Vector3>(path.Length) { path[0] };
-            for (int i = 1; i < path.Length; i++)
-            {
-                if (Vector3.Distance(path[i], compact[^1]) <= PathPointEpsilon) continue;
-                compact.Add(path[i]);
-            }
-
-            path = compact.ToArray();
-        }
-
-        private void ApplyDestinationStopOffset(MapNode destination, ref Vector3[] worldPath)
-        {
-            if (destination == null || worldPath == null || worldPath.Length < 2) return;
-
-            float entityOffset = destination.GetStopOffset();
-            float bowBonus = destination.HasCombatEntity() ? GetBowStopOffsetBonus() : 0;
-
-            float totalLength = 0f;
-            for (int i = 1; i < worldPath.Length; i++)
-                totalLength += Vector3.Distance(worldPath[i - 1], worldPath[i]);
-
-            float offset = Mathf.Min(entityOffset + bowBonus, totalLength * 0.8f);
-            if (offset <= 0f) return;
-
-            float targetLength = totalLength - offset;
-            if (targetLength <= 0f)
-            {
-                TrimWorldPath(ref worldPath, 1);
-                return;
-            }
-
-            float accumulated = 0f;
-            for (int i = 1; i < worldPath.Length; i++)
-            {
-                float segLen = Vector3.Distance(worldPath[i - 1], worldPath[i]);
-                if (segLen <= PathPointEpsilon)
-                    continue;
-
-                if (accumulated + segLen >= targetLength)
-                {
-                    float t = (targetLength - accumulated) / segLen;
-                    worldPath[i] = Vector3.Lerp(worldPath[i - 1], worldPath[i], t);
-                    TrimWorldPath(ref worldPath, i);
-                    return;
-                }
-                accumulated += segLen;
-            }
-        }
-
-        private static void AlignFinalPointYToDestination(MapNode destination, ref Vector3[] worldPath)
-        {
-            if (destination == null || worldPath == null || worldPath.Length == 0) return;
-
-            int lastIndex = worldPath.Length - 1;
-            var finalPos = worldPath[lastIndex];
-            finalPos.y = destination.transform.position.y;
-            worldPath[lastIndex] = finalPos;
-        }
-
-        private void PushFinalPointAwayFromDestinationCenter(MapNode destination, ref Vector3[] worldPath)
-        {
-            if (destination == null || worldPath == null || worldPath.Length == 0) return;
-            if (nearNodeCenterThreshold <= 0f || nearNodeCenterXOffset <= 0f) return;
-
-            int lastIndex = worldPath.Length - 1;
-            var finalPos = worldPath[lastIndex];
-            var nodeCenter = destination.transform.position;
-            var sqrDistance = new Vector2(finalPos.x - nodeCenter.x, finalPos.y - nodeCenter.y).sqrMagnitude;
-            var threshold = nearNodeCenterThreshold * nearNodeCenterThreshold;
-
-            if (sqrDistance > threshold)
-                return;
-
-            var side = GetDestinationCenterPushSide(destination, worldPath);
-            finalPos.x = nodeCenter.x + side * nearNodeCenterXOffset;
-            worldPath[lastIndex] = finalPos;
-        }
-
-        private float GetDestinationCenterPushSide(MapNode destination, Vector3[] worldPath)
-        {
-            int lastIndex = worldPath.Length - 1;
-            var nodeCenter = destination.transform.position;
-            var approachDelta = Vector3.zero;
-
-            if (lastIndex > 0)
-                approachDelta = nodeCenter - worldPath[lastIndex - 1];
-
-            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
-                approachDelta = nodeCenter - transform.position;
-
-            if (Mathf.Abs(approachDelta.x) <= PathPointEpsilon)
-                return _isFacingRight ? -1f : 1f;
-
-            return approachDelta.x > 0f ? -1f : 1f;
-        }
-
-        private static void TrimWorldPath(ref Vector3[] path, int newLastIndex)
-        {
-            if (newLastIndex >= path.Length - 1) return;
-            System.Array.Resize(ref path, newLastIndex + 1);
-        }
-        
-        private float GetMoveSpeedForPath(IReadOnlyList<MapNode> nodePath)
-        {
-            if (nodePath == null)
-                return moveSpeed;
-
-            int stepCount = Mathf.Max(0, nodePath.Count - 1);
-            if (stepCount < longPathBoostStartStepCount)
-                return moveSpeed;
-
-            int boostRange = Mathf.Max(1, longPathBoostMaxStepCount - longPathBoostStartStepCount);
-            float t = Mathf.Clamp01((stepCount - longPathBoostStartStepCount) / (float)boostRange);
-            float multiplier = Mathf.Lerp(1f, longPathMaxSpeedMultiplier, t);
-
-            return moveSpeed * multiplier;
+            MovementModule?.TeleportToNode(node, forceIdle);
         }
         #endregion
 
-        // ─── Private API ──────────────────────────────────────────────────────────
+        // Private API
         #region Private API
         private void SetStartPower(int startPower)
         {
@@ -824,8 +406,7 @@ namespace HeroTower.Player
         }
         #endregion
 
-        // ─── Public API ──────────────────────────────────────────────────────────
-
+        // Public API
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
         #region Power
@@ -890,7 +471,7 @@ namespace HeroTower.Player
 
         public void ForceStop()
         {
-            _moveTween?.Kill();
+            MovementModule?.ForceStopMovement();
             ResetInteractionCts();
             ClearHover();
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
@@ -1149,7 +730,7 @@ namespace HeroTower.Player
         }
         #endregion
 
-        // ─── Helpers ─────────────────────────────────────────────────────────────
+        // Helpers
 
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
         {
@@ -1181,6 +762,36 @@ namespace HeroTower.Player
         private void ResolveDestinationInteraction()
         {
             _interactionHandler.ResolveDestinationInteraction();
+        }
+
+        internal void SetCurrentNodeFromMovement(MapNode node)
+        {
+            CurrentNode = node;
+        }
+
+        internal void NotifyMovementStartedFromMovement()
+        {
+            MovementStarted?.Invoke();
+        }
+
+        internal void NotifyMovementCompletedFromMovement()
+        {
+            MovementCompleted?.Invoke();
+        }
+
+        internal int CalculateProjectedPowerForMovement(MapNode node, int startPower)
+        {
+            return CalculateProjectedPower(node, startPower);
+        }
+
+        internal void ResolveDestinationInteractionFromMovement()
+        {
+            ResolveDestinationInteraction();
+        }
+
+        internal void ClearHoverFromMovement()
+        {
+            ClearHover();
         }
 
         #region Interaction API

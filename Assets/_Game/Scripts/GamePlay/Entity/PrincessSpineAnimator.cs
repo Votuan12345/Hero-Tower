@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using Spine.Unity;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace HeroTower.Entities
 {
@@ -11,12 +12,14 @@ namespace HeroTower.Entities
     {
         [Header("Models")]
         [SerializeField] private SkeletonAnimation scaredSkeleton;
-        [SerializeField] private SkeletonAnimation winSkeleton;
+        [FormerlySerializedAs("winSkeleton")] 
+        [SerializeField] private SkeletonAnimation mainSkeleton;
 
         private const string AnimIdle = "idle";
         private const string AnimScared = "scared";
         private const string AnimDance = "dance";
-
+        private const string AnimDie = "die";
+        
         private readonly List<MeshRenderer> _renderers = new();
 
         public void Init()
@@ -45,14 +48,20 @@ namespace HeroTower.Entities
 
         public void PlayWinIdle()
         {
-            ShowWinModel();
-            PlayLoop(winSkeleton, AnimIdle);
+            ShowMainModel();
+            PlayLoop(mainSkeleton, AnimIdle);
         }
 
         public void PlayDanceLoop()
         {
-            ShowWinModel();
-            PlayLoop(winSkeleton, AnimDance);
+            ShowMainModel();
+            PlayLoop(mainSkeleton, AnimDance);
+        }
+
+        public UniTask PlayDie(CancellationToken ct)
+        {
+            ShowMainModel();
+            return PlayOneShotAsync(mainSkeleton, AnimDie, ct);
         }
 
         public void SetOrderSorting(int orderInLayer)
@@ -72,17 +81,17 @@ namespace HeroTower.Entities
             if (scaredSkeleton != null)
                 scaredSkeleton.gameObject.SetActive(true);
 
-            if (winSkeleton != null)
-                winSkeleton.gameObject.SetActive(false);
+            if (mainSkeleton != null)
+                mainSkeleton.gameObject.SetActive(false);
         }
 
-        private void ShowWinModel()
+        private void ShowMainModel()
         {
             if (scaredSkeleton != null)
                 scaredSkeleton.gameObject.SetActive(false);
 
-            if (winSkeleton != null)
-                winSkeleton.gameObject.SetActive(true);
+            if (mainSkeleton != null)
+                mainSkeleton.gameObject.SetActive(true);
         }
 
         private static void PlayLoop(SkeletonAnimation skeleton, string animName)
@@ -140,7 +149,7 @@ namespace HeroTower.Entities
             if (_renderers.Count > 0) return;
 
             var scaredRenderer = scaredSkeleton != null ? scaredSkeleton.GetComponent<MeshRenderer>() : null;
-            var winRenderer = winSkeleton != null ? winSkeleton.GetComponent<MeshRenderer>() : null;
+            var winRenderer = mainSkeleton != null ? mainSkeleton.GetComponent<MeshRenderer>() : null;
 
             if (scaredRenderer != null) _renderers.Add(scaredRenderer);
             if (winRenderer != null) _renderers.Add(winRenderer);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using EPOOutline;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -17,6 +18,10 @@ namespace HeroTower.Entities
         [SerializeField] protected List<Renderer> renderers = new();
         [SerializeField] protected List<Renderer> effectFloorRenderers = new();
 
+        [Header("Ground Ring")]
+        [SerializeField] protected GameObject groundRing;
+        [SerializeField, Min(0f)] private float groundRingHideDuration = 0.15f;
+        
         [Header("Renderer Sorting")]
         [SerializeField] private float rendererPositionSplitDistance = 0.2f;
         [SerializeField] private int rendererSortingMaxBackOffset = 2;
@@ -47,6 +52,9 @@ namespace HeroTower.Entities
         protected bool _despawnRequested;
         protected readonly Dictionary<SkeletonAnimation, Color> _spineHighlightRestoreColors = new();
         private readonly List<RendererSortingGroup> _rendererSortingGroups = new();
+        private Tween _groundRingTween;
+        private Vector3 _groundRingInitialScale = Vector3.one;
+        private bool _groundRingInitialScaleCached;
 
         public bool IsActive { get; private set; }
 
@@ -58,6 +66,7 @@ namespace HeroTower.Entities
             IsActive = true;
             _despawnRequested = false;
 
+            HideGroundRingImmediate();
             SetOutline(false);
             UpdateCurrentPowerText();
             RefreshPowerTextVisual();
@@ -83,6 +92,7 @@ namespace HeroTower.Entities
         {
             if (!IsActive) return;
             IsActive = false;
+            HideGroundRingImmediate();
             MapController.Current?.UnregisterEntity(this);
         }
 
@@ -103,7 +113,69 @@ namespace HeroTower.Entities
             if (IsActive && OccupiedNode != null)
                 MapController.Current?.UnregisterEntity(this);
 
+            HideGroundRingImmediate();
             SetOutline(false);
+        }
+
+        public void ShowGroundRing()
+        {
+            if (groundRing == null)
+                return;
+
+            CacheGroundRingInitialScale();
+            _groundRingTween?.Kill();
+            _groundRingTween = null;
+
+            groundRing.transform.localScale = _groundRingInitialScale;
+            groundRing.SetActive(true);
+        }
+
+        public void HideGroundRingAnimated()
+        {
+            if (groundRing == null)
+                return;
+
+            CacheGroundRingInitialScale();
+            _groundRingTween?.Kill();
+            _groundRingTween = null;
+
+            if (!groundRing.activeSelf || groundRingHideDuration <= 0f)
+            {
+                HideGroundRingImmediate();
+                return;
+            }
+
+            _groundRingTween = groundRing.transform
+                .DOScale(Vector3.zero, groundRingHideDuration)
+                .SetEase(Ease.InBack)
+                .OnComplete(() =>
+                {
+                    groundRing.SetActive(false);
+                    groundRing.transform.localScale = _groundRingInitialScale;
+                    _groundRingTween = null;
+                });
+        }
+
+        public void HideGroundRingImmediate()
+        {
+            if (groundRing == null)
+                return;
+
+            CacheGroundRingInitialScale();
+            _groundRingTween?.Kill();
+            _groundRingTween = null;
+
+            groundRing.transform.localScale = _groundRingInitialScale;
+            groundRing.SetActive(false);
+        }
+
+        private void CacheGroundRingInitialScale()
+        {
+            if (_groundRingInitialScaleCached || groundRing == null)
+                return;
+
+            _groundRingInitialScale = groundRing.transform.localScale;
+            _groundRingInitialScaleCached = true;
         }
 
         public virtual void SetOrderSorting(int order)
