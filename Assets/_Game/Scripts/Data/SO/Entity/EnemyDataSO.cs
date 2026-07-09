@@ -26,6 +26,11 @@ namespace HeroTower.Entities
         [Tooltip("VFX attack sinh vao EnemyEntity vfxSlot, bat theo delay khi enemy attack.")]
         public List<EnemyAttackVFXConfig> attackVFXs = new();
 
+        [Header("Power Orb VFX")]
+        [Min(0)]
+        [Tooltip("So hat sang bay ve player sau khi enemy bi tieu diet.")]
+        public int powerOrbCount = 2;
+
 #if UNITY_EDITOR
         private static string _attackHitEventsClipboardJson;
         private static string _attackVFXsClipboardJson;

@@ -15,7 +15,7 @@ using HeroTower.Shared;
 
 namespace HeroTower.Player
 {
-    [RequireComponent(typeof(PlayerMovementController))]
+    [RequireComponent(typeof(PlayerMovementController), typeof(PlayerPowerOrbVFXController))]
     public class PlayerController : MonoBehaviour
     {
         #region Inspector Field
@@ -24,6 +24,7 @@ namespace HeroTower.Player
         
         [Header("References")]
         [SerializeField] private PlayerMovementController movement;
+        [SerializeField] private PlayerPowerOrbVFXController powerOrbVFXController;
         [SerializeField] private PowerDisplay powerDisplay;
 
         [Header("Input")]
@@ -142,12 +143,16 @@ namespace HeroTower.Player
         private void Reset()
         {
             movement = GetComponent<PlayerMovementController>();
+            powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
         }
 
         private void OnValidate()
         {
             if (movement == null)
                 movement = GetComponent<PlayerMovementController>();
+
+            if (powerOrbVFXController == null)
+                powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
         }
 
         private void Awake()
@@ -155,6 +160,8 @@ namespace HeroTower.Player
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
+            if (powerOrbVFXController == null)
+                powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             _ = MovementModule;
             _mainCamera = UnityEngine.Camera.main;
         }
@@ -651,6 +658,16 @@ namespace HeroTower.Player
             
             if (spineAnimator != null)
                 await spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
+        }
+
+        public UniTask PlayPowerOrbCollectAsync(EnemyEntity source, CancellationToken ct)
+        {
+            if (powerOrbVFXController == null)
+                powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+
+            return powerOrbVFXController != null
+                ? powerOrbVFXController.PlayCollectAsync(source, transform, ct)
+                : UniTask.CompletedTask;
         }
 
         public async UniTask PlayDieAsync(CancellationToken ct)

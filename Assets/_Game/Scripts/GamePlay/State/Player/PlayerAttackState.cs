@@ -19,6 +19,7 @@ namespace HeroTower.Player
         private MapNode _targetNode;
         private readonly List<EnemyEntity> enemies = new();
         private readonly List<UniTask> _enemyDeathTasks = new();
+        private readonly List<UniTask> _powerOrbTasks = new();
         private const float EnemyHitMergeWindow = 0.05f;
         private bool _powerApplied;
         private int _remainingPowerHitEvents;
@@ -36,6 +37,7 @@ namespace HeroTower.Player
             _playerDeathStarted = false;
             _playerDeathTask = default;
             _enemyDeathTasks.Clear();
+            _powerOrbTasks.Clear();
         }
 
         public override void OnEnter()
@@ -107,10 +109,9 @@ namespace HeroTower.Player
             
             await player.PlayAttackAsync(ct, targetPos, TriggerPlayerHitAsync);
 
-            if (!_powerApplied)
+            if (_enemyDeathTasks.Count == 0)
             {
-                GameLogger.LogWarning("[PlayerAttackState] Combat win has no player hit event. Applying power before enemy die.");
-                ApplyPower(false, true);
+                GameLogger.LogWarning("[PlayerAttackState] Combat win has no killing hit event. Starting enemy die after attack.");
                 StartEnemyDeath(ct);
 
                 foreach (var enemy in enemies)
@@ -118,6 +119,8 @@ namespace HeroTower.Player
             }
 
             await AwaitEnemyDeathAsync(ct);
+            await AwaitPowerOrbVFXAsync(ct);
+            ApplyPower(false, true);
 
             DefeatEntities(_targetNode); 
             player.RefreshSortingForCurrentNode();
@@ -164,7 +167,9 @@ namespace HeroTower.Player
         private UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
         {
             if (hitEvent?.shakeCamera == true)
+            {
                 GameManager.Instance?.PlayShake(hitEvent.shakeForce);
+            }
 
             if (hitEvent == null || hitEvent.playTargetHurt)
             {
@@ -177,7 +182,6 @@ namespace HeroTower.Player
                 
                 if (_remainingPowerHitEvents <= 0)
                 {
-                    ApplyPower(false, true);
                     StartEnemyDeath(ct);
 
                     foreach (var enemy in enemies)
@@ -230,8 +234,17 @@ namespace HeroTower.Player
                 if (enemy == null)
                     continue;
 
-                _enemyDeathTasks.Add(enemy.PlayDieAsync(ct));
+                _enemyDeathTasks.Add(enemy.PlayDieAsync(ct, OnEnemyFallenAsync));
             }
+        }
+
+        private UniTask OnEnemyFallenAsync(EnemyEntity enemy, CancellationToken ct)
+        {
+            if (enemy == null || enemy.PowerOrbCount <= 0)
+                return UniTask.CompletedTask;
+
+            _powerOrbTasks.Add(player.PlayPowerOrbCollectAsync(enemy, ct));
+            return UniTask.CompletedTask;
         }
 
         private async UniTask AwaitEnemyDeathAsync(CancellationToken ct)
@@ -241,6 +254,14 @@ namespace HeroTower.Player
 
             if (_enemyDeathTasks.Count > 0)
                 await UniTask.WhenAll(_enemyDeathTasks);
+        }
+
+        private async UniTask AwaitPowerOrbVFXAsync(CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            if (_powerOrbTasks.Count > 0)
+                await UniTask.WhenAll(_powerOrbTasks);
         }
 
         private void StartPlayerDeath(CancellationToken ct)

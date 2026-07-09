@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7863103155187262651}
   - component: {fileID: 6798414613224922482}
   - component: {fileID: 1772935863072484216}
+  - component: {fileID: 1209804356594996205}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -51,6 +52,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   powerDuration: 0.35
   movement: {fileID: 1772935863072484216}
+  powerOrbVFXController: {fileID: 1209804356594996205}
   powerDisplay: {fileID: 9161197736008490367}
   nodeLayerMask:
     serializedVersion: 2
@@ -96,6 +98,35 @@ MonoBehaviour:
   player: {fileID: 6798414613224922482}
   pathVisualizer: {fileID: 0}
   visualRoot: {fileID: 1584212253687716699}
+--- !u!114 &1209804356594996205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404412358282781640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d7cf84e4a859594cb9fa0166d0ebd87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  orbPrefab: {fileID: 7723157739224134977, guid: fb28b30b642efb44cbd950855dfef8e6,
+    type: 3}
+  orbParent: {fileID: 0}
+  targetOverride: {fileID: 0}
+  sourceOffsetY: 0.35
+  liftOffsetY: 6.5
+  riseDuration: 0.22
+  holdDelay: 0.1
+  flyDuration: 0.42
+  targetOffsetY: 2
+  curveDropY: 0.65
+  curveSideOffset: 0.25
+  orbSpacing: 0.18
+  destroyDelay: 0.1
+  riseEase: 9
+  flyEase: 8
+  impactEase: 27
 --- !u!1 &750006801690301250
 GameObject:
   m_ObjectHideFlags: 0
