@@ -15,7 +15,9 @@ using HeroTower.Shared;
 
 namespace HeroTower.Player
 {
-    [RequireComponent(typeof(PlayerMovementController), typeof(PlayerPowerOrbVFXController))]
+    [RequireComponent(typeof(PlayerMovementController), 
+        typeof(PlayerPowerOrbVFXController),
+        typeof(PlayerReachableGroundRingController))]
     public class PlayerController : MonoBehaviour
     {
         #region Inspector Field
@@ -26,7 +28,8 @@ namespace HeroTower.Player
         [SerializeField] private PlayerMovementController movement;
         [SerializeField] private PlayerPowerOrbVFXController powerOrbVFXController;
         [SerializeField] private PowerDisplay powerDisplay;
-
+        [SerializeField] private PlayerReachableGroundRingController reachableGroundRing;
+        
         [Header("Input")]
         [SerializeField] private LayerMask nodeLayerMask = ~0;
 
@@ -164,6 +167,11 @@ namespace HeroTower.Player
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             _ = MovementModule;
             _mainCamera = UnityEngine.Camera.main;
+            
+            if (reachableGroundRing == null)
+                reachableGroundRing = GetComponent<PlayerReachableGroundRingController>();
+
+            reachableGroundRing?.Initialize(this);
         }
 
         private void Start()
@@ -214,7 +222,7 @@ namespace HeroTower.Player
 
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
             MovementModule?.RefreshSortingForCurrentNode();
-
+            RefreshReachableGroundRings();
             GameManager.Instance.CheckInteractableSwordBooster();
         }
 
@@ -855,6 +863,16 @@ namespace HeroTower.Player
                     vfxCollectItem?.SetActive(true);
                     break;
             }
+        }
+        
+        public void RefreshReachableGroundRings()
+        {
+            reachableGroundRing?.RefreshReachableRings();
+        }
+
+        public void HideGroundRingsOnNodeAnimated(MapNode node)
+        {
+            reachableGroundRing?.HideNodeAnimated(node);
         }
         #endregion
     }

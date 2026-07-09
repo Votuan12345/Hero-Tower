@@ -54,6 +54,7 @@ namespace HeroTower.Player
                 case InteractionResultType.Empty:
                     _player.SpineAnimator?.PlayIdle();
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
                     break;
 
                 case InteractionResultType.CombatWin:
@@ -142,6 +143,7 @@ namespace HeroTower.Player
             if (items.Count == 0)
             {
                 _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                _player.RefreshReachableGroundRings();
                 return;
             }
 
@@ -154,6 +156,7 @@ namespace HeroTower.Player
             if (rewardRoom == null || !rewardRoom.IsActive)
             {
                 _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                _player.RefreshReachableGroundRings();
                 return;
             }
 
@@ -267,6 +270,7 @@ namespace HeroTower.Player
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
                 {
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
                 }
             }
         }
@@ -348,6 +352,8 @@ namespace HeroTower.Player
                 _player.SetInputEnabled(true);
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                
+                _player.RefreshReachableGroundRings();
             }
         }
 
@@ -524,6 +530,7 @@ namespace HeroTower.Player
                 {
                     _player.SetInputEnabled(true);
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
                 }
             }
         }

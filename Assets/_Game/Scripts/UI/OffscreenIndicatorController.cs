@@ -189,21 +189,21 @@ namespace HeroTower.UI
                 return;
 
             var currentNode = player.CurrentNode;
+            var reachability = MapReachability.Build(currentNode, MapController.Current);
 
             foreach (var target in _enemyCache)
             {
                 if (!IsValidCachedTarget(target))
                     continue;
 
-                var path = MapController.Current.FindPath(currentNode, target.Node);
-                if (path == null || path.Count == 0)
+                if (!reachability.TryGetPathLength(target.Node, out var pathLength))
                     continue;
 
                 _reachableCache.Add(new CachedEnemyTarget
                 {
                     Node = target.Node,
                     Entity = target.Entity,
-                    PathLength = path.Count,
+                    PathLength = pathLength,
                     SqrDistanceToPlayer = (target.Node.transform.position - currentNode.transform.position).sqrMagnitude
                 });
             }
