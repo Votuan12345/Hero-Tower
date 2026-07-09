@@ -7,10 +7,13 @@ using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Shared;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 public class ThemeSpriteUsageAuditWindow : EditorWindow
 {
+    private const string RootIndexPath = "<root>";
+
     [Serializable]
     private class MapTypePaletteBinding
     {
@@ -27,6 +30,13 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
         MissingPrefab,
         MissingPaletteBinding,
         InvalidPalette
+    }
+
+    private enum HighlightSeverity
+    {
+        None,
+        Warning,
+        Error
     }
 
     private readonly struct PaletteSpriteOwner
@@ -52,9 +62,26 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
         public MapGraphSO mapGraph;
         public string prefabPath;
         public string objectPath;
+        public string objectIndexPath;
         public Sprite sprite;
         public List<PaletteSpriteOwner> owners = new();
         public string message;
+    }
+
+    private class AuditIssueGroup
+    {
+        public int levelId;
+        public MapType expectedMapType;
+        public LevelConfigSO level;
+        public MapGraphSO mapGraph;
+        public string prefabPath;
+        public readonly List<AuditIssue> issues = new();
+        public readonly Dictionary<IssueKind, int> kindCounts = new();
+        public readonly HashSet<Sprite> sprites = new();
+        public readonly HashSet<string> objectPaths = new();
+        public int errorCount;
+        public int warningCount;
+        public int infoCount;
     }
 
     [SerializeField] private LevelDatabaseSO levelDatabase;
@@ -63,15 +90,34 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
     [SerializeField] private bool reportUnknownSprites = true;
     [SerializeField] private bool reportSharedPaletteSprites = true;
     [SerializeField] private bool scanEachPrefabOnce = false;
+    [SerializeField] private bool highlightHierarchyRows = true;
 
     private readonly List<AuditIssue> _issues = new();
+    private readonly List<AuditIssueGroup> _issueGroups = new();
+    private readonly Dictionary<string, Dictionary<string, HighlightSeverity>> _highlightByPrefabAndIndexPath =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<string, HighlightSeverity>> _highlightByPrefabAndObjectPath =
+        new(StringComparer.OrdinalIgnoreCase);
     private Vector2 _scroll;
     private Vector2 _bindingScroll;
+    private bool _highlightCacheDirty = true;
+    private string _summaryText = string.Empty;
 
     [MenuItem("HeroTower/Map Tools/Theme Sprite Usage Audit")]
     private static void Open()
     {
         GetWindow<ThemeSpriteUsageAuditWindow>("Theme Sprite Audit");
+    }
+
+    private void OnEnable()
+    {
+        EditorApplication.hierarchyWindowItemOnGUI -= OnHierarchyWindowItemGUI;
+        EditorApplication.hierarchyWindowItemOnGUI += OnHierarchyWindowItemGUI;
+    }
+
+    private void OnDisable()
+    {
+        EditorApplication.hierarchyWindowItemOnGUI -= OnHierarchyWindowItemGUI;
     }
 
     private void OnGUI()
@@ -99,6 +145,11 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
         reportUnknownSprites = EditorGUILayout.Toggle("Report Unknown Sprites", reportUnknownSprites);
         reportSharedPaletteSprites = EditorGUILayout.Toggle("Report Shared Palette Sprites", reportSharedPaletteSprites);
         scanEachPrefabOnce = EditorGUILayout.Toggle("Scan Each Prefab Once", scanEachPrefabOnce);
+
+        EditorGUI.BeginChangeCheck();
+        highlightHierarchyRows = EditorGUILayout.Toggle("Highlight Hierarchy Rows", highlightHierarchyRows);
+        if (EditorGUI.EndChangeCheck())
+            EditorApplication.RepaintHierarchyWindow();
 
         EditorGUILayout.Space(6);
         EditorGUILayout.LabelField("MapType -> ThemeBlockPaletteSO", EditorStyles.boldLabel);
@@ -151,10 +202,15 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
             GUI.enabled = true;
 
             if (GUILayout.Button("Clear", GUILayout.Height(28)))
+            {
                 _issues.Clear();
+                _issueGroups.Clear();
+                _summaryText = string.Empty;
+                MarkHighlightCacheDirty();
+            }
 
             GUI.enabled = _issues.Count > 0;
-            if (GUILayout.Button("Copy TSV", GUILayout.Height(28)))
+            if (GUILayout.Button("Copy Full TSV", GUILayout.Height(28)))
                 CopyResultsToClipboard();
             GUI.enabled = true;
         }
@@ -163,7 +219,9 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
     private void DrawResults()
     {
         EditorGUILayout.Space(8);
-        EditorGUILayout.LabelField($"Results: {_issues.Count}", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField(
+            $"Results: {_issues.Count} issues / {_issueGroups.Count} level rows",
+            EditorStyles.boldLabel);
 
         if (_issues.Count == 0)
             return;
@@ -172,51 +230,43 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
 
         _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
-        foreach (var issue in _issues)
-            DrawIssue(issue);
+        foreach (var group in _issueGroups)
+            DrawIssueGroup(group);
 
         EditorGUILayout.EndScrollView();
     }
 
     private void DrawSummary()
     {
-        var grouped = _issues
-            .GroupBy(x => x.kind)
-            .Select(g => $"{g.Key}: {g.Count()}");
-
-        EditorGUILayout.HelpBox(string.Join(" | ", grouped), MessageType.None);
+        if (!string.IsNullOrEmpty(_summaryText))
+            EditorGUILayout.HelpBox(_summaryText, MessageType.None);
     }
 
-    private void DrawIssue(AuditIssue issue)
+    private void DrawIssueGroup(AuditIssueGroup group)
     {
-        var messageType = issue.kind switch
-        {
-            IssueKind.CrossThemeSprite => MessageType.Error,
-            IssueKind.MissingMapGraph => MessageType.Error,
-            IssueKind.MissingPrefab => MessageType.Error,
-            IssueKind.MissingPaletteBinding => MessageType.Warning,
-            IssueKind.InvalidPalette => MessageType.Warning,
-            IssueKind.SharedPaletteSprite => MessageType.Warning,
-            _ => MessageType.Info
-        };
+        var messageType = GetGroupMessageType(group);
 
         using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
         {
-            EditorGUILayout.HelpBox(issue.message, messageType);
+            EditorGUILayout.HelpBox(FormatGroupMessage(group), messageType);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (issue.level != null && GUILayout.Button("Level", GUILayout.Width(70)))
-                    Selection.activeObject = issue.level;
+                if (group.level != null && GUILayout.Button("Level", GUILayout.Width(70)))
+                    Selection.activeObject = group.level;
 
-                if (issue.mapGraph != null && GUILayout.Button("MapGraph", GUILayout.Width(82)))
-                    Selection.activeObject = issue.mapGraph;
+                if (group.mapGraph != null && GUILayout.Button("MapGraph", GUILayout.Width(82)))
+                    Selection.activeObject = group.mapGraph;
 
-                if (issue.sprite != null && GUILayout.Button("Sprite", GUILayout.Width(70)))
-                    Selection.activeObject = issue.sprite;
+                if (!string.IsNullOrEmpty(group.prefabPath) && GUILayout.Button("Prefab", GUILayout.Width(70)))
+                    Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(group.prefabPath);
 
-                if (!string.IsNullOrEmpty(issue.prefabPath) && GUILayout.Button("Prefab", GUILayout.Width(70)))
-                    Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(issue.prefabPath);
+                var issueToOpen = GetBestOpenIssue(group);
+
+                GUI.enabled = issueToOpen != null;
+                if (GUILayout.Button("Open/Highlight", GUILayout.Width(112)))
+                    OpenPrefabAndSelectIssue(issueToOpen);
+                GUI.enabled = true;
             }
         }
     }
@@ -239,6 +289,9 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
     private void RunAudit()
     {
         _issues.Clear();
+        _issueGroups.Clear();
+        _summaryText = string.Empty;
+        MarkHighlightCacheDirty();
 
         if (levelDatabase == null)
         {
@@ -298,6 +351,8 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
             AuditPrefab(level, mapGraph, prefabPath, expectedPalette, spriteOwners);
         }
 
+        RebuildIssueGroups();
+        MarkHighlightCacheDirty();
         Debug.Log($"[ThemeSpriteUsageAudit] Completed. Issues: {_issues.Count}");
     }
 
@@ -406,6 +461,7 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
     {
         var sprite = renderer.sprite;
         var objectPath = GetHierarchyPath(renderer.transform, prefabRoot.transform);
+        var objectIndexPath = GetHierarchyIndexPath(renderer.transform, prefabRoot.transform);
 
         if (!spriteOwners.TryGetValue(sprite, out var owners) || owners.Count == 0)
         {
@@ -421,6 +477,7 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
                 mapGraph = mapGraph,
                 prefabPath = prefabPath,
                 objectPath = objectPath,
+                objectIndexPath = objectIndexPath,
                 sprite = sprite,
                 message = FormatIssueMessage(
                     IssueKind.UnknownSprite,
@@ -446,6 +503,7 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
                 mapGraph = mapGraph,
                 prefabPath = prefabPath,
                 objectPath = objectPath,
+                objectIndexPath = objectIndexPath,
                 sprite = sprite,
                 owners = owners,
                 message = FormatIssueMessage(
@@ -471,6 +529,7 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
                 mapGraph = mapGraph,
                 prefabPath = prefabPath,
                 objectPath = objectPath,
+                objectIndexPath = objectIndexPath,
                 sprite = sprite,
                 owners = owners,
                 message = FormatIssueMessage(
@@ -581,6 +640,28 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
         return string.Join("/", stack);
     }
 
+    private static string GetHierarchyIndexPath(Transform target, Transform root)
+    {
+        if (target == null)
+            return string.Empty;
+
+        if (root == null || target == root)
+            return RootIndexPath;
+
+        var stack = new Stack<int>();
+        var current = target;
+
+        while (current != null && current != root)
+        {
+            stack.Push(current.GetSiblingIndex());
+            current = current.parent;
+        }
+
+        return stack.Count > 0
+            ? string.Join("/", stack)
+            : RootIndexPath;
+    }
+
     private void CopyResultsToClipboard()
     {
         var sb = new StringBuilder();
@@ -602,6 +683,495 @@ public class ThemeSpriteUsageAuditWindow : EditorWindow
 
         EditorGUIUtility.systemCopyBuffer = sb.ToString();
         Debug.Log($"[ThemeSpriteUsageAudit] Copied {_issues.Count} rows to clipboard.");
+    }
+
+    private static MessageType GetMessageType(IssueKind kind)
+    {
+        return kind switch
+        {
+            IssueKind.CrossThemeSprite => MessageType.Error,
+            IssueKind.MissingMapGraph => MessageType.Error,
+            IssueKind.MissingPrefab => MessageType.Error,
+            IssueKind.MissingPaletteBinding => MessageType.Warning,
+            IssueKind.InvalidPalette => MessageType.Warning,
+            IssueKind.SharedPaletteSprite => MessageType.Warning,
+            _ => MessageType.Info
+        };
+    }
+
+    private void RebuildIssueGroups()
+    {
+        _issueGroups.Clear();
+        _summaryText = BuildSummaryText();
+
+        var groupByKey = new Dictionary<string, AuditIssueGroup>();
+
+        foreach (var issue in _issues)
+        {
+            var key = GetIssueGroupKey(issue);
+            if (!groupByKey.TryGetValue(key, out var group))
+            {
+                group = CreateIssueGroup(issue);
+                groupByKey.Add(key, group);
+                _issueGroups.Add(group);
+            }
+
+            AddIssueToGroup(group, issue);
+        }
+
+        _issueGroups.Sort(CompareIssueGroups);
+    }
+
+    private string BuildSummaryText()
+    {
+        if (_issues.Count == 0)
+            return string.Empty;
+
+        var kindCounts = new Dictionary<IssueKind, int>();
+        foreach (var issue in _issues)
+        {
+            if (issue == null)
+                continue;
+
+            if (!kindCounts.ContainsKey(issue.kind))
+                kindCounts.Add(issue.kind, 0);
+            kindCounts[issue.kind]++;
+        }
+
+        return string.Join(
+            " | ",
+            kindCounts
+                .OrderByDescending(x => GetIssueKindRank(x.Key))
+                .ThenBy(x => x.Key.ToString())
+                .Select(x => $"{x.Key}: {x.Value}"));
+    }
+
+    private static string GetIssueGroupKey(AuditIssue issue)
+    {
+        if (issue == null)
+            return "null";
+
+        if (issue.level != null)
+            return $"level:{issue.level.GetInstanceID()}";
+
+        var prefabPath = NormalizeAssetPath(issue.prefabPath);
+        if (!string.IsNullOrEmpty(prefabPath))
+            return $"prefab:{prefabPath}";
+
+        return $"setup:{issue.kind}:{issue.expectedMapType}:{issue.message}";
+    }
+
+    private static AuditIssueGroup CreateIssueGroup(AuditIssue issue)
+    {
+        return new AuditIssueGroup
+        {
+            levelId = issue != null ? issue.levelId : -1,
+            expectedMapType = issue != null ? issue.expectedMapType : default,
+            level = issue?.level,
+            mapGraph = issue?.mapGraph,
+            prefabPath = issue?.prefabPath
+        };
+    }
+
+    private static void AddIssueToGroup(AuditIssueGroup group, AuditIssue issue)
+    {
+        if (group == null || issue == null)
+            return;
+
+        group.issues.Add(issue);
+
+        if (group.level == null && issue.level != null)
+            group.level = issue.level;
+        if (group.mapGraph == null && issue.mapGraph != null)
+            group.mapGraph = issue.mapGraph;
+        if (string.IsNullOrEmpty(group.prefabPath) && !string.IsNullOrEmpty(issue.prefabPath))
+            group.prefabPath = issue.prefabPath;
+
+        if (!group.kindCounts.ContainsKey(issue.kind))
+            group.kindCounts.Add(issue.kind, 0);
+        group.kindCounts[issue.kind]++;
+
+        if (issue.sprite != null)
+            group.sprites.Add(issue.sprite);
+        var objectKey = !string.IsNullOrEmpty(issue.objectIndexPath)
+            ? issue.objectIndexPath
+            : issue.objectPath;
+        if (!string.IsNullOrEmpty(objectKey))
+            group.objectPaths.Add(objectKey);
+
+        switch (GetMessageType(issue.kind))
+        {
+            case MessageType.Error:
+                group.errorCount++;
+                break;
+            case MessageType.Warning:
+                group.warningCount++;
+                break;
+            default:
+                group.infoCount++;
+                break;
+        }
+    }
+
+    private static int CompareIssueGroups(AuditIssueGroup a, AuditIssueGroup b)
+    {
+        if (a == null && b == null)
+            return 0;
+        if (a == null)
+            return 1;
+        if (b == null)
+            return -1;
+
+        var levelCompare = a.levelId.CompareTo(b.levelId);
+        if (levelCompare != 0)
+            return levelCompare;
+
+        return string.Compare(
+            NormalizeAssetPath(a.prefabPath),
+            NormalizeAssetPath(b.prefabPath),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MessageType GetGroupMessageType(AuditIssueGroup group)
+    {
+        if (group == null)
+            return MessageType.None;
+
+        if (group.errorCount > 0)
+            return MessageType.Error;
+        if (group.warningCount > 0)
+            return MessageType.Warning;
+        return MessageType.Info;
+    }
+
+    private static string FormatGroupMessage(AuditIssueGroup group)
+    {
+        if (group == null)
+            return string.Empty;
+
+        var levelText = group.level != null
+            ? $"Level {group.level.levelId + 1} ({group.level.name})"
+            : "Tool Setup";
+        var mapGraphText = group.mapGraph != null ? group.mapGraph.name : "<null>";
+        var prefabText = string.IsNullOrEmpty(group.prefabPath) ? "<none>" : group.prefabPath;
+
+        return $"{levelText} | MapType: {group.expectedMapType}\n"
+               + $"MapGraph: {mapGraphText}\n"
+               + $"Prefab: {prefabText}\n"
+               + $"Issues: {FormatGroupCounts(group)}\n"
+               + $"Affected: {group.objectPaths.Count} objects | {group.sprites.Count} sprites";
+    }
+
+    private static string FormatGroupCounts(AuditIssueGroup group)
+    {
+        if (group == null || group.kindCounts.Count == 0)
+            return "0";
+
+        return string.Join(
+            " | ",
+            group.kindCounts
+                .OrderByDescending(x => GetIssueKindRank(x.Key))
+                .ThenBy(x => x.Key.ToString())
+                .Select(x => $"{x.Key}: {x.Value}"));
+    }
+
+    private static int GetIssueKindRank(IssueKind kind)
+    {
+        return GetMessageType(kind) switch
+        {
+            MessageType.Error => 3,
+            MessageType.Warning => 2,
+            MessageType.Info => 1,
+            _ => 0
+        };
+    }
+
+    private static AuditIssue GetBestOpenIssue(AuditIssueGroup group)
+    {
+        if (group == null)
+            return null;
+
+        AuditIssue bestIssue = null;
+        var bestRank = -1;
+
+        foreach (var issue in group.issues)
+        {
+            if (issue == null ||
+                string.IsNullOrEmpty(issue.prefabPath) ||
+                string.IsNullOrEmpty(issue.objectPath))
+            {
+                continue;
+            }
+
+            var rank = GetIssueKindRank(issue.kind);
+            if (rank <= bestRank)
+                continue;
+
+            bestIssue = issue;
+            bestRank = rank;
+        }
+
+        return bestIssue;
+    }
+
+    private static HighlightSeverity GetHighlightSeverity(IssueKind kind)
+    {
+        return kind switch
+        {
+            IssueKind.CrossThemeSprite => HighlightSeverity.Error,
+            IssueKind.SharedPaletteSprite => HighlightSeverity.Warning,
+            _ => HighlightSeverity.None
+        };
+    }
+
+    private void OpenPrefabAndSelectIssue(AuditIssue issue)
+    {
+        if (issue == null || string.IsNullOrEmpty(issue.prefabPath))
+            return;
+
+        PrefabStageUtility.OpenPrefab(issue.prefabPath);
+        MarkHighlightCacheDirty();
+
+        EditorApplication.delayCall += () =>
+        {
+            SelectIssueObjectInCurrentPrefab(issue);
+            EditorApplication.RepaintHierarchyWindow();
+        };
+    }
+
+    private void SelectIssueObjectInCurrentPrefab(AuditIssue issue)
+    {
+        var prefabStage = PrefabStageUtility.GetCurrentPrefabStage();
+        if (prefabStage == null || issue == null)
+            return;
+
+        var currentPrefabPath = NormalizeAssetPath(prefabStage.assetPath);
+        var issuePrefabPath = NormalizeAssetPath(issue.prefabPath);
+        if (!string.Equals(currentPrefabPath, issuePrefabPath, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var root = prefabStage.prefabContentsRoot != null
+            ? prefabStage.prefabContentsRoot.transform
+            : null;
+        if (root == null)
+            return;
+
+        var target = FindTransformByIndexPath(root, issue.objectIndexPath)
+                     ?? FindTransformByPath(root, issue.objectPath);
+        if (target == null)
+            return;
+
+        Selection.activeGameObject = target.gameObject;
+        EditorGUIUtility.PingObject(target.gameObject);
+    }
+
+    private void OnHierarchyWindowItemGUI(int instanceId, Rect selectionRect)
+    {
+        if (!highlightHierarchyRows || _issues.Count == 0 || Event.current.type != EventType.Repaint)
+            return;
+
+        if (_highlightCacheDirty)
+            RebuildHighlightCache();
+
+        var prefabStage = PrefabStageUtility.GetCurrentPrefabStage();
+        if (prefabStage == null || prefabStage.prefabContentsRoot == null)
+            return;
+
+        var currentPrefabPath = NormalizeAssetPath(prefabStage.assetPath);
+        if (string.IsNullOrEmpty(currentPrefabPath))
+            return;
+
+        var gameObject = EditorUtility.InstanceIDToObject(instanceId) as GameObject;
+        if (gameObject == null)
+            return;
+
+        var root = prefabStage.prefabContentsRoot.transform;
+        var indexPath = GetHierarchyIndexPath(gameObject.transform, root);
+        if (TryGetHighlightByIndexPath(currentPrefabPath, indexPath, out var severity))
+        {
+            DrawHierarchyHighlight(selectionRect, severity);
+            return;
+        }
+
+        var objectPath = GetHierarchyPath(gameObject.transform, root);
+        if (TryGetHighlightByObjectPath(currentPrefabPath, objectPath, out severity))
+            DrawHierarchyHighlight(selectionRect, severity);
+    }
+
+    private void RebuildHighlightCache()
+    {
+        _highlightByPrefabAndIndexPath.Clear();
+        _highlightByPrefabAndObjectPath.Clear();
+
+        foreach (var issue in _issues)
+        {
+            var severity = GetHighlightSeverity(issue.kind);
+            if (severity == HighlightSeverity.None)
+                continue;
+
+            var prefabPath = NormalizeAssetPath(issue.prefabPath);
+            if (string.IsNullOrEmpty(prefabPath))
+                continue;
+
+            if (!string.IsNullOrEmpty(issue.objectIndexPath))
+                AddHighlight(_highlightByPrefabAndIndexPath, prefabPath, issue.objectIndexPath, severity);
+
+            if (!string.IsNullOrEmpty(issue.objectPath))
+                AddHighlight(_highlightByPrefabAndObjectPath, prefabPath, issue.objectPath, severity);
+        }
+
+        _highlightCacheDirty = false;
+    }
+
+    private static void AddHighlight(
+        Dictionary<string, Dictionary<string, HighlightSeverity>> lookup,
+        string prefabPath,
+        string objectPath,
+        HighlightSeverity severity)
+    {
+        if (!lookup.TryGetValue(prefabPath, out var objectLookup))
+        {
+            objectLookup = new Dictionary<string, HighlightSeverity>(StringComparer.Ordinal);
+            lookup.Add(prefabPath, objectLookup);
+        }
+
+        if (!objectLookup.TryGetValue(objectPath, out var existing) ||
+            GetSeverityRank(severity) > GetSeverityRank(existing))
+        {
+            objectLookup[objectPath] = severity;
+        }
+    }
+
+    private bool TryGetHighlightByIndexPath(
+        string prefabPath,
+        string indexPath,
+        out HighlightSeverity severity)
+    {
+        severity = HighlightSeverity.None;
+
+        if (_highlightByPrefabAndIndexPath.TryGetValue(prefabPath, out var indexLookup) &&
+            !string.IsNullOrEmpty(indexPath) &&
+            indexLookup.TryGetValue(indexPath, out severity))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryGetHighlightByObjectPath(
+        string prefabPath,
+        string objectPath,
+        out HighlightSeverity severity)
+    {
+        severity = HighlightSeverity.None;
+
+        if (_highlightByPrefabAndObjectPath.TryGetValue(prefabPath, out var objectLookup) &&
+            !string.IsNullOrEmpty(objectPath) &&
+            objectLookup.TryGetValue(objectPath, out severity))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void DrawHierarchyHighlight(Rect selectionRect, HighlightSeverity severity)
+    {
+        var rowRect = new Rect(0f, selectionRect.y, EditorGUIUtility.currentViewWidth, selectionRect.height);
+        var color = severity == HighlightSeverity.Error
+            ? new Color(1f, 0.12f, 0.12f, 0.34f)
+            : new Color(1f, 0.72f, 0.05f, 0.32f);
+
+        EditorGUI.DrawRect(rowRect, color);
+
+        var stripRect = new Rect(rowRect.x, rowRect.y, 4f, rowRect.height);
+        var stripColor = severity == HighlightSeverity.Error
+            ? new Color(1f, 0.05f, 0.05f, 0.9f)
+            : new Color(1f, 0.65f, 0f, 0.9f);
+        EditorGUI.DrawRect(stripRect, stripColor);
+    }
+
+    private static int GetSeverityRank(HighlightSeverity severity)
+    {
+        return severity switch
+        {
+            HighlightSeverity.Error => 2,
+            HighlightSeverity.Warning => 1,
+            _ => 0
+        };
+    }
+
+    private static Transform FindTransformByIndexPath(Transform root, string indexPath)
+    {
+        if (root == null || string.IsNullOrEmpty(indexPath))
+            return null;
+
+        if (indexPath == RootIndexPath)
+            return root;
+
+        var current = root;
+        var parts = indexPath.Split('/');
+
+        foreach (var part in parts)
+        {
+            if (!int.TryParse(part, out var childIndex))
+                return null;
+
+            if (childIndex < 0 || childIndex >= current.childCount)
+                return null;
+
+            current = current.GetChild(childIndex);
+        }
+
+        return current;
+    }
+
+    private static Transform FindTransformByPath(Transform root, string objectPath)
+    {
+        if (root == null || string.IsNullOrEmpty(objectPath))
+            return null;
+
+        var parts = objectPath.Split('/');
+        var current = root;
+        var startIndex = parts.Length > 0 && parts[0] == root.name ? 1 : 0;
+
+        for (var i = startIndex; i < parts.Length; i++)
+        {
+            current = FindDirectChildByName(current, parts[i]);
+            if (current == null)
+                return null;
+        }
+
+        return current;
+    }
+
+    private static Transform FindDirectChildByName(Transform parent, string childName)
+    {
+        if (parent == null)
+            return null;
+
+        for (var i = 0; i < parent.childCount; i++)
+        {
+            var child = parent.GetChild(i);
+            if (child.name == childName)
+                return child;
+        }
+
+        return null;
+    }
+
+    private static string NormalizeAssetPath(string path)
+    {
+        return string.IsNullOrEmpty(path)
+            ? string.Empty
+            : path.Replace('\\', '/');
+    }
+
+    private void MarkHighlightCacheDirty()
+    {
+        _highlightCacheDirty = true;
+        EditorApplication.RepaintHierarchyWindow();
     }
 }
 #endif
