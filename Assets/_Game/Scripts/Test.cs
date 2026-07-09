@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using Sirenix.OdinInspector;
 using Spine;
@@ -82,6 +83,22 @@ public class Test : MonoBehaviour
     private void CheckTimeNow()
     {
         Debug.Log(DateTime.Now.Minute);
+    }
+
+    private List<UniTask> listTasks = new List<UniTask>();
+    
+    [Button("Test Task")]
+    private void TestTask()
+    {
+        listTasks.Clear();
+        listTasks.Add(TestTaskAsync());
+        listTasks.Add(TestTaskAsync());
+    }
+
+    private UniTask TestTaskAsync()
+    {
+        Debug.Log("Task Test");
+        return UniTask.CompletedTask;
     }
 }
 

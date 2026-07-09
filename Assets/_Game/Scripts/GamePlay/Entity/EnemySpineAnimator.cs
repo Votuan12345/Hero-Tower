@@ -75,7 +75,7 @@ namespace HeroTower.Entities
             }
         }
 
-        public virtual async UniTask PlayDieAsync(CancellationToken ct)
+        public virtual async UniTask PlayDieAsync(CancellationToken ct, System.Func<UniTask> onFallen = null)
         {
             SkeletonAnimation fadeTarget;
 
@@ -94,11 +94,14 @@ namespace HeroTower.Entities
             }
             
             ResetHitFlash();
+
+            if (onFallen != null)
+                await onFallen();
             
             await UniTask.Delay(
                 System.TimeSpan.FromSeconds(DieFadeDelay),
                 cancellationToken: ct); 
-
+            
             await FadeSkeletonAlphaAsync(
                 fadeTarget,
                 targetAlpha: 0f,

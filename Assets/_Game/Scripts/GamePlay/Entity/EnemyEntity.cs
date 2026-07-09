@@ -27,6 +27,8 @@ namespace HeroTower.Entities
         protected int _power;
         protected EnemyDataSO _enemyData;
         public bool HasConfiguredAttackHitEvents => _enemyData?.attackHitEvents != null && _enemyData.attackHitEvents.Count > 0;
+        public int PowerOrbCount => _enemyData != null ? Mathf.Max(0, _enemyData.powerOrbCount) : 0;
+        public Vector3 PowerOrbSpawnPosition => transform.position;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;
@@ -141,7 +143,9 @@ namespace HeroTower.Entities
                 await _spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
         }
 
-        public virtual async UniTask PlayDieAsync(CancellationToken ct)
+        public virtual async UniTask PlayDieAsync(
+            CancellationToken ct,
+            Func<EnemyEntity, CancellationToken, UniTask> onFallen = null)
         {
             if (_isDying)
                 return;
@@ -152,9 +156,12 @@ namespace HeroTower.Entities
             AudioManager.Instance?.PlayEnemyDie(AudioProfileId);
             
             if (_spineAnimator != null)
-                await _spineAnimator.PlayDieAsync(ct);
+                await _spineAnimator.PlayDieAsync(ct, () => HandleEnemyFallenAsync(onFallen, ct));
             else
+            {
                 await UniTask.Delay(TimeSpan.FromSeconds(0.6f), cancellationToken: ct);
+                await HandleEnemyFallenAsync(onFallen, ct);
+            }
         }
 
         public IReadOnlyList<AttackHitEvent> GetAttackHitEvents()
@@ -167,6 +174,21 @@ namespace HeroTower.Entities
 
         private static readonly IReadOnlyList<AttackHitEvent> DefaultAttackHitEvents =
             new[] { new AttackHitEvent() };
+
+        private UniTask InvokeFallenCallbackAsync(
+            Func<EnemyEntity, CancellationToken, UniTask> onFallen,
+            CancellationToken ct)
+        {
+            return onFallen != null ? onFallen(this, ct) : UniTask.CompletedTask;
+        }
+        
+        private async UniTask HandleEnemyFallenAsync(
+            Func<EnemyEntity, CancellationToken, UniTask> onFallen,
+            CancellationToken ct)
+        {
+            SetPowerTextVisible(false);
+            await InvokeFallenCallbackAsync(onFallen, ct);
+        }
 
         private CancellationToken BeginHurtReaction(CancellationToken externalToken, out int version)
         {
