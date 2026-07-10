@@ -451,6 +451,16 @@ public sealed class GameManager : Singleton<GameManager>
         if(_currentLevelId > 0 && AdsCountDownManager.Instance != null) 
             AdsCountDownManager.Instance.ShowInterAds(placement);
     }
+
+    public EnemyEntity SpawnRewardRoomAmbushEnemy(
+        EnemyDataSO data,
+        MapNode node,
+        Vector3 spawnPos,
+        bool faceRight,
+        int effectivePower = -1)
+    {
+        return _levelLoader?.SpawnRuntimeEnemy(data, node, spawnPos, faceRight, effectivePower);
+    }
     
     private async void ExecuteReviveAsync()
     {
@@ -937,7 +947,13 @@ public sealed class GameManager : Singleton<GameManager>
         foreach (var spawnConfig in config.spawnConfigs)
             foreach (var entry in spawnConfig.entities)
                 if (entry?.data is EnemyDataSO)
+                {
                     count++;
+                }
+                else if (entry?.data is RewardRoomDataSO rewardRoom && rewardRoom.HasAmbushEnemy)
+                {
+                    count++;
+                }
         return count;
     }
 

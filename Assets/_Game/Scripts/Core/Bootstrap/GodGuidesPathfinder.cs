@@ -129,6 +129,9 @@ namespace HeroTower.Booster
             if (rewardRoom == null)
                 return power;
 
+            if (rewardRoom.IsEnemyAmbush)
+                return power + rewardRoom.AmbushEnemyPower;
+
             foreach (var reward in rewardRoom.Rewards)
             {
                 if (reward != null)
@@ -152,8 +155,37 @@ namespace HeroTower.Booster
             {
                 if (entity is ItemEntity item && !ApplyItemPowerChange(currentPower, item, out currentPower))
                     return false;
+
+                if (entity is RewardRoomEntity rewardRoom &&
+                    !ApplyRewardRoomPowerChange(currentPower, rewardRoom, out currentPower))
+                {
+                    return false;
+                }
             }
 
+            return true;
+        }
+
+        private static bool ApplyRewardRoomPowerChange(
+            int currentPower,
+            RewardRoomEntity rewardRoom,
+            out int nextPower)
+        {
+            nextPower = currentPower;
+            if (rewardRoom == null)
+                return true;
+
+            if (rewardRoom.IsEnemyAmbush)
+            {
+                var enemyPower = rewardRoom.AmbushEnemyPower;
+                if (currentPower <= enemyPower)
+                    return false;
+
+                nextPower = currentPower + enemyPower;
+                return true;
+            }
+
+            nextPower = SimulateRewardRoomPower(currentPower, rewardRoom);
             return true;
         }
 

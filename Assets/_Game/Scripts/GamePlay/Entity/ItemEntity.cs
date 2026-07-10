@@ -17,23 +17,24 @@ namespace HeroTower.Entities
     {
         [SerializeField] protected List<Outlinable> outlines;
         [SerializeField] protected GameObject adsObject;
-        
+        [SerializeField] protected SpriteRenderer adsSpriteRenderer;
+
         protected int _value;
         protected ItemType _type;
-        
+
         public override EntityType EntityType => EntityType.Item;
         public override int Power => _value;
 
-        public ItemType ItemType    => _type;
-        public int Value            => _value;
+        public ItemType ItemType => _type;
+        public int Value => _value;
         public bool RequireRewardedAd { get; private set; }
-        
-        public bool AutoCollect     => _itemData?.autoCollect ?? false;
+
+        public bool AutoCollect => _itemData?.autoCollect ?? false;
 
         protected ItemDataSO _itemData;
-        
+
         public T GetData<T>() where T : EntityDataSO => _itemData as T;
-        
+
         // ─── Init ────────────────────────────────────────────────────────────────
 
         public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
@@ -44,35 +45,44 @@ namespace HeroTower.Entities
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
             RequireRewardedAd = requireRewardedAd;
-            if(adsObject != null) adsObject.SetActive(requireRewardedAd);
-            
+            if (adsObject != null)
+            {
+                adsObject.SetActive(requireRewardedAd);
+            }
+
+            if (adsSpriteRenderer != null && _powerDisplay != null)
+            {
+                adsSpriteRenderer.sortingOrder = _powerDisplay.TextOrderSorting + 1;
+                adsSpriteRenderer.sortingLayerName = GameConst.TextSortingLayer;
+            }
+
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
         }
 
         protected override void UpdateCurrentPowerText()
         {
-            if(_powerDisplay == null) return;
+            if (_powerDisplay == null) return;
 
             if (Power <= 0)
             {
                 _powerDisplay.Show(string.Empty);
                 return;
             }
-            
+
             string txt = string.Empty;
 
             if (ItemType == ItemType.Multiplier) txt = "x";
             else if (ItemType == ItemType.Buff) txt = "+";
-            else if(ItemType == ItemType.DeBuff) txt = "-";
-            
+            else if (ItemType == ItemType.DeBuff) txt = "-";
+
             _powerDisplay.Show(ZString.Concat(txt, Power));
         }
 
         public override void RefreshPowerTextVisual()
         {
             base.RefreshPowerTextVisual();
-            
+
             if (adsObject == null) return;
 
             var p = adsObject.transform.localPosition;
@@ -81,7 +91,7 @@ namespace HeroTower.Entities
         }
 
         // ─── Collection ──────────────────────────────────────────────────────────
-        
+
         public virtual void Collect()
         {
             if (!IsActive) return;
@@ -89,8 +99,8 @@ namespace HeroTower.Entities
             EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
             {
                 ItemType = _type,
-                Value    = _value,
-                NodeId   = OccupiedNode?.NodeId
+                Value = _value,
+                NodeId = OccupiedNode?.NodeId
             });
 
             OnRemoved();
@@ -118,14 +128,22 @@ namespace HeroTower.Entities
         {
             RequestDespawn();
         }
-        
-        #if UNITY_EDITOR
+
+#if UNITY_EDITOR
         [Button]
         private void FindOutlinables()
         {
             outlines = new List<Outlinable>();
             outlines.AddRange(GetComponentsInChildren<Outlinable>());
         }
-        #endif
+
+        private void OnValidate()
+        {
+            if(adsSpriteRenderer == null && adsObject != null)
+            {
+                adsSpriteRenderer = adsObject.GetComponent<SpriteRenderer>();
+            }
+        }
+#endif
     }
 }

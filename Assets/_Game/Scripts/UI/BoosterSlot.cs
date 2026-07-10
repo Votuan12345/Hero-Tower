@@ -21,7 +21,7 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private TextMeshProUGUI collectedText;
     [SerializeField] private RectTransform visualRoot;
     [SerializeField] private CanvasGroup visualCanvasGroup;
-    [SerializeField] private UIEffect iconEffect;
+    [SerializeField] private GameObject iconEffect;
     
     [Header("Visual")]
     [SerializeField] private float normalAlpha = 1f;
@@ -248,11 +248,12 @@ public class BoosterSlot : MonoBehaviour
         bool disabled = !unlocked || _isUsed || !_externalInteractable;
         if (!unlocked)
         {
-            iconEffect.toneIntensity = 1f;
+            iconEffect.SetActive(true);
         }
         else
         {
-            if (!Mathf.Approximately(iconEffect.toneIntensity, 0f)) iconEffect.toneFilter = 0f;
+            //if (!Mathf.Approximately(iconEffect.toneIntensity, 0f)) iconEffect.toneFilter = 0f;
+            if(iconEffect.activeSelf) iconEffect.SetActive(false);
             SetAlpha(iconImage, disabled ? disabledAlpha : normalAlpha);
         }
     }

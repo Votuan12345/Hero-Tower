@@ -20,6 +20,12 @@ namespace HeroTower.Entities
         Multiply
     }
 
+    public enum RewardRoomContentMode
+    {
+        Rewards,
+        EnemyAmbush
+    }
+
     [Serializable]
     public class RewardRoomRewardEntry
     {
@@ -75,11 +81,48 @@ namespace HeroTower.Entities
     public class RewardRoomDataSO : EntityDataSO
     {
         [Header("Reward Room")]
+        [EnumToggleButtons]
+        public RewardRoomContentMode contentMode = RewardRoomContentMode.Rewards;
+
+        [ShowIf(nameof(IsRewardsMode))]
         public List<RewardRoomRewardEntry> rewards = new();
+
+        [Header("Enemy Ambush")]
+        [ShowIf(nameof(IsEnemyAmbushMode))]
+        [AssetsOnly]
+        [ValidateInput(nameof(IsAmbushEnemyDataValid), "Assign a regular EnemyDataSO. Boss ambush is not supported yet.")]
+        public EnemyDataSO ambushEnemyData;
+
+        [ShowIf(nameof(IsEnemyAmbushMode))]
+        [Tooltip("-1 = use enemy default power.")]
+        public int ambushPowerOverride = -1;
+
+        [ShowIf(nameof(IsEnemyAmbushMode))]
+        public Vector2 ambushSpawnOffset = Vector2.zero;
+
+        [ShowIf(nameof(IsEnemyAmbushMode))]
+        public bool ambushFaceRight = true;
+
+        public bool IsRewardsMode => contentMode == RewardRoomContentMode.Rewards;
+        public bool IsEnemyAmbushMode => contentMode == RewardRoomContentMode.EnemyAmbush;
+        public bool HasAmbushEnemy => IsEnemyAmbushMode && ambushEnemyData != null;
+
+        public int GetAmbushEnemyPower()
+        {
+            if (!HasAmbushEnemy)
+                return 0;
+
+            return ambushPowerOverride > 0
+                ? ambushPowerOverride
+                : ambushEnemyData.power;
+        }
 
         public int GetTotalPower()
         {
             int power = 0;
+
+            if (!IsRewardsMode)
+                return power;
 
             foreach (var reward in rewards)
             {
@@ -96,6 +139,9 @@ namespace HeroTower.Entities
         {
             int totalAdd = 0;
 
+            if (!IsRewardsMode)
+                return totalAdd;
+
             foreach (var reward in rewards)
             {
                 if (reward == null) continue;
@@ -111,6 +157,9 @@ namespace HeroTower.Entities
         public int GetTotalPowerMultiplier()
         {
             int totalMultiplier = 1;
+
+            if (!IsRewardsMode)
+                return totalMultiplier;
 
             foreach (var reward in rewards)
             {
@@ -132,6 +181,14 @@ namespace HeroTower.Entities
         public bool HasPowerMultiplyReward()
         {
             return GetTotalPowerMultiplier() > 1;
+        }
+
+        private bool IsAmbushEnemyDataValid(EnemyDataSO enemyData)
+        {
+            if (!IsEnemyAmbushMode)
+                return true;
+
+            return enemyData != null && enemyData is not BossEntityDataSO;
         }
     }
 }

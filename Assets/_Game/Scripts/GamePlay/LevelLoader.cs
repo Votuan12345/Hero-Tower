@@ -264,6 +264,32 @@ namespace HeroTower.Level
             _spawnedEntities.Remove(entity);
         }
 
+        public EnemyEntity SpawnRuntimeEnemy(
+            EnemyDataSO data,
+            MapNode node,
+            Vector3 spawnPos,
+            bool faceRight,
+            int effectivePower = -1,
+            int spawnIndex = 0)
+        {
+            if (data == null || node == null)
+                return null;
+
+            if (data is BossEntityDataSO)
+            {
+                GameLogger.LogWarning("[LevelLoader] Runtime boss spawn is not supported yet.");
+                return null;
+            }
+
+            var entity = _spawner.SpawnEnemy(data, node, spawnPos, faceRight, effectivePower, spawnIndex);
+            if (entity == null)
+                return null;
+
+            _spawnedEntities.Add(entity);
+            node.RefreshPowerDisplay();
+            return entity;
+        }
+
         private void SpawnEntities(LevelConfigSO config)
         {
             if (MapController.Current == null)

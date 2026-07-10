@@ -156,10 +156,10 @@ namespace HeroTower.Level
                                          $"không có trong ItemUnlockDatabase!");
                         errors++;
                     }
-                    else if (unlockLevel > levelId && !entry.requireRewardedAd)
+                    else if (unlockLevel > (levelId + 1) && !entry.requireRewardedAd)
                     {
                         Debug.LogWarning($"[LevelConfig] Level {levelId+1}: Item '{itemData.entityId}' " +
-                                         $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId}!");
+                                         $"unlock tại level {unlockLevel} nhưng level này chỉ là {levelId+1}!");
                         errors++;
                     }
 
@@ -255,9 +255,9 @@ namespace HeroTower.Level
                     var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
                     if (unlockLevel < 0 && (itemData.itemType == ItemType.Buff ||  itemData.itemType == ItemType.Multiplier))
                         errors.Add($"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
-                    else if (unlockLevel > levelId)
+                    else if (unlockLevel > levelId+1)
                         errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
-                                   $"cần level {unlockLevel}, level này chỉ là {levelId}!");
+                                   $"cần level {unlockLevel}, level này chỉ là {levelId+1}!");
                 }
             }
         }
