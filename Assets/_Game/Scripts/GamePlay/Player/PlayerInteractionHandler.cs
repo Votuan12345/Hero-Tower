@@ -109,7 +109,7 @@ namespace HeroTower.Player
                 return startPower + result.PowerDelta;
 
             if (result.ResultType == InteractionResultType.RewardRoomCollected)
-                return CalculateRewardRoomPower(node.Entities.OfType<RewardRoomEntity>().FirstOrDefault(), startPower);
+                return startPower;
 
             var power = startPower;
             foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
@@ -161,7 +161,10 @@ namespace HeroTower.Player
             }
 
             _player.ResetInteractionCts();
-            CollectRewardRoomAsync(rewardRoom, _player.InteractionToken).Forget();
+            if (rewardRoom.IsEnemyAmbush)
+                CollectRewardRoomAmbushAsync(rewardRoom, _player.InteractionToken).Forget();
+            else
+                CollectRewardRoomAsync(rewardRoom, _player.InteractionToken).Forget();
         }
 
         private async UniTask CollectItemsAsync(List<ItemEntity> items, CancellationToken ct)
@@ -357,19 +360,73 @@ namespace HeroTower.Player
             }
         }
 
-        private static int CalculateRewardRoomPower(RewardRoomEntity rewardRoom, int startPower)
+        private async UniTaskVoid CollectRewardRoomAmbushAsync(RewardRoomEntity rewardRoom, CancellationToken ct)
         {
-            if (rewardRoom == null)
-                return startPower;
+            _player.SetInputEnabled(false);
+            _player.SpineAnimator?.PlayIdle();
 
-            var power = startPower;
-            foreach (var reward in rewardRoom.Rewards)
+            var startedAmbushInteraction = false;
+
+            try
             {
-                if (reward == null) continue;
-                power = reward.ApplyPower(power);
-            }
+                if (rewardRoom == null || !rewardRoom.IsActive)
+                    return;
 
-            return Mathf.Max(1, power);
+                var node = rewardRoom.OccupiedNode ?? _player.CurrentNode;
+                var enemyData = rewardRoom.AmbushEnemyData;
+                var powerOverride = rewardRoom.AmbushPowerOverride;
+                var faceRight = rewardRoom.AmbushFaceRight;
+                var delayVFX = rewardRoom.AmbushDelayVFX;
+                var delayCombat = rewardRoom.DelayCombat;
+                var spawnPosition = (Vector3)rewardRoom.AmbushSpawnOffset + node.transform.position;
+                
+                if (node == null || enemyData == null)
+                {
+                    GameLogger.LogError("[RewardRoom] Ambush reward room is missing node or enemy data.");
+                    rewardRoom.Collect();
+                    return;
+                }
+
+                await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
+                    rewardRoom.PlayAmbushVFXAsync(ct));
+
+                if (delayVFX > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(delayVFX), cancellationToken: ct);
+
+                rewardRoom.Collect();
+
+                var enemy = GameManager.Instance?.SpawnRewardRoomAmbushEnemy(
+                    enemyData,
+                    node,
+                    spawnPosition,
+                    faceRight,
+                    powerOverride);
+
+                if (enemy == null)
+                {
+                    GameLogger.LogError($"[RewardRoom] Failed to spawn ambush enemy '{enemyData.name}'.");
+                    return;
+                }
+
+                node.RefreshPowerDisplay();
+                _player.RefreshSortingForCurrentNode();
+                _player.ClearProjectedPower();
+
+                await UniTask.Delay(TimeSpan.FromSeconds(delayCombat), cancellationToken: ct);
+
+                startedAmbushInteraction = true;
+                _player.ResolveCurrentNode();
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (!startedAmbushInteraction && !_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
+                }
+            }
         }
 
         private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)

@@ -458,6 +458,8 @@ MonoBehaviour:
   renderers:
   - {fileID: 4592019870128689934}
   effectFloorRenderers: []
+  groundRing: {fileID: 0}
+  groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
@@ -467,6 +469,11 @@ MonoBehaviour:
   openDelay: 0.2
   chestAnimator: {fileID: 7787168272331156710}
   visual: {fileID: 1528120476628074017}
+  ambushVfx: {fileID: 5507702166217925948, guid: a385202b172010348822e2396a5a7190,
+    type: 3}
+  ambushDelayVFX: 0.1
+  delayCombat: 0.35
+  vfxLifeTime: 2
 --- !u!1 &3830618459915811002
 GameObject:
   m_ObjectHideFlags: 0

@@ -53,12 +53,18 @@ MonoBehaviour:
   _powerDisplay: {fileID: 8942877383484471535}
   renderers:
   - {fileID: 4566865312843664595}
+  effectFloorRenderers: []
+  groundRing: {fileID: 0}
+  groundRingHideDuration: 0.15
+  rendererPositionSplitDistance: 0.2
+  rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
   spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
   spineHighlightTargets: []
   outlines:
   - {fileID: 8681937040631407686}
   adsObject: {fileID: 3447932642569926038}
+  adsSpriteRenderer: {fileID: 5033132033175141826}
 --- !u!114 &3572152397133092831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142,7 +148,7 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1387848447
-  m_SortingLayer: 6
+  m_SortingLayer: 7
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: 771df1b4cd91ad2439a598bf8c524273, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -228,7 +234,7 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
-  m_SortingLayer: 3
+  m_SortingLayer: 4
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: 4cad247c6f2b69a45bc655ad45683c4b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}

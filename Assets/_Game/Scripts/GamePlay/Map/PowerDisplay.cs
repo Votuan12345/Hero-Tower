@@ -12,12 +12,14 @@ namespace HeroTower.Map
         [SerializeField] private Sprite blueSprite;
         [SerializeField] private Sprite redSprite;
         
+        public int TextOrderSorting => bgSpriteRenderer != null ? bgSpriteRenderer.sortingOrder + 3 : 3;
+        
         private void Start()
         {
             if (textRenderer != null)
             {
                 textRenderer.sortingLayerName = GameConst.TextSortingLayer;
-                textRenderer.sortingOrder = bgSpriteRenderer.sortingOrder + 3;
+                textRenderer.sortingOrder = TextOrderSorting;
             }
         }        
 

@@ -27,7 +27,14 @@ namespace HeroTower.Level
                 foreach (var entry in spawnConfig.entities)
                 {
                     if (entry?.data is EnemyDataSO enemyData)
+                    {
                         requested.Add(enemyData);
+                    }
+                    else if (entry?.data is RewardRoomDataSO rewardRoomData &&
+                             rewardRoomData.HasAmbushEnemy)
+                    {
+                        requested.Add(rewardRoomData.ambushEnemyData);
+                    }
                 }
             }
 
