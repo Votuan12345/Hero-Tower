@@ -56,20 +56,29 @@ namespace HeroTower.UI
         {
             if (!canClick) return;
 
-            ManagerAds.ins.ShowRewarded(success =>
+            if (ManagerAds.ins == null)
             {
-                if (!success)
-                {
-                    GameLogger.Log("Ads Revive Failed");
-                    return;
-                }
-                
                 canClick = false;
 
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
-
                 Hide(() => _onRevive?.Invoke());
-            }, "REWARD_REVIVE");
+            }
+            else
+            {
+                ManagerAds.ins.ShowRewarded(success =>
+                {
+                    if (!success)
+                    {
+                        GameLogger.Log("Ads Revive Failed");
+                        return;
+                    }
+                
+                    canClick = false;
+
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
+                    Hide(() => _onRevive?.Invoke());
+                }, "REWARD_REVIVE");
+            }
         }
 
         public override void Show(Action callback = null)

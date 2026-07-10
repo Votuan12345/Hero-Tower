@@ -33,7 +33,6 @@ namespace HeroTower.Entities
         public int AmbushEnemyPower => IsEnemyAmbush ? _rewardRoomData.GetAmbushEnemyPower() : 0;
         public int AmbushPowerOverride => IsEnemyAmbush ? _rewardRoomData.ambushPowerOverride : -1;
         public Vector2 AmbushSpawnOffset => IsEnemyAmbush ? _rewardRoomData.ambushSpawnOffset : Vector2.zero;
-        public bool AmbushFaceRight => IsEnemyAmbush && _rewardRoomData.ambushFaceRight;
         public float AmbushDelayVFX => IsEnemyAmbush ? ambushDelayVFX : 0f;
         public float DelayCombat => IsEnemyAmbush ? delayCombat : 0f;
 

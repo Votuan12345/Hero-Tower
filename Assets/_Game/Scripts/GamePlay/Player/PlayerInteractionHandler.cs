@@ -375,7 +375,6 @@ namespace HeroTower.Player
                 var node = rewardRoom.OccupiedNode ?? _player.CurrentNode;
                 var enemyData = rewardRoom.AmbushEnemyData;
                 var powerOverride = rewardRoom.AmbushPowerOverride;
-                var faceRight = rewardRoom.AmbushFaceRight;
                 var delayVFX = rewardRoom.AmbushDelayVFX;
                 var delayCombat = rewardRoom.DelayCombat;
                 var spawnPosition = (Vector3)rewardRoom.AmbushSpawnOffset + node.transform.position;
@@ -395,11 +394,13 @@ namespace HeroTower.Player
 
                 rewardRoom.Collect();
 
+                bool targetFaceRight = _player.transform.position.x >= spawnPosition.x;
+                
                 var enemy = GameManager.Instance?.SpawnRewardRoomAmbushEnemy(
                     enemyData,
                     node,
                     spawnPosition,
-                    faceRight,
+                    targetFaceRight,
                     powerOverride);
 
                 if (enemy == null)
@@ -407,7 +408,7 @@ namespace HeroTower.Player
                     GameLogger.LogError($"[RewardRoom] Failed to spawn ambush enemy '{enemyData.name}'.");
                     return;
                 }
-
+                
                 node.RefreshPowerDisplay();
                 _player.RefreshSortingForCurrentNode();
                 _player.ClearProjectedPower();
