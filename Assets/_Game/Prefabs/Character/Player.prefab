@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6798414613224922482}
   - component: {fileID: 1772935863072484216}
   - component: {fileID: 1209804356594996205}
+  - component: {fileID: 3005155029710905993}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -54,6 +55,7 @@ MonoBehaviour:
   movement: {fileID: 1772935863072484216}
   powerOrbVFXController: {fileID: 1209804356594996205}
   powerDisplay: {fileID: 9161197736008490367}
+  reachableGroundRing: {fileID: 0}
   nodeLayerMask:
     serializedVersion: 2
     m_Bits: 1
@@ -122,11 +124,22 @@ MonoBehaviour:
   targetOffsetY: 2
   curveDropY: 0.65
   curveSideOffset: 0.25
-  orbSpacing: 0.18
-  destroyDelay: 0.1
+  orbSpacing: 1.3
   riseEase: 9
   flyEase: 8
-  impactEase: 27
+--- !u!114 &3005155029710905993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 404412358282781640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f0c8d7672ce47d791425b2599f105b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 6798414613224922482}
 --- !u!1 &750006801690301250
 GameObject:
   m_ObjectHideFlags: 0

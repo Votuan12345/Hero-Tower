@@ -11,4 +11,5 @@ public static class GameConst
     public const string EntitySortingLayer =  "Entity";
     public const string ShadowSortingLayer =  "Shadow";
     public const string VFXSortingLayer =  "VFX";
+    public const string TextSortingLayer =  "Text";
 }

@@ -16,8 +16,8 @@ namespace HeroTower.Map
         {
             if (textRenderer != null)
             {
-                textRenderer.sortingLayerName = "Text";
-                textRenderer.sortingOrder = 3;
+                textRenderer.sortingLayerName = GameConst.TextSortingLayer;
+                textRenderer.sortingOrder = bgSpriteRenderer.sortingOrder + 3;
             }
         }        
 

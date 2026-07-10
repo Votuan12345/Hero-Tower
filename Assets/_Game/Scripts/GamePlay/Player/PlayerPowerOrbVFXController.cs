@@ -112,16 +112,15 @@ namespace HeroTower.Player
             var startPosition = sourcePosition + GetOrbSpreadOffset(orbIndex, orbCount);
             var liftedPosition = startPosition + Vector3.up * liftOffsetY;
             Tween activeTween = null;
-
+            
             try
             {
                 instanceTransform.position = startPosition;
                 instanceTransform.localScale = initialScale;
 
-                var trail = instance.GetComponent<TrailRenderer>();
-                SetTrailEmission(trail, false, clear: true);
+                SetTrailEmission(instance, false, clear: true);
                 instance.gameObject.SetActive(true);
-                SetTrailEmission(trail, true, clear: true);
+                SetTrailEmission(instance, true, clear: true);
 
                 activeTween = instanceTransform
                     .DOMove(liftedPosition, riseDuration)
@@ -141,7 +140,7 @@ namespace HeroTower.Player
                 await activeTween.ToUniTask(cancellationToken: ct);
                 activeTween = null;
 
-                SetTrailEmission(trail, false, clear: false);
+                SetTrailEmission(instance, false, clear: false);
             }
             catch (OperationCanceledException)
             {

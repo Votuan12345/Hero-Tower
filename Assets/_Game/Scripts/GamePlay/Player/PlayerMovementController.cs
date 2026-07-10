@@ -37,7 +37,6 @@ namespace HeroTower.Player
         private Vector3 _lastPosition;
         private Vector3 _currentMoveAnchorWorld;
         private CancellationTokenSource _movementPreviewCts;
-        private MapNode _activeGroundRingNode;
         private bool _hasInitialRotation;
 
         public PathVisualizer PathVisualizer => pathVisualizer;
@@ -317,8 +316,7 @@ namespace HeroTower.Player
                 _movementPreviewCts.Dispose();
                 _movementPreviewCts = null;
             }
-
-            HideActiveGroundRingsImmediate();
+            
             pathVisualizer?.HidePath();
         }
 
@@ -430,7 +428,7 @@ namespace HeroTower.Player
 
             if (resolveInteraction)
             {
-                HideActiveGroundRingsAnimated();
+                player.HideGroundRingsOnNodeAnimated(destination);
                 player.ResolveDestinationInteractionFromMovement();
                 onComplete?.Invoke();
                 return;
@@ -455,7 +453,6 @@ namespace HeroTower.Player
 
             var worldPath = BuildMovementWorldPath(nodePath, destination);
             pathVisualizer?.ShowPath(BuildVisualPath(transform.position, worldPath));
-            ShowGroundRings(destination);
 
             try
             {
@@ -497,67 +494,6 @@ namespace HeroTower.Player
 
             _movementPreviewCts.Dispose();
             _movementPreviewCts = null;
-        }
-
-        private void ShowGroundRings(MapNode node)
-        {
-            HideActiveGroundRingsImmediate();
-
-            if (node == null || node.BaseEntities == null)
-                return;
-
-            _activeGroundRingNode = node;
-
-            for (var i = 0; i < node.BaseEntities.Count; i++)
-            {
-                var entity = node.BaseEntities[i];
-                if (entity == null || !entity.IsActive)
-                    continue;
-
-                entity.ShowGroundRing();
-            }
-        }
-
-        private void HideActiveGroundRingsAnimated()
-        {
-            if (_activeGroundRingNode == null || _activeGroundRingNode.BaseEntities == null)
-            {
-                _activeGroundRingNode = null;
-                return;
-            }
-
-            var node = _activeGroundRingNode;
-            _activeGroundRingNode = null;
-
-            for (var i = 0; i < node.BaseEntities.Count; i++)
-            {
-                var entity = node.BaseEntities[i];
-                if (entity == null)
-                    continue;
-
-                entity.HideGroundRingAnimated();
-            }
-        }
-
-        private void HideActiveGroundRingsImmediate()
-        {
-            if (_activeGroundRingNode == null || _activeGroundRingNode.BaseEntities == null)
-            {
-                _activeGroundRingNode = null;
-                return;
-            }
-
-            var node = _activeGroundRingNode;
-            _activeGroundRingNode = null;
-
-            for (var i = 0; i < node.BaseEntities.Count; i++)
-            {
-                var entity = node.BaseEntities[i];
-                if (entity == null)
-                    continue;
-
-                entity.HideGroundRingImmediate();
-            }
         }
 
         private static Vector3[] BuildVisualPath(Vector3 startPos, Vector3[] worldPath)

@@ -120,7 +120,7 @@ namespace HeroTower.Player
 
             await AwaitEnemyDeathAsync(ct);
             await AwaitPowerOrbVFXAsync(ct);
-            ApplyPower(false, true);
+            ApplyPower();
 
             DefeatEntities(_targetNode); 
             player.RefreshSortingForCurrentNode();
@@ -133,6 +133,7 @@ namespace HeroTower.Player
                 return;
             }
 
+            player.RefreshReachableGroundRings();
             player.SpineAnimator?.PlayIdle();
             
             sm.ChangeState(sm.IdleState);

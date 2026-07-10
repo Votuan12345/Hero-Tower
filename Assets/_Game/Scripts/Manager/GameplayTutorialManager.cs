@@ -223,17 +223,16 @@ public class GameplayTutorialManager : MonoBehaviour
 
         var bestPathLength = int.MaxValue;
         var bestPower = int.MinValue;
+        var reachability = MapReachability.Build(currentPlayer.CurrentNode, MapController.Current);
 
         foreach (var node in MapController.Current.GetAllNodes())
         {
             if (node == null || !node.HasCombatEntity())
                 continue;
 
-            var path = MapController.Current.FindPath(currentPlayer.CurrentNode, node);
-            if (path == null || path.Count <= 1)
+            if (!reachability.TryGetPathLength(node, out var pathLength) || pathLength <= 1)
                 continue;
 
-            var pathLength = path.Count;
             var power = node.TotalPower;
             if (pathLength > bestPathLength)
                 continue;
