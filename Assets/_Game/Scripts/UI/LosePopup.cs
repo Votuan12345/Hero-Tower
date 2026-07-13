@@ -69,6 +69,7 @@ namespace HeroTower.UI
                 {
                     if (!success)
                     {
+                        canClick = true;
                         GameLogger.Log("Ads Revive Failed");
                         return;
                     }

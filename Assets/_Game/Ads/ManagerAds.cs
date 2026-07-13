@@ -18,14 +18,14 @@ public class ManagerAds : MonoBehaviour
     [Header("Advertisement Key")] public string SDK_KEY;
 
     //ID Banner
-    [Header("Banner Options")] public string bannerAdUnitId = "YOUR_ANDROID_BANNER_AD_UNIT_ID";
+    [Header("Banner Options - Max")] public string bannerAdUnitId = "YOUR_ANDROID_BANNER_AD_UNIT_ID";
     public Color colorBanner = new Color(255, 255, 255);
 
     //ID Interstitial
-    [Header("Interstitial Options")] public string interstitialAdUnitId = "YOUR_ANDROID_INTERSTITIAL_AD_UNIT_ID";
+    [Header("Interstitial Options - Max")] public string interstitialAdUnitId = "YOUR_ANDROID_INTERSTITIAL_AD_UNIT_ID";
 
     //ID Interstitial
-    [Header("RewardedAds Options")] public string rewardedAdsAdUnitId = "YOUR_ANDROID_REWARDEDADS_AD_UNIT_ID";
+    [Header("RewardedAds Options - Max")] public string rewardedAdsAdUnitId = "YOUR_ANDROID_REWARDEDADS_AD_UNIT_ID";
 
     [Header("Other")] private bool receivedRewardComplete = false;
     private UnityAction OnInterstitialClosed;
@@ -34,7 +34,6 @@ public class ManagerAds : MonoBehaviour
     public int firstOpenTime = 90;
     public int timeShowAds = 30;
     public bool isMaketing;
-    public bool isShowInterEndTurn;
 
     private void Awake()
     {
@@ -63,8 +62,8 @@ public class ManagerAds : MonoBehaviour
     {
         MobileAds.Initialize((initStatus) =>
         {
-            // LoadBannerAd();
-            // HideBannerAd();
+            //LoadBannerAd();
+            //HideBannerAd();
         });
         Debug.Log("ManagerAds MAX Start");
         InitializeMAX();
@@ -420,6 +419,18 @@ public class ManagerAds : MonoBehaviour
         OnCompleteRewardMethod = null;
         callback?.Invoke(success);
     }
+    
+    public void SetTopLeftPosBannerMax()
+    {
+        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.TopLeft);
+        Debug.Log("Set top left position");
+    }
+
+    public void ResetPosBannerMax()
+    {
+        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.BottomCenter);
+        Debug.Log("Set bottom center position");
+    }
 
     #region Rev MAX to Firebase && AFF
 
@@ -567,15 +578,16 @@ public class ManagerAds : MonoBehaviour
 
     #region Collapsible Banner
 
-    public string _bannerAdUnitId = "ca-app-pub-3940256099942544/9257395921";
-    BannerView bannerView;
+    [FormerlySerializedAs("_bannerAdUnitId")] [Header("AdsMob")]
+    public string adsMob_bannerAdUnitId = "ca-app-pub-3940256099942544/9257395921";
+    BannerView adMob_BannerView;
 
-    public void CreateBannerView()
+    public void CreateBannerViewAd()
     {
         Debug.Log("Creating banner view");
 
         // If we already have a banner, destroy the old one.
-        if (bannerView != null)
+        if (adMob_BannerView != null)
         {
             Debug.Log("Destroy banner view");
             DestroyBannerView();
@@ -584,13 +596,13 @@ public class ManagerAds : MonoBehaviour
         AdSize adaptiveSize =
             AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth);
 
-        bannerView = new BannerView(_bannerAdUnitId, adaptiveSize, AdPosition.Bottom);
+        adMob_BannerView = new BannerView(adsMob_bannerAdUnitId, adaptiveSize, AdPosition.Bottom);
         ListenToAdEvents();
     }
 
     public void LoadBannerAd()
     {
-        CreateBannerView();
+        CreateBannerViewAd();
         // create our request used to load the ad.
         var adRequest = new AdRequest(); 
 
@@ -598,45 +610,26 @@ public class ManagerAds : MonoBehaviour
 
         // send the request to load the ad.
         Debug.Log("Loading banner ad.");
-        bannerView.LoadAd(adRequest);
+        adMob_BannerView.LoadAd(adRequest);
     }
 
     public void ShowBannerAd()
     {
-        if (bannerView == null) return;
-        bannerView.Show();
-    }
-    
-    public void SetTopLeftPos()
-    {
-        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.TopLeft);
-        Debug.Log("Set top left position");
-    }
-
-    public void ResetBannerPos()
-    {
-        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.BottomCenter);
-        Debug.Log("Set bottom center position");
+        if (adMob_BannerView == null) return;
+        adMob_BannerView.Show();
     }
 
     public void ShowBannerGame()
     {
-        // if (isCollapsible)
-        // {
-        //     ShowBannerAd();
-        // }
-        // else
-        // {
         ShowBanner();
-        // }
     }
 
     public void HideBannerAd()
     {
-        if (bannerView != null)
+        if (adMob_BannerView != null)
         {
             Debug.Log("Hide Banner");
-            bannerView.Hide();
+            adMob_BannerView.Hide();
         }
     }
 
@@ -654,18 +647,18 @@ public class ManagerAds : MonoBehaviour
     private void ListenToAdEvents()
     {
         // Raised when an ad is loaded into the banner view.
-        bannerView.OnBannerAdLoaded += () =>
+        adMob_BannerView.OnBannerAdLoaded += () =>
         {
             countLoadBannerAds = 0;
             Debug.Log("Banner view loaded an ad with response : "
-                      + bannerView.GetResponseInfo());
+                      + adMob_BannerView.GetResponseInfo());
             Debug.LogFormat("Ad Height: {0}, width: {1}",
-                bannerView.GetHeightInPixels(),
-                bannerView.GetWidthInPixels());
+                adMob_BannerView.GetHeightInPixels(),
+                adMob_BannerView.GetWidthInPixels());
             //isCollapsible = true;
         };
         // Raised when an ad fails to load into the banner view.
-        bannerView.OnBannerAdLoadFailed += (LoadAdError error) =>
+        adMob_BannerView.OnBannerAdLoadFailed += (LoadAdError error) =>
         {
             Debug.LogError("Banner view failed to load an ad with error : "
                            + error);
@@ -677,15 +670,15 @@ public class ManagerAds : MonoBehaviour
             //isCollapsible = false;
         };
         // Raised when the ad is estimated to have earned money.
-        bannerView.OnAdPaid += (AdValue adValue) => { SendRevenueAdmob(adValue); };
+        adMob_BannerView.OnAdPaid += (AdValue adValue) => { SendRevenueAdmob(adValue); };
         // Raised when an impression is recorded for an ad.
-        bannerView.OnAdImpressionRecorded += () => { Debug.Log("Banner view recorded an impression."); };
+        adMob_BannerView.OnAdImpressionRecorded += () => { Debug.Log("Banner view recorded an impression."); };
         // Raised when a click is recorded for an ad.
-        bannerView.OnAdClicked += () => { Debug.Log("Banner view was clicked."); };
+        adMob_BannerView.OnAdClicked += () => { Debug.Log("Banner view was clicked."); };
         // Raised when an ad opened full screen content.
-        bannerView.OnAdFullScreenContentOpened += () => { Debug.Log("Banner view full screen content opened."); };
+        adMob_BannerView.OnAdFullScreenContentOpened += () => { Debug.Log("Banner view full screen content opened."); };
         // Raised when the ad closed full screen content.
-        bannerView.OnAdFullScreenContentClosed += () =>
+        adMob_BannerView.OnAdFullScreenContentClosed += () =>
         {
             Debug.Log("Banner view full screen content closed.");
             // isCollapsible = false;
@@ -694,11 +687,11 @@ public class ManagerAds : MonoBehaviour
 
     public void DestroyBannerView()
     {
-        if (bannerView != null)
+        if (adMob_BannerView != null)
         {
             Debug.Log("Destroying banner view.");
-            bannerView.Destroy();
-            bannerView = null;
+            adMob_BannerView.Destroy();
+            adMob_BannerView = null;
         }
     }
 
