@@ -130,7 +130,7 @@ namespace HeroTower.Booster
                 return power;
 
             if (rewardRoom.IsEnemyAmbush)
-                return power + rewardRoom.AmbushEnemyPower;
+                return power - rewardRoom.AmbushEnemyPower;
 
             foreach (var reward in rewardRoom.Rewards)
             {
@@ -178,10 +178,10 @@ namespace HeroTower.Booster
             if (rewardRoom.IsEnemyAmbush)
             {
                 var enemyPower = rewardRoom.AmbushEnemyPower;
-                if (currentPower <= enemyPower)
+                if (currentPower - enemyPower <= 0)
                     return false;
 
-                nextPower = currentPower + enemyPower;
+                nextPower = currentPower - enemyPower;
                 return true;
             }
 

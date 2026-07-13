@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -32,14 +33,16 @@ namespace HeroTower.Entities
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;
+        private bool _showPowerAsPenalty;
         private readonly Dictionary<EnemyAttackVFXConfig, GameObject> _attackVfxInstances = new();
         
         // ─── Init ────────────────────────────────────────────────────────────────
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0)
         {
-            base.Initialize(data);
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
+            _showPowerAsPenalty = false;
+            base.Initialize(data);
             _isDying = false;
             ResetHurtReaction();
             
@@ -55,6 +58,13 @@ namespace HeroTower.Entities
 
             SpawnDataAttackVFXs();
             DisableVFX();
+        }
+
+        public void SetPowerDisplayAsPenalty(bool showAsPenalty)
+        {
+            _showPowerAsPenalty = showAsPenalty;
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
         }
 
         protected override void OnDisable()
@@ -170,6 +180,19 @@ namespace HeroTower.Entities
                 return _enemyData.attackHitEvents;
 
             return DefaultAttackHitEvents;
+        }
+
+        protected override void UpdateCurrentPowerText()
+        {
+            if (_powerDisplay == null) return;
+
+            if (Power <= 0)
+            {
+                _powerDisplay.Show(string.Empty);
+                return;
+            }
+
+            _powerDisplay.Show(_showPowerAsPenalty ? ZString.Concat("-", Power) : Power.ToString());
         }
 
         private static readonly IReadOnlyList<AttackHitEvent> DefaultAttackHitEvents =

@@ -1,4 +1,5 @@
 ﻿using System;
+using DG.Tweening;
 using HeroTower.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,8 @@ namespace HeroTower.UI
         private Action _onRevive;
         private Action _onClosed;
 
+        private Tween _reviveTween;
+        
         private new void Start()
         {
             base.Start();
@@ -85,14 +88,37 @@ namespace HeroTower.UI
         public override void Show(Action callback = null)
         {
             Time.timeScale = 0f;
+            StopTween();
             base.Show(callback);
         }
 
         public override void Hide(Action callback = null)
         {
+            StopTween();
             _onClosed?.Invoke();
             base.Hide(callback);
             Time.timeScale = 1f;
+        }
+
+        protected override void OnShowComplete()
+        {
+            StopTween();
+            _reviveTween = reviveButton.transform.DOScale(Vector3.one * 1.15f, 0.3f)
+                .SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Yoyo);
+            base.OnShowComplete();
+        }
+
+        protected void StopTween()
+        {
+            _reviveTween?.Kill();
+            _reviveTween = null;
+        }
+
+        private void OnDisable()
+        {
+            StopTween();
         }
 
         protected override void OnDestroy()

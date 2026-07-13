@@ -307,8 +307,9 @@ namespace HeroTower.UI
         {
             _scaleAdsButtonTween?.Kill();
 
-            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 1.1f, 0.3f)
+            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 1.15f, 0.3f)
                 .SetEase(Ease.OutSine)
+                .SetUpdate(true)
                 .SetLoops(-1, LoopType.Yoyo);
         }
 

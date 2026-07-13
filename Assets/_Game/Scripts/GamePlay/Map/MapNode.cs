@@ -168,7 +168,7 @@ namespace HeroTower.Map
                 powerDisplay?.Hide();
                 return;
             }
-
+            
             if (IsEnemies)
             {
                 var powerTextOffsetY = 0f;
