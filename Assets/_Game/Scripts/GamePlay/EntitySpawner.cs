@@ -65,8 +65,6 @@ namespace HeroTower.Level
             var entity = GetEntity<PrincessEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
-            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
-            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
         
@@ -86,6 +84,15 @@ namespace HeroTower.Level
             var entity = GetEntity<RewardRoomEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity));
+            return entity;
+        }
+        
+        public TeleportGateEntity SpawnTeleportGate(TeleportGateDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int pairId, int spawnIndex = 0)
+        {
+            var entity = GetEntity<TeleportGateEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node, pairId);
+            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
 

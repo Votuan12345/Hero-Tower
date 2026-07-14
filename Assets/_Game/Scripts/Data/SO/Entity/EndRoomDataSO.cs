@@ -2,7 +2,7 @@
 
 namespace HeroTower.Entities
 {
-    [CreateAssetMenu(fileName = "EndRoom_Data", menuName = "HeroTower/Entity/End Room")]
+    [CreateAssetMenu(fileName = "EndRoom_Data", menuName = "HeroTower/Entities/End Room")]
     public class EndRoomDataSO : EntityDataSO
     {
         [Header("Reward")]

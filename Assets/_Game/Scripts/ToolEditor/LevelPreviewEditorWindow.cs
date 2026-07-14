@@ -7,6 +7,7 @@ using HeroTower.Map;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using HeroTower.Player;
 
 namespace HeroTower.Editor
 {
@@ -52,7 +53,8 @@ namespace HeroTower.Editor
         private static readonly Color ColorItem     = new(0.2f, 0.9f,  1f,    0.95f);
         private static readonly Color ColorPrincess = new(1f,   0.75f, 0.85f, 0.95f);
         private static readonly Color ColorHandle   = new(0.2f, 1f,    0.4f,  1f);
-
+        private static readonly Color ColorTeleportGate = new(0.3f, 0.9f, 0.6f, 0.95f);
+        
         // ─── Open Window ─────────────────────────────────────────────────────────
 
         [MenuItem("HeroTower/Level Preview Editor")]
@@ -227,7 +229,10 @@ namespace HeroTower.Editor
                             GUILayout.Label(tex, GUILayout.Width(20), GUILayout.Height(20));
 
                         EditorGUILayout.LabelField($"[{i}] {entry.data.displayName}", GUILayout.Width(140));
-                        EditorGUILayout.LabelField($"PWR: {entry.GetEffectivePower()}", EditorStyles.miniLabel, GUILayout.Width(60));
+                        if (entry.data is TeleportGateDataSO)
+                            EditorGUILayout.LabelField($"Pair {entry.GetEffectiveTeleportPairId()}", EditorStyles.miniLabel, GUILayout.Width(60));
+                        else
+                            EditorGUILayout.LabelField($"PWR: {entry.GetEffectivePower()}", EditorStyles.miniLabel, GUILayout.Width(60));
 
                         if (cfg.offsets != null && i < cfg.offsets.Count)
                         {
@@ -762,6 +767,7 @@ namespace HeroTower.Editor
 
                         instance.name = $"PREVIEW_{cfg.nodeId}_{i}_{prefab.name}";
                         ApplyPreviewFacing(instance, cfg.faceRight);
+                        ApplyPreviewSorting(instance, node, i);
                         spawnedCount++;
                     }
                 }
@@ -797,6 +803,26 @@ namespace HeroTower.Editor
             return instance;
         }
 
+        private static void ApplyPreviewSorting(GameObject target, MapNode node, int spawnIndex)
+        {
+            if (target == null || node == null) return;
+
+            var entity = target.GetComponentInChildren<BaseEntity>(true);
+            if (entity == null) return;
+
+            entity.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
+        }
+        
+        private static void ApplyPreviewPlayerSorting(GameObject target, MapNode node, Vector3 worldPosition)
+        {
+            if (target == null || node == null) return;
+
+            var appearance = target.GetComponentInChildren<PlayerAppearanceController>(true);
+            if (appearance == null) return;
+
+            appearance.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder(worldPosition));
+        }
+        
         private static void ApplyPreviewFacing(GameObject target, bool faceRight)
         {
             if (target == null) return;
@@ -847,6 +873,7 @@ namespace HeroTower.Editor
 
                 playerPreview.name = GetPreviewPlayerName(node.NodeId);
                 ApplyPreviewFacing(playerPreview, GetPlayerPreviewFacing(cfg));
+                ApplyPreviewPlayerSorting(playerPreview, node, playerPreviewPos);
                 spawnedCount++;
             }
 
@@ -1108,6 +1135,7 @@ namespace HeroTower.Editor
             EnemyDataSO      => ColorEnemy,
             ItemDataSO       => ColorItem,
             PrincessDataSO   => ColorPrincess,
+            TeleportGateDataSO => ColorTeleportGate,
             _                => Color.white
         };
     }

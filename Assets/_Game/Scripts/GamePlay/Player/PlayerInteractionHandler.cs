@@ -93,6 +93,11 @@ namespace HeroTower.Player
                     _player.StateMachine.EndRoomState.Setup(node);
                     _player.StateMachine.ChangeState(_player.StateMachine.EndRoomState);
                     break;
+                
+                case InteractionResultType.TeleportGateReached:
+                    _player.ResetInteractionCts();
+                    HandleTeleportGate(node);
+                    break;
             }
         }
 
@@ -111,6 +116,9 @@ namespace HeroTower.Player
             if (result.ResultType == InteractionResultType.RewardRoomCollected)
                 return startPower;
 
+            if (result.ResultType == InteractionResultType.TeleportGateReached) 
+                return startPower;
+            
             var power = startPower;
             foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
             {
@@ -602,6 +610,29 @@ namespace HeroTower.Player
             }
 
             return result;
+        }
+        
+        private void HandleTeleportGate(MapNode node)
+        {
+            var gate = node.Entities.OfType<TeleportGateEntity>().FirstOrDefault();
+            if (gate == null)
+            {
+                _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                _player.RefreshReachableGroundRings();
+                return;
+            }
+
+            var partner = gate.FindPartner();
+            if (partner?.OccupiedNode == null)
+            {
+                GameLogger.LogWarning($"[Teleport] Gate tại node '{node.NodeId}' (Pair {gate.PairId}) không tìm thấy đối tác.");
+                _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                _player.RefreshReachableGroundRings();
+                return;
+            }
+
+            _player.TeleportToNode(partner.OccupiedNode);
+            _player.RefreshReachableGroundRings();
         }
 
         private readonly struct VisibleRewardRoomReward
