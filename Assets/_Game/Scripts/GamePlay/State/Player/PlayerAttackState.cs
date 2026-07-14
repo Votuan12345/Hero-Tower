@@ -172,6 +172,16 @@ namespace HeroTower.Player
                 GameManager.Instance?.PlayShake(hitEvent.shakeForce);
             }
 
+            if (hitEvent?.hitVfxPrefab != null)
+            {
+                foreach (var enemy in enemies)
+                {
+                    if(enemy == null) continue;
+                    var targetPos = enemy.transform.position + new Vector3(0, 3f, 0);
+                    enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, targetPos);
+                }
+            }
+            
             if (hitEvent == null || hitEvent.playTargetHurt)
             {
                 EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent

@@ -17,31 +17,36 @@ namespace HeroTower.Entities
         [Header("Attack VFX")]
         [SerializeField] private Transform vfxSlot;
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
-
+        
         [Header("Hit Reaction")]
+        [SerializeField] private Transform hitVfxSlot;
         [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
         [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
         
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;
-
-        protected int _power;
-        protected EnemyDataSO _enemyData;
         public bool HasConfiguredAttackHitEvents => _enemyData?.attackHitEvents != null && _enemyData.attackHitEvents.Count > 0;
         public int PowerOrbCount => _enemyData != null ? Mathf.Max(0, _enemyData.powerOrbCount) : 0;
+        
+        protected MapNode _nodeParent;
+        protected int _power;
+        protected EnemyDataSO _enemyData;
         public Vector3 PowerOrbSpawnPosition => transform.position;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;
         private bool _showPowerAsPenalty;
         private readonly Dictionary<EnemyAttackVFXConfig, GameObject> _attackVfxInstances = new();
-        
+        private readonly Dictionary<GameObject, GameObject> _weaponHitVfxInstances = new();
+
         // ─── Init ────────────────────────────────────────────────────────────────
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0)
         {
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
             _showPowerAsPenalty = false;
+            _nodeParent = node;
+            
             base.Initialize(data);
             _isDying = false;
             ResetHurtReaction();
@@ -58,6 +63,7 @@ namespace HeroTower.Entities
 
             SpawnDataAttackVFXs();
             DisableVFX();
+            DisableHitVfx();
         }
 
         public void SetPowerDisplayAsPenalty(bool showAsPenalty)
@@ -210,6 +216,11 @@ namespace HeroTower.Entities
             CancellationToken ct)
         {
             SetPowerTextVisible(false);
+            DisableObjectsWhenDead(true);
+            _nodeParent?.SetActivePowerDisplay(false);
+            
+            _isSetPowerDisplay = false;
+            
             await InvokeFallenCallbackAsync(onFallen, ct);
         }
 
@@ -320,6 +331,31 @@ namespace HeroTower.Entities
             }
 
             return null;
+        }
+        
+        public void PlayWeaponHitVfx(GameObject vfxPrefab, Vector3 hitPosition)
+        {
+            if (vfxPrefab == null) return;
+
+            if (!_weaponHitVfxInstances.TryGetValue(vfxPrefab, out var instance) || instance == null)
+            {
+                var parent = hitVfxSlot != null ? hitVfxSlot : vfxSlot != null  ? vfxSlot : transform;
+                instance = Instantiate(vfxPrefab, parent);
+                _weaponHitVfxInstances[vfxPrefab] = instance;
+            }
+
+            instance.transform.position = hitPosition;
+            
+            if(instance != null && instance.activeSelf) instance.SetActive(false);
+            instance.SetActive(true);
+        }
+
+        protected virtual void DisableHitVfx()
+        {
+            foreach (var hit in _weaponHitVfxInstances)
+            {
+                hit.Value.SetActive(false);
+            }
         }
     }
 }

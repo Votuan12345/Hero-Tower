@@ -24,7 +24,6 @@ namespace HeroTower.Entities
 
         private RewardRoomDataSO _rewardRoomData;
         private GameObject _smokeVfx;
-        private bool _isRefreshPowerDisplay;
         
         public override EntityType EntityType => EntityType.RewardRoom;
         public override int Power => 0;
@@ -54,7 +53,6 @@ namespace HeroTower.Entities
             visual?.ResetVisual();
             AmbushChestOpened = false;
             AmbushResolved = false;
-            _isRefreshPowerDisplay = true;
             MapController.Current?.RegisterEntity(node, this);
         }
 
@@ -71,7 +69,7 @@ namespace HeroTower.Entities
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
             SetPowerTextVisible(false);
-            _isRefreshPowerDisplay = false;
+            _isSetPowerDisplay = false;
             
             if (chestAnimator != null)
             {
@@ -110,13 +108,6 @@ namespace HeroTower.Entities
 
         public override void SetLocalPositionPower()
         {
-        }
-
-        public override void SetPowerTextVisible(bool visible)
-        {
-            if (!_isRefreshPowerDisplay) return;
-            
-            base.SetPowerTextVisible(visible);
         }
 
         public void MarkAmbushChestOpened()

@@ -130,6 +130,37 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!1 &2535653927382437404
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5960357731631964062}
+  m_Layer: 0
+  m_Name: HitVfxSlot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5960357731631964062
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2535653927382437404}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6008050131359910336}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3510496512460723424
 GameObject:
   m_ObjectHideFlags: 0
@@ -183,6 +214,7 @@ MonoBehaviour:
   - {fileID: 272106752262667026}
   effectFloorRenderers: []
   groundRing: {fileID: 4652662583086249121}
+  groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
@@ -191,6 +223,7 @@ MonoBehaviour:
   - {fileID: 882457027571033532}
   vfxSlot: {fileID: 1116110392059000472}
   _spineAnimator: {fileID: 3674110075682003231}
+  hitVfxSlot: {fileID: 5960357731631964062}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
   hitFlashDuration: 0.1
 --- !u!1 &4627790096358500018
@@ -225,6 +258,7 @@ Transform:
   m_Children:
   - {fileID: 1565254765181349154}
   - {fileID: 1744611048263093513}
+  - {fileID: 5960357731631964062}
   m_Father: {fileID: 3607557070138570013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3674110075682003231

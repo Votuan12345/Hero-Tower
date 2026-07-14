@@ -152,6 +152,17 @@ namespace HeroTower.Map
             RefreshPowerDisplay();
         }
 
+        public void SetActivePowerDisplay(bool active)
+        {
+            if (powerDisplay == null) return;
+
+            if (powerDisplay != null && powerDisplay.gameObject.activeSelf != active)
+            {
+                if(active) powerDisplay.Show(TotalPower.ToString());
+                else powerDisplay.Hide();
+            }
+        }
+        
         public void RefreshPowerDisplay()
         {
             if (baseEntities.Count == 0)

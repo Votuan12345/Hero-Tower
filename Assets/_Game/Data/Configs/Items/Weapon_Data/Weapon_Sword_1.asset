@@ -50,16 +50,25 @@ MonoBehaviour:
         disableOnStepEnd: 0
         autoDisableAfter: 0.25
       motion:
-        enabled: 0
-        mode: 0
-        delay: 0
+        enabled: 1
+        mode: 2
+        delay: 0.5
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
-        vfxEvents: []
+        vfxEvents:
+        - vfxPrefab: {fileID: 9018837714943105432, guid: 18b89ffd121273a409e79ca79486230d,
+            type: 3}
+          offset: {x: 1.677, y: 2.625, z: 0}
+          delay: 0.46
+          localRotation: {x: 0, y: 90, z: 0}
+          localScale: {x: 0.8, y: 0.8, z: 0.8}
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.25
       fallbackDuration: 0.4
   attackB:
     steps:
@@ -74,6 +83,7 @@ MonoBehaviour:
         duration: 0.25
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 1
         vfxEvents: []
@@ -93,10 +103,11 @@ MonoBehaviour:
         duration: 0.1
         ease: 5
         hiddenDuration: 0.15
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 1
         vfxEvents:
-        - vfxPrefab: {fileID: 2682470033398233003, guid: e90bf6f275a1ad24f854a4b7b68351de,
+        - vfxPrefab: {fileID: 736367271557454352, guid: ef8b42f2c9d85994ea46649bd39ecda9,
             type: 3}
           offset: {x: 0, y: 1.5, z: 0}
           delay: 0.037
@@ -104,7 +115,7 @@ MonoBehaviour:
           localScale: {x: 0.5, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.18
-        - vfxPrefab: {fileID: 2682470033398233003, guid: e90bf6f275a1ad24f854a4b7b68351de,
+        - vfxPrefab: {fileID: 736367271557454352, guid: ef8b42f2c9d85994ea46649bd39ecda9,
             type: 3}
           offset: {x: 0, y: 2, z: 0}
           delay: 0.037
@@ -112,7 +123,7 @@ MonoBehaviour:
           localScale: {x: 0.3, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.18
-        - vfxPrefab: {fileID: 2682470033398233003, guid: e90bf6f275a1ad24f854a4b7b68351de,
+        - vfxPrefab: {fileID: 736367271557454352, guid: ef8b42f2c9d85994ea46649bd39ecda9,
             type: 3}
           offset: {x: 0, y: 1, z: 0}
           delay: 0.037
@@ -165,16 +176,25 @@ MonoBehaviour:
         disableOnStepEnd: 0
         autoDisableAfter: 0.25
       motion:
-        enabled: 0
-        mode: 1
-        delay: 10
+        enabled: 1
+        mode: 2
+        delay: 0.7
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 10
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
-        vfxEvents: []
+        vfxEvents:
+        - vfxPrefab: {fileID: 9018837714943105432, guid: 18b89ffd121273a409e79ca79486230d,
+            type: 3}
+          offset: {x: 1.42, y: 3.87, z: 0}
+          delay: 0.66
+          localRotation: {x: 0, y: 90, z: 0}
+          localScale: {x: 0.8, y: 0.8, z: 0.8}
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.2
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
       hitEvents:
@@ -191,6 +211,7 @@ MonoBehaviour:
         duration: 0.15
         ease: 6
         hiddenDuration: 0.15
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 1
         vfxEvents: []
@@ -206,6 +227,7 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []

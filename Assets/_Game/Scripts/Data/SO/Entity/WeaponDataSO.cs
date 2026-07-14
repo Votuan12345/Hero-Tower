@@ -158,7 +158,7 @@ namespace HeroTower.Entities
         [Tooltip("Delay tính từ lúc animation step bắt đầu.")]
         public float delay;
 
-        [HideIf(nameof(Hide))]
+        [HideIf(nameof(HideLocalPosFields))]
         [Tooltip("Đích localPosition của model, tính từ vị trí model lúc bắt đầu attack.")]
         public Vector3 localPosition;
 
@@ -172,6 +172,10 @@ namespace HeroTower.Entities
         [Tooltip("Thời gian ẩn model trước khi set thẳng tới localPosition.")]
         public float hiddenDuration = 0.1f;
 
+        [HideIf(nameof(HideStopFields))] 
+        [Tooltip("Thời gian dừng anim")]
+        public float stopDuration = 0.1f;
+        
         [HideIf(nameof(Hide))]
         [Tooltip("Bật nếu motion phải chạy xong trước khi animationName của step này bắt đầu.")]
         public bool waitBeforeAnimation;
@@ -187,12 +191,15 @@ namespace HeroTower.Entities
         private bool Hide => !enabled;
         private bool HideTweenFields => Hide || mode != WeaponAttackMotionMode.Tween;
         private bool HideTeleportFields => Hide || mode != WeaponAttackMotionMode.Teleport;
+        private bool HideStopFields => Hide || mode != WeaponAttackMotionMode.Stop;
+        private bool HideLocalPosFields => Hide || mode == WeaponAttackMotionMode.Stop;
     }
 
     public enum WeaponAttackMotionMode
     {
         Tween,
-        Teleport
+        Teleport,
+        Stop
     }
 
     [System.Serializable]
@@ -213,6 +220,9 @@ namespace HeroTower.Entities
         [Min(0f), HideIf(nameof(HideShakeForce))]
         public float shakeForce = 0.55f;
 
+        [Tooltip("Hit Vfx")]
+        public GameObject hitVfxPrefab;
+        
         private bool HideShakeForce => !shakeCamera;
     }
 

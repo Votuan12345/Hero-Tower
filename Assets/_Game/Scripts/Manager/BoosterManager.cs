@@ -361,6 +361,7 @@ public class BoosterManager : Singleton<BoosterManager>
             {
                 divineSwordTargeting.PlayerSwordVFXAsync(token).Forget();
                 divineSwordTargeting.PlayDisableSwordAsync(token).Forget();
+                divineSwordTargeting.PlayerGroundVfxAsync(token).Forget();
             }
             
             var dieTasks = new List<UniTask>(enemies.Count);

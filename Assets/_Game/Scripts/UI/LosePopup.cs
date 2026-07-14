@@ -16,7 +16,7 @@ namespace HeroTower.UI
         private Action _onRevive;
         private Action _onClosed;
 
-        private Tween _reviveTween;
+        private Tween _scaleTween;
         
         private new void Start()
         {
@@ -87,6 +87,9 @@ namespace HeroTower.UI
 
         public override void Show(Action callback = null)
         {
+            if (reviveButton.transform.localScale != Vector3.one) reviveButton.transform.localScale = Vector3.one;
+            if(outOfReviveButton.transform.localScale != Vector3.one) outOfReviveButton.transform.localScale = Vector3.one;
+            
             Time.timeScale = 0f;
             StopTween();
             base.Show(callback);
@@ -102,18 +105,32 @@ namespace HeroTower.UI
 
         protected override void OnShowComplete()
         {
-            StopTween();
-            _reviveTween = reviveButton.transform.DOScale(Vector3.one * 1.15f, 0.3f)
-                .SetEase(Ease.OutSine)
-                .SetUpdate(true)
-                .SetLoops(-1, LoopType.Yoyo);
+            if (reviveButton.gameObject.activeSelf)
+            {
+                ScaleTween(reviveButton.transform);
+            }
+            else if (outOfReviveButton.gameObject.activeSelf)
+            {
+                ScaleTween(outOfReviveButton.transform);
+            }
+            
             base.OnShowComplete();
         }
 
+        protected void ScaleTween(Transform target)
+        {
+            StopTween();
+            
+            _scaleTween = target.DOScale(Vector3.one * 1.15f, 0.3f)
+                .SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Yoyo);
+        }
+        
         protected void StopTween()
         {
-            _reviveTween?.Kill();
-            _reviveTween = null;
+            _scaleTween?.Kill();
+            _scaleTween = null;
         }
 
         private void OnDisable()
