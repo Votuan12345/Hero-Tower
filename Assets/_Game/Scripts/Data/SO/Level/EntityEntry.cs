@@ -31,6 +31,9 @@ namespace HeroTower.Level
         [Tooltip("-1 = dùng Pair Id mặc định từ SO. Chỉ set giá trị khác khi cần tách cặp riêng (map có > 2 cổng cùng loại).")]
         public int teleportPairId = -1;
 
+        [HideIf(nameof(HideTeleportPairId))]
+        public Vector2 teleportOffset = Vector2.zero;
+        
         private bool HideTeleportPairId() => data is not TeleportGateDataSO;
         public int GetEffectivePower()
         {

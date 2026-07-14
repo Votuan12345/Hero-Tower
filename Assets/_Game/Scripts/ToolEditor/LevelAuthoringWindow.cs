@@ -1466,6 +1466,7 @@ namespace HeroTower.Editor
                 var nextRequireRewardedAd = entry.requireRewardedAd;
                 var nextOffset = cfg.offsets[i];
                 var nextTeleportPairId = entry.teleportPairId;
+                var nextTeleportOffset = entry.teleportOffset;
                 
                 DrawEntityDataPopup(ref nextData, "Entity");
                 
@@ -1488,6 +1489,7 @@ namespace HeroTower.Editor
                 if (nextData is TeleportGateDataSO)
                 {
                     nextTeleportPairId = EditorGUILayout.IntField("Pair Id Override (-1 = mặc định SO)", nextTeleportPairId);
+                    nextTeleportOffset = EditorGUILayout.Vector2Field("Teleport Offset", nextTeleportOffset);
                 }
                 
                 if (CanRequireRewardedAd(nextData))
@@ -1520,6 +1522,7 @@ namespace HeroTower.Editor
                     nextItemTypeOverride != entry.itemTypeOverride ||
                     nextRequireRewardedAd != entry.requireRewardedAd ||
                     nextTeleportPairId != entry.teleportPairId ||
+                    nextTeleportOffset != entry.teleportOffset ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1529,6 +1532,7 @@ namespace HeroTower.Editor
                     entry.itemTypeOverride = nextItemTypeOverride;
                     entry.requireRewardedAd = nextRequireRewardedAd;
                     entry.teleportPairId = nextTeleportPairId;
+                    entry.teleportOffset = nextTeleportOffset;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }

@@ -88,10 +88,10 @@ namespace HeroTower.Level
         }
         
         public TeleportGateEntity SpawnTeleportGate(TeleportGateDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int pairId, int spawnIndex = 0)
+            bool faceRight, int pairId, Vector2 teleportOffset, int spawnIndex = 0)
         {
             var entity = GetEntity<TeleportGateEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, pairId);
+            entity?.Initialize(data, node, pairId, teleportOffset);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
