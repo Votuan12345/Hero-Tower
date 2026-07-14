@@ -17,18 +17,19 @@ namespace HeroTower.Entities
         [SerializeField] protected PowerDisplay _powerDisplay;
         [SerializeField] protected List<Renderer> renderers = new();
         [SerializeField] protected List<Renderer> effectFloorRenderers = new();
-
+        [SerializeField] protected List<GameObject> disableObjectsWhenDead = new();
+        
         [Header("Ground Ring")]
         [SerializeField] protected GameObject groundRing;
-        [SerializeField, Min(0f)] private float groundRingHideDuration = 0.15f;
+        [SerializeField, Min(0f)] protected float groundRingHideDuration = 0.15f;
         
         [Header("Renderer Sorting")]
-        [SerializeField] private float rendererPositionSplitDistance = 0.2f;
-        [SerializeField] private int rendererSortingMaxBackOffset = 2;
+        [SerializeField] protected float rendererPositionSplitDistance = 0.2f;
+        [SerializeField] protected int rendererSortingMaxBackOffset = 2;
         
         [Header("Highlight")] [SerializeField] protected GameObject OutlineOb;
-        [SerializeField] private Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
-        [SerializeField] private List<SkeletonAnimation> spineHighlightTargets = new();
+        [SerializeField] protected Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
+        [SerializeField] protected List<SkeletonAnimation> spineHighlightTargets = new();
 
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -51,12 +52,13 @@ namespace HeroTower.Entities
         protected EntityDataSO _data;
         protected bool _despawnRequested;
         protected readonly Dictionary<SkeletonAnimation, Color> _spineHighlightRestoreColors = new();
-        private readonly List<RendererSortingGroup> _rendererSortingGroups = new();
-        private Tween _groundRingTween;
-        private Vector3 _groundRingInitialScale = Vector3.one;
-        private bool _groundRingInitialScaleCached;
-
-        public bool IsActive { get; private set; }
+        protected readonly List<RendererSortingGroup> _rendererSortingGroups = new();
+        protected Tween _groundRingTween;
+        protected Vector3 _groundRingInitialScale = Vector3.one;
+        protected bool _groundRingInitialScaleCached;
+        protected bool _isSetPowerDisplay;
+        
+        public virtual bool IsActive { get; private set; }
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
@@ -65,9 +67,11 @@ namespace HeroTower.Entities
             _data = data;
             IsActive = true;
             _despawnRequested = false;
-
+            _isSetPowerDisplay = true;
+            
             HideGroundRingImmediate();
             SetOutline(false);
+            DisableObjectsWhenDead(false);
             UpdateCurrentPowerText();
             RefreshPowerTextVisual();
         }
@@ -192,7 +196,7 @@ namespace HeroTower.Entities
             }
         }
 
-        private int ApplyRendererSorting(int order)
+        protected virtual int ApplyRendererSorting(int order)
         {
             _rendererSortingGroups.Clear();
 
@@ -231,14 +235,14 @@ namespace HeroTower.Entities
             return minOrder;
         }
 
-        private void ApplySingleRendererOrder(int order)
+        protected virtual void ApplySingleRendererOrder(int order)
         {
             foreach (var ren in renderers)
                 if (ren != null)
                     ren.sortingOrder = order;
         }
 
-        private void AddRendererSortingGroup(Renderer renderer)
+        protected virtual void AddRendererSortingGroup(Renderer renderer)
         {
             var position = renderer.transform.position;
             var splitDistance = Mathf.Max(0f, rendererPositionSplitDistance);
@@ -256,13 +260,13 @@ namespace HeroTower.Entities
             _rendererSortingGroups.Add(new RendererSortingGroup(position, GetRendererIsoKey(position), renderer));
         }
 
-        private static float GetRendererIsoKey(Vector3 worldPosition)
+        protected static float GetRendererIsoKey(Vector3 worldPosition)
         {
             const float xTieBreakWeight = 0.1f;
             return -worldPosition.y + worldPosition.x * xTieBreakWeight;
         }
 
-        private sealed class RendererSortingGroup
+        protected sealed class RendererSortingGroup
         {
             public readonly Vector2 Position;
             public readonly float IsoKey;
@@ -286,7 +290,9 @@ namespace HeroTower.Entities
 
         public virtual void SetPowerTextVisible(bool visible)
         {
+            if (!_isSetPowerDisplay) return;
             if (_powerDisplay == null) return;
+            
             _powerDisplay.gameObject.SetActive(visible);
         }
 
@@ -374,6 +380,17 @@ namespace HeroTower.Entities
             skeleton.G = color.g;
             skeleton.B = color.b;
             skeleton.A = color.a;
+        }
+
+        protected virtual void DisableObjectsWhenDead(bool disable)
+        {
+            foreach (var o in disableObjectsWhenDead)
+            {
+                if(o == null) continue;
+                if(o.activeSelf == !disable) continue;
+                
+                o.SetActive(!disable);
+            }
         }
 
         [Button("Find PowerDisplay")]

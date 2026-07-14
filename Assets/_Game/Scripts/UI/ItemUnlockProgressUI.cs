@@ -23,10 +23,26 @@ using UnityEngine.UI;
         [SerializeField] private float delayBeforeAnimate = 0.5f;
         [SerializeField] private float animDuration = 0.5f;
 
+        private float _targetProgress;
+        private bool _isJustUnlocked;
+        private bool _canAnimate;
+        private bool _hasInitialIconScale;
+        private Vector3 _initialIconScale;
+
         // ─── Public API ──────────────────────────────────────────────────────────
-        
+
         public void Setup(int currentLevel, ItemUnlockDatabaseSO database, CancellationToken token)
         {
+            Prepare(currentLevel, database);
+            PlayAnimationAsync(token).Forget();
+        }
+
+        public void Prepare(int currentLevel, ItemUnlockDatabaseSO database)
+        {
+            CacheInitialIconScale();
+            StopAnimation();
+            _canAnimate = false;
+
             if (database == null)
             {
                 ShowFallback();
@@ -41,46 +57,39 @@ using UnityEngine.UI;
                 return;
             }
 
-            float progress = database.GetProgress(target, currentLevel);
-            ShowProgress(target, progress, currentLevel, token).Forget();
-        }
+            _targetProgress = database.GetProgress(target, currentLevel);
+            _isJustUnlocked = currentLevel >= target.unlockAtLevel;
 
-        // ─── Internal ────────────────────────────────────────────────────────────
-
-        private async UniTaskVoid ShowProgress(
-            ItemUnlockEntry target,
-            float progress,
-            int currentLevel,
-            CancellationToken token)
-        {
-            // Setup UI
             progressRoot.SetActive(true);
             iconWinRoot.SetActive(false);
 
             itemIcon.sprite = target.item.icon;
             progressBar.sprite = target.item.icon;
-            
             itemNameText?.SetText(target.item.displayName);
 
-            bool isJustUnlocked = currentLevel >= target.unlockAtLevel;
-            
             progressBar.fillAmount = 1f;
             progressText.SetText("0%");
-
-            try
-            {
-                await UniTask.Delay(
-                    System.TimeSpan.FromSeconds(delayBeforeAnimate),
-                    ignoreTimeScale: true,
-                    cancellationToken: token);
-
-                if (isJustUnlocked)
-                    await AnimateToUnlocked(token);
-                else
-                    await AnimateToProgress(progress, token);
-            }
-            catch (System.OperationCanceledException) { }
+            itemIcon.transform.localScale = _initialIconScale;
+            _canAnimate = true;
         }
+
+        public async UniTask PlayAnimationAsync(CancellationToken token)
+        {
+            if (!_canAnimate) return;
+            _canAnimate = false;
+
+            await UniTask.Delay(
+                System.TimeSpan.FromSeconds(delayBeforeAnimate),
+                ignoreTimeScale: true,
+                cancellationToken: token);
+
+            if (_isJustUnlocked)
+                await AnimateToUnlocked(token);
+            else
+                await AnimateToProgress(_targetProgress, token);
+        }
+
+        // ─── Internal ────────────────────────────────────────────────────────────
 
         private async UniTask AnimateToProgress(float targetProgress, CancellationToken token)
         {
@@ -102,7 +111,8 @@ using UnityEngine.UI;
                     targetPercent,
                     animDuration)
                 .SetEase(Ease.OutCubic)
-                .SetUpdate(true);
+                .SetUpdate(true)
+                .SetTarget(this);
 
             await DOTween.Sequence()
                 .Join(fillTween)
@@ -142,13 +152,33 @@ using UnityEngine.UI;
 
         private void ShowFallback()
         {
+            _canAnimate = false;
             progressRoot.SetActive(false);
             iconWinRoot.SetActive(true);
         }
 
-        private void OnDestroy()
+        private void CacheInitialIconScale()
         {
-            progressBar.DOKill();
-            itemIcon.transform.DOKill();
+            if (_hasInitialIconScale || itemIcon == null) return;
+
+            _initialIconScale = itemIcon.transform.localScale;
+            _hasInitialIconScale = true;
         }
+
+        private void StopAnimation()
+        {
+            _canAnimate = false;
+            DOTween.Kill(this);
+            progressBar?.DOKill();
+
+            if (itemIcon != null)
+            {
+                itemIcon.transform.DOKill();
+                if (_hasInitialIconScale)
+                    itemIcon.transform.localScale = _initialIconScale;
+            }
+        }
+
+        private void OnDisable() => StopAnimation();
+        private void OnDestroy() => StopAnimation();
     }

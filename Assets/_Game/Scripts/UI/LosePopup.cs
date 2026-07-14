@@ -1,4 +1,5 @@
 ﻿using System;
+using DG.Tweening;
 using HeroTower.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,8 @@ namespace HeroTower.UI
         private Action _onRevive;
         private Action _onClosed;
 
+        private Tween _scaleTween;
+        
         private new void Start()
         {
             base.Start();
@@ -56,33 +59,83 @@ namespace HeroTower.UI
         {
             if (!canClick) return;
 
-            ManagerAds.ins.ShowRewarded(success =>
+            if (ManagerAds.ins == null)
             {
-                if (!success)
-                {
-                    GameLogger.Log("Ads Revive Failed");
-                    return;
-                }
-                
                 canClick = false;
 
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
-
                 Hide(() => _onRevive?.Invoke());
-            }, "REWARD_REVIVE");
+            }
+            else
+            {
+                ManagerAds.ins.ShowRewarded(success =>
+                {
+                    if (!success)
+                    {
+                        canClick = true;
+                        GameLogger.Log("Ads Revive Failed");
+                        return;
+                    }
+                
+                    canClick = false;
+
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
+                    Hide(() => _onRevive?.Invoke());
+                }, "REWARD_REVIVE");
+            }
         }
 
         public override void Show(Action callback = null)
         {
+            if (reviveButton.transform.localScale != Vector3.one) reviveButton.transform.localScale = Vector3.one;
+            if(outOfReviveButton.transform.localScale != Vector3.one) outOfReviveButton.transform.localScale = Vector3.one;
+            
             Time.timeScale = 0f;
+            StopTween();
             base.Show(callback);
         }
 
         public override void Hide(Action callback = null)
         {
+            StopTween();
             _onClosed?.Invoke();
             base.Hide(callback);
             Time.timeScale = 1f;
+        }
+
+        protected override void OnShowComplete()
+        {
+            if (reviveButton.gameObject.activeSelf)
+            {
+                ScaleTween(reviveButton.transform);
+            }
+            else if (outOfReviveButton.gameObject.activeSelf)
+            {
+                ScaleTween(outOfReviveButton.transform);
+            }
+            
+            base.OnShowComplete();
+        }
+
+        protected void ScaleTween(Transform target)
+        {
+            StopTween();
+            
+            _scaleTween = target.DOScale(Vector3.one * 1.15f, 0.3f)
+                .SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Yoyo);
+        }
+        
+        protected void StopTween()
+        {
+            _scaleTween?.Kill();
+            _scaleTween = null;
+        }
+
+        private void OnDisable()
+        {
+            StopTween();
         }
 
         protected override void OnDestroy()

@@ -13,8 +13,7 @@ public class LoadingLevelTween : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI loadingText;
     [SerializeField] private string baseText = "Loading";
-    [SerializeField] private float interval = 0.35f;
-    [SerializeField] private Image loadingImage;
+    [SerializeField] private float interval = 0.22f;
     
     private CancellationTokenSource _cts;
 
@@ -31,14 +30,7 @@ public class LoadingLevelTween : MonoBehaviour
     private void StartAnimate()
     {
         StopAnimate();
-
-        var gameManager = GameManager.Instance;
-        // if (DataManager.Instance != null && gameManager != null)
-        // {
-        //     var level = DataManager.Instance.PlayerData.CurrentLevelId;
-        //     var colorTheme = gameManager.GetColorTheme(gameManager.GetMapType(level));
-        //     loadingImage.color = colorTheme;
-        // } 
+        
         _cts = new CancellationTokenSource();
         AnimateAsync(_cts.Token).Forget();
     }

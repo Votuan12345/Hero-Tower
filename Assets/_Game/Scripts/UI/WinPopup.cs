@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using Coffee.UIExtensions;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using Spine.Unity;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,30 +14,39 @@ namespace HeroTower.UI
 {
     public class WinPopup : PopupUI
     {
-        [Header("Display")]
-        [SerializeField] private TextMeshProUGUI coinText;
+        [Header("Display")] [SerializeField] private TextMeshProUGUI coinText;
         [SerializeField] private TextMeshProUGUI levelText;
 
-        [Header("Item Unlock Progress")]
-        [SerializeField] private ItemUnlockProgressUI itemUnlockProgressUI;
+        [Header("Item Unlock Progress")] [SerializeField]
+        private ItemUnlockProgressUI itemUnlockProgressUI;
 
-        [Header("Multiplier")]
-        [SerializeField] private MultiplierSliderUI multiplierSlider;
+        [Header("Multiplier")] [SerializeField]
+        private MultiplierSliderUI multiplierSlider;
+
         [SerializeField] private TextMeshProUGUI adsButtonCoinText;
 
-        [Header("Buttons")]
-        [SerializeField] private Button noThanksButton;
+        [Header("Buttons")] [SerializeField] private Button noThanksButton;
         [SerializeField] private Button adsMultiplyButton;
 
-        [Header("Settings")]
-        [SerializeField] private float delayShowNoThanksButton = 1.5f;
+        [Header("Settings")] [SerializeField] private float delayShowNoThanksButton = 1.5f;
         [SerializeField] private float scaleShowNoThanksDuration = 0.35f;
+
+        [Header("Animation")]
+        [SerializeField] private SkeletonGraphic skeletonAnimation;
+        [SerializeField] private List<UIParticle> particles;
+        [SerializeField] private Image background;
+        [SerializeField] private CanvasGroup group;
+
+        private const string StartAnim = "1start";
+        private const string AppearAnim = "2.appear";
+        private const string IdleAnim = "3.idle";
 
         private Action _onClosed;
         private WinData _data;
 
         private Tween _scaleNoThanksTween;
-
+        private Tween _scaleAdsButtonTween;
+        
         private CancellationTokenSource _cts;
 
         // ─────────────────────────────────────────
@@ -60,22 +72,27 @@ namespace HeroTower.UI
             Time.timeScale = 0f;
             StopAll();
             _cts = new CancellationTokenSource();
+            canClick = false;
 
+            SetBackGroundAlpha(0);
+            group.alpha = 0;
+            group.interactable = false;
+            adsMultiplyButton.transform.localScale = Vector3.zero;
+            noThanksButton.transform.localScale = Vector3.zero;
             noThanksButton.gameObject.SetActive(false);
+            skeletonAnimation.gameObject.SetActive(false);
 
             // Item unlock progress (unchanged)
             var db = DataManager.Instance?.ItemUnlockDatabase;
             int currentLevel = _data.LevelId + 1;
-            itemUnlockProgressUI?.Setup(currentLevel, db, _cts.Token);
+            itemUnlockProgressUI?.Prepare(currentLevel, db);
 
             // Multiplier slider
             if (multiplierSlider != null)
             {
                 multiplierSlider.OnMultiplierChanged += OnMultiplierChanged;
-                multiplierSlider.Play();
             }
 
-            ShowNoThanksButtonWithDelay(_cts.Token).Forget();
             base.Show(callback);
         }
 
@@ -104,7 +121,8 @@ namespace HeroTower.UI
 
         private async UniTask ShowNoThanksButtonWithDelay(CancellationToken token)
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(delayShowNoThanksButton), ignoreTimeScale: true, cancellationToken: token);
+            await UniTask.Delay(TimeSpan.FromSeconds(delayShowNoThanksButton), ignoreTimeScale: true,
+                cancellationToken: token);
             noThanksButton.transform.localScale = Vector3.zero;
             noThanksButton.gameObject.SetActive(true);
 
@@ -121,7 +139,7 @@ namespace HeroTower.UI
             if (adsButtonCoinText == null) return;
 
             int target = _data.CoinEarned * multiplier;
-            adsButtonCoinText.SetText(ZString.Concat("+", target));
+            adsButtonCoinText.SetText(ZString.Concat(target));
         }
 
         // ─────────────────────────────────────────
@@ -137,22 +155,31 @@ namespace HeroTower.UI
         private void OnClickMultiply()
         {
             if (!canClick) return;
+            canClick = false;
 
-            ManagerAds.ins?.ShowRewarded(success =>
+            if (ManagerAds.ins == null)
+            {
+                canClick = true;
+                GameLogger.Log("Ads Manager Is Missing");
+                return;
+            }
+
+            ManagerAds.ins.ShowRewarded(success =>
             {
                 if (!success)
                 {
+                    canClick = true;
                     GameLogger.Log("Ads Click Multiply Failed");
                     return;
                 }
-                
-                canClick = true;
-                multiplierSlider?.Stop();
 
+                multiplierSlider?.Stop();
+                _scaleAdsButtonTween?.Kill();
+                _scaleAdsButtonTween = null;
+                
                 int multiplied = _data.CoinEarned * (multiplierSlider?.CurrentMultiplier ?? 1);
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
                 Proceed(multiplied);
-
             }, "REWARD_MULTIPLY_COIN");
         }
 
@@ -181,9 +208,139 @@ namespace HeroTower.UI
             _scaleNoThanksTween?.Kill();
             _scaleNoThanksTween = null;
 
+            _scaleAdsButtonTween?.Kill();
+            _scaleAdsButtonTween = null;
+            
+            background?.DOKill();
+            group?.DOKill();
+            adsMultiplyButton?.transform.DOKill();
+            noThanksButton?.transform.DOKill();
             coinText?.transform.DOKill();
+            SetParticlesActive(false);
         }
 
+        private async UniTask PlayOneShotAsync(
+            string animName,
+            CancellationToken ct)
+        {
+            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(animName) ||
+                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
+            {
+                return;
+            }
+
+            var tcs = new UniTaskCompletionSource();
+            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
+
+            trackEntry.Complete += _ => tcs.TrySetResult();
+            trackEntry.Interrupt += _ => tcs.TrySetResult();
+
+            await tcs.Task.AttachExternalCancellation(ct);
+        }
+
+        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, IdleAnim, loop: true);
+
+        protected override void AnimateShow(Action callback = null)
+        {
+            AnimateAsync(_cts.Token, callback).Forget();
+        }
+
+        protected async UniTask AnimateAsync(CancellationToken ct, Action callback = null)
+        {
+            await background.DOFade(0.9f, 0.2f)
+                .SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .ToUniTask(cancellationToken: ct);
+
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxVictory);
+            
+            skeletonAnimation.gameObject.SetActive(true);
+            await PlayOneShotAsync(StartAnim, ct);
+
+            SetParticlesActive(true);
+
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), ignoreTimeScale: true, cancellationToken: ct);
+            await PlayOneShotAsync(AppearAnim, ct);
+
+            List<UniTask> tasks = new List<UniTask>();
+
+            tasks.Add(group.DOFade(1f, 0.3f).SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .ToUniTask(cancellationToken: ct));
+            tasks.Add(adsMultiplyButton.transform.DOScale(Vector3.one, 0.3f).SetEase(Ease.OutBack)
+                .SetUpdate(true)
+                .ToUniTask(cancellationToken: ct));
+
+            await UniTask.WhenAll(tasks);
+
+            group.interactable = true;
+            multiplierSlider?.Play();
+            PlayItemUnlockAnimationAsync(ct).Forget();
+            PlayIdle();
+
+            callback?.Invoke();
+            OnShowComplete();
+            ShowNoThanksButtonWithDelay(ct).Forget();
+            ShowScaleAdsButtonLoop();
+        }
+
+        private async UniTask PlayItemUnlockAnimationAsync(CancellationToken ct)
+        {
+            if (itemUnlockProgressUI == null) return;
+
+            try
+            {
+                await itemUnlockProgressUI.PlayAnimationAsync(ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // Popup closed while the unlock animation was playing.
+            }
+        }
+        
+        private void ShowScaleAdsButtonLoop()
+        {
+            _scaleAdsButtonTween?.Kill();
+
+            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 1.15f, 0.3f)
+                .SetEase(Ease.OutSine)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Yoyo);
+        }
+
+        private void SetParticlesActive(bool active)
+        {
+            if (particles == null) return;
+
+            foreach (var particle in particles)
+                SetParticleActive(particle, active);
+        }
+
+        private static void SetParticleActive(UIParticle particle, bool active)
+        {
+            if (particle == null) return;
+
+            particle.gameObject.SetActive(active);
+            if (!active) return;
+            
+            if (particle != null)
+                particle.raycastTarget = false;
+        }
+
+        protected void SetBackGroundAlpha(float alpha)
+        {
+            if (background == null) return;
+
+            Color c = background.color;
+            c.a = alpha;
+            background.color = c;
+        }
+        
         private void OnDisable() => StopAll();
 
         protected override void OnDestroy()

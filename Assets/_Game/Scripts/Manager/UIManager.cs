@@ -70,11 +70,9 @@ public class UIManager : Singleton<UIManager>
     // ─── Popups ──────────────────────────────────────────────────────────────
     public void ShowWinPopup(WinData data, Action onClosed = null)
     {
-        int index = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxVictory);
         winPopup.Setup(data, () =>
         {
             onClosed?.Invoke();
-            AudioManager.Instance.StopSfx(index);
         });
         winPopup.Show();
     }

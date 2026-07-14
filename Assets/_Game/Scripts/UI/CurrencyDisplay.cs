@@ -37,7 +37,7 @@ namespace HeroTower.UI
 
         private void UpdateText(int value, bool animate)
         {
-            using (var sb = MoneyFormatter.Format(value))
+            using (var sb = MoneyFormatter.Format(value, format: "0"))
             {
                 currencyText.SetText(sb);
             };

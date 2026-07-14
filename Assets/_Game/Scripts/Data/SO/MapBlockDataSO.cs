@@ -15,7 +15,8 @@ public enum MapBlockType
     Floor,
     Wall,
     Stair,
-    Deco
+    Deco,
+    Gate
 }
 
 [CreateAssetMenu(fileName = "MapBlock_", menuName = "HeroTower/Map/MapBlockData")]

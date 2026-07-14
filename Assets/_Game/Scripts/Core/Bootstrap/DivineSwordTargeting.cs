@@ -11,6 +11,7 @@ namespace HeroTower.Booster
         [Header("References")] 
         [SerializeField] private Transform swordModel;
         [SerializeField] private GameObject vfxSword;
+        [SerializeField] private GameObject vfxGround;
         [SerializeField] private SpriteRenderer swordSpriteRenderer;
         
         [Header("Animation")] 
@@ -21,7 +22,9 @@ namespace HeroTower.Booster
         [SerializeField] private float swordFallDuration = 0.5f;
         [SerializeField] private float delayBeforeFade = 0.15f;
         [SerializeField] private float fadeSwordDuration = 0.2f;
-        [SerializeField] private float vfxDuration = 1f;
+        [SerializeField] private float vfxSwordDuration = 1f;
+        [SerializeField] private float vfxGroundDuration = 3f;
+        [SerializeField] private float vfxGroundDelay = 0.2f;
         
         private Tween _moveTween;
         private Tween _swordTween;
@@ -39,7 +42,8 @@ namespace HeroTower.Booster
             }
             
             gameObject.SetActive(true);
-            if(vfxSword != null && vfxSword.gameObject.activeSelf)  vfxSword.SetActive(false);
+            if(vfxSword != null && vfxSword.activeSelf)  vfxSword.SetActive(false);
+            if(vfxGround != null && vfxGround.activeSelf) vfxGround.SetActive(false);
         }
 
         public void Hide()
@@ -49,6 +53,7 @@ namespace HeroTower.Booster
             
             gameObject.SetActive(false);
             if(vfxSword != null && vfxSword.gameObject.activeSelf) vfxSword.SetActive(false);
+            if(vfxGround != null && vfxGround.activeSelf) vfxGround.SetActive(false);
         }
 
         public void TweenToEnemy(Vector3 enemyPos, float duration)
@@ -143,8 +148,16 @@ namespace HeroTower.Booster
             if (vfxSword == null) return;
             vfxSword.SetActive(true);
             
-            await UniTask.Delay(System.TimeSpan.FromSeconds(vfxDuration), cancellationToken: token);
+            await UniTask.Delay(System.TimeSpan.FromSeconds(vfxSwordDuration), cancellationToken: token);
             
+            vfxSword.SetActive(false);
+        }
+
+        public async UniTask PlayerGroundVfxAsync(CancellationToken token)
+        {
+            await UniTask.Delay(System.TimeSpan.FromSeconds(vfxGroundDelay), cancellationToken: token);
+            vfxGround.SetActive(true);
+            await  UniTask.Delay(System.TimeSpan.FromSeconds(vfxGroundDuration), cancellationToken: token);
             vfxSword.SetActive(false);
         }
 

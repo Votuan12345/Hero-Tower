@@ -99,10 +99,7 @@ namespace HeroTower.Entities
 
         [ShowIf(nameof(IsEnemyAmbushMode))]
         public Vector2 ambushSpawnOffset = Vector2.zero;
-
-        [ShowIf(nameof(IsEnemyAmbushMode))]
-        public bool ambushFaceRight = true;
-
+        
         public bool IsRewardsMode => contentMode == RewardRoomContentMode.Rewards;
         public bool IsEnemyAmbushMode => contentMode == RewardRoomContentMode.EnemyAmbush;
         public bool HasAmbushEnemy => IsEnemyAmbushMode && ambushEnemyData != null;

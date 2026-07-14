@@ -147,6 +147,14 @@ namespace HeroTower.Player
 
                 ct.ThrowIfCancellationRequested();
 
+                ct.ThrowIfCancellationRequested();
+
+                if (motion.mode == WeaponAttackMotionMode.Stop)
+                {
+                    await PlayStopMotionAsync(motion.stopDuration, ct);
+                    return;
+                }
+                
                 _activeMotionTween?.Kill();
                 var targetPosition = originLocalPosition + motion.localPosition;
 
@@ -221,6 +229,23 @@ namespace HeroTower.Player
             }
         }
 
+        private async UniTask PlayStopMotionAsync(float stopDuration, CancellationToken ct)
+        {
+            PauseCurrentAnimationForMotion();
+            
+            try
+            {
+                if (stopDuration > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(stopDuration), cancellationToken: ct);
+
+                ct.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                RestorePausedMotionAnimation();
+            }
+        }
+        
         private bool[] SetRenderersEnabled(bool enabled)
         {
             if (renderers == null)

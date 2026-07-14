@@ -64,6 +64,7 @@ Transform:
   - {fileID: 448872390404142691}
   - {fileID: 360810897910159785}
   - {fileID: 3135606145059091982}
+  - {fileID: 533284677816383743}
   m_Father: {fileID: 5599649857541509631}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1071034592267166401
@@ -135,6 +136,7 @@ MonoBehaviour:
   - {fileID: 8913768191075276298}
   effectFloorRenderers: []
   groundRing: {fileID: 4731977852222650292}
+  groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
   OutlineOb: {fileID: 0}
@@ -143,10 +145,42 @@ MonoBehaviour:
   - {fileID: 5548736289754783740}
   vfxSlot: {fileID: 2337152188393982086}
   _spineAnimator: {fileID: 1071034592267166401}
+  hitVfxSlot: {fileID: 533284677816383743}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
   hitFlashDuration: 0.1
   _bossSpineAnimator: {fileID: 1071034592267166401}
   roarDuration: 1
+--- !u!1 &3578054644405838034
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 533284677816383743}
+  m_Layer: 0
+  m_Name: "Hi\u0301tVfxSlot"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &533284677816383743
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3578054644405838034}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6553698530964475910}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4602428969653082142
 GameObject:
   m_ObjectHideFlags: 0

@@ -254,7 +254,7 @@ namespace HeroTower.Player
                     _player.PlayCollectVFX(vfxType, vfxItemData);
 
                 var shouldApplyPowerBeforeRewardAnim = finalPower != _player.CurrentPower
-                    && vfxType != InteractionResultType.DeBuffCollected;
+                                                       && vfxType != InteractionResultType.DeBuffCollected;
 
                 if (shouldApplyPowerBeforeRewardAnim)
                     _player.SetPower(finalPower, false, false);
@@ -267,7 +267,9 @@ namespace HeroTower.Player
                 if (!shouldApplyPowerBeforeRewardAnim && finalPower != _player.CurrentPower)
                     _player.SetPower(finalPower, false, false);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
@@ -288,7 +290,7 @@ namespace HeroTower.Player
 
             await UniTask.WhenAll(visualTask, feedbackTask, dieTask);
         }
-        
+
         private async UniTaskVoid CollectRewardRoomAsync(RewardRoomEntity rewardRoom, CancellationToken ct)
         {
             _player.SetInputEnabled(false);
@@ -318,7 +320,7 @@ namespace HeroTower.Player
                     rewardRoomPower = nextPower;
                     _player.SetPower(rewardRoomPower, false, false);
                 }
-                
+
                 await rewardRoom.PlayOpenAsync(
                     visibleRewardEntries,
                     ct,
@@ -347,15 +349,16 @@ namespace HeroTower.Player
                 }
                 else
                     await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
-
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
                 _player.SetInputEnabled(true);
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
-                
+
                 _player.RefreshReachableGroundRings();
             }
         }
@@ -365,8 +368,6 @@ namespace HeroTower.Player
             _player.SetInputEnabled(false);
             _player.SpineAnimator?.PlayIdle();
 
-            var startedAmbushInteraction = false;
-
             try
             {
                 if (rewardRoom == null || !rewardRoom.IsActive)
@@ -375,11 +376,9 @@ namespace HeroTower.Player
                 var node = rewardRoom.OccupiedNode ?? _player.CurrentNode;
                 var enemyData = rewardRoom.AmbushEnemyData;
                 var powerOverride = rewardRoom.AmbushPowerOverride;
-                var faceRight = rewardRoom.AmbushFaceRight;
                 var delayVFX = rewardRoom.AmbushDelayVFX;
                 var delayCombat = rewardRoom.DelayCombat;
-                var spawnPosition = (Vector3)rewardRoom.AmbushSpawnOffset + node.transform.position;
-                
+
                 if (node == null || enemyData == null)
                 {
                     GameLogger.LogError("[RewardRoom] Ambush reward room is missing node or enemy data.");
@@ -387,19 +386,33 @@ namespace HeroTower.Player
                     return;
                 }
 
-                await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
-                    rewardRoom.PlayAmbushVFXAsync(ct));
+                var spawnPosition = (Vector3)rewardRoom.AmbushSpawnOffset + node.transform.position;
+
+                if (!rewardRoom.AmbushChestOpened)
+                {
+                    await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
+                        rewardRoom.PlayAmbushVFXAsync(ct));
+
+                    rewardRoom.MarkAmbushChestOpened();
+                }
+                else
+                {
+                    rewardRoom.ShowAmbushVfx(node.transform.position);
+                }
 
                 if (delayVFX > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(delayVFX), cancellationToken: ct);
 
-                rewardRoom.Collect();
+                //rewardRoom.Collect();
+                rewardRoom.HideModel();
+
+                bool targetFaceRight = _player.transform.position.x >= spawnPosition.x;
 
                 var enemy = GameManager.Instance?.SpawnRewardRoomAmbushEnemy(
                     enemyData,
                     node,
                     spawnPosition,
-                    faceRight,
+                    targetFaceRight,
                     powerOverride);
 
                 if (enemy == null)
@@ -408,25 +421,163 @@ namespace HeroTower.Player
                     return;
                 }
 
-                node.RefreshPowerDisplay();
+                enemy.SetPowerDisplayAsPenalty(true);
                 _player.RefreshSortingForCurrentNode();
                 _player.ClearProjectedPower();
 
                 await UniTask.Delay(TimeSpan.FromSeconds(delayCombat), cancellationToken: ct);
 
-                startedAmbushInteraction = true;
-                _player.ResolveCurrentNode();
+                rewardRoom.HideAmbushVfx();
+                await PlayRewardRoomAmbushEnemyInteractionAsync(rewardRoom, enemy, node, ct);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
-                if (!startedAmbushInteraction && !_player.StateMachine.IsState<PlayerDeadState>())
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
                 {
                     _player.SetInputEnabled(true);
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                     _player.RefreshReachableGroundRings();
                 }
             }
+        }
+
+        private async UniTask PlayRewardRoomAmbushEnemyInteractionAsync(
+            RewardRoomEntity rewardRoom,
+            EnemyEntity enemy,
+            MapNode node,
+            CancellationToken ct)
+        {
+            if (enemy == null)
+                return;
+
+            var startPower = _player.CurrentPower;
+            var damage = Mathf.Max(0, enemy.Power);
+            var playerDied = false;
+
+            enemy.FaceTarget(_player.transform.position);
+
+            async UniTask PlayHitsAsync()
+            {
+                playerDied = await PlayRewardRoomAmbushEnemyHitsAsync(enemy, startPower, damage, ct);
+            }
+
+            await UniTask.WhenAll(enemy.PlayAttackAsync(ct), PlayHitsAsync());
+
+            await UniTask.Delay(TimeSpan.FromSeconds(0.1f), cancellationToken: ct);
+
+            if (rewardRoom != null)
+            {
+                rewardRoom.PlayAmbushCloseVFXAsync(CancellationToken.None).Forget();
+            }
+
+            await UniTask.Delay(TimeSpan.FromSeconds(rewardRoom.AmbushDelayVFX), cancellationToken: ct);
+
+            if (!playerDied)
+            {
+                rewardRoom.MarkAmbushResolved();
+                rewardRoom.Collect();
+            }
+
+            ResolveAmbushEnemy(enemy, !playerDied);
+            _player.RefreshSortingForCurrentNode();
+
+            if (!playerDied)
+                return;
+
+            _player.StateMachine.DeadState.SetDeathContext(damage + 1, node);
+            EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
+            _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
+        }
+
+        private async UniTask<bool> PlayRewardRoomAmbushEnemyHitsAsync(
+            EnemyEntity enemy,
+            int startPower,
+            int damage,
+            CancellationToken ct)
+        {
+            var hitEvents = BuildAmbushEnemyHitEvents(enemy);
+
+            var elapsed = 0f;
+            for (var i = 0; i < hitEvents.Count; i++)
+            {
+                var hitEvent = hitEvents[i];
+                var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
+                var wait = Mathf.Max(0f, delay - elapsed);
+                if (wait > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+
+                elapsed = delay;
+                ApplyAmbushEnemyHitFeedback(hitEvent);
+
+                var isFinalHit = i == hitEvents.Count - 1;
+                if (!isFinalHit)
+                {
+                    _player.PlayHurtAsync(ct).Forget();
+                    continue;
+                }
+
+                var finalPower = Mathf.Max(0, startPower - damage);
+                _player.SetPower(finalPower, false, false);
+
+                if (finalPower <= 0)
+                {
+                    _player.PlayHitFeedbackAsync(ct).Forget();
+                    await _player.PlayDieAsync(ct);
+                    return true;
+                }
+
+                await _player.PlayHurtAsync(ct);
+            }
+
+            return false;
+        }
+
+        private static List<AttackHitEvent> BuildAmbushEnemyHitEvents(EnemyEntity enemy)
+        {
+            var result = new List<AttackHitEvent>();
+            var hitEvents = enemy?.GetAttackHitEvents();
+
+            if (hitEvents != null)
+            {
+                foreach (var hitEvent in hitEvents)
+                {
+                    if (hitEvent != null && !hitEvent.playTargetHurt)
+                        continue;
+
+                    result.Add(hitEvent ?? new AttackHitEvent());
+                }
+            }
+
+            if (result.Count == 0)
+                result.Add(new AttackHitEvent());
+            
+            return result;
+        }
+
+        private static void ApplyAmbushEnemyHitFeedback(AttackHitEvent hitEvent)
+        {
+            if (hitEvent?.shakeCamera == true)
+                GameManager.Instance?.PlayShake(hitEvent.shakeForce);
+        }
+
+        private static void ResolveAmbushEnemy(EnemyEntity enemy, bool invokeEvent)
+        {
+            if (enemy == null || !enemy.IsActive)
+                return;
+
+            if (invokeEvent)
+            {
+                EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent
+                {
+                    NodeId = enemy.OccupiedNode?.NodeId,
+                    PowerGained = 0
+                });
+            }
+
+            enemy.OnDefeated(false);
         }
 
         private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)
@@ -479,7 +630,7 @@ namespace HeroTower.Player
                 case RewardRoomRewardType.Key:
                     if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
                         return;
-                    
+
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
                     {
                         ItemType = ItemType.Key,
@@ -561,13 +712,13 @@ namespace HeroTower.Player
             try
             {
                 bool success = await RewardedAdsAwaiter.ShowAsync("REWARD_ITEM_" + item.EntityId, ct);
-                
+
                 if (!success)
                 {
                     _player.SetProjectedPower(_player.CurrentPower);
                     RemoveSkippedRewardedAdItem(item);
                     _player.SpineAnimator.PlayIdle();
-                    
+
                     GameLogger.Log("[RewardedAd] Item reward skipped. Reward was not granted.");
                     return;
                 }
@@ -580,7 +731,9 @@ namespace HeroTower.Player
 
                 await CollectItemsAsync(new List<ItemEntity> { item }, ct);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
