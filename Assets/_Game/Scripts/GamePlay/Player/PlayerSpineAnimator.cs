@@ -23,6 +23,10 @@ namespace HeroTower.Player
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
         [SerializeField] private ArrowProjectile arrowProjectile;
 
+        [Header("Teleport VFX")]
+        [SerializeField, Min(0f)] private float teleportOutDuration = 0.15f;
+        [SerializeField, Min(0f)] private float teleportInDuration = 0.18f;
+        
         private const string AnimIdle = "idle";
         private const string AnimMove = "move";
         private const string AnimHurt = "hurt";
@@ -30,15 +34,14 @@ namespace HeroTower.Player
         private const string AnimDanceWin = "dance_win";
         private const string AnimDanceReward = "dance_reward";
         private Tween _activeMotionTween;
-        private Vector3 _defaultMotionLocalPosition;
-        private bool _hasDefaultMotionLocalPosition;
         private TrackEntry _pausedMotionTrack;
         private float _pausedMotionTrackTimeScale = 1f;
         private int _flashVersion;
         private bool _hasFlashRestoreColor;
         private Color _flashRestoreColor;
+        private Tween _teleportScaleTween;
 
-        private void Awake() => CacheDefaultMotionLocalPosition();
+        private Vector3 _teleportScale;
 
         public static string GetDefaultAttackAnim(WeaponType weapon, bool isA) => weapon switch
         {
@@ -62,7 +65,6 @@ namespace HeroTower.Player
             var steps = GetAttackSteps(weaponData, isA);
             var motionRoot = GetModelMotionRoot();
             var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
-            CacheDefaultMotionLocalPosition();
             var motionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var motionTasks = new List<UniTask>();
 
@@ -116,17 +118,6 @@ namespace HeroTower.Player
         {
             if (modelMotionRoot != null) return modelMotionRoot;
             return skeletonAnimation != null ? skeletonAnimation.transform : null;
-        }
-
-        private void CacheDefaultMotionLocalPosition()
-        {
-            if (_hasDefaultMotionLocalPosition) return;
-
-            var motionRoot = GetModelMotionRoot();
-            if (motionRoot == null) return;
-
-            _defaultMotionLocalPosition = motionRoot.localPosition;
-            _hasDefaultMotionLocalPosition = true;
         }
 
         private async UniTask PlayStepMotionAsync(
@@ -346,6 +337,62 @@ namespace HeroTower.Player
                 }
             }
         }
+        
+        public async UniTask PlayTeleportOutAsync(CancellationToken ct)
+        {
+            var motionRoot = GetModelMotionRoot();
+            _teleportScale = motionRoot != null ? motionRoot.localScale : Vector3.one;
+
+            _teleportScaleTween?.Kill();
+            _teleportScaleTween = DOVirtual.Float(1f, 0f, teleportOutDuration,
+                    t => ApplyTeleportVisualState(t, _teleportScale, motionRoot))
+                .SetEase(Ease.InSine);
+
+            try
+            {
+                await _teleportScaleTween.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        public async UniTask PlayTeleportInAsync(CancellationToken ct)
+        {
+            var motionRoot = GetModelMotionRoot();
+
+            if (motionRoot.localScale != Vector3.zero) motionRoot.localScale = Vector3.zero;
+            
+            _teleportScaleTween?.Kill();
+            _teleportScaleTween = DOVirtual.Float(0f, 1f, teleportInDuration,
+                    t => ApplyTeleportVisualState(t, _teleportScale, motionRoot))
+                .SetEase(Ease.OutSine);
+
+            try
+            {
+                await _teleportScaleTween.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                motionRoot.localScale = _teleportScale;
+                var skeleton = skeletonAnimation?.Skeleton;
+                if (skeleton != null)
+                    skeleton.A = 1;
+            }
+        }
+
+        private void ApplyTeleportVisualState(float t, Vector3 baseScale, Transform motionRoot)
+        {
+            if (motionRoot != null)
+                motionRoot.localScale = baseScale * Mathf.Max(0f, t);
+
+            var skeleton = skeletonAnimation?.Skeleton;
+            if (skeleton != null)
+                skeleton.A = Mathf.Clamp01(t);
+        }
 
         public UniTask PlayDieAsync(CancellationToken ct) => PlayOneShotAsync(AnimDie, ct);
 
@@ -488,9 +535,12 @@ namespace HeroTower.Player
             RestorePausedMotionAnimation();
             ResetHitFlash();
 
-            var motionRoot = GetModelMotionRoot();
-            if (motionRoot != null)
-                motionRoot.localPosition = _hasDefaultMotionLocalPosition ? _defaultMotionLocalPosition : Vector3.zero;
+            _teleportScaleTween?.Kill();  
+            _teleportScaleTween = null;   
+
+            var skeleton = skeletonAnimation?.Skeleton;
+            if (skeleton != null)
+                skeleton.A = 1f;  
         }
 
         private static IReadOnlyList<WeaponAttackStep> GetAttackSteps(WeaponDataSO weaponData, bool isA)

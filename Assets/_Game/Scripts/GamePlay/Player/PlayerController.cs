@@ -379,6 +379,13 @@ namespace HeroTower.Player
         {
             MovementModule?.TeleportToNode(node, forceIdle, offset);
         }
+        
+        public UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
+        {
+            return MovementModule != null
+                ? MovementModule.TeleportToNodeWithEffectAsync(node, teleportOffset, ct)
+                : UniTask.CompletedTask;
+        }
         #endregion
 
         // Private API
