@@ -619,6 +619,9 @@ namespace HeroTower.Editor
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
+            
+            if (_tab == AuthoringTab.Entities)        
+                DrawSelectedNodeTeleportOffsetHandles();
         }
 
         private void HandleTerrainSceneInput()
@@ -1547,6 +1550,47 @@ namespace HeroTower.Editor
         private static bool NodeHasTeleportGate(NodeSpawnConfig cfg)
         {
             return cfg?.entities != null && cfg.entities.Exists(e => e?.data is TeleportGateDataSO);
+        }
+        
+        private void DrawSelectedNodeTeleportOffsetHandles()
+        {
+            if (_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId)) return;
+
+            var cfg = FindNodeSpawn(_selectedNodeId);
+            if (cfg?.entities == null || cfg.entities.Count == 0) return;
+            if (!NodeHasTeleportGate(cfg)) return; 
+
+            var node = FindNodeById(_selectedNodeId);
+            if (node == null) return;
+
+            var nodePos = node.transform.position;
+
+            for (var i = 0; i < cfg.entities.Count; i++)
+            {
+                var entry = cfg.entities[i];
+                if (entry?.data is not TeleportGateDataSO) continue;
+
+                var offset = entry.teleportOffset;
+                var current = nodePos + new Vector3(offset.x, offset.y, 0f);
+                var hSize = HandleUtility.GetHandleSize(current) * 0.15f;
+
+                Handles.color = new Color(1f, 0.55f, 0.1f, 1f);  
+                EditorGUI.BeginChangeCheck();
+                var newPos = Handles.FreeMoveHandle(current, hSize, Vector3.zero, Handles.SphereHandleCap);
+
+                if (EditorGUI.EndChangeCheck())
+                {
+                    Undo.RecordObject(_levelConfig, "Move Teleport Offset");
+                    entry.teleportOffset = new Vector2(newPos.x - nodePos.x, newPos.y - nodePos.y);
+                    EditorUtility.SetDirty(_levelConfig);
+                    Repaint(); 
+                }
+
+                Handles.Label(current + Vector3.up * (hSize * 1.6f), $"Teleport Offset [{i}]",
+                    new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = new Color(1f, 0.7f, 0.3f) } });
+
+                Handles.color = Color.white;
+            }
         }
         
         private Vector3 CellToWorld(Vector2Int cell)
