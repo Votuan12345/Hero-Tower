@@ -31,6 +31,8 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_3
@@ -41,16 +43,20 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_4
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 500
+      powerOverride: 600
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_5
@@ -61,16 +67,20 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_6
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 100
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+      powerOverride: 10
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 1, y: 0}
   - nodeId: Node_7
@@ -81,16 +91,22 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 100
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 10
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: -2, y: -3}
     - {x: 0, y: -1}
@@ -99,24 +115,22 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 50
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 100
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 50
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2, y: 0}
-    - {x: 2, y: 2}
-    - {x: -2, y: -2}
+    - {x: 1.7715645, y: 0.8121424}
+    - {x: -2.137064, y: -1.8172526}
   - nodeId: Node_9
     faceRight: 1
     entities:
@@ -125,24 +139,22 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_10
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: 30
+    - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
+      powerOverride: 600
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: 30
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
+    - {x: 0, y: 0}
   - nodeId: Node_11
     faceRight: 1
     entities:
@@ -151,31 +163,55 @@ MonoBehaviour:
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 1
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_12
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 75
+    - data: {fileID: 11400000, guid: 55c70396bbdb0194798db3d743efaf3c, type: 2}
+      powerOverride: 50
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
-      powerOverride: 75
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 1.07, y: 2.64}
-    - {x: -1.02, y: 0.3}
+    - {x: 0.4222355, y: 0.66089135}
   - nodeId: Node_13
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 600
+      powerOverride: 300
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_14
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 759fa877436ee7c40bae8dcabbe0c003, type: 2}
+      powerOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: 1
+      teleportOffset: {x: 3.4062815, y: -2.3843937}
+    offsets:
+    - {x: 0, y: 0}
+  - nodeId: Node_15
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 759fa877436ee7c40bae8dcabbe0c003, type: 2}
+      powerOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: 1
+      teleportOffset: {x: 2.3334007, y: -1.5353746}
     offsets:
     - {x: 0, y: 0}
