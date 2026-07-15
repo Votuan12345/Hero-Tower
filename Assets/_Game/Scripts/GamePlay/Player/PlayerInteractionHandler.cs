@@ -363,11 +363,12 @@ namespace HeroTower.Player
             }
             finally
             {
-                _player.SetInputEnabled(true);
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
-
-                _player.RefreshReachableGroundRings();
+                    _player.RefreshReachableGroundRings();
+                }
             }
         }
 
@@ -631,8 +632,23 @@ namespace HeroTower.Player
                 return;
             }
 
-            _player.TeleportToNode(partner.OccupiedNode, offset: gate.TeleportOffset);
-            _player.RefreshReachableGroundRings();
+            TeleportWithEffectAsync(partner.OccupiedNode, partner.TeleportOffset).Forget();
+        }
+        
+        private async UniTaskVoid TeleportWithEffectAsync(MapNode destinationNode, Vector2 teleportOffset)
+        {
+            _player.SetInputEnabled(false);
+
+            try
+            {
+                await _player.TeleportToNodeWithEffectAsync(destinationNode, teleportOffset, _player.InteractionToken);
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                _player.RefreshReachableGroundRings();
+                _player.SetInputEnabled(true);
+            }
         }
 
         private readonly struct VisibleRewardRoomReward

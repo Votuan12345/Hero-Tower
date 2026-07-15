@@ -198,6 +198,8 @@ namespace HeroTower.Player
 
             float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
 
+            GameLogger.Log("Current Speed: " + effectiveMoveSpeed);
+                
             _moveTween?.Kill();
             _lastPosition = transform.position;
             _moveTween = transform
@@ -290,6 +292,38 @@ namespace HeroTower.Player
             player.SpineAnimator?.PlayIdle();
 
             if (forceIdle && !player.StateMachine.IsState<PlayerDeadState>())
+                player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true);
+        }
+        
+        public async UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
+        {
+            if (!ResolvePlayer() || node == null)
+                return;
+
+            CancelMovementPreview();
+            _moveTween?.Kill();
+            pathVisualizer?.HidePath();
+            player.ClearHoverFromMovement();
+            player.ClearProjectedPower();
+            player.SpineAnimator?.PlayIdle();
+            
+            if (player.SpineAnimator != null)
+                await player.SpineAnimator.PlayTeleportOutAsync(ct);
+
+            player.SetCurrentNodeFromMovement(node);
+            node.MarkVisited();
+            
+            transform.position = node.transform.position + (Vector3)teleportOffset;
+            transform.rotation = _initialRotation;
+            _lastPosition = transform.position;
+            _currentMoveAnchorWorld = transform.position;
+            _currentWorldPath = Array.Empty<Vector3>();
+            RefreshSortingForNode(player.CurrentNode);
+
+            if (player.SpineAnimator != null)
+                await player.SpineAnimator.PlayTeleportInAsync(ct);
+
+            if (!player.StateMachine.IsState<PlayerDeadState>())
                 player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true);
         }
 
