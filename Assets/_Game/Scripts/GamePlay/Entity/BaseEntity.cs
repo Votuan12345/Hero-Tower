@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using EPOOutline;
 using HeroTower.Core;
@@ -8,13 +9,16 @@ using Sirenix.OdinInspector;
 using Spine.Unity;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.UI;
 
 namespace HeroTower.Entities
 {
     public abstract class BaseEntity : MonoBehaviour, IMapEntity
     {
         [SerializeField] protected Transform model;
-        [SerializeField] protected PowerDisplay _powerDisplay;
+        [FormerlySerializedAs("_powerDisplay")] 
+        [SerializeField] protected PowerDisplay powerDisplay;
         [SerializeField] protected List<Renderer> renderers = new();
         [SerializeField] protected List<Renderer> effectFloorRenderers = new();
         [SerializeField] protected List<GameObject> disableObjectsWhenDead = new();
@@ -27,10 +31,10 @@ namespace HeroTower.Entities
         [SerializeField] protected float rendererPositionSplitDistance = 0.2f;
         [SerializeField] protected int rendererSortingMaxBackOffset = 2;
         
-        [Header("Highlight")] [SerializeField] protected GameObject OutlineOb;
-        [SerializeField] protected Color spineHighlightColor = new(1f, 0.85f, 0.15f, 1f);
-        [SerializeField] protected List<SkeletonAnimation> spineHighlightTargets = new();
-
+        [Header("HighLight")]
+        [SerializeField] protected List<Outlinable> outlinables = new();
+        [SerializeField] protected List<GameObject> highlightObjects = new();
+        
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
@@ -51,7 +55,6 @@ namespace HeroTower.Entities
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
-        protected readonly Dictionary<SkeletonAnimation, Color> _spineHighlightRestoreColors = new();
         protected readonly List<RendererSortingGroup> _rendererSortingGroups = new();
         protected Tween _groundRingTween;
         protected Vector3 _groundRingInitialScale = Vector3.one;
@@ -187,12 +190,17 @@ namespace HeroTower.Entities
             CurrentSortingOrder = order;
             var minRendererOrder = ApplyRendererSorting(order);
 
+            SetFloorOrderSorting(minRendererOrder);
+        }
+
+        public virtual void SetFloorOrderSorting(int minRendererOrder, int orderInt = 1)
+        {
             foreach (var effectRenderer in effectFloorRenderers)
             {
                 if(effectRenderer == null) continue;
 
                 effectRenderer.sortingLayerName = GameConst.EntitySortingLayer;
-                effectRenderer.sortingOrder = minRendererOrder - 1;
+                effectRenderer.sortingOrder = minRendererOrder - orderInt;
             }
         }
 
@@ -282,91 +290,72 @@ namespace HeroTower.Entities
 
         protected virtual void UpdateCurrentPowerText()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
 
-            if (Power <= 0) _powerDisplay.Show(string.Empty);
-            else _powerDisplay.Show(Power.ToString());
+            if (Power <= 0) powerDisplay.Show(string.Empty);
+            else powerDisplay.Show(Power.ToString());
         }
 
         public virtual void SetPowerTextVisible(bool visible)
         {
             if (!_isSetPowerDisplay) return;
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
             
-            _powerDisplay.gameObject.SetActive(visible);
+            powerDisplay.gameObject.SetActive(visible);
         }
 
         public virtual float GetDisplayHeight() => _data != null ? Mathf.Max(0.1f, _data.powerTextOffsetY) : 1f;
 
         public virtual void RefreshPowerTextVisual()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
             SetLocalPositionPower();
             SetBgPowerDisplay();
         }
 
         public virtual void SetLocalPositionPower()
         {
-            if (_powerDisplay == null) return;
-            var p = _powerDisplay.transform.localPosition;
+            if (powerDisplay == null) return;
+            var p = powerDisplay.transform.localPosition;
             p.y = GetDisplayHeight();
-            _powerDisplay.SetLocalPosition(p);
+            powerDisplay.SetLocalPosition(p);
         }
 
         public virtual void SetBgPowerDisplay()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
 
             if (UseRedPowerDisplayBg)
-                _powerDisplay.SetSpriteRed();
+                powerDisplay.SetSpriteRed();
             else
-                _powerDisplay.SetSpriteBlue();
+                powerDisplay.SetSpriteBlue();
         }
 
         public virtual void SetOutline(bool enabled)
         {
-            if (HasSpineHighlightTargets)
+            if (outlinables != null && outlinables.Count > 0)
             {
-                SetOutlineObject(false);
-                SetSpineHighlight(enabled);
-                return;
-            }
-
-            SetOutlineObject(enabled);
-        }
-
-        protected bool HasSpineHighlightTargets => spineHighlightTargets != null && spineHighlightTargets.Count > 0;
-
-        protected virtual void SetOutlineObject(bool enabled)
-        {
-            if (OutlineOb != null)
-                OutlineOb.SetActive(enabled);
-        }
-
-        protected virtual void SetSpineHighlight(bool enabled)
-        {
-            foreach (var target in spineHighlightTargets)
-            {
-                var skeleton = target != null ? target.Skeleton : null;
-                if (skeleton == null) continue;
-
-                if (enabled)
+                foreach (var outline in outlinables)
                 {
-                    if (!_spineHighlightRestoreColors.ContainsKey(target))
-                        _spineHighlightRestoreColors[target] = GetSkeletonColor(target);
-
-                    SetSkeletonColor(target, spineHighlightColor);
-                }
-                else if (_spineHighlightRestoreColors.TryGetValue(target, out var restoreColor))
-                {
-                    SetSkeletonColor(target, restoreColor);
+                    if (outline != null && outline.enabled != enabled)
+                    {
+                        outline.enabled = enabled;
+                    }
                 }
             }
 
-            if (!enabled)
-                _spineHighlightRestoreColors.Clear();
+            if (highlightObjects != null && highlightObjects.Count > 0)
+            {
+                foreach (var obj in highlightObjects)
+                {
+                    if (obj != null && obj.activeSelf != enabled)
+                    {
+                        obj.SetActive(enabled);
+                    }
+                }
+            }
         }
-
+        
         protected static Color GetSkeletonColor(SkeletonAnimation target)
         {
             var skeleton = target.Skeleton;
@@ -396,8 +385,8 @@ namespace HeroTower.Entities
         [Button("Find PowerDisplay")]
         protected virtual void FindPowerDisplay()
         {
-            _powerDisplay = GetComponentInChildren<PowerDisplay>(true);
-            _powerDisplay.gameObject.SetActive(false);
+            powerDisplay = GetComponentInChildren<PowerDisplay>(true);
+            powerDisplay.gameObject.SetActive(false);
         }
 
         [Button("Find Mesh Renderers")]
@@ -423,26 +412,13 @@ namespace HeroTower.Entities
             }
         }
 
-        [Button("Find Spine")]
-        protected virtual void FindSpineAnimator()
+        [Button("Find OutLines")]
+        protected void FindOutlines()
         {
             if (model == null) return;
-            
-            spineHighlightTargets.Clear();
-            spineHighlightTargets.Add(model.GetComponent<SkeletonAnimation>());
 
-            if (spineHighlightTargets.Count == 0)
-            {
-                var child = model.transform.GetChild(0);
-                if (child == null) return;
-                
-                spineHighlightTargets.Add(child.GetComponent<SkeletonAnimation>());
-            }
-
-            if (spineHighlightTargets.Count >= 1)
-            {
-                OutlineOb = null;
-            }
+            outlinables.Clear();
+            outlinables.AddRange(model.GetComponentsInChildren<Outlinable>(true));
         }
 
         [Button("Find And Set Shadow")]

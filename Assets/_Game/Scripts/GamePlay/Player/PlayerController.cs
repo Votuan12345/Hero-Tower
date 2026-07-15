@@ -375,9 +375,9 @@ namespace HeroTower.Player
                 await MovementModule.MoveToNodeWithoutInteractionAsync(destination, ct);
         }
 
-        public void TeleportToNode(MapNode node, bool forceIdle = true)
+        public void TeleportToNode(MapNode node, bool forceIdle = true, Vector2 offset = default(Vector2))
         {
-            MovementModule?.TeleportToNode(node, forceIdle);
+            MovementModule?.TeleportToNode(node, forceIdle, offset);
         }
         #endregion
 

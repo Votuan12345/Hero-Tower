@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8153619900722948254}
   - component: {fileID: 5366182746249117846}
   - component: {fileID: 882457027571033532}
+  - component: {fileID: 1917681584438155623}
   m_Layer: 0
   m_Name: ModelIdle
   m_TagString: Untagged
@@ -130,6 +131,18 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &1917681584438155623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2040990371803268868}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &2535653927382437404
 GameObject:
   m_ObjectHideFlags: 0
@@ -208,19 +221,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   model: {fileID: 6008050131359910336}
-  _powerDisplay: {fileID: 5850460318483486404}
+  powerDisplay: {fileID: 5850460318483486404}
   renderers:
   - {fileID: 5366182746249117846}
   - {fileID: 272106752262667026}
   effectFloorRenderers: []
+  disableObjectsWhenDead: []
   groundRing: {fileID: 4652662583086249121}
   groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
-  OutlineOb: {fileID: 0}
-  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
-  spineHighlightTargets:
-  - {fileID: 882457027571033532}
+  outlinables:
+  - {fileID: 3355696926454183541}
   vfxSlot: {fileID: 1116110392059000472}
   _spineAnimator: {fileID: 3674110075682003231}
   hitVfxSlot: {fileID: 5960357731631964062}
@@ -236,6 +248,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6008050131359910336}
   - component: {fileID: 3674110075682003231}
+  - component: {fileID: 3355696926454183541}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -275,6 +288,58 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainSkeleton: {fileID: 882457027571033532}
   dieSkeleton: {fileID: 3207520284606472066}
+--- !u!114 &3355696926454183541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4627790096358500018}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fe91dc294731a9428c0941ea7579110, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  complexMaskingMode: 0
+  drawingMode: 1
+  outlineLayer: 0
+  outlineTargets:
+  - CutoutMask: 8
+    renderer: {fileID: 5366182746249117846}
+    SubmeshIndex: 1
+    BoundsMode: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0.5, y: 0.5, z: 0.5}
+    CutoutThreshold: 0.5
+    CullMode: 2
+    cutoutTextureName: _MainTex
+    cutoutTextureIndex: 0
+  renderStyle: 1
+  outlineParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
+  backParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
+  frontParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
 --- !u!1 &5759390387827965983
 GameObject:
   m_ObjectHideFlags: 0
@@ -610,7 +675,11 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6501449029566104059, guid: 2a680417cef0b2444a26c829d9277212,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 48401255959569041}
   m_SourcePrefab: {fileID: 100100000, guid: 2a680417cef0b2444a26c829d9277212, type: 3}
 --- !u!4 &161904156641676448 stripped
 Transform:
@@ -618,6 +687,24 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 5320905811940113236}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1436207201824340655 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6501449029566104059, guid: 2a680417cef0b2444a26c829d9277212,
+    type: 3}
+  m_PrefabInstance: {fileID: 5320905811940113236}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &48401255959569041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1436207201824340655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &8297729904463493261
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -704,7 +791,11 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3726419271085313068, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7570397289969008094}
   m_SourcePrefab: {fileID: 100100000, guid: 2acd79ceb867f5e46ac9ed909ffbcee4, type: 3}
 --- !u!4 &4542492410868785137 stripped
 Transform:
@@ -718,3 +809,15 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 8297729904463493261}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7570397289969008094
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4652662583086249121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

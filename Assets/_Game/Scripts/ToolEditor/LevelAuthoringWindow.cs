@@ -113,6 +113,8 @@ namespace HeroTower.Editor
         private const string PrefCustomCellWidth = PrefPrefix + "CustomCellWidth";
         private const string PrefCustomCellHeight = PrefPrefix + "CustomCellHeight";
 
+        private static readonly List<LevelAuthoringWindow> _openWindows = new();
+        
         [MenuItem("HeroTower/Level Authoring Tool")]
         public static void Open()
         {
@@ -125,12 +127,41 @@ namespace HeroTower.Editor
             LoadEditorPrefs();
             SceneView.duringSceneGui += OnSceneGUI;
             RebuildTerrainCache();
+            EditorApplication.hierarchyChanged += HandleHierarchyChanged;
+            _openWindows.Add(this);
         }
 
         private void OnDisable()
         {
             SaveEditorPrefs();
             SceneView.duringSceneGui -= OnSceneGUI;
+            EditorApplication.hierarchyChanged -= HandleHierarchyChanged;
+            _openWindows.Remove(this);
+        }
+        
+        private void OnFocus()
+        {
+            _entityCatalogLoaded = false;
+            RebuildTerrainCache();
+            Repaint();
+        }
+        
+        private void HandleHierarchyChanged()
+        {
+            if (_terrainRoot == null) 
+                RebuildTerrainCache();
+
+            Repaint();
+        }
+        
+        public static void InvalidateAllOpenWindows()
+        {
+            foreach (var w in _openWindows)
+            {
+                if (w == null) continue;
+                w._entityCatalogLoaded = false;
+                w.Repaint();
+            }
         }
 
         private void LoadEditorPrefs()
@@ -173,6 +204,13 @@ namespace HeroTower.Editor
                 case AuthoringTab.Validate:
                     DrawValidateTab();
                     break;
+            }
+            
+            if (GUILayout.Button("Refresh", GUILayout.Width(70)))
+            {
+                _entityCatalogLoaded = false;
+                RebuildTerrainCache();
+                Repaint();
             }
 
             EditorGUILayout.EndScrollView();
@@ -1380,8 +1418,19 @@ namespace HeroTower.Editor
 
             if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
             while (cfg.offsets.Count < cfg.entities.Count) cfg.offsets.Add(Vector2.zero);
-
-            var nextFaceRight = EditorGUILayout.Toggle("NodeFaceRight", cfg.faceRight);
+            
+            bool nextFaceRight;
+            if (NodeHasTeleportGate(cfg))
+            {
+                var index = cfg.faceRight ? 1 : 0;
+                var nextIndex = GUILayout.Toolbar(index, new[] { "Horizontal", "Vertical" });
+                nextFaceRight = nextIndex == 1;
+            }
+            else
+            {
+                nextFaceRight = EditorGUILayout.Toggle("NodeFaceRight", cfg.faceRight);
+            }
+            
             if (nextFaceRight != cfg.faceRight)
             {
                 Undo.RecordObject(_levelConfig, "Edit node face direction");
@@ -1416,9 +1465,16 @@ namespace HeroTower.Editor
                 var nextItemTypeOverride = entry.itemTypeOverride;
                 var nextRequireRewardedAd = entry.requireRewardedAd;
                 var nextOffset = cfg.offsets[i];
-
+                var nextTeleportPairId = entry.teleportPairId;
+                var nextTeleportOffset = entry.teleportOffset;
+                
                 DrawEntityDataPopup(ref nextData, "Entity");
-                nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
+                
+                if (nextData is not TeleportGateDataSO)  
+                {
+                    nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
+                }
+                
                 if (nextData is ItemDataSO)
                 {
                     nextUseItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", nextUseItemTypeOverride);
@@ -1429,7 +1485,13 @@ namespace HeroTower.Editor
                 {
                     nextUseItemTypeOverride = false;
                 }
-
+                
+                if (nextData is TeleportGateDataSO)
+                {
+                    nextTeleportPairId = EditorGUILayout.IntField("Pair Id Override (-1 = mặc định SO)", nextTeleportPairId);
+                    nextTeleportOffset = EditorGUILayout.Vector2Field("Teleport Offset", nextTeleportOffset);
+                }
+                
                 if (CanRequireRewardedAd(nextData))
                 {
                     nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
@@ -1444,6 +1506,11 @@ namespace HeroTower.Editor
                     var coinReward = nextPowerOverride >= 0 ? nextPowerOverride : endRoomData.coinReward;
                     EditorGUILayout.LabelField("Coin Reward", coinReward.ToString(), EditorStyles.miniLabel);
                 }
+                else if (nextData is TeleportGateDataSO gateDataForLabel) 
+                {
+                    var effectivePairId = nextTeleportPairId >= 0 ? nextTeleportPairId : gateDataForLabel.teleportPairId;
+                    EditorGUILayout.LabelField("Teleport Pair Id", nextTeleportPairId.ToString(), EditorStyles.miniLabel);
+                }
                 else
                 {
                     EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
@@ -1454,6 +1521,8 @@ namespace HeroTower.Editor
                     nextUseItemTypeOverride != entry.useItemTypeOverride ||
                     nextItemTypeOverride != entry.itemTypeOverride ||
                     nextRequireRewardedAd != entry.requireRewardedAd ||
+                    nextTeleportPairId != entry.teleportPairId ||
+                    nextTeleportOffset != entry.teleportOffset ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1462,6 +1531,8 @@ namespace HeroTower.Editor
                     entry.useItemTypeOverride = nextUseItemTypeOverride;
                     entry.itemTypeOverride = nextItemTypeOverride;
                     entry.requireRewardedAd = nextRequireRewardedAd;
+                    entry.teleportPairId = nextTeleportPairId;
+                    entry.teleportOffset = nextTeleportOffset;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }
@@ -1473,6 +1544,11 @@ namespace HeroTower.Editor
             EditorGUILayout.EndVertical();
         }
 
+        private static bool NodeHasTeleportGate(NodeSpawnConfig cfg)
+        {
+            return cfg?.entities != null && cfg.entities.Exists(e => e?.data is TeleportGateDataSO);
+        }
+        
         private Vector3 CellToWorld(Vector2Int cell)
         {
             var (cw, ch) = GetGridSize();

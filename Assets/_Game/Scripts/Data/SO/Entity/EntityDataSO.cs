@@ -37,7 +37,7 @@ namespace HeroTower.Entities
         [ShowIf(nameof(IsEnemyData))] 
         [Header("VFX Targeting")]
         public float divineSwordOffsetY = 9f;
-
+        
         protected bool IsEnemyData => this is EnemyDataSO;
 
         protected bool UsesAddressableRuntimePrefab =>

@@ -27,8 +27,8 @@ namespace HeroTower.Entities
 
         protected override void UpdateCurrentPowerText()
         {
-            if (_powerDisplay == null) return;
-            _powerDisplay.Show(_value <= 0 ? string.Empty : ZString.Concat("+", _value));
+            if (powerDisplay == null) return;
+            powerDisplay.Show(_value <= 0 ? string.Empty : ZString.Concat("+", _value));
         }
 
         public void Collect()

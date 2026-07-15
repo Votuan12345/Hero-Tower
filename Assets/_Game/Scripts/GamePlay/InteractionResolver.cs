@@ -17,7 +17,8 @@ namespace HeroTower.Gameplay
         KeyCollected,
         PrincessRescued,
         EndRoomReached,
-        RewardRoomCollected
+        RewardRoomCollected,
+        TeleportGateReached
     }
 
     public struct InteractionResult
@@ -59,6 +60,8 @@ namespace HeroTower.Gameplay
 
             if (HasCombatTarget(node))
                 result = ResolveCombat(node, playerPower);
+            else if (node.Entities.OfType<TeleportGateEntity>().Any())         
+                result = new InteractionResult { ResultType = InteractionResultType.TeleportGateReached };
             else if (node.Entities.OfType<ItemEntity>().FirstOrDefault() is { } item)
                 result = ResolveItem(item, playerPower);
             else if (node.Entities.OfType<RewardRoomEntity>().Any())

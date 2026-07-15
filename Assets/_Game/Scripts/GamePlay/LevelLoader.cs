@@ -342,6 +342,7 @@ namespace HeroTower.Level
                 CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex),
                 EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, entry.powerOverride, spawnIndex),
                 RewardRoomDataSO rewardRoom => _spawner.SpawnRewardRoom(rewardRoom, node, spawnPos, faceRight, spawnIndex),
+                TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), entry.teleportOffset, spawnIndex),
                 _                           => null
             };
         }

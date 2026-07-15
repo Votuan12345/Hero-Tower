@@ -14,6 +14,7 @@ namespace HeroTower.Level
         public EntityDataSO data;
 
         [Tooltip("-1 = dùng power/value mặc định từ SO")]
+        [HideIf(nameof(HidePowerOverride))]
         public int powerOverride = -1;
 
         [HideIf(nameof(HideItemTypeOverride))]
@@ -26,6 +27,14 @@ namespace HeroTower.Level
         [Tooltip("Nếu bật, player phải xem rewarded ads thành công mới nhận item này.")]
         public bool requireRewardedAd = false;
 
+        [HideIf(nameof(HideTeleportPairId))]
+        [Tooltip("-1 = dùng Pair Id mặc định từ SO. Chỉ set giá trị khác khi cần tách cặp riêng (map có > 2 cổng cùng loại).")]
+        public int teleportPairId = -1;
+
+        [HideIf(nameof(HideTeleportPairId))]
+        public Vector2 teleportOffset = Vector2.zero;
+        
+        private bool HideTeleportPairId() => data is not TeleportGateDataSO;
         public int GetEffectivePower()
         {
             if (data == null) return 0;
@@ -44,7 +53,15 @@ namespace HeroTower.Level
             if (data is not CoinEntityDataSO coinEntityData) return 0;
             return powerOverride > 0 ? powerOverride : coinEntityData.coinValue;
         }
+        
+        public int GetEffectiveTeleportPairId()
+        {
+            if (data is not TeleportGateDataSO gate) return -1;
+            return teleportPairId >= 0 ? teleportPairId : gate.teleportPairId;
+        }
 
+        private bool HidePowerOverride => data is not ItemDataSO and not EnemyDataSO and not CoinEntityDataSO;
+        
         public ItemType? GetEffectiveItemType() =>
             useItemTypeOverride ? itemTypeOverride : null;
 

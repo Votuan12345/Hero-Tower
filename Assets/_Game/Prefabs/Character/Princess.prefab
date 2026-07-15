@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8052555500135493242}
   - component: {fileID: 2065884774498425797}
   - component: {fileID: 3356742902284628532}
+  - component: {fileID: 6088339972492434868}
   m_Layer: 0
   m_Name: ModelIdle
   m_TagString: Untagged
@@ -127,6 +128,18 @@ MonoBehaviour:
   _animationName: 
   loop: 1
   timeScale: 1
+--- !u!114 &6088339972492434868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933175492751312500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4572245580607033416
 GameObject:
   m_ObjectHideFlags: 0
@@ -173,17 +186,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   model: {fileID: 2358714655498796844}
-  _powerDisplay: {fileID: 0}
+  powerDisplay: {fileID: 0}
   renderers:
   - {fileID: 2065884774498425797}
   - {fileID: 6572301586595864205}
   effectFloorRenderers: []
+  disableObjectsWhenDead: []
+  groundRing: {fileID: 0}
+  groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
-  OutlineOb: {fileID: 0}
-  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
-  spineHighlightTargets:
-  - {fileID: 3356742902284628532}
+  outlinables:
+  - {fileID: 220307417814355175}
   _spineAnimator: {fileID: 3905068444379100017}
 --- !u!1 &4857981697272380614
 GameObject:
@@ -322,6 +336,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2358714655498796844}
   - component: {fileID: 3905068444379100017}
+  - component: {fileID: 220307417814355175}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -360,7 +375,59 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   scaredSkeleton: {fileID: 3356742902284628532}
-  winSkeleton: {fileID: 7297063281725939720}
+  mainSkeleton: {fileID: 7297063281725939720}
+--- !u!114 &220307417814355175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6790705653683081909}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fe91dc294731a9428c0941ea7579110, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  complexMaskingMode: 0
+  drawingMode: 1
+  outlineLayer: 0
+  outlineTargets:
+  - CutoutMask: 8
+    renderer: {fileID: 2065884774498425797}
+    SubmeshIndex: 1
+    BoundsMode: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0.5, y: 0.5, z: 0.5}
+    CutoutThreshold: 0.5
+    CullMode: 2
+    cutoutTextureName: _MainTex
+    cutoutTextureIndex: 0
+  renderStyle: 1
+  outlineParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
+  backParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
+  frontParameters:
+    enabled: 1
+    color: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    dilateShift: 1
+    blurShift: 1
+    fillPass:
+      shader: {fileID: 0}
+      serializedProperties: []
 --- !u!1 &8700563177398374467
 GameObject:
   m_ObjectHideFlags: 0

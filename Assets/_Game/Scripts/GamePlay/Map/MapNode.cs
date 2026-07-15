@@ -23,12 +23,14 @@ namespace HeroTower.Map
         private const int SortingYMultiplier = 100;
         private const int SortingEntityStep = 1;
         private const int SortingPlayerOffset = 10;
-    
+        
+        [ShowInInspector, ReadOnly]
         public bool IsVisited { get; private set; }
 
         public void MarkVisited() => IsVisited = true;
         public void ResetVisited() => IsVisited = false;
 
+        public bool CanVisit => !IsVisited || HasGateTeleport();
         // ─── Public API ──────────────────────────────────────────────────────────
 
         public string NodeId => nodeId;
@@ -43,7 +45,7 @@ namespace HeroTower.Map
         public bool IsInteractable => _entities.Count > 0;
         public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
-
+        
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
         public Collider2D Collider => _collider2D;
@@ -98,6 +100,16 @@ namespace HeroTower.Map
             return baseOffset + bonus;
         }
 
+        public bool HasGateTeleport()
+        {
+            foreach (var e in Entities)
+            {
+                if(e == null) return false;
+                if (e.EntityType == EntityType.TeleportGate) return true;
+            }
+            
+            return false;
+        }
         // ─── Initialization  ──────────────────────────────
 
         public void SetupNeighbors(List<MapNode> neighbors)
@@ -142,7 +154,7 @@ namespace HeroTower.Map
             ResetVisited();
             _entities.Clear();
             baseEntities.Clear();
-
+            
             if (_collider2D == null)
                 _collider2D = GetComponent<Collider2D>();
 

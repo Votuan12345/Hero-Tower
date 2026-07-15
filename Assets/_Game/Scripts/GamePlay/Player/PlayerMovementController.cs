@@ -266,7 +266,7 @@ namespace HeroTower.Player
             }
         }
 
-        public void TeleportToNode(MapNode node, bool forceIdle = true)
+        public void TeleportToNode(MapNode node, bool forceIdle = true, Vector2 offset = default)
         {
             if (!ResolvePlayer() || node == null)
                 return;
@@ -279,8 +279,8 @@ namespace HeroTower.Player
 
             player.SetCurrentNodeFromMovement(node);
             node.MarkVisited();
-
-            transform.position = node.transform.position;
+            
+            transform.position = node.transform.position + (Vector3)offset;
             transform.rotation = _initialRotation;
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
