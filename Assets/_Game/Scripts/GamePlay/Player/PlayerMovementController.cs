@@ -266,7 +266,7 @@ namespace HeroTower.Player
             }
         }
 
-        public void TeleportToNode(MapNode node, bool forceIdle = true, bool isSetVisited = true)
+        public void TeleportToNode(MapNode node, bool forceIdle = true, Vector2 offset = default)
         {
             if (!ResolvePlayer() || node == null)
                 return;
@@ -278,9 +278,9 @@ namespace HeroTower.Player
             player.ClearProjectedPower();
 
             player.SetCurrentNodeFromMovement(node);
-            if(isSetVisited) node.MarkVisited();
-
-            transform.position = node.transform.position;
+            node.MarkVisited();
+            
+            transform.position = node.transform.position + (Vector3)offset;
             transform.rotation = _initialRotation;
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;

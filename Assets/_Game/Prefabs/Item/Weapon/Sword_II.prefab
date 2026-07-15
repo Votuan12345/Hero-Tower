@@ -50,18 +50,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   model: {fileID: 1910831512646276233}
-  _powerDisplay: {fileID: 4391102727023298484}
+  powerDisplay: {fileID: 4391102727023298484}
   renderers:
   - {fileID: 1184472599200385746}
   effectFloorRenderers: []
+  disableObjectsWhenDead: []
+  groundRing: {fileID: 0}
+  groundRingHideDuration: 0.15
   rendererPositionSplitDistance: 0.2
   rendererSortingMaxBackOffset: 2
-  OutlineOb: {fileID: 0}
-  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
-  spineHighlightTargets: []
-  outlines:
+  outlinables:
   - {fileID: 6071170641867742679}
   adsObject: {fileID: 3410766039535084203}
+  adsSpriteRenderer: {fileID: 5220121233477454341}
 --- !u!114 &6757158454695336988
 MonoBehaviour:
   m_ObjectHideFlags: 0

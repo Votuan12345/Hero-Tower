@@ -120,7 +120,7 @@ namespace HeroTower.Map
 
                     if (neighbor == to)
                     {
-                        if (neighbor.IsVisited) continue;
+                        if (!neighbor.CanVisit) continue;
                         return ReconstructPath(parent, to);
                     }
 

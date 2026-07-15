@@ -15,7 +15,6 @@ namespace HeroTower.Entities
 {
     public class ItemEntity : BaseEntity
     {
-        [SerializeField] protected List<Outlinable> outlines;
         [SerializeField] protected GameObject adsObject;
         [SerializeField] protected SpriteRenderer adsSpriteRenderer;
 
@@ -50,9 +49,9 @@ namespace HeroTower.Entities
                 adsObject.SetActive(requireRewardedAd);
             }
 
-            if (adsSpriteRenderer != null && _powerDisplay != null)
+            if (adsSpriteRenderer != null && powerDisplay != null)
             {
-                adsSpriteRenderer.sortingOrder = _powerDisplay.TextOrderSorting + 1;
+                adsSpriteRenderer.sortingOrder = powerDisplay.TextOrderSorting + 1;
                 adsSpriteRenderer.sortingLayerName = GameConst.TextSortingLayer;
             }
 
@@ -62,11 +61,11 @@ namespace HeroTower.Entities
 
         protected override void UpdateCurrentPowerText()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
 
             if (Power <= 0)
             {
-                _powerDisplay.Show(string.Empty);
+                powerDisplay.Show(string.Empty);
                 return;
             }
 
@@ -76,7 +75,7 @@ namespace HeroTower.Entities
             else if (ItemType == ItemType.Buff) txt = "+";
             else if (ItemType == ItemType.DeBuff) txt = "-";
 
-            _powerDisplay.Show(ZString.Concat(txt, Power));
+            powerDisplay.Show(ZString.Concat(txt, Power));
         }
 
         public override void RefreshPowerTextVisual()
@@ -112,31 +111,12 @@ namespace HeroTower.Entities
             return UniTask.CompletedTask;
         }
 
-        public override void SetOutline(bool enabled)
-        {
-            base.SetOutline(enabled);
-            if (outlines == null)
-                return;
-
-            foreach (var outline in outlines)
-            {
-                outline.enabled = !HasSpineHighlightTargets && enabled;
-            }
-        }
-
         protected virtual void PlayCollectEffect()
         {
             RequestDespawn();
         }
 
 #if UNITY_EDITOR
-        [Button]
-        private void FindOutlinables()
-        {
-            outlines = new List<Outlinable>();
-            outlines.AddRange(GetComponentsInChildren<Outlinable>());
-        }
-
         private void OnValidate()
         {
             if(adsSpriteRenderer == null && adsObject != null)

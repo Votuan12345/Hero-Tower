@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using EPOOutline;
 using HeroTower.Map;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace HeroTower.Entities
     public class TeleportGateEntity : BaseEntity
     {
         [SerializeField] private bool isOppositeDirection;
-        [SerializeField] private Outlinable outlinable;
+        [SerializeField] private List<Renderer> portalRenders;
         
         public override EntityType EntityType => EntityType.TeleportGate;
         public override int Power => 0;
@@ -47,11 +48,23 @@ namespace HeroTower.Entities
             if(isOppositeDirection) isDirection = !isDirection;
             base.SetFacing(isDirection);
         }
-
-        public override void SetOutline(bool enabled)
+        
+        public override void SetFloorOrderSorting(int minRendererOrder, int orderInt = 1)
         {
-            if(outlinable.enabled != enabled) outlinable.enabled = enabled;
-            base.SetOutline(enabled);
+            SetPortalsVfxOrderSorting(minRendererOrder, orderInt);
+            base.SetFloorOrderSorting(minRendererOrder, orderInt + 1);
+        }
+
+        private void SetPortalsVfxOrderSorting(int minRendererOrder, int orderInt = 1)
+        {
+            if (portalRenders == null) return;
+            
+            foreach (var ren in portalRenders)
+            {
+                if (ren == null) return;
+                ren.sortingLayerName = GameConst.EntitySortingLayer;
+                ren.sortingOrder = minRendererOrder - orderInt;
+            }
         }
     }
 }

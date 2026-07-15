@@ -47,7 +47,7 @@ namespace HeroTower.Booster
 
                 foreach (var neighbor in GetNeighbors(state.Node, mapController))
                 {
-                    if (neighbor.IsVisited && neighbor.IsBlocked) continue;
+                    if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
                     if (state.Visited.Contains(neighbor.NodeId)) continue;
                     if (!CanEnterNode(neighbor, state.Power)) continue;
 

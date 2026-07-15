@@ -101,9 +101,9 @@ namespace HeroTower.Entities
 
         protected override void UpdateCurrentPowerText()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
             
-            _powerDisplay.Show("?");
+            powerDisplay.Show("?");
         }
 
         public override void SetLocalPositionPower()

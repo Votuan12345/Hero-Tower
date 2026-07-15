@@ -57,7 +57,7 @@ namespace HeroTower.Entities
 
         public override async UniTask PlayInteractVisualAsync(CancellationToken ct)
         {
-            _powerDisplay.Hide();
+            powerDisplay.Hide();
             
             if (triggerSfx != null)
                 AudioManager.Instance?.PlaySFX(triggerSfx);

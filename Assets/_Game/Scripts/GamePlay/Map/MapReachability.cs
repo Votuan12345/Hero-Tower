@@ -95,7 +95,7 @@ namespace HeroTower.Map
                     traversalDistanceByNode[neighbor] = nextDistance;
                     parentByNode[neighbor] = current;
 
-                    if (!neighbor.IsVisited)
+                    if (neighbor.CanVisit)
                         reachableDistanceByNode[neighbor] = nextDistance;
 
                     if (!neighbor.IsBlocked)

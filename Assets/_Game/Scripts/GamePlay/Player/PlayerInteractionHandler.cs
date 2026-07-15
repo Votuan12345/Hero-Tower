@@ -631,7 +631,7 @@ namespace HeroTower.Player
                 return;
             }
 
-            _player.TeleportToNode(partner.OccupiedNode, isSetVisited: false);
+            _player.TeleportToNode(partner.OccupiedNode, offset: gate.TeleportOffset);
             _player.RefreshReachableGroundRings();
         }
 

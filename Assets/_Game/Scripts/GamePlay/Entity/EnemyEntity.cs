@@ -190,15 +190,15 @@ namespace HeroTower.Entities
 
         protected override void UpdateCurrentPowerText()
         {
-            if (_powerDisplay == null) return;
+            if (powerDisplay == null) return;
 
             if (Power <= 0)
             {
-                _powerDisplay.Show(string.Empty);
+                powerDisplay.Show(string.Empty);
                 return;
             }
 
-            _powerDisplay.Show(_showPowerAsPenalty ? ZString.Concat("-", Power) : Power.ToString());
+            powerDisplay.Show(_showPowerAsPenalty ? ZString.Concat("-", Power) : Power.ToString());
         }
 
         private static readonly IReadOnlyList<AttackHitEvent> DefaultAttackHitEvents =
