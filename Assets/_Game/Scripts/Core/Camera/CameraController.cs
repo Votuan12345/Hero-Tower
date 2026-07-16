@@ -40,7 +40,7 @@ namespace HeroTower.Camera
         [SerializeField] private CinemachineVirtualCamera virtualCamera;
         [SerializeField] private CinemachineImpulseSource impulseSource;
         [SerializeField] private PlayerController player;
-
+        
         [Header("Pan")]
         [SerializeField] private float panSensitivity = 0.01f;
         [SerializeField] private float returnDuration = 0.2f;
@@ -88,6 +88,8 @@ namespace HeroTower.Camera
         private float _halfScreenWidth;
         private float _anchorLimtX = 0f;
         private float _anchorLimitY = 0f;
+        private CinemachineFramingTransposer  _framingTransposer;
+        private Vector3 _originalTrackedObjectOffset;
         
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
@@ -114,6 +116,10 @@ namespace HeroTower.Camera
                 player = GetComponentInParent<PlayerController>();
 
             _followLocalPosition = Anchor.localPosition;
+            _framingTransposer = virtualCamera.GetCinemachineComponent<CinemachineFramingTransposer>();
+
+            _originalTrackedObjectOffset = _framingTransposer.m_TrackedObjectOffset;
+            
             NormalizeZoomLimits();
             
             if(touchVFX != null && touchVFX.isPlaying) touchVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -540,6 +546,11 @@ namespace HeroTower.Camera
             {
                 virtualCamera.m_Lens.OrthographicSize = GetDefaultOrthographicSize();
                 virtualCamera.PreviousStateIsValid = false;
+            }
+
+            if (_framingTransposer != null)
+            {
+                _framingTransposer.m_TrackedObjectOffset = _originalTrackedObjectOffset;
             }
         }
 

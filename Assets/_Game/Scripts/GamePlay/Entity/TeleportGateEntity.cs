@@ -9,7 +9,11 @@ namespace HeroTower.Entities
     public class TeleportGateEntity : BaseEntity
     {
         [SerializeField] private bool isOppositeDirection;
-        [SerializeField] private List<Renderer> portalRenders;
+        [SerializeField] private List<Renderer> portalRenders = new();
+        [SerializeField] private List<ParticleSystem> colorParticles = new();
+        
+        private TeleportGateDataSO _gateData;
+        public TeleportGateDataSO GateData => _gateData;
         
         public override EntityType EntityType => EntityType.TeleportGate;
         public override int Power => 0;
@@ -21,6 +25,9 @@ namespace HeroTower.Entities
         public void Initialize(EntityDataSO data, MapNode node, int pairId, Vector2 teleportOffset)
         {
             base.Initialize(data);
+            
+            _gateData = data as TeleportGateDataSO;
+            
             PairId = pairId;
             TeleportOffset = teleportOffset;
             MapController.Current?.RegisterEntity(node, this);
@@ -57,13 +64,25 @@ namespace HeroTower.Entities
 
         private void SetPortalsVfxOrderSorting(int minRendererOrder, int orderInt = 1)
         {
-            if (portalRenders == null) return;
+            if (portalRenders == null || portalRenders.Count == 0) return;
             
             foreach (var ren in portalRenders)
             {
                 if (ren == null) return;
                 ren.sortingLayerName = GameConst.EntitySortingLayer;
                 ren.sortingOrder = minRendererOrder - orderInt;
+            }
+        }
+        
+        public void ApplyPairVisual(TeleportGateColorSet colorSet)
+        {
+            for (int i = 0; i < colorParticles.Count; i++)
+            {
+                var ps = colorParticles[i];
+                if (ps == null) continue;
+
+                var main = ps.main;
+                main.startColor = colorSet.GetColor(i);
             }
         }
     }

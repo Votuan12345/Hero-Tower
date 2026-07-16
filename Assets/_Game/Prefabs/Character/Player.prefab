@@ -55,7 +55,7 @@ MonoBehaviour:
   movement: {fileID: 1772935863072484216}
   powerOrbVFXController: {fileID: 1209804356594996205}
   powerDisplay: {fileID: 9161197736008490367}
-  reachableGroundRing: {fileID: 0}
+  reachableGroundRing: {fileID: 3005155029710905993}
   nodeLayerMask:
     serializedVersion: 2
     m_Bits: 1
@@ -91,8 +91,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 7.55
   longPathBoostStartStepCount: 2
-  longPathBoostMaxStepCount: 7
-  longPathMaxSpeedMultiplier: 3
+  longPathBoostMaxStepCount: 10
+  longPathMaxSpeedMultiplier: 5
   pathType: 0
   nearNodeCenterThreshold: 0.2
   nearNodeCenterXOffset: 0.5
@@ -378,6 +378,8 @@ MonoBehaviour:
   idleArrow: {fileID: 1344741067288676167}
   arrowReleaseFraction: 0.75
   arrowProjectile: {fileID: 887793085745911148}
+  teleportOutDuration: 0.25
+  teleportInDuration: 0.28
 --- !u!114 &1672328526157144796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -385,7 +387,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6447606127704183531}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3fe91dc294731a9428c0941ea7579110, type: 3}
   m_Name: 

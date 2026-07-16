@@ -253,11 +253,16 @@ MonoBehaviour:
   rendererSortingMaxBackOffset: 2
   outlinables:
   - {fileID: 4403408372263315131}
+  highlightObjects: []
   isOppositeDirection: 0
   portalRenders:
   - {fileID: 1427586211215569528}
   - {fileID: 3796873344571157537}
   - {fileID: 6246717225553394429}
+  colorParticles:
+  - {fileID: 273943803893314281}
+  - {fileID: 2496735954914237673}
+  - {fileID: 7544854578620531109}
 --- !u!1 &6622971494280754004
 GameObject:
   m_ObjectHideFlags: 0
@@ -460,6 +465,12 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 7649794702107768435}
   m_SourcePrefab: {fileID: 100100000, guid: b3a8e04ca2c5ce349b69b9f8367936a8, type: 3}
+--- !u!198 &273943803893314281 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 5244252553045186187, guid: b3a8e04ca2c5ce349b69b9f8367936a8,
+    type: 3}
+  m_PrefabInstance: {fileID: 5407254807713637474}
+  m_PrefabAsset: {fileID: 0}
 --- !u!199 &1427586211215569528 stripped
 ParticleSystemRenderer:
   m_CorrespondingSourceObject: {fileID: 6396698620908049946, guid: b3a8e04ca2c5ce349b69b9f8367936a8,
@@ -484,6 +495,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!198 &2496735954914237673 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 7614563900843931787, guid: b3a8e04ca2c5ce349b69b9f8367936a8,
+    type: 3}
+  m_PrefabInstance: {fileID: 5407254807713637474}
+  m_PrefabAsset: {fileID: 0}
 --- !u!199 &3796873344571157537 stripped
 ParticleSystemRenderer:
   m_CorrespondingSourceObject: {fileID: 9204048850000234563, guid: b3a8e04ca2c5ce349b69b9f8367936a8,
@@ -538,3 +555,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!198 &7544854578620531109 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 2575734470256846279, guid: b3a8e04ca2c5ce349b69b9f8367936a8,
+    type: 3}
+  m_PrefabInstance: {fileID: 5407254807713637474}
+  m_PrefabAsset: {fileID: 0}

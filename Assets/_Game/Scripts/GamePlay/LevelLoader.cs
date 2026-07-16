@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Entities;
@@ -328,6 +329,43 @@ namespace HeroTower.Level
                 }
 
                 node.RefreshPowerDisplay();
+            }
+            
+            ApplyTeleportGatePairVisuals();
+        }
+        
+        private void ApplyTeleportGatePairVisuals()
+        {
+            if (MapController.Current == null)
+                return;
+
+            var gates = MapController.Current.GetAllNodes()
+                .SelectMany(node => node.Entities.OfType<TeleportGateEntity>())
+                .Where(gate => gate != null && gate.PairId >= 0)
+                .ToList();
+
+            var groupsByType = gates
+                .GroupBy(gate => gate.GateData != null ? gate.GateData.entityId : gate.EntityId);
+            
+            foreach (var typeGroup in groupsByType)
+            {
+                var pairGroups = typeGroup
+                    .GroupBy(gate => gate.PairId)
+                    .OrderBy(group => group.Key)
+                    .ToList();
+
+                for (int i = 0; i < pairGroups.Count; i++)
+                {
+                    var pair = pairGroups[i].ToList();
+                    var gateData = pair[0].GateData;
+                    if (gateData == null)
+                        continue;
+
+                    var colorSet = gateData.GetPairColorVariant(i);
+
+                    foreach (var gate in pair)
+                        gate.ApplyPairVisual(colorSet);
+                }
             }
         }
 
