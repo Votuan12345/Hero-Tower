@@ -106,7 +106,8 @@ namespace HeroTower.Player
         private bool _hoveredPathIsValid;
         private int _projectedPower;
         private bool _hasProjectedPower;
-
+        private bool _lockedForTimeUp;
+        
         private UnityEngine.Camera _mainCamera;
 
         // Weapon
@@ -215,7 +216,8 @@ namespace HeroTower.Player
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
-
+            _lockedForTimeUp = false;
+            
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
@@ -245,7 +247,7 @@ namespace HeroTower.Player
         #region Event
         private void HandleFingerDown(LeanFinger finger)
         {
-            if (!_inputEnabled || finger.IsOverGui) return;
+            if (!_inputEnabled || finger.IsOverGui || _lockedForTimeUp) return;
 
             // Divine Sword mode
             if (IsDivineSwordMode)
@@ -271,7 +273,7 @@ namespace HeroTower.Player
 
         private void HandleFingerTap(LeanFinger finger)
         {
-            if (!_inputEnabled || finger.IsOverGui) return;
+            if (!_inputEnabled || finger.IsOverGui || _lockedForTimeUp) return;
 
             // Divine Sword mode
             if (IsDivineSwordMode)
@@ -317,7 +319,7 @@ namespace HeroTower.Player
 
         private void HandleFingerUp(LeanFinger finger)
         {
-            if (!_inputEnabled) return;
+            if (!_inputEnabled || _lockedForTimeUp) return;
 
             // Divine Sword mode
             if (IsDivineSwordMode)
@@ -431,6 +433,16 @@ namespace HeroTower.Player
         // Public API
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
+        public bool IsLockedForTimeUp => _lockedForTimeUp;
+        public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
+
+        public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
+        public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
+        public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();
+        
+        public void PlayIdleVisualOnly() => spineAnimator?.PlayIdle();
+        public void PlayMoveVisualOnly() => spineAnimator?.PlayMove();
+        
         #region Power
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)
         {

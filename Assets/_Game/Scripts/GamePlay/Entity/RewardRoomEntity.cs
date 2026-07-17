@@ -44,11 +44,11 @@ namespace HeroTower.Entities
         public bool AmbushChestOpened { get; private set; }
         public bool AmbushResolved { get; private set; }
         
-        public void Initialize(RewardRoomDataSO data, MapNode node)
+        public void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
             ShowModel();
             _rewardRoomData = data;
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             chestAnimator?.Init();
             visual?.ResetVisual();
             AmbushChestOpened = false;

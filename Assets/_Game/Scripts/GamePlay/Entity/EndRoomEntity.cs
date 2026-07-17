@@ -13,6 +13,12 @@ namespace HeroTower.Entities
         [SerializeField] private float openDelay = 0.2f;
         [SerializeField] private ChestSpineAnimator chestAnimator;
         [SerializeField] private RewardRoomVisual visual;
+        [SerializeField] private Vector3 ambushSpawnOffset = new Vector3(2.5f, 0f, 0f);
+        [SerializeField] private GameObject ambushVfxObject;
+        [SerializeField] private float ambushShowDelayVFX = 0.1f;
+        [SerializeField] private float ambushSpawnEnemyDelayVFX = 0.2f;
+        [SerializeField] private float ambushVfxDelayDisable = 0.25f;
+        [SerializeField] private Vector3 ambushVfxOffset = new Vector3(0f, 1.74f, 0f);
         
         private readonly List<RewardRoomRewardEntry> _coinRewardViewData = new()
         {
@@ -28,16 +34,20 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.EndRoom;
         public override int Power => 0;
         public int CoinReward => _coinReward;
-
-        public void Initialize(EndRoomDataSO data, MapNode node, int coinRewardOverride = -1)
+        public Vector3 AmbushSpawnOffset => ambushSpawnOffset;
+        
+        public bool IsFaceRight => model != null && model.localScale.x < 0;
+        
+        public void Initialize(EndRoomDataSO data, MapNode node, int coinRewardOverride = -1, float stopOffsetOverride = -1f)
         {
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             _coinReward = coinRewardOverride >= 10 ? coinRewardOverride : data.coinReward;
             
             _coinRewardViewData[0].value = _coinReward;
             visual?.ResetVisual();
             MapController.Current?.RegisterEntity(node, this);
             chestAnimator?.Init();
+            HideAmbushVfx();
         }
 
         public async UniTask PlayOpenAsync(CancellationToken ct)
@@ -69,6 +79,43 @@ namespace HeroTower.Entities
             {
                 Value = _coinReward
             });
+        }
+        
+        public void ResetCutsceneVisual()
+        {
+            chestAnimator?.Init();   
+            visual?.ResetVisual(); 
+            HideAmbushVfx();
+        }
+
+        public async UniTask PlayAmbushAsync(System.Action spawnEnemyAmbush, Vector3 enemyPos, CancellationToken ct)
+        {
+            if (ambushVfxObject == null)
+            {
+                spawnEnemyAmbush?.Invoke();
+                return;
+            }
+
+            try
+            {
+                await UniTask.Delay(System.TimeSpan.FromSeconds(ambushShowDelayVFX), cancellationToken: ct);
+                ambushVfxObject.transform.position = enemyPos + ambushVfxOffset;
+                ambushVfxObject.SetActive(true);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(ambushSpawnEnemyDelayVFX), cancellationToken: ct);
+                spawnEnemyAmbush?.Invoke();
+                await UniTask.Delay(System.TimeSpan.FromSeconds(ambushVfxDelayDisable), cancellationToken: ct);
+            }
+            finally
+            {
+                HideAmbushVfx();
+            }
+        }
+
+        public void HideAmbushVfx()
+        {
+            if (ambushVfxObject == null) return;
+            
+            ambushVfxObject.SetActive(false);
         }
     }
 }

@@ -22,9 +22,9 @@ namespace HeroTower.Entities
         
         public Vector2 TeleportOffset { get; private set; }
         
-        public void Initialize(EntityDataSO data, MapNode node, int pairId, Vector2 teleportOffset)
+        public void Initialize(EntityDataSO data, MapNode node, int pairId, Vector2 teleportOffset, float stopOffsetOverride = -1f)
         {
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             
             _gateData = data as TeleportGateDataSO;
             

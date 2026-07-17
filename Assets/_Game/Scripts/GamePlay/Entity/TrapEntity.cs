@@ -24,10 +24,10 @@ namespace HeroTower.Entities
         private readonly List<IItemInteractVisual> _interactVisuals = new();
         protected override bool UseRedPowerDisplayBg => true;
         
-        public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
+        public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
         {
-            base.Initialize(data, node, overriderValue, overrideType, requireRewardedAd);
+            base.Initialize(data, node, overriderValue, stopOffsetOverride, overrideType, requireRewardedAd);
 
             if (!isInitInteractVisuals)
             {

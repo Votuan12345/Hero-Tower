@@ -18,9 +18,9 @@ namespace HeroTower.Entities
 
         private BossEntityDataSO _bossData;
 
-        public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1)
+        public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1, int orderIndex = 0, float stopOffsetOverride = -1f)
         {
-            base.Initialize(data, node, overridePower);
+            base.Initialize(data, node, overridePower, orderIndex, stopOffsetOverride);
             _bossData = data;
             
             _bossSpineAnimator.ResetToIdle();

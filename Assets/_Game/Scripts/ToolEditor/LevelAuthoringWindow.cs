@@ -394,7 +394,11 @@ namespace HeroTower.Editor
             _faceRight = EditorGUILayout.Toggle("Face Right", _faceRight);
             _powerOverride = EditorGUILayout.IntField($"{GetOverrideLabel(_selectedEntityData)} (-1 = default)", _powerOverride);
 
-            DrawEntityDataPopup(ref _selectedEntityData, "Entity");
+            DrawGroupedEntityMenu("Entity", _selectedEntityData, data =>
+            {
+                _selectedEntityData = data;
+                Repaint();
+            });
 
             _useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", _useItemTypeOverride);
             if (_useItemTypeOverride)
@@ -449,7 +453,47 @@ namespace HeroTower.Editor
             }
             EditorGUILayout.EndVertical();
         }
+        
+        private void DrawGroupedEntityMenu(string label, EntityDataSO current, System.Action<EntityDataSO> onSelected)
+        {
+            if (_entityCatalog.Count == 0)
+            {
+                EditorGUILayout.Popup(label, 0, new[] { "No EntityDataSO found" });
+                return;
+            }
 
+            var rect = EditorGUILayout.GetControlRect();
+            var fieldRect = EditorGUI.PrefixLabel(rect, new GUIContent(label));
+            var buttonLabel = current != null ? current.name : "(None)";
+
+            if (GUI.Button(fieldRect, buttonLabel, EditorStyles.popup))
+            {
+                var countByCategory = new Dictionary<string, int>();
+                foreach (var data in _entityCatalog)
+                {
+                    if (data == null) continue;
+                    var cat = GetEntityCategory(data);
+                    countByCategory.TryGetValue(cat, out var c);
+                    countByCategory[cat] = c + 1;
+                }
+
+                var menu = new GenericMenu();
+                foreach (var data in _entityCatalog)
+                {
+                    if (data == null) continue;
+                    var cat = GetEntityCategory(data);
+                    
+                    var path = countByCategory[cat] > 1
+                        ? $"{cat}/{data.name}"
+                        : data.name;
+
+                    var target = data;
+                    menu.AddItem(new GUIContent(path), data == current, () => onSelected(target));
+                }
+                menu.ShowAsContext();
+            }
+        }
+        
         private void DrawEntityDataPopup(ref EntityDataSO selected, string label)
         {
             if (_entityCatalog.Count == 0)
@@ -465,6 +509,29 @@ namespace HeroTower.Editor
 
             idx = EditorGUILayout.Popup(label, idx, names);
             selected = _entityCatalog[Mathf.Clamp(idx, 0, _entityCatalog.Count - 1)];
+        }
+        
+        private static string GetEntityCategory(EntityDataSO data)
+        {
+            if (data == null) return "Other";
+            return data switch
+            {
+                BossEntityDataSO => "Boss",
+                PrincessDataSO => "Princess",
+                CoinEntityDataSO => "Coin",
+                EndRoomDataSO => "EndRoom",
+                RewardRoomDataSO => "RewardRoom",
+                TeleportGateDataSO => "Teleport",
+                EnemyDataSO => "Enemy",
+                ItemDataSO => "Item",
+                _ => GetCategoryFromNamePrefix(data.name)
+            };
+        }
+
+        private static string GetCategoryFromNamePrefix(string assetName)
+        {
+            var idx = assetName.IndexOf('_');
+            return idx > 0 ? assetName[..idx] : "Other";
         }
 
         private static string DrawNodeIdPopup(string label, string currentNodeId, List<string> nodeIds)
@@ -1470,13 +1537,22 @@ namespace HeroTower.Editor
                 var nextOffset = cfg.offsets[i];
                 var nextTeleportPairId = entry.teleportPairId;
                 var nextTeleportOffset = entry.teleportOffset;
+                var nextStopOffset = entry.stopOffsetOverride;
                 
-                DrawEntityDataPopup(ref nextData, "Entity");
+                DrawGroupedEntityMenu("Entity", entry.data, picked =>
+                {
+                    Undo.RecordObject(_levelConfig, "Edit node entity");
+                    entry.data = picked;
+                    EditorUtility.SetDirty(_levelConfig);
+                    Repaint();
+                });
                 
                 if (nextData is not TeleportGateDataSO)  
                 {
                     nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 }
+
+                nextStopOffset = EditorGUILayout.FloatField("Stop Offset", nextStopOffset);
                 
                 if (nextData is ItemDataSO)
                 {
@@ -1523,6 +1599,7 @@ namespace HeroTower.Editor
                     nextPowerOverride != entry.powerOverride ||
                     nextUseItemTypeOverride != entry.useItemTypeOverride ||
                     nextItemTypeOverride != entry.itemTypeOverride ||
+                    !Mathf.Approximately(nextStopOffset, entry.stopOffsetOverride) ||
                     nextRequireRewardedAd != entry.requireRewardedAd ||
                     nextTeleportPairId != entry.teleportPairId ||
                     nextTeleportOffset != entry.teleportOffset ||
@@ -1531,6 +1608,7 @@ namespace HeroTower.Editor
                     Undo.RecordObject(_levelConfig, "Edit node entity");
                     entry.data = nextData;
                     entry.powerOverride = nextPowerOverride;
+                    entry.stopOffsetOverride = nextStopOffset;
                     entry.useItemTypeOverride = nextUseItemTypeOverride;
                     entry.itemTypeOverride = nextItemTypeOverride;
                     entry.requireRewardedAd = nextRequireRewardedAd;

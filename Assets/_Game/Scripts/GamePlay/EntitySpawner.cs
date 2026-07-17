@@ -23,75 +23,75 @@ namespace HeroTower.Level
 
         // ─────────────────────────────────────────────────
         public EnemyEntity SpawnEnemy(EnemyDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectivePower = -1, int spawnIndex = 0)
+            bool faceRight, int effectivePower = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<EnemyEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, effectivePower);
+            entity?.Initialize(data, node, effectivePower, spawnIndex, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
 
         public BossEntity SpawnBoss(BossEntityDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectivePower = -1, int spawnIndex = 0)
+            bool faceRight, int effectivePower = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<BossEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, effectivePower);
+            entity?.Initialize(data, node, effectivePower, spawnIndex, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
 
         public ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int effectiveValue = -1, ItemType? itemType = null, int spawnIndex = 0,
+            bool faceRight, int effectiveValue = -1, float stopOffsetOverride = -1f, ItemType? itemType = null, int spawnIndex = 0,
             bool requireRewardedAd = false)
         {
             var entity = GetEntity<ItemEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, effectiveValue, itemType, requireRewardedAd);
+            entity?.Initialize(data, node, effectiveValue, stopOffsetOverride, itemType, requireRewardedAd);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
 
         public CoinEntity SpawnCoin(CoinEntityDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int overrideValue = -1, int spawnIndex = 0)
+            bool faceRight, int overrideValue = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<CoinEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, overrideValue);
+            entity?.Initialize(data, node, overrideValue, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
 
         public PrincessEntity SpawnPrincess(PrincessDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int spawnIndex = 0)
+            bool faceRight, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<PrincessEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node);
+            entity?.Initialize(data, node, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
         
         public EndRoomEntity SpawnEndRoom(EndRoomDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int coinRewardOverride = -1, int spawnIndex = 0)
+            bool faceRight, int coinRewardOverride = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<EndRoomEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, coinRewardOverride);
+            entity?.Initialize(data, node, coinRewardOverride, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity));
             return entity;
         }
 
         // ─────────────────────────────────────────────────
         public RewardRoomEntity SpawnRewardRoom(RewardRoomDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int spawnIndex = 0)
+            bool faceRight, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<RewardRoomEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node);
+            entity?.Initialize(data, node, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity));
             return entity;
         }
         
         public TeleportGateEntity SpawnTeleportGate(TeleportGateDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int pairId, Vector2 teleportOffset, int spawnIndex = 0)
+            bool faceRight, int pairId, Vector2 teleportOffset, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<TeleportGateEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, pairId, teleportOffset);
+            entity?.Initialize(data, node, pairId, teleportOffset, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }

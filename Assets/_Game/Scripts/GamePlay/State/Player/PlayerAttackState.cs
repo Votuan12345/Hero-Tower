@@ -87,6 +87,8 @@ namespace HeroTower.Player
                 );
             }
             
+            if (ct.IsCancellationRequested) return;
+            
             if (!_playerDeathStarted)
             {
                 player.PlayHitFeedbackAsync(ct).Forget();
@@ -95,6 +97,8 @@ namespace HeroTower.Player
 
             await AwaitPlayerDeathAsync();
 
+            if (ct.IsCancellationRequested) return;
+            
             sm.DeadState.SetDeathContext(_pendingResult.RevivePower, _targetNode);
             player.SetPower(0, false, false);
             EventBus<LevelFailedEvent>.Raise(new LevelFailedEvent());
@@ -109,6 +113,8 @@ namespace HeroTower.Player
             
             await player.PlayAttackAsync(ct, targetPos, TriggerPlayerHitAsync);
 
+            if (ct.IsCancellationRequested) return;
+            
             if (_enemyDeathTasks.Count == 0)
             {
                 GameLogger.LogWarning("[PlayerAttackState] Combat win has no killing hit event. Starting enemy die after attack.");
@@ -117,9 +123,12 @@ namespace HeroTower.Player
                 foreach (var enemy in enemies)
                     enemy?.PlayHitFeedbackAsync(ct).Forget();
             }
-
+            
             await AwaitEnemyDeathAsync(ct);
             await AwaitPowerOrbVFXAsync(ct);
+
+            if (ct.IsCancellationRequested) return;
+            
             ApplyPower();
 
             DefeatEntities(_targetNode); 

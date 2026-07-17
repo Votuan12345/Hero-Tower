@@ -124,4 +124,9 @@ namespace HeroTower.Events
     {
         public string NodeId;
     }
+    
+    public struct LevelTimeExpiredEvent
+    {
+        public int LevelId;
+    }
 }
