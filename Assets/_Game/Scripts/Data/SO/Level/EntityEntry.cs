@@ -17,6 +17,8 @@ namespace HeroTower.Level
         [HideIf(nameof(HidePowerOverride))]
         public int powerOverride = -1;
 
+        public float stopOffsetOverride = -1;
+        
         [HideIf(nameof(HideItemTypeOverride))]
         public bool useItemTypeOverride = false;
 
@@ -58,6 +60,12 @@ namespace HeroTower.Level
         {
             if (data is not TeleportGateDataSO gate) return -1;
             return teleportPairId >= 0 ? teleportPairId : gate.teleportPairId;
+        }
+
+        public float GetEffectiveStopOffset()
+        {
+            if (data == null) return 0f;
+            return stopOffsetOverride >= 0 ? stopOffsetOverride : data.stopOffset;
         }
 
         private bool HidePowerOverride => data is not ItemDataSO and not EnemyDataSO and not CoinEntityDataSO;

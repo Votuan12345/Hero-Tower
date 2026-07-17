@@ -38,8 +38,6 @@ public class VibrationManager : MonoBehaviour
         _nextAllowedTime = Time.time + GetCooldown(type);
 
         Vibration.VibrateNope();
-        
-        GameLogger.Log("Vibration requested");
     }
 
     private bool CanVibrate()

@@ -222,6 +222,8 @@ namespace HeroTower.Player
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
+            vfxDeath?.SetActive(false);
+            
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
             MovementModule?.RefreshSortingForCurrentNode();
             RefreshReachableGroundRings();
@@ -702,6 +704,8 @@ namespace HeroTower.Player
             if (_isDying)
                 return;
 
+            if (ct.IsCancellationRequested) return;
+            
             _isDying = true;
             CancelHurtReaction();
 
