@@ -73,6 +73,15 @@ public class BoosterBar : MonoBehaviour
         
         slots[indexSlots].SetExternalInteractable(interactable);
     }
+    
+    public void SetAllInteractable(bool interactable)
+    {
+        foreach (var slot in slots)
+        {
+            if (slot != null)
+                slot.SetExternalInteractable(interactable);
+        }
+    }
 
     public BoosterSlot GetSlot(string boosterId)
     {

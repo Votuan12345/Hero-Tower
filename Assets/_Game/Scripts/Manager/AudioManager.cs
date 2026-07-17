@@ -53,6 +53,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxFemaleBossRoar;
     public AudioClip sfxClaimItem;
     public AudioClip sfxOpenChest;
+    public AudioClip sfxMeteor;
     
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;

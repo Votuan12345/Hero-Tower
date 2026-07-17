@@ -6,6 +6,7 @@ using HeroTower.Events;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Cysharp.Threading.Tasks;
 
 namespace HeroTower.UI
 {
@@ -18,28 +19,47 @@ namespace HeroTower.UI
         [SerializeField] private Button skipIntroButton;
         [SerializeField] private BoosterBar boosterBar;
 
-        [Header("Enter Tween")]
-        [SerializeField] private CanvasGroup interactionCanvasGroup;
+        [Header("Countdown")] [SerializeField] private TextMeshProUGUI countdownText;
+        [SerializeField] private GameObject countdownRoot;
+        [SerializeField] private float countdownTickInterval = 1f;
+
+        [Header("Enter Tween")] [SerializeField]
+        private CanvasGroup interactionCanvasGroup;
+
         [SerializeField] private float sideButtonOffset = 160f;
         [SerializeField] private float buttonEnterDuration = 0.32f;
         [SerializeField] private float boosterEnterDelay = 0.08f;
         [SerializeField] private float themeProgressEnterDelay = 0.04f;
         [SerializeField] private Ease buttonEnterEase = Ease.OutSine;
 
+        [SerializeField] private Color countdownNormalColor = Color.white;
+        [SerializeField] private Color countdownWarningColor = Color.red;
+        [SerializeField] private float countdownBlinkDuration = 0.3f;
+        [SerializeField] private int countdownWarningThreshold = 10;
+        
         private RectTransform _homeButtonRect;
         private RectTransform _replayButtonRect;
         private Vector2 _homeButtonPosition;
         private Vector2 _replayButtonPosition;
         private Sequence _enterSequence;
         private bool _layoutCached;
-
+        private WorldCounter _levelCountdown;
+        private Tween _countdownBlinkTween;
+        private bool _countdownBlinking;
+        
         private void Awake()
         {
             CacheLayout();
         }
 
         private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
-        private void OnDisable() => EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+
+        private void OnDisable()
+        {
+            EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+            StopCountdown();
+            StopCountdownBlink();
+        }
 
         private void Start()
         {
@@ -101,7 +121,7 @@ namespace HeroTower.UI
                 return null;
             }
         }
-        
+
         public void SetIntroFadeMode()
         {
             KillEnterTween();
@@ -180,19 +200,6 @@ namespace HeroTower.UI
             themeProgressBar.Refresh(evt.LevelId);
         }
 
-        private void OnDestroy()
-        {
-            KillEnterTween();
-
-            if (homeButton != null)
-                homeButton.onClick.RemoveListener(OnClickHome);
-
-            if (replayButton != null)
-                replayButton.onClick.RemoveListener(OnClickReplay);
-
-            if (skipIntroButton != null)
-                skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
-        }
 
         private void CacheLayout()
         {
@@ -296,6 +303,130 @@ namespace HeroTower.UI
         {
             _enterSequence?.Kill();
             _enterSequence = null;
+        }
+
+        #region Timer
+
+        public void StartCountdown(float seconds, Action onCompleted)
+        {
+            StopCountdown();
+
+            if (seconds <= 0f)
+                return;
+
+            if (countdownRoot != null)
+                countdownRoot.SetActive(true);
+
+            _levelCountdown ??= new WorldCounter(countdownText, countdownTickInterval, TimeMode.Scaled);
+            _levelCountdown.Start(
+                startValue: seconds,
+                targetValue: 0f,
+                mode: CounterMode.CountDown,
+                unit: CounterUnit.TimeMMSS,
+                onTick: HandleCountdownTick,
+                onCompleted: onCompleted
+            ).Forget();
+            
+            HandleCountdownTick(seconds);
+        }
+
+        public void StopCountdown()
+        {
+            _levelCountdown?.Stop();
+            StopCountdownBlink();
+            
+            if (countdownRoot != null)
+                countdownRoot.SetActive(false);
+        }
+
+        public void PauseCountdown()
+        {
+            _levelCountdown?.Pause();
+            _countdownBlinkTween?.Pause();
+        }
+
+        public void ResumeCountdown()
+        {
+            _levelCountdown?.Resume();
+            _countdownBlinkTween?.Play();
+        }
+        
+        private void HandleCountdownTick(float value)
+        {
+            bool shouldBlink = value > 0f && value <= countdownWarningThreshold;
+            if (shouldBlink == _countdownBlinking)
+                return;
+
+            _countdownBlinking = shouldBlink;
+
+            if (shouldBlink)
+                StartCountdownBlink();
+            else
+                StopCountdownBlink();
+        }
+        
+        private void StartCountdownBlink()
+        {
+            KillCountdownBlinkTween();
+
+            if (countdownText == null) return;
+
+            countdownText.color = countdownNormalColor;
+            _countdownBlinkTween = countdownText
+                .DOColor(countdownWarningColor, countdownBlinkDuration)
+                .SetLoops(-1, LoopType.Yoyo)
+                .SetEase(Ease.InOutSine)
+                .SetLink(countdownText.gameObject);
+        }
+
+        private void StopCountdownBlink()
+        {
+            KillCountdownBlinkTween();
+            _countdownBlinking = false;
+
+            if (countdownText != null)
+                countdownText.color = countdownNormalColor;
+        }
+
+        private void KillCountdownBlinkTween()
+        {
+            _countdownBlinkTween?.Kill();
+            _countdownBlinkTween = null;
+        }
+        
+        public void SetBoosterBarInteractable(bool interactable) => boosterBar?.SetAllInteractable(interactable);
+
+        public void EnsureCountdownAtLeast(float minSeconds, Action onCompleted)
+        {
+            bool needsFreshStart = _levelCountdown == null
+                                   || !_levelCountdown.IsRunning
+                                   || _levelCountdown.Value < minSeconds;
+
+            if (needsFreshStart)
+            {
+                StartCountdown(minSeconds, onCompleted);
+                return;
+            }
+
+            _levelCountdown.Resume();
+        }
+        
+        #endregion
+        
+        private void OnDestroy()
+        {
+            KillEnterTween();
+            KillCountdownBlinkTween();
+            _levelCountdown?.Dispose();
+            
+            if (homeButton != null)
+                homeButton.onClick.RemoveListener(OnClickHome);
+
+            if (replayButton != null)
+                replayButton.onClick.RemoveListener(OnClickReplay);
+
+            if (skipIntroButton != null)
+                skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
         }
     }
 }
