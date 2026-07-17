@@ -43,7 +43,7 @@ namespace HeroTower.Entities
         public UniTask PlayScaredAsync(CancellationToken ct)
         {
             ShowScaredModel();
-            return PlayOneShotAsync(scaredSkeleton, AnimScared, ct);
+            return PlayOneShotAsync(scaredSkeleton, AnimScared, true, ct);
         }
 
         public void PlayWinIdle()
@@ -61,7 +61,7 @@ namespace HeroTower.Entities
         public UniTask PlayDie(CancellationToken ct)
         {
             ShowMainModel();
-            return PlayOneShotAsync(mainSkeleton, AnimDie, ct);
+            return PlayOneShotAsync(mainSkeleton, AnimDie, false, ct);
         }
 
         public void SetOrderSorting(int orderInLayer)
@@ -111,6 +111,7 @@ namespace HeroTower.Entities
         private static async UniTask PlayOneShotAsync(
             SkeletonAnimation skeleton,
             string animName,
+            bool returnToIdle,
             CancellationToken ct)
         {
             if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
@@ -141,7 +142,7 @@ namespace HeroTower.Entities
             if (completed != 0)
                 GameLogger.LogWarning($"[PrincessSpineAnimator] Timeout waiting '{animName}' on {skeleton.name}");
 
-            skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+            if(returnToIdle) skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
 
         private void CacheRenderers()

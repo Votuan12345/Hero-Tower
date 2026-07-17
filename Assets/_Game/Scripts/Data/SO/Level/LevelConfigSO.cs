@@ -25,6 +25,10 @@ namespace HeroTower.Level
         [BoxGroup("Level Info")] [LabelWidth(100)]
         public MapType mapType;
 
+        [BoxGroup("Level Info")] [LabelWidth(100)]
+        [Tooltip("Thời gian giới hạn cho level (giây). <= 0: không giới hạn, ẩn UI đếm ngược.")]
+        public float timerSeconds = 60f;
+        
         // ─── Map ─────────────────────────────────────────────────────────────────
 
         [BoxGroup("Map")] [Required] public MapGraphSO mapGraphSO;
