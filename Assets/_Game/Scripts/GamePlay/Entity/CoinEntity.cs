@@ -15,9 +15,9 @@ namespace HeroTower.Entities
         public override int Power => 0;
         public int Value => _value;
 
-        public void Initialize(CoinEntityDataSO data, MapNode node, int overrideValue = -1)
+        public void Initialize(CoinEntityDataSO data, MapNode node, int overrideValue = -1, float stopOffsetOverride = -1f)
         {
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             _coinData = data;
             _value = overrideValue > 0 ? overrideValue : data.coinValue;
 

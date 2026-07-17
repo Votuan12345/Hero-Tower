@@ -440,7 +440,7 @@ namespace HeroTower.Editor
             foreach (var e in cfg.entities)
             {
                 if (e?.data == null) continue;
-                if (e.data.stopOffset > baseOffset) baseOffset = e.data.stopOffset;
+                if (e.GetEffectiveStopOffset() > baseOffset) baseOffset = e.GetEffectiveStopOffset();
             }
 
             if (baseOffset <= 0f) return;
@@ -697,7 +697,7 @@ namespace HeroTower.Editor
                     var offset = (cfg.offsets != null && i < cfg.offsets.Count) ? cfg.offsets[i] : Vector2.zero;
                     var spawnPos = center + new Vector3(offset.x, offset.y, 0f);
                     var dist = Vector2.Distance(new Vector2(center.x, center.y), new Vector2(spawnPos.x, spawnPos.y));
-                    var candidate = dist + Mathf.Max(0f, entry.data.stopOffset);
+                    var candidate = dist + Mathf.Max(0f, entry.GetEffectiveStopOffset());
                     if (candidate > radius) radius = candidate;
                 }
 
@@ -909,7 +909,7 @@ namespace HeroTower.Editor
             {
                 if (entry?.data == null) continue;
 
-                baseOffset = Mathf.Max(baseOffset, entry.data.stopOffset);
+                baseOffset = Mathf.Max(baseOffset, entry.GetEffectiveStopOffset());
                 entityCount++;
             }
 

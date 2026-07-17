@@ -40,14 +40,14 @@ namespace HeroTower.Entities
         private readonly Dictionary<GameObject, GameObject> _weaponHitVfxInstances = new();
 
         // ─── Init ────────────────────────────────────────────────────────────────
-        public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0)
+        public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0, float stopOffsetOverride = -1f)
         {
             _enemyData     = data;
             _power         = overridePower > 0 ? overridePower : data.power;
             _showPowerAsPenalty = false;
             _nodeParent = node;
             
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             _isDying = false;
             ResetHurtReaction();
             

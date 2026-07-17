@@ -18,8 +18,7 @@ namespace HeroTower.Player
         [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 7;
         [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 3f;
         [SerializeField] private PathType pathType = PathType.Linear;
-        [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 0.2f;
-        [SerializeField, Min(0f)] private float nearNodeCenterXOffset = 0.5f;
+        [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 1.5f;
         [SerializeField, Min(0f)] private float normalMovePreviewDelay = 0.25f;
 
         [Header("References")]
@@ -334,6 +333,11 @@ namespace HeroTower.Player
 
             RefreshSortingForNode(player.CurrentNode);
         }
+        
+        public bool IsMovingAlongPath => _moveTween != null && _moveTween.IsActive() && _moveTween.IsPlaying();
+
+        public void PauseMovementInPlace() => _moveTween?.Pause();
+        public void ResumeMovementInPlace() => _moveTween?.Play();
 
         public void ForceStopMovement()
         {
@@ -672,19 +676,20 @@ namespace HeroTower.Player
         private void PushFinalPointAwayFromDestinationCenter(MapNode destination, ref Vector3[] worldPath)
         {
             if (destination == null || worldPath == null || worldPath.Length == 0) return;
-            if (nearNodeCenterThreshold <= 0f || nearNodeCenterXOffset <= 0f) return;
+            if (nearNodeCenterThreshold <= 0f) return;
 
             int lastIndex = worldPath.Length - 1;
             var finalPos = worldPath[lastIndex];
             var nodeCenter = destination.transform.position;
             var sqrDistance = new Vector2(finalPos.x - nodeCenter.x, finalPos.y - nodeCenter.y).sqrMagnitude;
             var threshold = nearNodeCenterThreshold * nearNodeCenterThreshold;
-
+            
             if (sqrDistance > threshold)
                 return;
 
             var side = GetDestinationCenterPushSide(destination, worldPath);
-            finalPos.x = nodeCenter.x + side * nearNodeCenterXOffset;
+
+            finalPos.x = nodeCenter.x + side * destination.GetStopOffset();
             worldPath[lastIndex] = finalPos;
         }
 

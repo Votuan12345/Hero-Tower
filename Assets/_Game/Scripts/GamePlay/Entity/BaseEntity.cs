@@ -38,8 +38,8 @@ namespace HeroTower.Entities
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
-        public float StopOffset => _data != null ? _data.stopOffset : 0.4f;
-
+        public float StopOffset { get; protected set; }
+        
         public string AudioProfileId => _data != null && !string.IsNullOrWhiteSpace(_data.audioProfileId)
             ? _data.audioProfileId
             : "default_enemy";
@@ -50,8 +50,9 @@ namespace HeroTower.Entities
         public bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         public int CurrentSortingOrder { get; protected set; }
+        
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
-
+    
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
@@ -65,12 +66,14 @@ namespace HeroTower.Entities
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public virtual void Initialize(EntityDataSO data)
+        public virtual void Initialize(EntityDataSO data, float stopOffsetOverride = -1f)
         {
             _data = data;
             IsActive = true;
             _despawnRequested = false;
             _isSetPowerDisplay = true;
+            
+            StopOffset = stopOffsetOverride > 0 ? stopOffsetOverride : data.stopOffset;
             
             HideGroundRingImmediate();
             SetOutline(false);
@@ -191,6 +194,13 @@ namespace HeroTower.Entities
             var minRendererOrder = ApplyRendererSorting(order);
 
             SetFloorOrderSorting(minRendererOrder);
+        }
+
+        public virtual void SetLayerPreview()
+        {
+            foreach (var ren in renderers)
+                if (ren != null)
+                    ren.sortingLayerName = GameConst.PlayerSortingLayer;
         }
 
         public virtual void SetFloorOrderSorting(int minRendererOrder, int orderInt = 1)

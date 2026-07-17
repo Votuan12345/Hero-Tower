@@ -1537,6 +1537,7 @@ namespace HeroTower.Editor
                 var nextOffset = cfg.offsets[i];
                 var nextTeleportPairId = entry.teleportPairId;
                 var nextTeleportOffset = entry.teleportOffset;
+                var nextStopOffset = entry.stopOffsetOverride;
                 
                 DrawGroupedEntityMenu("Entity", entry.data, picked =>
                 {
@@ -1550,6 +1551,8 @@ namespace HeroTower.Editor
                 {
                     nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 }
+
+                nextStopOffset = EditorGUILayout.FloatField("Stop Offset", nextStopOffset);
                 
                 if (nextData is ItemDataSO)
                 {
@@ -1596,6 +1599,7 @@ namespace HeroTower.Editor
                     nextPowerOverride != entry.powerOverride ||
                     nextUseItemTypeOverride != entry.useItemTypeOverride ||
                     nextItemTypeOverride != entry.itemTypeOverride ||
+                    !Mathf.Approximately(nextStopOffset, entry.stopOffsetOverride) ||
                     nextRequireRewardedAd != entry.requireRewardedAd ||
                     nextTeleportPairId != entry.teleportPairId ||
                     nextTeleportOffset != entry.teleportOffset ||
@@ -1604,6 +1608,7 @@ namespace HeroTower.Editor
                     Undo.RecordObject(_levelConfig, "Edit node entity");
                     entry.data = nextData;
                     entry.powerOverride = nextPowerOverride;
+                    entry.stopOffsetOverride = nextStopOffset;
                     entry.useItemTypeOverride = nextUseItemTypeOverride;
                     entry.itemTypeOverride = nextItemTypeOverride;
                     entry.requireRewardedAd = nextRequireRewardedAd;

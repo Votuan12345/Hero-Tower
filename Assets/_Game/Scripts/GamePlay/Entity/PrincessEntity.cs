@@ -1,3 +1,5 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using HeroTower.Map;
 using UnityEngine;
 
@@ -10,9 +12,9 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.Princess;
         public override int Power => 0;
 
-        public void Initialize(PrincessDataSO data, MapNode node)
+        public void Initialize(PrincessDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             _spineAnimator.Init();
             MapController.Current?.RegisterEntity(node, this);
         }
@@ -37,5 +39,8 @@ namespace HeroTower.Entities
         {
             _spineAnimator?.PlayDanceLoop();
         }
+        
+        public UniTask PlayDieAsync(CancellationToken ct) =>
+            _spineAnimator != null ? _spineAnimator.PlayDie(ct) : UniTask.CompletedTask;
     }
 }

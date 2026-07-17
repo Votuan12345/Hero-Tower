@@ -36,10 +36,10 @@ namespace HeroTower.Entities
 
         // ─── Init ────────────────────────────────────────────────────────────────
 
-        public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, ItemType? overrideType = null,
+        public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
         {
-            base.Initialize(data);
+            base.Initialize(data, stopOffsetOverride);
             _itemData = data;
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
