@@ -16,6 +16,7 @@ MonoBehaviour:
   levelType: 0
   enemyTheme: 1
   mapType: 0
+  timerSeconds: 60
   mapGraphSO: {fileID: 11400000, guid: d69952f2239e89d42a2a35de970219a3, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
@@ -28,9 +29,12 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 5
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_3
@@ -38,9 +42,12 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 10
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_4
@@ -48,35 +55,47 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 10
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 10
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
+    - {x: 0.69126606, y: -1.8649445}
+    - {x: -0.49495792, y: 1.5050449}
   - nodeId: Node_5
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
       powerOverride: 100
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_6
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 40
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_7
@@ -84,9 +103,12 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
       powerOverride: 500
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_30
@@ -94,187 +116,217 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: c6557c1cc8e192f47af068121a392661, type: 2}
       powerOverride: 0
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_8
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 250
+      powerOverride: 500
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 250
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2.5, y: 0}
-    - {x: -2.5, y: -2}
+    - {x: -0.24885368, y: -0.52359104}
   - nodeId: Node_9
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 10
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 2, y: -1}
   - nodeId: Node_10
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 250
+      powerOverride: 500
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 250
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 4, y: 1}
-    - {x: -2, y: 1}
+    - {x: 1.4542265, y: 1.5661106}
   - nodeId: Node_12
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
+    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 800
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 0, y: 0}
+    - {x: -3.5522294, y: 1.5345633}
   - nodeId: Node_14
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 333
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 333
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 334
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: -4, y: 0}
-    - {x: 2, y: 3}
-    - {x: 1, y: 0}
+    - {x: -3.152896, y: -3.7171788}
+    - {x: 0.8120413, y: 1.0614567}
+    - {x: 1.2591486, y: -2.6668887}
   - nodeId: Node_13
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 20825f3f8d948bd49b0f5a2110adefc4, type: 2}
       powerOverride: 0
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_29
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 1440
+      powerOverride: 2880
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 1440
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 3, y: 0}
-    - {x: -3, y: 2}
+    - {x: 1.135376, y: 1.7565317}
   - nodeId: Node_11
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 4f019dcc660e2ff49944db77686b59ba, type: 2}
       powerOverride: 4000
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_26
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
+    - data: {fileID: 11400000, guid: 4f019dcc660e2ff49944db77686b59ba, type: 2}
       powerOverride: 5400
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 3, y: 0}
   - nodeId: Node_25
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 2000
+      powerOverride: 2500
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
-      powerOverride: 500
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: -3, y: 0}
-    - {x: 3, y: -1}
+    - {x: 0.60100555, y: -0.39385986}
   - nodeId: Node_24
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 750
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 750
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: -4, y: 0.5}
-    - {x: 0, y: 1}
+    - {x: -2.4687672, y: 1.2265129}
+    - {x: 2.915121, y: 1.1896534}
   - nodeId: Node_22
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 350
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 350
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2.5, y: 0}
-    - {x: -2.5, y: 0}
+    - {x: -1.2698555, y: 1.1784182}
+    - {x: 1.1113281, y: -2.5352163}
   - nodeId: Node_23
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
       powerOverride: 200
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 1
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_15
@@ -282,25 +334,34 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 350
+      stopOffsetOverride: 4.37
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 350
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2.4150743, y: -2}
-    - {x: -2.5, y: 0}
+    - {x: 1.2275248, y: -0.491055}
+    - {x: -2.2380638, y: 2.3797765}
   - nodeId: Node_18
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: b556d4b1fb7dc69429a6eee6aff79c53, type: 2}
       powerOverride: 200
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_16
@@ -308,19 +369,25 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 5
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_17
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
+    - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 100
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_19
@@ -328,25 +395,34 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 100
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     - data: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
       powerOverride: 50
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
-    - {x: 2, y: 0}
-    - {x: -2, y: 0}
+    - {x: 1.720871, y: 1.4753928}
+    - {x: -0.96323395, y: -1.2361393}
   - nodeId: Node_20
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
       powerOverride: 200
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_21
@@ -354,9 +430,12 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 2c4458e3dd6d1ba4c831918d648ec78e, type: 2}
       powerOverride: 200
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_27
@@ -364,8 +443,24 @@ MonoBehaviour:
     entities:
     - data: {fileID: 11400000, guid: 3acef9007306c0f44acb9cbff9d3a886, type: 2}
       powerOverride: 0
+      stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
+  - nodeId: Node_28
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: c6557c1cc8e192f47af068121a392661, type: 2}
+      powerOverride: -1
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    offsets:
+    - {x: 1.9249516, y: -2.6249342}

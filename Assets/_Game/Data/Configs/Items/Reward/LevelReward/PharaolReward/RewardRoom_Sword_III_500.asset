@@ -10,28 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a906169c558f44348b008ac457673344, type: 3}
-  m_Name: Trap_Skeleton_I_Ambush
+  m_Name: RewardRoom_Sword_III_500
   m_EditorClassIdentifier: 
-  entityId: Trap_Skeleton_I_Ambush
+  entityId: RewardRoom_Sword_III_500
   audioProfileId: default_enemy
-  displayName: Trap_Skeleton_I_Ambush
-  prefab: {fileID: 2805275220747351992, guid: 7dae4fd6476d41a4d8ed83eff60d4c4d, type: 3}
+  displayName: RewardRoom_Sword_III_500
+  prefab: {fileID: 1958591427333944596, guid: 32f19be08cdd58a4b94412e97a6499a0, type: 3}
   editorPrefab: {fileID: 0}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 3.5
   powerTextOffsetY: 7
   divineSwordOffsetY: 9
-  contentMode: 1
+  contentMode: 0
   rewards:
-  - rewardType: 1
-    itemData: {fileID: 0}
-    powerMode: 0
-    value: 1
-  - rewardType: 0
-    itemData: {fileID: 0}
-    powerMode: 0
-    value: 100
-  ambushEnemyData: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
-  ambushPowerOverride: 1
+  - rewardType: 3
+    itemData: {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
+    powerMode: 1
+    value: 500
+  ambushEnemyData: {fileID: 0}
+  ambushPowerOverride: -1
   ambushSpawnOffset: {x: 0, y: 0}
