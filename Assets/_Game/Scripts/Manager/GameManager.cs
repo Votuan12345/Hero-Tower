@@ -22,6 +22,8 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private CameraController cameraController;
     [SerializeField] private LevelDatabaseSO levelDatabase;
     [SerializeField] private PlayerController player;
+    [SerializeField] private GameplayTutorialManager gameplayTutorialManager;
+    [SerializeField] private BoosterTutorialManager boosterTutorialManager;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -42,11 +44,9 @@ public sealed class GameManager : Singleton<GameManager>
     private bool _levelCompleted;
     private bool _levelFailed;
     private CancellationTokenSource _gameStateFlowCts;
-    private CancellationTokenSource _introCts;
-    private bool _introRunning;
-    private bool _introCompletionHandled;
-    private bool _introduced;
+    
     private readonly RewardRoomKeyTracker _rewardRoomKeyTracker = new();
+    private readonly LevelIntroFlow _levelIntro = new();
     
     private const float LoadingFadeDuration = 0.15f;
     private const float QuickFadeDuration = 0.12f;
@@ -83,7 +83,9 @@ public sealed class GameManager : Singleton<GameManager>
     public int CurrentConfigLevelId => _currentConfigLevelId;
     public LevelDatabaseSO LevelDatabase => levelDatabase;
     public CameraController CameraController => cameraController;
-    
+    public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
+    public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
+    public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
     #region Unity Event
 
     protected override void Awake()
@@ -93,6 +95,7 @@ public sealed class GameManager : Singleton<GameManager>
         GameLogger.EnableLogging = enableLog;
         _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
         timeUpCutscene.Initialize(cameraController, player);
+        _levelIntro.Initialize(cameraController, player);
     }
 
     private void OnEnable()
@@ -133,10 +136,8 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
-
-        _introCts?.Cancel();
-        _introCts?.Dispose();
-        _introCts = null;
+        
+        _levelIntro.Dispose();
     }
 
     #endregion
@@ -273,11 +274,11 @@ public sealed class GameManager : Singleton<GameManager>
             await fadeUI.FadeOutAsync(duration: fadeDuration);
 
         flowToken.ThrowIfCancellationRequested();
-
+        
         if (playIntro)
-            await PlayLevelIntroAsync(flowToken);
+            await _levelIntro.PlayIntroAsync(_currentConfig, flowToken, StartLevelCountdown);
         else
-            EnableGameplayAfterLevelLoad(flowToken);
+            _levelIntro.EnableGameplayAfterLevelLoad(flowToken, StartLevelCountdown);
     }
 
     private static async UniTask DelayRealtimeIfNeeded(float delay, CancellationToken token)
@@ -372,14 +373,7 @@ public sealed class GameManager : Singleton<GameManager>
         LoadLevelFlowAsync(_currentLevelId, playIntro: false, LevelTransitionMode.QuickFade).Forget();
     }
 
-    public void SkipIntro()
-    {
-        if (!_introRunning) return;
-
-        _introCts?.Cancel();
-        cameraController?.SnapToFollowTarget();
-        CompleteIntroForGameplay(playEnterTween: true);
-    }
+    public void SkipIntro() => _levelIntro.SkipIntro(StartLevelCountdown);
 
     public void GoHome()
     {
@@ -396,7 +390,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         try
         {
-            _introCts?.Cancel();
+            _levelIntro.CancelIntro();
             UIManager.Instance?.InGameUI?.SetIntroMode(false);
             cameraController?.SetInputEnabled(true);
 
@@ -576,280 +570,12 @@ public sealed class GameManager : Singleton<GameManager>
     public bool HasClaimedRewardRoomKey(string nodeId, int rewardIndex) =>
         _rewardRoomKeyTracker.HasClaimed(_currentLevelId, nodeId, rewardIndex);
 
-    private async UniTask PlayLevelIntroAsync(CancellationToken flowToken)
-    {
-        _introCts?.Cancel();
-        _introCts?.Dispose();
-        _introCts = CancellationTokenSource.CreateLinkedTokenSource(flowToken);
-        var introToken = _introCts.Token;
-
-        UIManager.Instance?.InGameUI?.SetIntroMode(true);
-
-        _introRunning = true;
-        _introCompletionHandled = false;
-        player?.SetInputEnabled(false);
-        cameraController?.SetInputEnabled(false);
-
-        try
-        {
-            var targets = BuildIntroTargetNodes();
-            if (cameraController != null && targets.Count > 0)
-            {
-                await PlayIntroSegmentsAsync(targets, introToken);
-                await cameraController.PlayIntroReturnToFollowTargetAsync(introToken);
-            }
-            else
-            {
-                cameraController?.SnapToFollowTarget();
-            }
-        }
-        catch (System.OperationCanceledException) when (!flowToken.IsCancellationRequested)
-        {
-            cameraController?.SnapToFollowTarget();
-        }
-        finally
-        {
-            _introCts?.Dispose();
-            _introCts = null;
-
-            if (flowToken.IsCancellationRequested)
-            {
-                cameraController?.SnapToFollowTarget();
-                _introRunning = false;
-                _introCompletionHandled = true;
-            }
-            else
-            {
-                CompleteIntroForGameplay(playEnterTween: true);
-            }
-        }
-    }
-
-    private void EnableGameplayAfterLevelLoad(CancellationToken flowToken)
-    {
-        if (flowToken.IsCancellationRequested) return;
-
-        _introCompletionHandled = false;
-        CompleteIntroForGameplay(playEnterTween: true);
-    }
-
-    private void CompleteIntroForGameplay(bool playEnterTween)
-    {
-        if (_introCompletionHandled)
-            return;
-
-        _introCompletionHandled = true;
-        _introRunning = false;
-
-        var gameplayTutorialManager = FindObjectOfType<GameplayTutorialManager>();
-        var boosterTutorialManager = FindObjectOfType<BoosterTutorialManager>();
-        var hasGameplayTutorial = gameplayTutorialManager != null
-                                  && gameplayTutorialManager.HasPendingTutorial(_currentLevelId);
-        var hasBoosterTutorial = boosterTutorialManager != null
-                                 && boosterTutorialManager.HasPendingUnlockTutorial(_currentLevelId);
-
-        if (hasGameplayTutorial || hasBoosterTutorial)
-        {
-            CompleteIntroWithTutorialsAsync(
-                playEnterTween,
-                gameplayTutorialManager,
-                boosterTutorialManager).Forget();
-            return;
-        }
-
-        EnableGameplayInputAfterIntro(playEnterTween);
-    }
-
-    private async UniTaskVoid CompleteIntroWithTutorialsAsync(
-        bool playEnterTween,
-        GameplayTutorialManager gameplayTutorialManager,
-        BoosterTutorialManager boosterTutorialManager)
-    {
-        var token = _gameStateFlowCts?.Token ?? CancellationToken.None;
-        var inGameUI = UIManager.Instance?.InGameUI;
-
-        player?.SetInputEnabled(false);
-        cameraController?.SetInputEnabled(false);
-
-        try
-        {
-            var enterTween = inGameUI?.SetIntroMode(
-                false,
-                playEnterTween,
-                enableHudInputOnComplete: false);
-
-            if (enterTween != null)
-            {
-                await enterTween.ToUniTask(
-                    TweenCancelBehaviour.CancelAwait,
-                    cancellationToken: token);
-            }
-
-            if (gameplayTutorialManager != null
-                && gameplayTutorialManager.HasPendingTutorial(_currentLevelId))
-            {
-                await gameplayTutorialManager.TryPlayTutorialAsync(_currentLevelId, token);
-            }
-
-            if (boosterTutorialManager != null
-                && boosterTutorialManager.HasPendingUnlockTutorial(_currentLevelId))
-            {
-                // SoftMask filters the tutorial click area, so HUD raycasts must stay on for the highlighted booster.
-                inGameUI?.SetGameplayHudInputEnabled(true);
-                await boosterTutorialManager.TryPlayUnlockTutorialAsync(_currentLevelId, token);
-            }
-
-            inGameUI?.SetGameplayHudInputEnabled(true);
-            RefreshSwordBoosterInteractable();
-            cameraController?.SetInputEnabled(true);
-            EnablePlayerInputIfIdle();
-            StartLevelCountdown();
-        }
-        catch (System.OperationCanceledException)
-        {
-        }
-    }
-
-    private void EnableGameplayInputAfterIntro(bool playEnterTween)
-    {
-        var enterTween = UIManager.Instance?.InGameUI?.SetIntroMode(false, playEnterTween);
-        RefreshSwordBoosterInteractable();
-        cameraController?.SetInputEnabled(true);
-        player?.SetInputEnabled(true);
-
-        StartLevelCountdownAfterTweenAsync(enterTween).Forget();
-    }
-
-    private async UniTaskVoid StartLevelCountdownAfterTweenAsync(Tween enterTween)
-    {
-        var token = _gameStateFlowCts?.Token ?? CancellationToken.None;
-
-        try
-        {
-            if (enterTween != null)
-                await enterTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
-
-            StartLevelCountdown();
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
-
     private void StartLevelCountdown()
     {
         if (_currentConfig == null)
             return;
 
         UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
-    }
-
-
-    private void EnablePlayerInputIfIdle()
-    {
-        if (player == null)
-            return;
-
-        if (player.StateMachine == null || player.StateMachine.IsState<PlayerIdleState>())
-            player.SetInputEnabled(true);
-    }
-
-    private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
-    {
-        if (cameraController == null || targets == null || targets.Count == 0)
-            return;
-
-        var segment = new List<Transform>();
-        foreach (var node in targets)
-        {
-            if (node == null) continue;
-
-            segment.Add(node.transform);
-            if (!node.IsBoss)
-                continue;
-
-            await cameraController.PlayIntroPathAsync(segment, token);
-            segment.Clear();
-
-            await PlayPreviewBossRoarAsync(node, token);
-        }
-
-        if (segment.Count > 0)
-            await cameraController.PlayIntroPathAsync(segment, token);
-    }
-
-    private async UniTask PlayPreviewBossRoarAsync(MapNode node, CancellationToken token)
-    {
-        if (node == null || !node.IsBoss)
-            return;
-
-        try
-        {
-            foreach (var entity in node.BaseEntities)
-            {
-                if (entity is BossEntity boss)
-                {
-                    await boss.PlayRoarAsync(token);
-                    return;
-                }
-            }
-        }
-        catch (System.OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            foreach (var entity in node.BaseEntities)
-            {
-                if (entity is BossEntity boss)
-                {
-                    boss.PlayIdle();
-                }
-            }
-            throw;
-        }
-    }
-
-    private List<MapNode> BuildIntroTargetNodes()
-    {
-        var targets = new List<MapNode>();
-        if (_currentConfig == null || MapController.Current == null)
-            return targets;
-
-        var targetNode = FindIntroObjectiveNode();
-        if (targetNode == null)
-            return targets;
-
-        var startNode = player != null ? player.CurrentNode : null;
-        if (startNode == targetNode)
-            return targets;
-
-        targets.Add(targetNode);
-        return targets;
-    }
-
-    private MapNode FindIntroObjectiveNode()
-    {
-        if (_currentConfig == null || MapController.Current == null)
-            return null;
-
-        var targetType = _currentConfig.levelType switch
-        {
-            LevelType.Normal => EntityType.EndRoom,
-            LevelType.SaveTheGirl => EntityType.Princess,
-            LevelType.Boss => EntityType.Boss,
-            _ => EntityType.EndRoom
-        };
-
-        foreach (var node in MapController.Current.GetAllNodes())
-        {
-            if (node == null) continue;
-
-            foreach (var entity in node.Entities)
-            {
-                if (entity != null && entity.EntityType == targetType)
-                    return node;
-            }
-        }
-
-        return null;
     }
     
     // ─── Event Handlers ──────────────────────────────────────────────────────
