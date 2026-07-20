@@ -237,6 +237,14 @@ namespace HeroTower.Editor
                     _levelConfig.enemyTheme = nextLevelTheme;
                     EditorUtility.SetDirty(_levelConfig);
                 }
+                
+                var nextLevelTimer = EditorGUILayout.FloatField("Timer Seconds", _levelConfig.timerSeconds);
+                if (!Mathf.Approximately(nextLevelTimer, _levelConfig.timerSeconds))
+                {
+                    Undo.RecordObject(_levelConfig, "Change timer seconds");
+                    _levelConfig.timerSeconds = nextLevelTimer;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
             }
             _mapLayout = (MapLayoutSO)EditorGUILayout.ObjectField("Map Layout", _mapLayout, typeof(MapLayoutSO), false);
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
@@ -633,7 +641,7 @@ namespace HeroTower.Editor
                     _levelConfig.playerStartNodeId = _playerStartNodeIdDraft;
                     _levelConfig.playerStartPower = _playerStartPower;
                     _levelConfig.isPlayerFaceRight = _isPlayerFaceRight;
-                    EditorUtility.SetDirty(_levelConfig);
+                    EditorUtility.SetDirty(_levelConfig); 
                 }
             }
         }

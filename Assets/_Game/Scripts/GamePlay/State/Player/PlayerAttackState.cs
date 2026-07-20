@@ -95,7 +95,7 @@ namespace HeroTower.Player
                 StartPlayerDeath(ct);
             }
 
-            await AwaitPlayerDeathAsync();
+            await AwaitPlayerDeathAsync(ct);
 
             if (ct.IsCancellationRequested) return;
             
@@ -293,9 +293,9 @@ namespace HeroTower.Player
             _playerDeathTask = player.PlayDieAsync(ct);
         }
 
-        private async UniTask AwaitPlayerDeathAsync()
+        private async UniTask AwaitPlayerDeathAsync(CancellationToken token)
         {
-            if (_playerDeathStarted)
+            if (_playerDeathStarted && !token.IsCancellationRequested)
                 await _playerDeathTask;
         }
 

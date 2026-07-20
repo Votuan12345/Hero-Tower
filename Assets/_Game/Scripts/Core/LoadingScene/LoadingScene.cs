@@ -30,15 +30,22 @@ public class LoadingScene : MonoBehaviour
 
     private async UniTaskVoid RunLoading(CancellationToken token)
     {
-        var sceneOp = SceneManager.LoadSceneAsync(SceneId.Main.ToString());
-        sceneOp.allowSceneActivation = false; 
-        
-        await UniTask.WhenAll(
-            ShowAds(token),
-            FillLoadingBar(minLoadTime, token)
-        );
-        
-        sceneOp.allowSceneActivation = true;
+        var sceneOp = SceneManager.LoadSceneAsync(nameof(SceneId.Main));
+        if (sceneOp != null)
+        {
+            sceneOp.allowSceneActivation = false;
+
+            await UniTask.WhenAll(
+                ShowAds(token),
+                FillLoadingBar(minLoadTime, token)
+            );
+
+            sceneOp.allowSceneActivation = true;
+        }
+        else
+        {
+            Debug.LogError("Scene not found");
+        }
     }
 
     // =============================================
@@ -48,7 +55,7 @@ public class LoadingScene : MonoBehaviour
     private async UniTask ShowAds(CancellationToken token)
     {
         await UniTask.Delay(
-            TimeSpan.FromSeconds(minLoadTime - 0.1f),
+            TimeSpan.FromSeconds(minLoadTime - 0.15f),
             cancellationToken: token
         );
         

@@ -8,6 +8,7 @@ using Sirenix.OdinInspector;
 public class FadeUI : MonoBehaviour
 {
     [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private bool ignoreTimeScale;
     [SerializeField] private Ease fadeInEase = Ease.Linear;
     [SerializeField] private Ease fadeOutEase = Ease.Linear;
     
@@ -56,11 +57,12 @@ public class FadeUI : MonoBehaviour
             canvasGroup.alpha = 0f;
 
             if (delay > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: token);
+                await UniTask.Delay(TimeSpan.FromSeconds(delay), ignoreTimeScale: ignoreTimeScale, cancellationToken: token);
 
             currentTween = canvasGroup
                 .DOFade(1f, duration)
                 .SetEase(fadeInEase)
+                .SetUpdate(ignoreTimeScale)
                 .SetLink(canvasGroup.gameObject);
 
             await currentTween.AsyncWaitForCompletion();
@@ -93,11 +95,12 @@ public class FadeUI : MonoBehaviour
             canvasGroup.alpha = 1f;
 
             if (delay > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: token);
+                await UniTask.Delay(TimeSpan.FromSeconds(delay), ignoreTimeScale: ignoreTimeScale, cancellationToken: token);
 
             currentTween = canvasGroup
                 .DOFade(0f, duration)
                 .SetEase(fadeOutEase)
+                .SetUpdate(ignoreTimeScale)
                 .SetLink(canvasGroup.gameObject);
 
             await currentTween.AsyncWaitForCompletion();
