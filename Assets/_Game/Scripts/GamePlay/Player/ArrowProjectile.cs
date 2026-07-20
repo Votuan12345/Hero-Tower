@@ -30,7 +30,7 @@ namespace HeroTower.Player
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
 
-            float duration = Vector3.Distance(transform.position, targetPos) / flySpeed;
+            float duration = Vector2.Distance(transform.position, targetPos) / flySpeed;
 
             await transform
                 .DOMove(targetPos, duration)
