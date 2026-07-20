@@ -9,21 +9,21 @@ namespace HeroTower.Entities
 {
     public class RewardRoomEntity : BaseEntity
     {
-        [SerializeField] private float openDelay = 0.2f;
-        [SerializeField] private ChestSpineAnimator chestAnimator;
-        [SerializeField] private RewardRoomVisual visual;
+        [SerializeField] protected float openDelay = 0.2f;
+        [SerializeField] protected ChestSpineAnimator chestAnimator;
+        [SerializeField] protected RewardRoomVisual visual;
 
         [FormerlySerializedAs("ambushVfx")] [SerializeField]
-        private GameObject ambushVfxPrefab;
+        protected GameObject ambushVfxPrefab;
 
-        [SerializeField] private Vector3 offset = new Vector3(0f, 1.74f, 0f);
-        [SerializeField] private float delayShowAmbushVfx = 0.7f;
-        [SerializeField] private float ambushDelayVFX = 0.1f;
-        [SerializeField] private float delayCombat = 0.35f;
-        [SerializeField] private float vfxLifeTime = 2f;
+        [SerializeField] protected Vector3 offset = new Vector3(0f, 1.74f, 0f);
+        [SerializeField] protected float delayShowAmbushVfx = 0.7f;
+        [SerializeField] protected float ambushDelayVFX = 0.1f;
+        [SerializeField] protected float delayCombat = 0.35f;
+        [SerializeField] protected float vfxLifeTime = 2f;
 
-        private RewardRoomDataSO _rewardRoomData;
-        private GameObject _smokeVfx;
+        protected RewardRoomDataSO _rewardRoomData;
+        protected GameObject _smokeVfx;
         
         public override EntityType EntityType => EntityType.RewardRoom;
         public override int Power => 0;
@@ -44,7 +44,7 @@ namespace HeroTower.Entities
         public bool AmbushChestOpened { get; private set; }
         public bool AmbushResolved { get; private set; }
         
-        public void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
+        public virtual void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
             ShowModel();
             _rewardRoomData = data;
@@ -56,12 +56,12 @@ namespace HeroTower.Entities
             MapController.Current?.RegisterEntity(node, this);
         }
 
-        public UniTask PlayOpenAsync(CancellationToken ct)
+        public virtual UniTask PlayOpenAsync(CancellationToken ct)
         {
             return PlayOpenAsync(Rewards, ct);
         }
 
-        public async UniTask PlayOpenAsync(
+        public virtual async UniTask PlayOpenAsync(
             IReadOnlyList<RewardRoomRewardEntry> rewards,
             CancellationToken ct,
             System.Action<RewardRoomRewardEntry> onRewardShown = null,
@@ -91,7 +91,7 @@ namespace HeroTower.Entities
             chestAnimator?.ShowVfxOpenChest(false);
         }
 
-        public void Collect()
+        public virtual void Collect()
         {
             if (!IsActive) return;
 
@@ -110,17 +110,17 @@ namespace HeroTower.Entities
         {
         }
 
-        public void MarkAmbushChestOpened()
+        public virtual void MarkAmbushChestOpened()
         {
             AmbushChestOpened = true;
         }
 
-        public void MarkAmbushResolved()
+        public virtual void MarkAmbushResolved()
         {
             AmbushResolved = true;
         }
 
-        public UniTask PlayAmbushVFXAsync(CancellationToken ct)
+        public virtual UniTask PlayAmbushVFXAsync(CancellationToken ct)
         {
             return PlayAmbushOpenVFXAsync(transform.position, ct);
         }
@@ -141,7 +141,7 @@ namespace HeroTower.Entities
             ShowAmbushVfx(worldPosition);
         }
 
-        public async UniTask PlayAmbushCloseVFXAsync(CancellationToken ct)
+        public virtual async UniTask PlayAmbushCloseVFXAsync(CancellationToken ct)
         {
             try
             {
@@ -155,7 +155,7 @@ namespace HeroTower.Entities
             DestroyAmbushVfx();
         }
 
-        public void ShowAmbushVfx(Vector3 worldPosition)
+        public virtual void ShowAmbushVfx(Vector3 worldPosition)
         {
             if (ambushVfxPrefab == null) return;
             
@@ -168,24 +168,24 @@ namespace HeroTower.Entities
             }
         }
 
-        public void HideAmbushVfx()
+        public virtual void HideAmbushVfx()
         {
             if (_smokeVfx == null) return;
             
             _smokeVfx.gameObject.SetActive(false);
         }
 
-        public void ShowModel()
+        public virtual void ShowModel()
         {
             if(!model.gameObject.activeSelf) model.gameObject.SetActive(true);
         }
 
-        public void HideModel()
+        public virtual void HideModel()
         {
             if(model.gameObject.activeSelf) model.gameObject.SetActive(false);
         }
 
-        public void DestroyAmbushVfx()
+        public virtual void DestroyAmbushVfx()
         {
             if (_smokeVfx == null) return;
             Destroy(_smokeVfx);

@@ -53,6 +53,29 @@ namespace DOTweenIso
                 .SetLink(target.gameObject);
         }
 
+        public static Tweener DOIsoMoveLocal(this Transform target,
+            IsoDirection direction,
+            float distance,
+            float duration,
+            Ease ease = Ease.OutQuad)
+        {
+            Vector2 dir = direction switch
+            {
+                IsoDirection.Left  => -IsoAxisX,
+                IsoDirection.Right => IsoAxisX,
+                IsoDirection.Up    => IsoAxisY,
+                IsoDirection.Down  => -IsoAxisY,
+                _ => Vector2.zero
+            };
+
+            Vector3 endPos = target.localPosition + (Vector3)(dir * distance);
+
+            return target
+                .DOLocalMove(endPos, duration)
+                .SetEase(ease)
+                .SetLink(target.gameObject);
+        }
+
         public static Tweener DOIsoMove(
             this Transform target,
             Vector3 startPos,
