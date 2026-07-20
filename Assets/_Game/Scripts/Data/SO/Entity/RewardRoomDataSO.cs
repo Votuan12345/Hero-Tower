@@ -204,11 +204,11 @@ namespace HeroTower.Entities
                 }
             }
 
-            if (totalAdd > 0)
-                return $"+{totalAdd}";
-
             if (totalMultiplier > 1)
                 return $"x{totalMultiplier}";
+            
+            if (totalAdd > 0)
+                return $"+{totalAdd}";
 
             return "?";
         }
