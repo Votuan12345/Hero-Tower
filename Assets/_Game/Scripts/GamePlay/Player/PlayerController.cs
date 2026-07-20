@@ -140,7 +140,6 @@ namespace HeroTower.Player
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
-
         #endregion
 
         #region Lifecycle / Init

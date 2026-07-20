@@ -199,8 +199,6 @@ namespace HeroTower.Level
 
         private static async UniTask PlayBossAttackPrincessAsync(BossEntity boss, PrincessEntity princess, CancellationToken ct)
         {
-            boss.FaceTarget(princess.transform.position);
-
             bool deathStarted = false;
             UniTask princessDeathTask = default;
 

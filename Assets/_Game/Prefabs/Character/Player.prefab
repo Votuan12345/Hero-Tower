@@ -89,10 +89,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e92c6a3197f1e4745a52ca3910889dd6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 7.55
+  moveSpeed: 7.75
   longPathBoostStartStepCount: 2
-  longPathBoostMaxStepCount: 10
-  longPathMaxSpeedMultiplier: 5
+  longPathBoostMaxStepCount: 6
+  longPathMaxSpeedMultiplier: 2
   pathType: 0
   nearNodeCenterThreshold: 1.5
   normalMovePreviewDelay: 0.25
@@ -216,6 +216,7 @@ Transform:
   m_LocalScale: {x: 2.8571427, y: 2.8571427, z: 2.8571427}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 979385642956908650}
   - {fileID: 2400371067460541177}
   - {fileID: 5072852224018655706}
   - {fileID: 1803637590135434676}
@@ -262,7 +263,6 @@ Transform:
   - {fileID: 5401267282922788187}
   - {fileID: 6291690928748880270}
   - {fileID: 1466594478040147538}
-  - {fileID: 979385642956908650}
   m_Father: {fileID: 7863103155187262651}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6796054670466062783
@@ -1602,12 +1602,12 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1584212253687716699}
+    m_TransformParent: {fileID: 6291690928748880270}
     m_Modifications:
     - target: {fileID: 5387989946354153477, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_Name
-      value: CFXR Magic Poof
+      value: SmokeVFx
       objectReference: {fileID: 0}
     - target: {fileID: 5936980219575623029, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
@@ -1662,27 +1662,27 @@ PrefabInstance:
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 3
+      value: 1.0500001
       objectReference: {fileID: 0}
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 3
+      value: 1.0500002
       objectReference: {fileID: 0}
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 3
+      value: 1.0500002
       objectReference: {fileID: 0}
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.34
+      value: 0.47
       objectReference: {fileID: 0}
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.36
+      value: 0.12599999
       objectReference: {fileID: 0}
     - target: {fileID: 7286543453636614610, guid: 5c58cbc8faaa3654d9d6382677b591ec,
         type: 3}

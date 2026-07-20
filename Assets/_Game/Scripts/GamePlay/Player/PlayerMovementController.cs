@@ -13,10 +13,10 @@ namespace HeroTower.Player
     public class PlayerMovementController : MonoBehaviour
     {
         [Header("Movement")]
-        [SerializeField] private float moveSpeed = 7.55f;
-        [SerializeField, Min(1)] private int longPathBoostStartStepCount = 3;
-        [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 7;
-        [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 3f;
+        [SerializeField] private float moveSpeed = 7.75f;
+        [SerializeField, Min(1)] private int longPathBoostStartStepCount = 2;
+        [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 6;
+        [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 2f;
         [SerializeField] private PathType pathType = PathType.Linear;
         [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 1.5f;
         [SerializeField, Min(0f)] private float normalMovePreviewDelay = 0.25f;
@@ -726,8 +726,8 @@ namespace HeroTower.Player
             if (stepCount < longPathBoostStartStepCount)
                 return moveSpeed;
 
-            int boostRange = Mathf.Max(1, longPathBoostMaxStepCount - longPathBoostStartStepCount);
-            float t = Mathf.Clamp01((stepCount - longPathBoostStartStepCount) / (float)boostRange);
+            int boostRange = Mathf.Max(1, longPathBoostMaxStepCount - longPathBoostStartStepCount + 1);
+            float t = Mathf.Clamp01((stepCount - longPathBoostStartStepCount + 1) / (float)boostRange);
             float multiplier = Mathf.Lerp(1f, longPathMaxSpeedMultiplier, t);
 
             return moveSpeed * multiplier;
