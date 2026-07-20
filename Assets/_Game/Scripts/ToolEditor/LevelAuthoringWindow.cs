@@ -1560,7 +1560,7 @@ namespace HeroTower.Editor
                     nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 }
 
-                nextStopOffset = EditorGUILayout.FloatField("Stop Offset", nextStopOffset);
+                nextStopOffset = EditorGUILayout.FloatField("Stop Offset Override", nextStopOffset);
                 
                 if (nextData is ItemDataSO)
                 {
