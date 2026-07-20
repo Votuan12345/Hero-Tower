@@ -103,7 +103,7 @@ namespace HeroTower.Entities
         {
             if (powerDisplay == null) return;
             
-            powerDisplay.Show("?");
+            powerDisplay.Show(_rewardRoomData != null ? _rewardRoomData.GetPreviewPowerLabel() : "?");
         }
 
         public override void SetLocalPositionPower()

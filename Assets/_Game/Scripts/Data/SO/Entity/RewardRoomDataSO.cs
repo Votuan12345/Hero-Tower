@@ -180,6 +180,39 @@ namespace HeroTower.Entities
             return GetTotalPowerMultiplier() > 1;
         }
 
+        public string GetPreviewPowerLabel()
+        {
+            if (!IsRewardsMode || rewards == null || rewards.Count == 0)
+                return "?";
+
+            var totalAdd = 0;
+            var totalMultiplier = 1;
+
+            foreach (var reward in rewards)
+            {
+                if (reward == null || !reward.IsPowerReward)
+                    continue;
+
+                switch (reward.powerMode)
+                {
+                    case RewardRoomPowerMode.Add:
+                        totalAdd += Mathf.Max(0, reward.value);
+                        break;
+                    case RewardRoomPowerMode.Multiply:
+                        totalMultiplier *= Mathf.Max(1, reward.value);
+                        break;
+                }
+            }
+
+            if (totalAdd > 0)
+                return $"+{totalAdd}";
+
+            if (totalMultiplier > 1)
+                return $"x{totalMultiplier}";
+
+            return "?";
+        }
+
         private bool IsAmbushEnemyDataValid(EnemyDataSO enemyData)
         {
             if (!IsEnemyAmbushMode)
