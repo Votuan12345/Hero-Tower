@@ -137,7 +137,7 @@ namespace HeroTower.Map
         {
             _entities.Remove(entity);
             baseEntities.Remove(entity as BaseEntity);
-            if (_collider2D != null) _collider2D.enabled = false;
+            if (_entities.Count == 0 && _collider2D != null) _collider2D.enabled = false;
             RefreshPowerDisplay();
         }
 
