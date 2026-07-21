@@ -23,7 +23,7 @@ namespace HeroTower.Player
         [SerializeField, Min(0f)] private float holdDelay = 0.1f;
         [SerializeField, Min(0f)] private float flyDuration = 0.42f;
         [SerializeField, Min(0f)] private float targetOffsetY = 2f;
-        [SerializeField, Min(0f)] private float curveDropY = 0.65f;
+        [SerializeField, Min(0f)] private float curveDropY = 0.85f;
         [SerializeField, Min(0f)] private float curveSideOffset = 0.25f;
         [SerializeField, Min(0f)] private float orbSpacing = 0.18f;
 

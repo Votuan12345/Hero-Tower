@@ -34,6 +34,7 @@ public class ManagerAds : MonoBehaviour
     public int firstOpenTime = 90;
     public int timeShowAds = 30;
     public bool isMaketing;
+    private int isFirstOpen = 0;
 
     private void Awake()
     {
@@ -50,6 +51,7 @@ public class ManagerAds : MonoBehaviour
     public void Start()
     {
         StarCMP_Admob();
+        isFirstOpen =PlayerPrefs.GetInt("isFirstOpen", 0);
     }
 
     void InitAds()
@@ -73,7 +75,7 @@ public class ManagerAds : MonoBehaviour
     void InitializeMAX()
     {
         MaxSdk.SetSdkKey(SDK_KEY);
- 
+
         MaxSdkCallbacks.OnSdkInitializedEvent += (MaxSdkBase.SdkConfiguration sdkConfiguration) =>
         {
             // AppLovin SDK is initialized, start loading ads
@@ -169,7 +171,7 @@ public class ManagerAds : MonoBehaviour
         // Interstitial ad is hidden. Pre-load the next ad.
         LoadInterstitial();
         CompleteInterstitial();
-        ShowBannerGame();
+        ShowBanner();
         isAdsShowing = false;
     }
 
@@ -215,7 +217,7 @@ public class ManagerAds : MonoBehaviour
         receivedRewardComplete = false;
         CompleteRewardedVideo(false);
         isAdsShowing = false;
-            
+
         // Rewarded ad failed to display. AppLovin recommends that you load the next ad.
         LoadRewardedAd();
     }
@@ -231,9 +233,8 @@ public class ManagerAds : MonoBehaviour
             CompleteRewardedVideo(false);
 
         receivedRewardComplete = false;
-        
         // Rewarded ad is hidden. Pre-load the next ad
-        ShowBannerGame();
+        ShowBanner();
         isAdsShowing = false;
         LoadRewardedAd();
     }
@@ -245,8 +246,6 @@ public class ManagerAds : MonoBehaviour
         CompleteRewardedVideo(true);
         LoadRewardedAd();
     }
-
-
     private void InitEvents()
     {
         LoadRewardedAd();
@@ -353,34 +352,6 @@ public class ManagerAds : MonoBehaviour
         MaxSdk.LoadRewardedAd(rewardedAdsAdUnitId);
     }
 
-    // public void ShowRewarded(UnityAction<bool> callback = null, string placeId = "")
-    // {
-    //     if (isMaketing)
-    //     {
-    //         receivedRewardComplete = true;
-    //         CompleteRewardedVideo(true);
-    //         if (callback != null)
-    //         {
-    //             callback(true);
-    //         }
-    //
-    //         return;
-    //     }
-    //
-    //     if (MaxSdk.IsRewardedAdReady(rewardedAdsAdUnitId))
-    //     {
-    //         receivedRewardComplete = false;
-    //         OnCompleteRewardMethod = callback;
-    //         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
-    //         isAdsShowing = true;
-    //         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
-    //     }
-    //     else
-    //     {
-    //         LoadRewardedAd();
-    //     }
-    // }
-    
     public void ShowRewarded(UnityAction<bool> callback = null, string placeId = "")
     {
         if (isMaketing)
@@ -398,28 +369,18 @@ public class ManagerAds : MonoBehaviour
 
         receivedRewardComplete = false;
         OnCompleteRewardMethod = callback;
-
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         isAdsShowing = true;
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
     }
 
-    // void CompleteRewardedVideo(bool canAction)
-    // {
-    //     if (OnCompleteRewardMethod != null)
-    //     {
-    //         OnCompleteRewardMethod(canAction);
-    //         OnCompleteRewardMethod = null;
-    //     }
-    // 
-    
     private void CompleteRewardedVideo(bool success)
     {
         var callback = OnCompleteRewardMethod;
         OnCompleteRewardMethod = null;
         callback?.Invoke(success);
     }
-    
+
     public void SetTopLeftPosBannerMax()
     {
         MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.TopLeft);
@@ -444,7 +405,7 @@ public class ManagerAds : MonoBehaviour
     {
         if (adInfo == null) return;
         if (adInfo.Revenue < 0) return;
-        if (adInfo.Revenue > 1) return;
+        if (adInfo.Revenue >= 1) return;
 
 
         Firebase.Analytics.Parameter[] adParameters =
@@ -487,8 +448,8 @@ public class ManagerAds : MonoBehaviour
         double value = args.Value * 0.000001f;
 
         if (value < 0) return;
-        if (value > 1) return;
-        
+        if (value >= 1) return;
+
         Firebase.Analytics.Parameter[] adParameters =
         {
             new Firebase.Analytics.Parameter("ad_source", "admob"),
@@ -512,22 +473,16 @@ public class ManagerAds : MonoBehaviour
     {
         MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
         isShowingOpenAds = false;
-        isAdsShowing = false;
-        if (SceneManager.GetActiveScene().name != "Loading")
-        {
-            ShowBannerGame();
-        }
+        ShowBanner();
     }
 
     private void OnApplicationPause(bool pauseStatus)
     {
-        if (!pauseStatus && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Loading")
+        if (!pauseStatus && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Loading" &&
+            !isAdsShowing)
         {
             isShowingOpenAds = true;
-            if (!isAdsShowing)
-            {
-                ShowAppOpenAd("OnAppStateChange");
-            }
+            ShowAppOpenAd("OnAppStateChange");
         }
     }
 
@@ -535,14 +490,22 @@ public class ManagerAds : MonoBehaviour
     public void ShowAppOpenAd(string placement)
     {
         if (isMaketing) return;
-        if (MaxSdk.IsAppOpenAdReady(AppOpenAdUnitId))
+        if (isFirstOpen == 0)
         {
-            MaxSdk.ShowAppOpenAd(AppOpenAdUnitId);
-            HideBannerGame();
+            isFirstOpen = 1;
+            PlayerPrefs.SetInt("isFirstOpen", 1);
         }
         else
         {
-            MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+            if (MaxSdk.IsAppOpenAdReady(AppOpenAdUnitId))
+            {
+                MaxSdk.ShowAppOpenAd(AppOpenAdUnitId);
+                HideBanner();
+            }
+            else
+            {
+                MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+            }
         }
     }
 
@@ -574,129 +537,7 @@ public class ManagerAds : MonoBehaviour
     }
 
     #endregion
-
-
-    #region Collapsible Banner
-
-    [FormerlySerializedAs("_bannerAdUnitId")] [Header("AdsMob")]
-    public string adsMob_bannerAdUnitId = "ca-app-pub-3940256099942544/9257395921";
-    BannerView adMob_BannerView;
-
-    public void CreateBannerViewAd()
-    {
-        Debug.Log("Creating banner view");
-
-        // If we already have a banner, destroy the old one.
-        if (adMob_BannerView != null)
-        {
-            Debug.Log("Destroy banner view");
-            DestroyBannerView();
-        }
-
-        AdSize adaptiveSize =
-            AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth);
-
-        adMob_BannerView = new BannerView(adsMob_bannerAdUnitId, adaptiveSize, AdPosition.Bottom);
-        ListenToAdEvents();
-    }
-
-    public void LoadBannerAd()
-    {
-        CreateBannerViewAd();
-        // create our request used to load the ad.
-        var adRequest = new AdRequest(); 
-
-        adRequest.Extras.Add("collapsible", "bottom");
-
-        // send the request to load the ad.
-        Debug.Log("Loading banner ad.");
-        adMob_BannerView.LoadAd(adRequest);
-    }
-
-    public void ShowBannerAd()
-    {
-        if (adMob_BannerView == null) return;
-        adMob_BannerView.Show();
-    }
-
-    public void ShowBannerGame()
-    {
-        ShowBanner();
-    }
-
-    public void HideBannerAd()
-    {
-        if (adMob_BannerView != null)
-        {
-            Debug.Log("Hide Banner");
-            adMob_BannerView.Hide();
-        }
-    }
-
-    public void HideBannerGame()
-    {
-        // HideBannerAd();
-        HideBanner();
-    }
-
-    /// <summary>
-    /// listen to events the banner view may raise.
-    /// </summary>
-    private int countLoadBannerAds = 0;
-
-    private void ListenToAdEvents()
-    {
-        // Raised when an ad is loaded into the banner view.
-        adMob_BannerView.OnBannerAdLoaded += () =>
-        {
-            countLoadBannerAds = 0;
-            Debug.Log("Banner view loaded an ad with response : "
-                      + adMob_BannerView.GetResponseInfo());
-            Debug.LogFormat("Ad Height: {0}, width: {1}",
-                adMob_BannerView.GetHeightInPixels(),
-                adMob_BannerView.GetWidthInPixels());
-            //isCollapsible = true;
-        };
-        // Raised when an ad fails to load into the banner view.
-        adMob_BannerView.OnBannerAdLoadFailed += (LoadAdError error) =>
-        {
-            Debug.LogError("Banner view failed to load an ad with error : "
-                           + error);
-            countLoadBannerAds++;
-            if (countLoadBannerAds < 11)
-            {
-                //LoadBannerAd();
-            }
-            //isCollapsible = false;
-        };
-        // Raised when the ad is estimated to have earned money.
-        adMob_BannerView.OnAdPaid += (AdValue adValue) => { SendRevenueAdmob(adValue); };
-        // Raised when an impression is recorded for an ad.
-        adMob_BannerView.OnAdImpressionRecorded += () => { Debug.Log("Banner view recorded an impression."); };
-        // Raised when a click is recorded for an ad.
-        adMob_BannerView.OnAdClicked += () => { Debug.Log("Banner view was clicked."); };
-        // Raised when an ad opened full screen content.
-        adMob_BannerView.OnAdFullScreenContentOpened += () => { Debug.Log("Banner view full screen content opened."); };
-        // Raised when the ad closed full screen content.
-        adMob_BannerView.OnAdFullScreenContentClosed += () =>
-        {
-            Debug.Log("Banner view full screen content closed.");
-            // isCollapsible = false;
-        };
-    }
-
-    public void DestroyBannerView()
-    {
-        if (adMob_BannerView != null)
-        {
-            Debug.Log("Destroying banner view.");
-            adMob_BannerView.Destroy();
-            adMob_BannerView = null;
-        }
-    }
-
-    #endregion
-
+    
     #region MrecBanner
 
     public string mrecAdUnitId = "«Android-ad-unit-ID»"; // Retrieve the ID from your account
