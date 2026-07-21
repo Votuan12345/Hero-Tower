@@ -44,7 +44,6 @@ public class LoadingLevelTween : MonoBehaviour
             _cts = null;
         }
     }
-
     
     private async UniTask AnimateAsync(CancellationToken token)
     {

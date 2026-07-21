@@ -27,9 +27,22 @@ namespace HeroTower.Map
         {
             transform.localPosition = localPosition;
         }
-        
-        public void SetSpriteBlue() => bgSpriteRenderer.sprite = blueSprite;
-        public void SetSpriteRed() => bgSpriteRenderer.sprite = redSprite;
+
+        public void SetSpriteBlue()
+        {
+            if(bgSpriteRenderer == null) return;
+            if(bgSpriteRenderer.sprite == blueSprite) return;
+            
+            bgSpriteRenderer.sprite = blueSprite;
+        }
+
+        public void SetSpriteRed()
+        {
+            if(bgSpriteRenderer == null) return;
+            if(bgSpriteRenderer.sprite == redSprite) return;
+            
+            bgSpriteRenderer.sprite = redSprite;
+        }
         
         public void Show(string value, Vector3 localPosition)
         {
