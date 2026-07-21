@@ -48,19 +48,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   model: {fileID: 6737664478028280056}
-  _powerDisplay: {fileID: 7283609450591590570}
+  powerDisplay: {fileID: 7283609450591590570}
   renderers: []
   effectFloorRenderers: []
-  OutlineOb: {fileID: 0}
-  spineHighlightColor: {r: 1, g: 0.85, b: 0.15, a: 1}
-  spineHighlightTargets: []
-  outlines: []
+  disableObjectsWhenDead: []
+  groundRing: {fileID: 0}
+  groundRingHideDuration: 0.15
+  rendererPositionSplitDistance: 0.2
+  rendererSortingMaxBackOffset: 2
+  outlinables: []
+  highlightObjects: []
   adsObject: {fileID: 0}
+  adsSpriteRenderer: {fileID: 0}
   interactVisualBehaviours:
   - {fileID: 6368201228456141414}
   triggerSfx: {fileID: 8300000, guid: 7bea8729fff4b304cb2e8a78dbf40f78, type: 3}
   shakeCamera: 0
   shakeForce: 1
+  bowStopOffset: 10
 --- !u!1001 &723977426886803314
 PrefabInstance:
   m_ObjectHideFlags: 0

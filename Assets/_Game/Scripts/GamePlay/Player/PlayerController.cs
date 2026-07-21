@@ -93,8 +93,10 @@ namespace HeroTower.Player
 
         public PlayerStateMachine StateMachine { get; private set; }
         public MapNode CurrentNode { get; private set; }
+        
         public event Action MovementStarted;
         public event Action MovementCompleted;
+        public event Action IdleStateEntered;
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
         public bool IsInputEnabled => _inputEnabled;
@@ -315,6 +317,33 @@ namespace HeroTower.Player
                 HasCombatEntity = hoveredNode.HasCombatEntity()
             });
             ClearHover();
+            
+            // Trap + Bow
+            if (_interactionHandler.TryBuildBowTrapApproach(path, out var approachPath, out var trap, out var trapNode))
+            {
+                if (approachPath.Count > 1)
+                {
+                    MovementModule?.StartNormalTapMovement(
+                        approachPath,
+                        resolveOnComplete: false,
+                        onArrived: () => _interactionHandler.FireBowAtTrap(trap, trapNode));
+                }
+                else
+                {
+                    if (transform.position != CurrentNode.transform.position)
+                    {
+                        MoveToNodeCenterAsync(CurrentNode, InteractionToken, () => _interactionHandler.FireBowAtTrap(trap, trapNode)).Forget();
+                    }
+                    else
+                    {
+                        _interactionHandler.FireBowAtTrap(trap, trapNode);
+                    }
+                }
+
+                return;
+            }
+            
+            // Normal Movement
             MovementModule?.StartNormalTapMovement(path);
         }
 
@@ -348,6 +377,15 @@ namespace HeroTower.Player
                 await MovementModule.MoveToPrincessInteractionPointAsync(princess, ct);
         }
 
+        public async UniTask MoveToNodeCenterAsync(MapNode node, CancellationToken ct, Action callback = null)
+        {
+            if (MovementModule != null)
+            {
+                await MovementModule.MoveToNodeCenterAsync(node, ct);
+                callback?.Invoke();
+            }
+        }
+        
         public void RefreshSortingForCurrentNode()
         {
             MovementModule?.RefreshSortingForCurrentNode();
@@ -533,6 +571,8 @@ namespace HeroTower.Player
             _interactionCts?.Dispose();
             _interactionCts = new CancellationTokenSource();
         }
+        
+        public void ForceNextAttackVariant(bool isA) => _lastAttackWasA = !isA;
 
         #region Animation
         public void PlayDanceWinLoop()
@@ -578,8 +618,9 @@ namespace HeroTower.Player
                 }
                 
                 var trigger = isBowAttack
-                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, OnStepStarted,
-                        OnStepEnded, OnMotionStarted)
+                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, 
+                        appearanceController.ResetArrowIconTranform,
+                        OnStepStarted, OnStepEnded, OnMotionStarted)
                     : spineAnimator.PlayAttackAsync(CurrentWeaponData, isA, ct, OnStepStarted, OnStepEnded,
                         OnMotionStarted);
 
@@ -596,6 +637,32 @@ namespace HeroTower.Player
                 await UniTask.WhenAll(hitTasks);
         }
 
+        public int CountUpcomingAttackHitEvents()
+        {
+            if (spineAnimator == null)
+                return 1;
+
+            var nextAttackIsA = !_lastAttackWasA;
+            var sequence = CurrentWeaponData?.GetAttackSequence(nextAttackIsA);
+
+            if (sequence?.steps == null)
+                return 0;
+
+            var count = 0;
+            foreach (var step in sequence.steps)
+            {
+                if (step?.hitEvents == null) continue;
+
+                foreach (var hitEvent in step.hitEvents)
+                {
+                    if (hitEvent == null || hitEvent.playTargetHurt)
+                        count++;
+                }
+            }
+
+            return count;
+        }
+        
         private static void ScheduleAttackStepHits(
             WeaponAttackStep step,
             WeaponType weaponType,
@@ -751,7 +818,7 @@ namespace HeroTower.Player
         #region SetItem: Weapon/Armor
         public float GetBowStopOffsetBonus() =>
             CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
-
+        
         public void SetWeapon(WeaponDataSO weaponData)
         {
             if (_isGodBlessing) return;
@@ -824,6 +891,11 @@ namespace HeroTower.Player
         internal void NotifyMovementCompletedFromMovement()
         {
             MovementCompleted?.Invoke();
+        }
+        
+        internal void NotifyIdleStateEnteredFromState()
+        {
+            IdleStateEntered?.Invoke();
         }
 
         internal int CalculateProjectedPowerForMovement(MapNode node, int startPower)

@@ -401,6 +401,7 @@ namespace HeroTower.Player
             bool isA,
             Vector3 targetPos,
             CancellationToken ct,
+            Action resetArrowIcon = null,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
@@ -417,6 +418,10 @@ namespace HeroTower.Player
 
                 arrowProjectile.transform.position = idleArrow.transform.position;
                 arrowProjectile.transform.rotation = idleArrow.transform.rotation;
+                arrowProjectile.transform.localScale = idleArrow.transform.localScale;
+                
+                resetArrowIcon?.Invoke();
+                
                 arrowProjectile.FlyToAsync(targetPos, ct).Forget();
             }
 

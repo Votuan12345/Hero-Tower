@@ -184,6 +184,16 @@ namespace HeroTower.UI
                 swordBoosterSlot.SetExternalInteractable(interactable);
             }
         }
+        
+        public void SetInteractableGodBlessingBooster(bool interactable)
+        {
+            var godBlessingBoosterSlot = GetBoosterSlot(GodBlessingDataSO.ID);
+
+            if (godBlessingBoosterSlot != null)
+            {
+                godBlessingBoosterSlot.SetExternalInteractable(interactable);
+            }
+        }
 
         public BoosterSlot GetBoosterSlot(string boosterId) => boosterBar != null
             ? boosterBar.GetSlot(boosterId)

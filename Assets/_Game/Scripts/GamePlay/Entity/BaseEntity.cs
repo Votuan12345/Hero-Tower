@@ -176,7 +176,7 @@ namespace HeroTower.Entities
             _groundRingTween = null;
 
             groundRing.transform.localScale = _groundRingInitialScale;
-            groundRing.SetActive(false);
+            if(groundRing.activeSelf) groundRing.SetActive(false);
         }
 
         private void CacheGroundRingInitialScale()
@@ -251,6 +251,12 @@ namespace HeroTower.Entities
             }
 
             return minOrder;
+        }
+
+        public int GetOrderInLayer()
+        {
+            if (renderers == null || renderers.Count == 0) return 0;
+            else return renderers[0].sortingOrder;
         }
 
         protected virtual void ApplySingleRendererOrder(int order)

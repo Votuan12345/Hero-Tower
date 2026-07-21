@@ -19,9 +19,11 @@ namespace HeroTower.Player
         private string      _currentClothesSkinName;
         private string      _currentWeaponSkinName;
         private bool        _isGodBlessing;
-
+        private bool _isCacheArrowIconTranform;
+        
         private MeshRenderer _meshRenderer;
-
+        private Dictionary<GameObject, ArrowIconTranform> _arrowIconTransforms = new();
+        
         public void Initialize(SkinDataSO defaultSkinData = null, WeaponDataSO defaultWeaponData = null)
         {
             _currentClothes = defaultSkinData?.clothesType ?? ClothesType.Original;
@@ -37,7 +39,8 @@ namespace HeroTower.Player
             _isGodBlessing  = false;
 
             if(_meshRenderer == null) _meshRenderer = skeletonAnimation.GetComponent<MeshRenderer>();
-
+            
+            CacheArrowIconTranform();
             SetArrowSprite(defaultWeaponData);
             RebuildSkin();
         }
@@ -147,14 +150,53 @@ namespace HeroTower.Player
                 GameLogger.LogWarning($"[Appearance] Skin not found: '{skinName}'");
         }
 
+        private void CacheArrowIconTranform()
+        {
+            if (_isCacheArrowIconTranform || arrowSpriteRenderers == null) return;
+            
+            _isCacheArrowIconTranform = true;
+            
+            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
+            {
+                if (arrowSpriteRenderer == null) continue;
+                if (!_arrowIconTransforms.ContainsKey(arrowSpriteRenderer.gameObject))
+                {
+                    var transformData = new ArrowIconTranform
+                    {
+                        localPosition = arrowSpriteRenderer.transform.localPosition,
+                        localRotation = arrowSpriteRenderer.transform.localRotation.eulerAngles,
+                        localScale = arrowSpriteRenderer.transform.localScale
+                    };
+                    _arrowIconTransforms.Add(arrowSpriteRenderer.gameObject, transformData);
+                }
+            }
+        }
+        
         public void SetArrowIconTranform(ArrowIconTranform value)
         {
+            CacheArrowIconTranform();
             foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
             {
                 if (arrowSpriteRenderer == null) continue;
                 arrowSpriteRenderer.transform.localPosition = value.localPosition;
                 arrowSpriteRenderer.transform.localRotation = Quaternion.Euler(value.localRotation);
                 arrowSpriteRenderer.transform.localScale = value.localScale;
+            }
+        }
+
+        public void ResetArrowIconTranform()
+        {
+            if(arrowSpriteRenderers == null) return;
+            
+            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
+            {
+                if (arrowSpriteRenderer == null) continue;
+                if (_arrowIconTransforms.TryGetValue(arrowSpriteRenderer.gameObject, out var transformData))
+                {
+                    arrowSpriteRenderer.transform.localPosition = transformData.localPosition;
+                    arrowSpriteRenderer.transform.localRotation = Quaternion.Euler(transformData.localRotation);
+                    arrowSpriteRenderer.transform.localScale = transformData.localScale;
+                }
             }
         }
     }
