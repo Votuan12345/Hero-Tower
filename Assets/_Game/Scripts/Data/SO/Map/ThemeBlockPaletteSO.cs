@@ -15,6 +15,7 @@ namespace HeroTower.Map
         public List<MapBlockDataSO> stairBlocks = new();
         public List<MapBlockDataSO> decoBlocks = new();
         public List<MapBlockDataSO> gateBlocksSO = new();
+        public List<MapBlockDataSO> bgBlocksSO = new();
         
         public IEnumerable<MapBlockDataSO> GetByType(MapBlockType type)
         {
@@ -25,6 +26,7 @@ namespace HeroTower.Map
                 MapBlockType.Stair => stairBlocks,
                 MapBlockType.Deco => decoBlocks,
                 MapBlockType.Gate => gateBlocksSO,
+                MapBlockType.Bg => bgBlocksSO,
                 _ => floorBlocks
             };
         }
@@ -36,6 +38,7 @@ namespace HeroTower.Map
             foreach (var item in stairBlocks) if (item != null) yield return item;
             foreach (var item in decoBlocks) if (item != null) yield return item;
             foreach (var item in gateBlocksSO) if (item != null) yield return item;
+            foreach (var item in bgBlocksSO) if (item != null) yield return item;
         }
     }
 }

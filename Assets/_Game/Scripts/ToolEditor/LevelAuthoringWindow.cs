@@ -77,7 +77,8 @@ namespace HeroTower.Editor
         [SerializeField] private float _nudgeStep = 0.02f;
         [SerializeField] private Vector2Int _selectedTerrainCell;
         [SerializeField] private bool _hasSelectedTerrainCell;
-
+        [SerializeField] private bool _showGridSettingsFoldout = true;
+        
         [SerializeField] private EntityTool _entityTool;
         [SerializeField] private EntityDataSO _selectedEntityData;
         [SerializeField] private int _powerOverride = -1;
@@ -263,18 +264,23 @@ namespace HeroTower.Editor
             DrawSortingLayerPopup(ref _terrainSortingLayer);
             _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order", _terrainSortingOrder);
             _terrainSortMode = (TerrainSortMode)EditorGUILayout.EnumPopup("Sort Mode", _terrainSortMode);
-            DrawGridScaleControls();
-            _showGrid = EditorGUILayout.Toggle("Show Grid", _showGrid);
-            _showHoverOutline = EditorGUILayout.Toggle("Show Hover Outline", _showHoverOutline);
-            _restrictToBounds = EditorGUILayout.Toggle("Restrict To Bounds", _restrictToBounds);
-            _gridPadding = Mathf.Max(0, EditorGUILayout.IntField("Grid Padding", _gridPadding));
-            _useCustomGridSize = EditorGUILayout.Toggle("Override Cell Spacing", _useCustomGridSize);
-            if (_useCustomGridSize)
+            _showGridSettingsFoldout = EditorGUILayout.BeginFoldoutHeaderGroup(_showGridSettingsFoldout, "Grid Settings");
+            if (_showGridSettingsFoldout)
             {
-                _customCellWidth = Mathf.Max(0.1f, EditorGUILayout.FloatField("Spacing Width", _customCellWidth));
-                _customCellHeight = Mathf.Max(0.05f, EditorGUILayout.FloatField("Spacing Height", _customCellHeight));
-                EditorGUILayout.HelpBox("Giảm spacing nếu các block cùng scale nhưng khoảng cách snap đang bị thưa.", MessageType.None);
+                DrawGridScaleControls();
+                _showGrid = EditorGUILayout.Toggle("Show Grid", _showGrid);
+                _showHoverOutline = EditorGUILayout.Toggle("Show Hover Outline", _showHoverOutline);
+                _restrictToBounds = EditorGUILayout.Toggle("Restrict To Bounds", _restrictToBounds);
+                _gridPadding = Mathf.Max(0, EditorGUILayout.IntField("Grid Padding", _gridPadding));
+                _useCustomGridSize = EditorGUILayout.Toggle("Override Cell Spacing", _useCustomGridSize);
+                if (_useCustomGridSize)
+                {
+                    _customCellWidth = Mathf.Max(0.1f, EditorGUILayout.FloatField("Spacing Width", _customCellWidth));
+                    _customCellHeight = Mathf.Max(0.05f, EditorGUILayout.FloatField("Spacing Height", _customCellHeight));
+                    EditorGUILayout.HelpBox("Giảm spacing nếu các block cùng scale nhưng khoảng cách snap đang bị thưa.", MessageType.None);
+                }
             }
+            EditorGUILayout.EndFoldoutHeaderGroup();
             DrawSelectedBlockPlacementControls();
             EditorGUILayout.HelpBox("Paint/Erase hỗ trợ kéo chuột (drag).", MessageType.None);
             DrawNudgeTools();
