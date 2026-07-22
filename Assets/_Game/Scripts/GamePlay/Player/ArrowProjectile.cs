@@ -11,31 +11,72 @@ namespace HeroTower.Player
         [SerializeField] private float flySpeed = 18f;
         [SerializeField] private bool compensateParentFlipX = true;
 
+        [Header("Arc Settings")]
+        [Tooltip("Độ cao đỉnh vòng cung (world units). 0 = bay thẳng như cũ.")]
+        [SerializeField] private float arcHeight = 1.2f;
+        [SerializeField] private Transform visualRoot;
+
         private Vector3 _defaultLocalScale;
+        private Vector3 _visualDefaultLocalPos;
+        private bool _hasSeparateVisualRoot;
 
         private void Awake()
         {
             _defaultLocalScale = transform.localScale;
+
+            _hasSeparateVisualRoot = visualRoot != null && visualRoot != transform;
+            if (visualRoot == null) visualRoot = transform;
+
+            _visualDefaultLocalPos = visualRoot.localPosition;
         }
 
         // ─── Public API ──────────────────────────────────────────────────────────
-        
+
         [Button]
         public async UniTask FlyToAsync(Vector3 targetPos, CancellationToken ct)
         {
             gameObject.SetActive(true);
             ApplyParentFlipCompensation();
             
-            var dir   = (targetPos - transform.position).normalized;
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+            if (_hasSeparateVisualRoot)
+                visualRoot.localPosition = _visualDefaultLocalPos;
 
-            float duration = Vector2.Distance(transform.position, targetPos) / flySpeed;
+            Vector3 startPos = transform.position;
+            float distance = Vector2.Distance(startPos, targetPos);
+            float duration = distance / flySpeed;
 
-            await transform
-                .DOMove(targetPos, duration)
-                .SetEase(Ease.Linear)
-                .WithCancellation(ct);
+            if (duration <= 0f)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+
+            await DOVirtual.Float(0f, 1f, duration, t =>
+            {
+                transform.position = Vector3.Lerp(startPos, targetPos, t);
+                
+                float height = arcHeight * Mathf.Sin(t * Mathf.PI);
+
+                if (_hasSeparateVisualRoot)
+                {
+                    Vector3 localPos = _visualDefaultLocalPos;
+                    localPos.y += height;
+                    visualRoot.localPosition = localPos;
+                }
+                else
+                {
+                    Vector3 pos = transform.position;
+                    pos.y += height;
+                    transform.position = pos;
+                }
+                
+                float dx = targetPos.x - startPos.x;
+                float dy = (targetPos.y - startPos.y) + arcHeight * Mathf.PI * Mathf.Cos(t * Mathf.PI);
+                float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                visualRoot.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+            })
+            .SetEase(Ease.Linear) 
+            .WithCancellation(ct);
 
             gameObject.SetActive(false);
         }

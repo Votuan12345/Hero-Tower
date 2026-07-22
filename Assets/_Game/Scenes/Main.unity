@@ -545,7 +545,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &27740658
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2570,7 +2570,7 @@ MonoBehaviour:
   m_IsTrail: 0
   m_IgnoreCanvasScaler: 0
   m_AbsoluteMode: 0
-  m_Scale3D: {x: 120, y: 120, z: 120}
+  m_Scale3D: {x: 200, y: 200, z: 200}
   m_AnimatableProperties: []
   m_Particles:
   - {fileID: 589117289}
@@ -7925,7 +7925,7 @@ PrefabInstance:
     - target: {fileID: 1135167950258167624, guid: 7c2d2789af9c92b429f0b2437a853aa5,
         type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1317211317864049648, guid: 7c2d2789af9c92b429f0b2437a853aa5,
         type: 3}
@@ -7995,6 +7995,11 @@ PrefabInstance:
     - target: {fileID: 2731109995115455720, guid: 7c2d2789af9c92b429f0b2437a853aa5,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2731109995115455720, guid: 7c2d2789af9c92b429f0b2437a853aa5,
+        type: 3}
+      propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -13294,7 +13299,7 @@ MonoBehaviour:
   adsButtonCoinText: {fileID: 1018997100}
   noThanksButton: {fileID: 1814024160}
   adsMultiplyButton: {fileID: 1295341182}
-  delayShowNoThanksButton: 1.5
+  delayShowNoThanksButton: 2
   scaleShowNoThanksDuration: 0.35
   skeletonAnimation: {fileID: 963148751}
   particles:
@@ -16825,6 +16830,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   backgroundRenderer: {fileID: 1350414006}
+  themeVisualConfig: {fileID: 11400000, guid: 2ce6313152966f643a6d803229ef73f0, type: 2}
+  backgroundRoot: {fileID: 1909035310}
 --- !u!1 &1352273391
 GameObject:
   m_ObjectHideFlags: 0
@@ -20215,8 +20222,8 @@ MonoBehaviour:
   dragThreshold: 8
   invertPan: 1
   blockPanOverGui: 1
-  limitX: 100
-  limitY: 80
+  limitX: 90
+  limitY: 46
   enablePinchZoom: 1
   minOrthographicSize: 30
   maxOrthographicSize: 45
@@ -21118,10 +21125,10 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: 100, y: 80}
-      - {x: -100, y: 80}
-      - {x: -100, y: -80}
-      - {x: 100, y: -80}
+    - - {x: 90, y: 46}
+      - {x: -90, y: 46}
+      - {x: -90, y: -46}
+      - {x: 90, y: -46}
   m_UseDelaunayMesh: 0
 --- !u!1 &1710739583
 GameObject:
@@ -21446,8 +21453,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -92.423, y: 0}
-  m_SizeDelta: {x: 184.85, y: 0}
+  m_AnchoredPosition: {x: -93.37185, y: 0}
+  m_SizeDelta: {x: 186.7458, y: 16}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1746567269
 MonoBehaviour:
@@ -21469,7 +21476,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 1000
+  m_text: 100
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c2826c3635c9d41428344486c6833490, type: 2}
   m_sharedMaterial: {fileID: -4867530295369039637, guid: c2826c3635c9d41428344486c6833490,
@@ -21497,12 +21504,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 55
-  m_fontSizeBase: 55
+  m_fontSize: 52
+  m_fontSizeBase: 52
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 52
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512

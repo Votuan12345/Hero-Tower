@@ -110,6 +110,7 @@ namespace HeroTower.Map
             
             return false;
         }
+        
         // ─── Initialization  ──────────────────────────────
 
         public void SetupNeighbors(List<MapNode> neighbors)
@@ -127,7 +128,7 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
-            if (_collider2D != null)
+            if (_collider2D != null && !_collider2D.enabled)
                 _collider2D.enabled = true;
 
             RefreshPowerDisplay();
@@ -137,7 +138,8 @@ namespace HeroTower.Map
         {
             _entities.Remove(entity);
             baseEntities.Remove(entity as BaseEntity);
-            if (_entities.Count == 0 && _collider2D != null) _collider2D.enabled = false;
+            if (_entities.Count == 0 && _collider2D != null && _collider2D.enabled)
+                _collider2D.enabled = false;
             RefreshPowerDisplay();
         }
 
@@ -145,7 +147,8 @@ namespace HeroTower.Map
         {
             _entities.Clear();
             baseEntities.Clear();
-            if (_collider2D != null) _collider2D.enabled = false;
+            if (_collider2D != null && _collider2D.enabled ) 
+                _collider2D.enabled = false;
             RefreshPowerDisplay();
         }
 

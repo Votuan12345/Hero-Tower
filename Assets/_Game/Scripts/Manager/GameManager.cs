@@ -28,7 +28,6 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
     [SerializeField] private int maxRevivesPerLevel = 10;
-    [SerializeField] private MapTypeVisualConfigSO themeVisualConfig;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
     
@@ -109,7 +108,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (player != null)
         {
             player.MovementStarted += HandleMovementStarted;
-            player.MovementCompleted += HandleMovementCompleted;
+            player.IdleStateEntered += HandleIdleStateEntered;
         }
     }
 
@@ -127,7 +126,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (player != null)
         {
             player.MovementStarted -= HandleMovementStarted;
-            player.MovementCompleted -= HandleMovementCompleted;
+            player.IdleStateEntered -= HandleIdleStateEntered;
         }
 
         _gameStateFlowCts?.Cancel();
@@ -220,6 +219,9 @@ public sealed class GameManager : Singleton<GameManager>
 
         BoosterManager.Instance?.SetLevelContext(config, progressLevelId);
 
+        if (levelBackgroundController != null)
+            await levelBackgroundController.EnsureBackgroundAsync(config.mapType, flowToken);
+        
         StartLevel(config, progressLevelId);
     }
 
@@ -246,6 +248,9 @@ public sealed class GameManager : Singleton<GameManager>
         player?.SetTimeUpLock(false);
         UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
 
+        RefreshSwordBoosterInteractable();
+        RefreshGodBlessingBooster();
+        
         if (_currentConfig == null)
         {
             Debug.LogError("[GameManager] StartLevel failed: config is null.");
@@ -254,7 +259,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         UIManager.Instance?.InGameUI?.StopCountdown();
 
-        levelBackgroundController?.ApplyColorTheme(GetColorTheme(_currentConfig.mapType));
+        levelBackgroundController?.ApplyColorTheme(_currentConfig.mapType);
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
@@ -262,7 +267,6 @@ public sealed class GameManager : Singleton<GameManager>
         });
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
-        RefreshSwordBoosterInteractable();
     }
 
     // ─── Level Flow ──────────────────────────────────────────────────────────
@@ -306,7 +310,8 @@ public sealed class GameManager : Singleton<GameManager>
 
             _levelLoader?.UnloadCurrentLevel(clearThemedPools: true);
             _levelLoader?.ReleaseAddressableEntities();
-
+            levelBackgroundController?.ReleaseAll();
+            
             _currentConfig = null;
             _enemyRemaining = 0;
             _pendingTreasure = false;
@@ -331,18 +336,6 @@ public sealed class GameManager : Singleton<GameManager>
     {
         _levelFailed = false;
         // TODO: Respawn player
-    }
-
-    // Public API
-    public Color GetColorTheme(MapType mapType)
-    {
-        if (themeVisualConfig == null)
-        {
-            Debug.LogError("[GameManager] GetColorTheme failed: config is null.");
-            return Color.white;
-        }
-
-        return themeVisualConfig.GetBackgroundColor(mapType);
     }
 
     public MapType GetMapType(int level)
@@ -640,16 +633,20 @@ public sealed class GameManager : Singleton<GameManager>
         }
     }
 
-    private void HandleMovementCompleted()
+    private void HandleIdleStateEntered()
     {
         RefreshSwordBoosterInteractable();
+        RefreshGodBlessingBooster();
     }
 
-    public void CheckInteractableSwordBooster() => HandleMovementCompleted();
+    public void CheckInteractableSwordBooster() => HandleIdleStateEntered();
 
     private void HandleMovementStarted()
     {
-        UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(false);
+        var ingameUI = UIManager.Instance.InGameUI;
+        
+        ingameUI.SetInteractableSwordBooster(false);
+        ingameUI.SetInteractableGodBlessingBooster(false);
     }
 
     private void RefreshSwordBoosterInteractable()
@@ -660,6 +657,11 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetInteractableSwordBooster(interactable);
     }
 
+    private void RefreshGodBlessingBooster()
+    {
+        UIManager.Instance?.InGameUI?.SetInteractableGodBlessingBooster(true);
+    }
+    
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)
     {

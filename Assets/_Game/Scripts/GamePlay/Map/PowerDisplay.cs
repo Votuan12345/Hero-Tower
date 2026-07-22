@@ -64,7 +64,7 @@ namespace HeroTower.Map
         public void Hide()
         {
             if (text == null) return;
-            gameObject.SetActive(false);
+            if(gameObject.activeSelf) gameObject.SetActive(false);
         }
     }
 }

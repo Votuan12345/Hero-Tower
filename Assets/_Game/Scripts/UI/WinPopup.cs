@@ -28,7 +28,7 @@ namespace HeroTower.UI
         [Header("Buttons")] [SerializeField] private Button noThanksButton;
         [SerializeField] private Button adsMultiplyButton;
 
-        [Header("Settings")] [SerializeField] private float delayShowNoThanksButton = 1.5f;
+        [Header("Settings")] [SerializeField] private float delayShowNoThanksButton = 2f;
         [SerializeField] private float scaleShowNoThanksDuration = 0.35f;
 
         [Header("Animation")]

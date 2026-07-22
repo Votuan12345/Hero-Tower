@@ -402,6 +402,9 @@ public class BoosterSlot : MonoBehaviour
 
     public void SetExternalInteractable(bool interactable)
     {
+        if(_externalInteractable == interactable)
+            return;
+
         _externalInteractable = interactable;
         RefreshView();
     }

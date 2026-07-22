@@ -101,8 +101,9 @@ public class PharaohChest : RewardRoomEntity
         _originLocalPosition = Target.localPosition;
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         StopTween();
         ResetLocalPosition();
     }

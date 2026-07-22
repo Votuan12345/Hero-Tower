@@ -93,7 +93,7 @@ namespace HeroTower.Player
                     _player.StateMachine.EndRoomState.Setup(node);
                     _player.StateMachine.ChangeState(_player.StateMachine.EndRoomState);
                     break;
-                
+
                 case InteractionResultType.TeleportGateReached:
                     _player.ResetInteractionCts();
                     HandleTeleportGate(node);
@@ -116,9 +116,9 @@ namespace HeroTower.Player
             if (result.ResultType == InteractionResultType.RewardRoomCollected)
                 return startPower;
 
-            if (result.ResultType == InteractionResultType.TeleportGateReached) 
+            if (result.ResultType == InteractionResultType.TeleportGateReached)
                 return startPower;
-            
+
             var power = startPower;
             foreach (var item in node.Entities.OfType<ItemEntity>().ToList())
             {
@@ -288,6 +288,68 @@ namespace HeroTower.Player
             }
         }
 
+        // Bow + Trap
+        public bool TryBuildBowTrapApproach(
+            List<MapNode> path,
+            out List<MapNode> approachPath,
+            out TrapEntity trap,
+            out MapNode trapNode)
+        {
+            approachPath = null;
+            trap = null;
+            trapNode = null;
+
+            if (path == null || path.Count < 2) return false;
+            if (_player.CurrentWeapon != WeaponType.Bow) return false;
+
+            trapNode = path[^1];
+            trap = trapNode?.Entities.OfType<TrapEntity>().FirstOrDefault(t => t != null && t.IsActive);
+            if (trap == null) return false;
+
+            approachPath = path.GetRange(0, path.Count - 1);
+            return true;
+        }
+
+        public void FireBowAtTrap(TrapEntity trap, MapNode trapNode)
+        {
+            _player.ResetInteractionCts();
+            FireBowAtTrapAsync(trap, trapNode, _player.InteractionToken).Forget();
+        }
+
+        private async UniTaskVoid FireBowAtTrapAsync(TrapEntity trap, MapNode trapNode, CancellationToken ct)
+        {
+            _player.SetInputEnabled(false);
+            _player.ClearProjectedPower();
+            _player.FaceTarget(trap.transform.position);
+            _player.SpineAnimator.PlayIdle();
+
+            try
+            {
+                var arrowTarget = trap.transform.position;
+
+                await _player.PlayAttackAsync(ct, arrowTarget);
+
+                await trap.PlayInteractVisualAsync(ct);
+                trap.Collect();
+
+                trapNode.MarkVisited();
+                await _player.MoveToNodeCenterAsync(trapNode, ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SpineAnimator.PlayIdle();
+                    _player.SetInputEnabled(true);
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
+                }
+            }
+        }
+
         private async UniTask PlayLethalItemInteractionAsync(ItemEntity item, CancellationToken ct)
         {
             var visualTask = item != null
@@ -411,8 +473,7 @@ namespace HeroTower.Player
 
                 if (delayVFX > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(delayVFX), cancellationToken: ct);
-
-                //rewardRoom.Collect();
+                
                 rewardRoom.HideModel();
 
                 bool targetFaceRight = _player.transform.position.x >= spawnPosition.x;
@@ -462,11 +523,18 @@ namespace HeroTower.Player
             if (enemy == null)
                 return;
 
+            enemy.FaceTarget(_player.transform.position);
+
+            if (HasSwordEquipped())
+            {
+                await PlayRewardRoomAmbushCounterAsync(rewardRoom, enemy, ct);
+                _player.RefreshSortingForCurrentNode();
+                return;
+            }
+
             var startPower = _player.CurrentPower;
             var damage = Mathf.Max(0, enemy.Power);
             var playerDied = false;
-
-            enemy.FaceTarget(_player.transform.position);
 
             async UniTask PlayHitsAsync()
             {
@@ -501,6 +569,76 @@ namespace HeroTower.Player
             _player.StateMachine.ChangeState(_player.StateMachine.DeadState);
         }
 
+        private bool HasSwordEquipped() =>
+            _player.CurrentWeapon is WeaponType.Sword or WeaponType.Sword_God;
+
+        private async UniTask PlayRewardRoomAmbushCounterAsync(
+            RewardRoomEntity rewardRoom,
+            EnemyEntity enemy,
+            CancellationToken ct)
+        {
+            _player.ForceNextAttackVariant(isA: false);
+
+            var remainingHitEvents = _player.CountUpcomingAttackHitEvents();
+            var enemyDied = false;
+
+            async UniTask OnHitAsync(AttackHitEvent hitEvent, CancellationToken hitCt)
+            {
+                if (hitEvent?.shakeCamera == true)
+                    GameManager.Instance?.PlayShake(hitEvent.shakeForce);
+
+                if (hitEvent?.hitVfxPrefab != null && enemy != null)
+                {
+                    var vfxPos = enemy.transform.position + new Vector3(0, 3f, 0);
+                    enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, vfxPos);
+                }
+
+                if (enemyDied || enemy == null || !enemy.IsActive) return;
+                if (hitEvent != null && !hitEvent.playTargetHurt) return;
+
+                EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+                {
+                    Type = VibrationType.Light
+                });
+
+                remainingHitEvents--;
+
+                if (remainingHitEvents <= 0)
+                {
+                    enemyDied = true;
+                    enemy.PlayHitFeedbackAsync(hitCt).Forget();
+                    await enemy.PlayDieAsync(hitCt);
+                }
+                else
+                {
+                    enemy.PlayHurtAsync(hitCt).Forget();
+                }
+            }
+
+            var targetPos = enemy.transform.position + new Vector3(0, 3f, 0);
+            
+            enemy.PlayAttackAsync(ct).Forget();
+            
+            await _player.PlayAttackAsync(ct, targetPos, OnHitAsync);
+
+            if (!enemyDied)
+            {
+                GameLogger.LogWarning("[RewardRoom] Sword counter has no killing hit event. Forcing enemy death after attack.");
+                await enemy.PlayDieAsync(ct);
+            }
+
+            await UniTask.Delay(TimeSpan.FromSeconds(0.1f), cancellationToken: ct);
+
+            if (rewardRoom != null)
+                rewardRoom.PlayAmbushCloseVFXAsync(CancellationToken.None).Forget();
+
+            await UniTask.Delay(TimeSpan.FromSeconds(rewardRoom.AmbushDelayVFX), cancellationToken: ct);
+
+            rewardRoom.MarkAmbushResolved();
+            rewardRoom.Collect();
+            ResolveAmbushEnemy(enemy, true);
+        }
+        
         private async UniTask<bool> PlayRewardRoomAmbushEnemyHitsAsync(
             EnemyEntity enemy,
             int startPower,
@@ -562,7 +700,7 @@ namespace HeroTower.Player
 
             if (result.Count == 0)
                 result.Add(new AttackHitEvent());
-            
+
             return result;
         }
 
@@ -612,7 +750,7 @@ namespace HeroTower.Player
 
             return result;
         }
-        
+
         private void HandleTeleportGate(MapNode node)
         {
             var gate = node.Entities.OfType<TeleportGateEntity>().FirstOrDefault();
@@ -626,7 +764,8 @@ namespace HeroTower.Player
             var partner = gate.FindPartner();
             if (partner?.OccupiedNode == null)
             {
-                GameLogger.LogWarning($"[Teleport] Gate tại node '{node.NodeId}' (Pair {gate.PairId}) không tìm thấy đối tác.");
+                GameLogger.LogWarning(
+                    $"[Teleport] Gate tại node '{node.NodeId}' (Pair {gate.PairId}) không tìm thấy đối tác.");
                 _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                 _player.RefreshReachableGroundRings();
                 return;
@@ -634,7 +773,7 @@ namespace HeroTower.Player
 
             TeleportWithEffectAsync(partner.OccupiedNode, partner.TeleportOffset).Forget();
         }
-        
+
         private async UniTaskVoid TeleportWithEffectAsync(MapNode destinationNode, Vector2 teleportOffset)
         {
             _player.SetInputEnabled(false);
@@ -643,7 +782,9 @@ namespace HeroTower.Player
             {
                 await _player.TeleportToNodeWithEffectAsync(destinationNode, teleportOffset, _player.InteractionToken);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
             finally
             {
                 _player.RefreshReachableGroundRings();

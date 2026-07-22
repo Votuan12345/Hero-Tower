@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
@@ -131,9 +132,12 @@ namespace HeroTower.Player
             await MoveToWorldPositionAsync(targetPosition, ct);
         }
 
-        public void StartNormalTapMovement(List<MapNode> nodePath)
+        public void StartNormalTapMovement(
+            List<MapNode> nodePath,
+            bool resolveOnComplete = true,
+            Action onArrived = null)
         {
-            StartNormalTapMovementAsync(nodePath).Forget();
+            StartNormalTapMovementAsync(nodePath, resolveOnComplete, onArrived).Forget();
         }
 
         public void StartMovement(
@@ -358,6 +362,16 @@ namespace HeroTower.Player
             pathVisualizer?.HidePath();
         }
 
+        public async UniTask MoveToNodeCenterAsync(MapNode node, CancellationToken ct)
+        {
+            if (!ResolvePlayer() || node == null)
+                return;
+
+            await MoveToWorldPositionAsync(node.transform.position, ct);
+            player.SetCurrentNodeFromMovement(node);
+            RefreshSortingForNode(node);
+        }
+        
         private bool ResolvePlayer()
         {
             if (player == null)
@@ -406,7 +420,8 @@ namespace HeroTower.Player
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
             player.ClearHoverFromMovement();
-
+            player.StateMachine.ChangeState(player.StateMachine.MovingState);
+            
             var sqrDistance = (transform.position - targetPosition).sqrMagnitude;
             if (sqrDistance <= PathPointEpsilon * PathPointEpsilon)
             {
@@ -477,7 +492,7 @@ namespace HeroTower.Player
             onComplete?.Invoke();
         }
 
-        private async UniTaskVoid StartNormalTapMovementAsync(List<MapNode> nodePath)
+        private async UniTaskVoid StartNormalTapMovementAsync(List<MapNode> nodePath, bool resolveOnComplete = true, Action onArrived = null)
         {
             if (!ResolvePlayer() || nodePath == null || nodePath.Count == 0)
                 return;
@@ -503,7 +518,13 @@ namespace HeroTower.Player
 
                 token.ThrowIfCancellationRequested();
                 CompleteMovementPreview(previewCts);
-                StartMovement(nodePath, pathAlreadyVisible: true, preparedWorldPath: worldPath);
+                StartMovement(
+                    nodePath,
+                    resolveOnComplete: resolveOnComplete,
+                    onComplete: onArrived,
+                    pathAlreadyVisible: true,
+                    preparedWorldPath: worldPath,
+                    updateProjectedPower: resolveOnComplete);
             }
             catch (OperationCanceledException) { }
         }

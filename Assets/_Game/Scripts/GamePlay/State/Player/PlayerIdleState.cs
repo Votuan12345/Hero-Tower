@@ -8,6 +8,7 @@ namespace HeroTower.Player
         {
             player.ClearProjectedPower();
             player.SetInputEnabled(true);
+            player.NotifyIdleStateEnteredFromState();
         }
     }
 }
