@@ -1,15 +1,13 @@
 ﻿using System.Threading;
 using Cysharp.Threading.Tasks;
-using System.Collections.Generic;
+using Game.Core;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace HeroTower.Map
 {
     public sealed class MapAddressableProvider
     {
-        private readonly Dictionary<string, AsyncOperationHandle<GameObject>> _handles = new();
+        private readonly AddressableHandleCache _handleCache = new();
 
         public async UniTask<MapController> LoadMapAsync(
             MapGraphSO mapGraphSO,
@@ -37,63 +35,22 @@ namespace HeroTower.Map
                 return null;
             }
 
-            var key = reference.RuntimeKey.ToString();
-            var loadedNewHandle = false;
-
-            if (!_handles.TryGetValue(key, out var handle) || !handle.IsValid())
-            {
-                handle = Addressables.LoadAssetAsync<GameObject>(reference.RuntimeKey);
-                _handles[key] = handle;
-                loadedNewHandle = true;
-            }
-
-            try
-            {
-                if (!handle.IsDone)
-                    await UniTask.WaitUntil(() => handle.IsDone, cancellationToken: token);
-            }
-            catch (System.OperationCanceledException)
-            {
-                if (loadedNewHandle)
-                    Release(key);
-
-                throw;
-            }
-
-            if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
-            {
-                Debug.LogError($"[MapAddressableProvider] Failed to load map prefab for '{mapGraphSO.name}'.");
-                Release(key);
+            var prefab = await _handleCache.LoadAsync(reference, token, "MapAddressableProvider");
+            if (prefab == null)
                 return null;
-            }
 
-            var instance = Object.Instantiate(handle.Result, parent);
+            var instance = Object.Instantiate(prefab, parent);
             var mapController = instance.GetComponent<MapController>();
             if (mapController != null)
                 return mapController;
 
-            Debug.LogError($"[MapAddressableProvider] Map prefab '{handle.Result.name}' has no MapController.");
+            Debug.LogError($"[MapAddressableProvider] Map prefab '{prefab.name}' has no MapController.");
             Object.Destroy(instance);
             return null;
         }
 
-        public void ReleaseAll()
-        {
-            foreach (var key in new List<string>(_handles.Keys))
-                Release(key);
-        }
+        public void ReleaseAll() => _handleCache.ReleaseAll();
 
         public void Release() => ReleaseAll();
-
-        private void Release(string key)
-        {
-            if (!_handles.TryGetValue(key, out var handle))
-                return;
-
-            if (handle.IsValid())
-                Addressables.Release(handle);
-
-            _handles.Remove(key);
-        }
     }
 }

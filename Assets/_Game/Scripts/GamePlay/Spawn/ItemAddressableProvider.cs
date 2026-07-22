@@ -1,17 +1,18 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Game.Core;
 using HeroTower.Entities;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace HeroTower.Level
 {
     public sealed class ItemAddressableProvider
     {
-        private readonly Dictionary<string, AsyncOperationHandle<GameObject>> _handlesByKey = new();
-        private readonly Dictionary<ItemDataSO, GameObject> _prefabsByData = new();
+        private readonly AddressablePrefabByDataCache<ItemDataSO> _cache = new(
+            data => data.addressablePrefab,
+            GetEditorFallback,
+            "ItemAddressableProvider");
 
         public async UniTask<bool> PreloadItemsAsync(LevelConfigSO config, CancellationToken cancellationToken)
         {
@@ -31,125 +32,27 @@ namespace HeroTower.Level
                 }
             }
 
-            bool success = true;
-            foreach (var itemData in requested)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var prefab = await LoadItemPrefabAsync(itemData, cancellationToken);
-                if (prefab == null)
-                    success = false;
-            }
-
-            return success;
+            return await _cache.PreloadAsync(requested, cancellationToken);
         }
 
         public bool TryGetItemPrefab(ItemDataSO data, out GameObject prefab)
         {
             prefab = null;
-
             if (data == null || !data.HasAddressablePrefab)
                 return false;
 
-            if (_prefabsByData.TryGetValue(data, out prefab) && prefab != null)
-                return true;
+            return _cache.TryGetPrefab(data, out prefab);
+        }
 
+        public void ReleaseAll() => _cache.ReleaseAll();
+
+        private static GameObject GetEditorFallback(ItemDataSO data)
+        {
 #if UNITY_EDITOR
-            prefab = data.GetEditorPrefab();
-            return prefab != null;
+            return data.GetEditorPrefab();
 #else
-            return false;
+            return null;
 #endif
-        }
-
-        public void ReleaseAll()
-        {
-            foreach (var handle in _handlesByKey.Values)
-            {
-                if (handle.IsValid())
-                    Addressables.Release(handle);
-            }
-
-            _handlesByKey.Clear();
-            _prefabsByData.Clear();
-        }
-
-        private async UniTask<GameObject> LoadItemPrefabAsync(
-            ItemDataSO data,
-            CancellationToken cancellationToken)
-        {
-            if (data == null)
-                return null;
-
-            if (_prefabsByData.TryGetValue(data, out var cachedPrefab) && cachedPrefab != null)
-                return cachedPrefab;
-
-            if (!data.HasAddressablePrefab)
-            {
-#if UNITY_EDITOR
-                var editorPrefab = data.GetEditorPrefab();
-                if (editorPrefab != null)
-                {
-                    _prefabsByData[data] = editorPrefab;
-                    GameLogger.LogWarning(
-                        $"[ItemAddressableProvider] '{data.name}' has no addressable prefab. Using editor prefab fallback.");
-                    return editorPrefab;
-                }
-#endif
-
-                GameLogger.LogError($"[ItemAddressableProvider] Missing addressable prefab for '{data.name}'.");
-                return null;
-            }
-
-            string runtimeKey = data.addressablePrefab.RuntimeKey.ToString();
-            if (_handlesByKey.TryGetValue(runtimeKey, out var cachedHandle))
-            {
-                await WaitForHandleAsync(cachedHandle, cancellationToken);
-                var sharedPrefab = cachedHandle.Status == AsyncOperationStatus.Succeeded
-                    ? cachedHandle.Result
-                    : null;
-
-                if (sharedPrefab != null)
-                    _prefabsByData[data] = sharedPrefab;
-
-                return sharedPrefab;
-            }
-
-            var handle = Addressables.LoadAssetAsync<GameObject>(data.addressablePrefab.RuntimeKey);
-            _handlesByKey[runtimeKey] = handle;
-
-            try
-            {
-                await WaitForHandleAsync(handle, cancellationToken);
-            }
-            catch (System.OperationCanceledException)
-            {
-                if (handle.IsValid())
-                    Addressables.Release(handle);
-
-                _handlesByKey.Remove(runtimeKey);
-                throw;
-            }
-
-            if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
-            {
-                GameLogger.LogError($"[ItemAddressableProvider] Failed to load item prefab '{data.name}'.");
-
-                if (handle.IsValid())
-                    Addressables.Release(handle);
-
-                _handlesByKey.Remove(runtimeKey);
-                return null;
-            }
-
-            _prefabsByData[data] = handle.Result;
-            return handle.Result;
-        }
-
-        private static async UniTask WaitForHandleAsync(
-            AsyncOperationHandle<GameObject> handle,
-            CancellationToken cancellationToken)
-        {
-            await UniTask.WaitUntil(() => handle.IsDone, cancellationToken: cancellationToken);
         }
     }
 }

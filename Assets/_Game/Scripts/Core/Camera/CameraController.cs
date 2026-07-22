@@ -100,7 +100,7 @@ namespace HeroTower.Camera
         {
             _mainCamera = UnityEngine.Camera.main;
 
-            UpdateAnchorLimits();
+            UpdateAnchorLimits(_mainCamera?.orthographicSize ?? 60);
             
             if (cameraAnchor == null)
             {
@@ -248,13 +248,14 @@ namespace HeroTower.Camera
         }
         
         public void PanAnchor()
-        {  
-            Vector3 worldPos = Anchor.position;
-            
-            worldPos.x = Mathf.Clamp(worldPos.x, -_anchorLimtX, _anchorLimtX);
-            worldPos.y = Mathf.Clamp(worldPos.y, -_anchorLimitY, _anchorLimitY);
-            
-            Anchor.position = worldPos;
+        {
+            var offset = _framingTransposer != null ? _framingTransposer.m_TrackedObjectOffset : Vector3.zero;
+            Vector3 framedPos = Anchor.position + offset;
+
+            framedPos.x = Mathf.Clamp(framedPos.x, -_anchorLimtX, _anchorLimtX);
+            framedPos.y = Mathf.Clamp(framedPos.y, -_anchorLimitY, _anchorLimitY);
+
+            Anchor.position = framedPos - offset;
         }
         
         private void HandleZoom()
@@ -283,18 +284,19 @@ namespace HeroTower.Camera
             virtualCamera.m_Lens.OrthographicSize = newSize;
             virtualCamera.PreviousStateIsValid = false;
             ZoomApplied?.Invoke(Mathf.Abs(newSize - oldSize));
+            
+            UpdateAnchorLimits(newSize);
+            PanAnchor();
         }
         
-        private void UpdateAnchorLimits()
+        private void UpdateAnchorLimits(float orthographicSize)
         {
-            if (_mainCamera == null) return;
-            _halfScreenHeight = _mainCamera.orthographicSize;
-            _halfScreenWidth = _mainCamera.orthographicSize * _mainCamera.aspect;
+            _halfScreenHeight = orthographicSize;
+            _halfScreenWidth = orthographicSize * _mainCamera.aspect;
 
             _anchorLimtX = limitX - _halfScreenWidth;
             _anchorLimitY = limitY - _halfScreenHeight;
         }
-
 
         private void StartFocusTween(float duration)
         {
@@ -544,8 +546,10 @@ namespace HeroTower.Camera
 
             if (virtualCamera != null)
             {
-                virtualCamera.m_Lens.OrthographicSize = GetDefaultOrthographicSize();
+                var size = GetDefaultOrthographicSize();
+                virtualCamera.m_Lens.OrthographicSize = size;
                 virtualCamera.PreviousStateIsValid = false;
+                UpdateAnchorLimits(size);
             }
 
             if (_framingTransposer != null)

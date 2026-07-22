@@ -28,7 +28,6 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
     [SerializeField] private int maxRevivesPerLevel = 10;
-    [SerializeField] private MapTypeVisualConfigSO themeVisualConfig;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
     
@@ -220,6 +219,9 @@ public sealed class GameManager : Singleton<GameManager>
 
         BoosterManager.Instance?.SetLevelContext(config, progressLevelId);
 
+        if (levelBackgroundController != null)
+            await levelBackgroundController.EnsureBackgroundAsync(config.mapType, flowToken);
+        
         StartLevel(config, progressLevelId);
     }
 
@@ -257,7 +259,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         UIManager.Instance?.InGameUI?.StopCountdown();
 
-        levelBackgroundController?.ApplyColorTheme(GetColorTheme(_currentConfig.mapType));
+        levelBackgroundController?.ApplyColorTheme(_currentConfig.mapType);
 
         EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
         {
@@ -308,7 +310,8 @@ public sealed class GameManager : Singleton<GameManager>
 
             _levelLoader?.UnloadCurrentLevel(clearThemedPools: true);
             _levelLoader?.ReleaseAddressableEntities();
-
+            levelBackgroundController?.ReleaseAll();
+            
             _currentConfig = null;
             _enemyRemaining = 0;
             _pendingTreasure = false;
@@ -333,18 +336,6 @@ public sealed class GameManager : Singleton<GameManager>
     {
         _levelFailed = false;
         // TODO: Respawn player
-    }
-
-    // Public API
-    public Color GetColorTheme(MapType mapType)
-    {
-        if (themeVisualConfig == null)
-        {
-            Debug.LogError("[GameManager] GetColorTheme failed: config is null.");
-            return Color.white;
-        }
-
-        return themeVisualConfig.GetBackgroundColor(mapType);
     }
 
     public MapType GetMapType(int level)

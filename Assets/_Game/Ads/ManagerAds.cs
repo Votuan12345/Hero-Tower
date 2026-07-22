@@ -554,7 +554,7 @@ public class ManagerAds : MonoBehaviour
         MaxSdkCallbacks.MRec.OnAdRevenuePaidEvent += OnRevenueMAXPaidEvent;
         MaxSdkCallbacks.MRec.OnAdExpandedEvent += OnMRecAdExpandedEvent;
         MaxSdkCallbacks.MRec.OnAdCollapsedEvent += OnMRecAdCollapsedEvent;
-        Debug.LogError("Create MREC ADS");
+        //Debug.LogError("Create MREC ADS");
     }
 
     public void OnMRecAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
@@ -615,7 +615,7 @@ public class ManagerAds : MonoBehaviour
         if (isMaketing) return;
 
         MaxSdk.ShowMRec(mrecAdUnitId);
-        Debug.LogError("SHOW MREC ADS");
+        //Debug.LogError("SHOW MREC ADS");
     }
 
     public void HideMRecAds()
