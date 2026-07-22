@@ -177,12 +177,20 @@ namespace HeroTower.Entities
 
         public virtual void ShowModel()
         {
-            if(!model.gameObject.activeSelf) model.gameObject.SetActive(true);
+            if (!model.gameObject.activeSelf)
+            {
+                model.gameObject.SetActive(true);
+                NotifyVisibilityChanged(true);
+            }
         }
 
         public virtual void HideModel()
         {
-            if(model.gameObject.activeSelf) model.gameObject.SetActive(false);
+            if (model.gameObject.activeSelf)
+            {
+                model.gameObject.SetActive(false);
+                NotifyVisibilityChanged(false);
+            }
         }
 
         public virtual void DestroyAmbushVfx()

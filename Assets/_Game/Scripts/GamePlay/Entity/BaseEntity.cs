@@ -51,6 +51,11 @@ namespace HeroTower.Entities
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         public int CurrentSortingOrder { get; protected set; }
         
+        public event System.Action Removed;
+        public event System.Action<bool> VisibilityChanged;
+
+        public virtual bool IsDecorTarget => true;
+        
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
     
         // ─── State ───────────────────────────────────────────────────────────────
@@ -73,6 +78,7 @@ namespace HeroTower.Entities
             _despawnRequested = false;
             _isSetPowerDisplay = true;
             
+            Removed = null;
             StopOffset = stopOffsetOverride > 0 ? stopOffsetOverride : data.stopOffset;
             
             HideGroundRingImmediate();
@@ -104,6 +110,9 @@ namespace HeroTower.Entities
             IsActive = false;
             HideGroundRingImmediate();
             MapController.Current?.UnregisterEntity(this);
+            
+            Removed?.Invoke();
+            Removed = null;
         }
 
         public void RequestDespawn()
@@ -398,6 +407,11 @@ namespace HeroTower.Entities
             }
         }
 
+        protected void NotifyVisibilityChanged(bool visible)
+        {
+            VisibilityChanged?.Invoke(visible);
+        }
+        
         [Button("Find PowerDisplay")]
         protected virtual void FindPowerDisplay()
         {
