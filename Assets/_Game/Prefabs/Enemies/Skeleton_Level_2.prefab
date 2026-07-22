@@ -33,7 +33,9 @@ Transform:
   m_Children:
   - {fileID: 746190042293860632}
   - {fileID: 746355126471192383}
-  - {fileID: 160305905545374053}
+  - {fileID: 472785778395613141}
+  - {fileID: 8783618331599226787}
+  - {fileID: 3128582140358704013}
   m_Father: {fileID: 252572637580132522}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3714304485783213992
@@ -126,12 +128,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1540076711682616502}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 746190042293860632}
+  m_Father: {fileID: 3648433173606935623}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2296725118689997255
 GameObject:
@@ -165,10 +167,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 472785778395613141}
-  - {fileID: 8783618331599226787}
-  - {fileID: 3128582140358704013}
+  m_Children: []
   m_Father: {fileID: 3648433173606935623}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3908532884674813754
@@ -335,9 +334,9 @@ MonoBehaviour:
   rendererSortingMaxBackOffset: 2
   outlinables:
   - {fileID: 7065576043608617478}
+  highlightObjects: []
   vfxSlot: {fileID: 472785778395613141}
   _spineAnimator: {fileID: 3714304485783213992}
-  hitVfxSlot: {fileID: 160305905545374053}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
   hitFlashDuration: 0.1
 --- !u!1 &8450314310054811056
@@ -467,37 +466,6 @@ MonoBehaviour:
   _animationName: 
   loop: 0
   timeScale: 1
---- !u!1 &8556094359614616915
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 160305905545374053}
-  m_Layer: 0
-  m_Name: HitVfxSlot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &160305905545374053
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8556094359614616915}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3648433173606935623}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2976610389880138591
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -595,7 +563,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 746190042293860632}
+    m_TransformParent: {fileID: 3648433173606935623}
     m_Modifications:
     - target: {fileID: 5469785969882904564, guid: 2a680417cef0b2444a26c829d9277212,
         type: 3}
@@ -706,7 +674,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 746190042293860632}
+    m_TransformParent: {fileID: 3648433173606935623}
     m_Modifications:
     - target: {fileID: 3726419271085313068, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
         type: 3}
@@ -751,17 +719,17 @@ PrefabInstance:
     - target: {fileID: 5489142087466313596, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 5489142087466313596, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
         type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 5489142087466313596, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 5489142087466313596, guid: 2acd79ceb867f5e46ac9ed909ffbcee4,
         type: 3}
