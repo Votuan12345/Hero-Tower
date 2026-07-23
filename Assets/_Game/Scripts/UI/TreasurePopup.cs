@@ -103,9 +103,10 @@ namespace HeroTower.UI
         public override void Hide(Action callback = null)
         {
             StopAll();
+            UIManager.Instance.CurrencyDisplay?.EndManualUpdate();
+            
             base.Hide(callback);
             Time.timeScale = 1;
-            UIManager.Instance.CurrencyDisplay?.EndManualUpdate();
         }
 
         // ─────────────────────────────────────────────────
