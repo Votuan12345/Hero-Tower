@@ -44,10 +44,12 @@ namespace HeroTower.Entities
 
         public bool IsPowerReward => powerMode != RewardRoomPowerMode.None && IsPowerMode;
         public bool IsItemReward => rewardType == RewardRoomRewardType.Item && IsPowerMode;
-        public bool IsPowerMode => rewardType is  RewardRoomRewardType.Power or RewardRoomRewardType.Item;
+        public bool IsPowerMode => rewardType is RewardRoomRewardType.Power or RewardRoomRewardType.Item;
         
         public int ApplyPower(int currentPower)
         {
+            if (!IsPowerMode) return currentPower;
+
             return powerMode switch
             {
                 RewardRoomPowerMode.Add => currentPower + value,
