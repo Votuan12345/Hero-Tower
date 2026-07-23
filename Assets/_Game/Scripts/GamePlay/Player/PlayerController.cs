@@ -258,7 +258,11 @@ namespace HeroTower.Player
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 if (node == null) return;
-                if (!node.IsInteractable) return;
+                if (!node.IsInteractable)
+                {
+                    node.DisableCollider();
+                    return;
+                }
 
                 if (BoosterManager.Instance.OnDivineSwordHover(node))
                     BeginHover(node);
@@ -269,7 +273,11 @@ namespace HeroTower.Player
             // Normal mode
             var normalNode = GetNodeAtScreenPos(finger.ScreenPosition);
             if (normalNode == null || normalNode == CurrentNode) return;
-            if (!normalNode.IsInteractable) return;
+            if (!normalNode.IsInteractable)
+            {
+                normalNode.DisableCollider();
+                return;
+            }
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             BeginHover(normalNode);
         }

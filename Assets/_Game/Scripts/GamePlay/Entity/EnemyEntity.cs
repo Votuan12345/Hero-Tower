@@ -156,6 +156,8 @@ namespace HeroTower.Entities
         {
             if (_spineAnimator != null)
                 await _spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
+            
+            AudioManager.Instance.PlayEnemyHit(AudioProfileId);
         }
 
         public virtual async UniTask PlayDieAsync(
