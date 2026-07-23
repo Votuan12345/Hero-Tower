@@ -40,6 +40,7 @@ namespace HeroTower.UI
         private bool _isRevealing;
 
         private bool _isInit;
+        private int _startCoinValue;
         
         // ─────────────────────────────────────────────────
         private new void Start()
@@ -73,7 +74,7 @@ namespace HeroTower.UI
             _prizes       = treasurePool.PickRandom9();
             _revealedCount = 0;
             _isRevealing   = false;
-
+            
             continueButton.gameObject.SetActive(false);
             
             for (int i = 0; i < slots.Count; i++)
@@ -93,6 +94,7 @@ namespace HeroTower.UI
                 interactionDimGroup.alpha = 1f;
             
             UIManager.Instance.CurrencyDisplay?.BeginManualUpdate();
+            _startCoinValue = DataManager.Instance.PlayerData.Currency;
             
             _cts = new CancellationTokenSource();
             base.Show(callback);
@@ -170,8 +172,7 @@ namespace HeroTower.UI
             SetInteractionDim(true);
             
             var totalCoinValue = GetTotalRevealedCoinValue();
-            var startValue = DataManager.Instance?.PlayerData.Currency ?? 0;
-            var runningTotal = startValue;
+            var runningTotal = _startCoinValue;
 
             void OnCoinLanded(int value)
             {
