@@ -30,6 +30,14 @@ namespace HeroTower.Entities
             _bossSpineAnimator.ResetToIdle();
         }
 
+        public override void SetFacing(bool faceRight)
+        {
+            base.SetFacing(faceRight);
+            
+            var roarVfxScale = roarVFXObj.transform.localScale;
+            roarVFXObj.transform.localScale = new Vector3(faceRight ? Mathf.Abs(roarVfxScale.x) : -Mathf.Abs(roarVfxScale.x), roarVfxScale.y, roarVfxScale.z);
+        }
+
         public override void OnDefeated(bool raiseEvent = true)
         {
             if (raiseEvent)

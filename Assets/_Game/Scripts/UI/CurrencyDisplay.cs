@@ -11,7 +11,12 @@ namespace HeroTower.UI
     {
         [SerializeField] private TextMeshProUGUI currencyText;
         [SerializeField] private float punchDuration = 0.3f;
+        [SerializeField] private RectTransform coinFlyTarget;
+        
+        private bool _isManualMode;
 
+        public RectTransform CoinFlyTarget => coinFlyTarget != null ? coinFlyTarget : transform as RectTransform;
+        
         private void OnEnable()
         {
             EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
@@ -29,9 +34,24 @@ namespace HeroTower.UI
             if (DataManager.Instance == null) return;
             UpdateText(DataManager.Instance.PlayerData.Currency, animate: false);
         }
-
+        
+        public void BeginManualUpdate() => _isManualMode = true;
+        
+        public void ApplyManualValue(int value, bool animate = false)
+        {
+            if (!_isManualMode) return;
+            UpdateText(value, animate: animate);
+        }
+        
+        public void EndManualUpdate()
+        {
+            _isManualMode = false;
+            Refresh();
+        }
+        
         private void OnCurrencyChanged(CurrencyChangedEvent evt)
         {
+            if (_isManualMode) return;
             UpdateText(evt.NewValue, animate: true);
         }
 
@@ -44,7 +64,7 @@ namespace HeroTower.UI
             
             if (animate)
             {
-                currencyText.transform.DOKill();
+                currencyText.transform.DOKill(true);
                 currencyText.transform
                     .DOPunchScale(Vector3.one * 0.3f, punchDuration, vibrato: 5)
                     .SetUpdate(true);

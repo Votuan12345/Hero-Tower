@@ -2,6 +2,7 @@
 using DG.Tweening;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -19,18 +20,21 @@ public class RewardCollector : MonoBehaviour
     [SerializeField] private float maxY = 0.5f;
 
     [Header("Timing")]
+    [SerializeField] private bool useUnscaledTime = true;
     [SerializeField] private float spawnStaggerDelay = 0.05f;
     [SerializeField] private float collectStaggerDelay = 0.05f;
 
     private readonly List<RewardValue> activeRewards = new List<RewardValue>();
 
-    // Events
     public event Action OnAllRewardsCollected;
     public event Action<int> OnRewardCollected;
 
-    public async UniTask CollectRewards(RectTransform target, int amount, RewardValue prefab)
+    public async UniTask CollectRewards(
+        RectTransform target, int amount, RewardValue prefab, Transform spawnPoint = null, CancellationToken externalToken = default)
     {
-        var cts = this.GetCancellationTokenOnDestroy();
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            this.GetCancellationTokenOnDestroy(), externalToken);
+        var ct = linkedCts.Token;
 
         CleanupActiveRewards();
 
@@ -40,7 +44,9 @@ public class RewardCollector : MonoBehaviour
             return;
         }
 
-        if (spawnParent == null || spawnOrigin == null)
+        Transform spawnTransform = spawnPoint ?? spawnOrigin;
+        
+        if (spawnParent == null || spawnTransform == null)
         {
             Debug.LogError("CollectRewards: Missing spawn references");
             return;
@@ -54,47 +60,40 @@ public class RewardCollector : MonoBehaviour
 
             var values = new List<int>(spawnCount);
             for (int i = 0; i < spawnCount; i++)
-            {
                 values.Add(baseValue);
-            }
 
             for (int r = 0; r < remainder; r++)
-            {
                 values[r]++;
-            }
 
             Shuffle(values);
 
-            // Spawn rewards
             var spawnTasks = new List<UniTask>();
             for (int i = 0; i < spawnCount; i++)
             {
                 var reward = Instantiate(prefab, spawnParent);
                 reward.Value = values[i];
 
-                // Random position
-                float x = spawnOrigin.position.x + Random.Range(minX, maxX);
-                float y = spawnOrigin.position.y + Random.Range(minY, maxY);
+                float x = spawnTransform.position.x + Random.Range(minX, maxX);
+                float y = spawnTransform.position.y + Random.Range(minY, maxY);
                 reward.transform.position = new Vector3(x, y, 0);
 
-                // Punch animation
                 spawnTasks.Add(
                     reward.transform
                         .DOPunchPosition(new Vector3(0, 10, 0), Random.Range(0.2f, 0.5f))
                         .SetLink(reward.gameObject)
                         .SetEase(Ease.InOutElastic)
+                        .SetUpdate(useUnscaledTime)
                         .ToUniTask()
                 );
 
                 activeRewards.Add(reward);
 
-                // Stagger spawn
-                await UniTask.Delay(TimeSpan.FromSeconds(spawnStaggerDelay), cancellationToken: cts);
+                await UniTask.Delay(TimeSpan.FromSeconds(spawnStaggerDelay), ignoreTimeScale: useUnscaledTime, cancellationToken: ct);
             }
 
-            await UniTask.WhenAll(spawnTasks).AttachExternalCancellation(cts);
+            await UniTask.WhenAll(spawnTasks).AttachExternalCancellation(ct);
 
-            await MoveRewardsToTarget(target, cts);
+            await MoveRewardsToTarget(target, ct);
         }
         catch (OperationCanceledException)
         {
@@ -108,7 +107,7 @@ public class RewardCollector : MonoBehaviour
         }
     }
 
-    private async UniTask MoveRewardsToTarget(Transform target, System.Threading.CancellationToken ct)
+    private async UniTask MoveRewardsToTarget(Transform target, CancellationToken ct)
     {
         var moveTasks = new List<UniTask>();
 
@@ -116,9 +115,7 @@ public class RewardCollector : MonoBehaviour
         {
             var reward = activeRewards[i];
             if (reward != null)
-            {
                 moveTasks.Add(MoveSingleReward(reward, target, i * collectStaggerDelay, ct));
-            }
         }
 
         await UniTask.WhenAll(moveTasks).AttachExternalCancellation(ct);
@@ -127,7 +124,7 @@ public class RewardCollector : MonoBehaviour
         OnAllRewardsCollected?.Invoke();
     }
 
-    private async UniTask MoveSingleReward(RewardValue reward, Transform target, float delay, System.Threading.CancellationToken ct)
+    private async UniTask MoveSingleReward(RewardValue reward, Transform target, float delay, CancellationToken ct)
     {
         if (reward == null) return;
 
@@ -135,7 +132,7 @@ public class RewardCollector : MonoBehaviour
 
         try
         {
-            await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            await UniTask.Delay(TimeSpan.FromSeconds(delay), ignoreTimeScale: useUnscaledTime, cancellationToken: ct);
 
             if (reward == null || target == null) return;
 
@@ -143,23 +140,21 @@ public class RewardCollector : MonoBehaviour
                 .DOMove(target.position, flyDuration)
                 .SetLink(reward.gameObject)
                 .SetEase(Ease.InBack)
+                .SetUpdate(useUnscaledTime)
                 .ToUniTask()
                 .AttachExternalCancellation(ct);
 
             if (reward != null)
-            {
                 Destroy(reward.gameObject);
-            }
 
             if (target == null) return;
 
             target.DOKill(complete: true);
 
-            // Punch scale effect
             await target
                 .DOPunchScale(new Vector3(0.3f, 0.3f, 0.3f), 0.15f, 5, 0.5f)
                 .SetLink(target.gameObject)
-                .SetUpdate(true)
+                .SetUpdate(useUnscaledTime)
                 .ToUniTask()
                 .AttachExternalCancellation(ct);
 
@@ -168,9 +163,7 @@ public class RewardCollector : MonoBehaviour
         catch (OperationCanceledException)
         {
             if (reward != null)
-            {
                 Destroy(reward.gameObject);
-            }
         }
         catch (Exception ex)
         {
@@ -183,9 +176,7 @@ public class RewardCollector : MonoBehaviour
         foreach (var reward in activeRewards)
         {
             if (reward != null)
-            {
                 Destroy(reward.gameObject);
-            }
         }
         activeRewards.Clear();
     }

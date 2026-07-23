@@ -78,22 +78,12 @@ namespace HeroTower.UI
         {
             button.interactable = false;
             SetAdsVisible(false);
-
-            // Phase 1 — chest shake
+            
             await chestIcon.transform
                 .DOPunchScale(Vector3.one * 1.07f, 0.2f, vibrato: 6)
                 .SetUpdate(true)
                 .WithCancellation(ct);
             
-            // // Phase 2 — swap sprite + punch scale
-            // chestIcon.sprite = chestOpen;
-            // chestIcon.transform
-            //     .DOPunchScale(Vector3.one * 0.3f, 0.2f, vibrato: 5)
-            //     .SetUpdate(true);
-
-            //await UniTask.Delay(200, ignoreTimeScale: true, cancellationToken: ct);
-
-            // Phase 3 — prize appear
             SetupPrizeDisplay();
             prizeRoot.SetActive(true);
             prizeRoot.transform.localScale = Vector3.zero;
