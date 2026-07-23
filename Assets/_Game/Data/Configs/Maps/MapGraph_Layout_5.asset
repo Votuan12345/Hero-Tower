@@ -13,355 +13,211 @@ MonoBehaviour:
   m_Name: MapGraph_Layout_5
   m_EditorClassIdentifier: 
   mapPrefabReference:
-    m_AssetGUID: af32a931544952b47ab1a2a5e0734807
+    m_AssetGUID: 4d7e53df07ccaac449f271da9a5e11d2
     m_SubObjectName: 
     m_SubObjectType: 
-    m_EditorAssetChanged: 1
-  mapPrefabEditor: {fileID: 1424121743956153670, guid: af32a931544952b47ab1a2a5e0734807,
+    m_EditorAssetChanged: 0
+  mapPrefabEditor: {fileID: 930537975110984840, guid: 4d7e53df07ccaac449f271da9a5e11d2,
     type: 3}
   nodes:
   - id: Node_1
-    localPosition: {x: 17.35, y: -0.15, z: 0}
+    localPosition: {x: 8.91, y: -36.38, z: 0}
     neighborIds:
-    - Node_17
     - Node_2
     - Node_15
   - id: Node_2
-    localPosition: {x: 19.91, y: -8.24, z: 0}
+    localPosition: {x: 19.4, y: -25.54, z: 0}
     neighborIds:
     - Node_1
     - Node_3
+    - Node_7
   - id: Node_3
-    localPosition: {x: 10.94, y: -11.73, z: 0}
+    localPosition: {x: 23.64, y: -23.17, z: 0}
     neighborIds:
     - Node_2
     - Node_4
+    - Node_5
   - id: Node_4
-    localPosition: {x: 0, y: -17.1, z: 0}
+    localPosition: {x: 28.85, y: -30.9, z: 0}
     neighborIds:
     - Node_3
-    - Node_5
   - id: Node_5
-    localPosition: {x: -12.44, y: -18.6, z: 0}
+    localPosition: {x: 31.24, y: -17.64, z: 0}
     neighborIds:
-    - Node_4
+    - Node_3
     - Node_6
-    - Node_21
   - id: Node_6
-    localPosition: {x: 1.48, y: -3.39, z: 0}
+    localPosition: {x: 19.92, y: -5.05, z: 0}
     neighborIds:
     - Node_5
+    - Node_12
+    - Node_10
     - Node_7
   - id: Node_7
-    localPosition: {x: -16.8, y: -3.2, z: 0}
+    localPosition: {x: 8.86, y: -16.69, z: 0}
+    neighborIds:
+    - Node_2
+    - Node_6
+    - Node_8
+    - Node_11
+  - id: Node_8
+    localPosition: {x: 5.8, y: -9.79, z: 0}
+    neighborIds:
+    - Node_7
+    - Node_9
+  - id: Node_9
+    localPosition: {x: -6.19, y: -8.88, z: 0}
+    neighborIds:
+    - Node_10
+    - Node_8
+    - Node_11
+  - id: Node_10
+    localPosition: {x: 7.86, y: 1.02, z: 0}
     neighborIds:
     - Node_6
+    - Node_12
     - Node_9
-    - Node_8
-  - id: Node_8
-    localPosition: {x: -23.7, y: 1.8, z: 0}
-    neighborIds:
-    - Node_9
-    - Node_7
-    - Node_10
-  - id: Node_9
-    localPosition: {x: -32.78, y: 0.9, z: 0}
-    neighborIds:
-    - Node_7
-    - Node_8
-    - Node_10
-  - id: Node_10
-    localPosition: {x: -38.82, y: 6.46, z: 0}
-    neighborIds:
-    - Node_8
-    - Node_9
-    - Node_11
-    - Node_19
   - id: Node_11
-    localPosition: {x: -27.27, y: 16.07, z: 0}
+    localPosition: {x: -6, y: -16.77, z: 0}
     neighborIds:
-    - Node_10
-    - Node_12
-    - Node_18
-    - Node_19
+    - Node_7
+    - Node_9
+    - Node_13
   - id: Node_12
-    localPosition: {x: -14.4, y: 23.3, z: 0}
+    localPosition: {x: 19.89, y: 1.75, z: 0}
+    neighborIds:
+    - Node_6
+    - Node_10
+  - id: Node_13
+    localPosition: {x: -2.99, y: -24.29, z: 0}
     neighborIds:
     - Node_11
-    - Node_13
-    - Node_20
-  - id: Node_13
-    localPosition: {x: 3.08, y: 29.45, z: 0}
-    neighborIds:
-    - Node_12
-    - Node_20
     - Node_14
   - id: Node_14
-    localPosition: {x: 14.8, y: 16.9, z: 0}
+    localPosition: {x: -13.87, y: -26.03, z: 0}
     neighborIds:
     - Node_13
-    - Node_24
-    - Node_17
+    - Node_15
   - id: Node_15
-    localPosition: {x: 27.98, y: 8.51, z: 0}
-    neighborIds:
-    - Node_1
-    - Node_16
-    - Node_24
-  - id: Node_16
-    localPosition: {x: 34.38, y: -2.86, z: 0}
-    neighborIds:
-    - Node_8
-    - Node_15
-    - Node_22
-  - id: Node_17
-    localPosition: {x: 1, y: 8.1, z: 0}
-    neighborIds:
-    - Node_1
-    - Node_18
-    - Node_14
-  - id: Node_22
-    localPosition: {x: 41.22, y: -1.51, z: 0}
-    neighborIds:
-    - Node_16
-  - id: Node_21
-    localPosition: {x: -19.76, y: -16.48, z: 0}
-    neighborIds:
-    - Node_5
-  - id: Node_20
-    localPosition: {x: -2.07, y: 32.3, z: 0}
-    neighborIds:
-    - Node_12
-    - Node_13
-  - id: Node_23
-    localPosition: {x: -13.14, y: 9.74, z: 0}
-    neighborIds:
-    - Node_18
-  - id: Node_18
-    localPosition: {x: -13.6, y: 4.8, z: 0}
-    neighborIds:
-    - Node_11
-    - Node_17
-    - Node_23
-  - id: Node_19
-    localPosition: {x: -44.5, y: 11.21, z: 0}
-    neighborIds:
-    - Node_10
-    - Node_11
-  - id: Node_24
-    localPosition: {x: 22.22, y: 14.37, z: 0}
+    localPosition: {x: -1.52, y: -43.28, z: 0}
     neighborIds:
     - Node_14
-    - Node_15
+    - Node_1
   connections:
   - fromId: Node_1
-    toId: Node_17
-    waypoints:
-    - {x: 24.193314, y: -8.666427, z: 0}
-    - {x: 22.742937, y: -5.7100286, z: 0}
-    - {x: 21.889118, y: -2.9828134, z: 0}
-    - {x: 20.495941, y: -1.0215364, z: 0}
-  - fromId: Node_1
     toId: Node_2
     waypoints:
-    - {x: 26.132057, y: -10.808694, z: 0}
-    - {x: 25.463865, y: -12.711571, z: 0}
-    - {x: 25.243338, y: -14.980711, z: 0}
-    - {x: 26.406475, y: -17.12776, z: 0}
-  - fromId: Node_1
-    toId: Node_15
-    waypoints:
-    - {x: 30.416382, y: -8.871232, z: 0}
-    - {x: 31.234474, y: -5.734443, z: 0}
-    - {x: 33.360477, y: -3.4695892, z: 0}
-    - {x: 34.53594, y: -0.42967987, z: 0}
-  - fromId: Node_15
-    toId: Node_16
-    waypoints:
-    - {x: 41.67732, y: 0.8624029, z: 0}
-    - {x: 45.354645, y: -1.0325909, z: 0}
-    - {x: 39.99018, y: -7.2574687, z: 0}
-    - {x: 38.00047, y: -10.171264, z: 0}
-    - {x: 39.281864, y: -11.801805, z: 0}
-  - fromId: Node_3
-    toId: Node_2
-    waypoints:
-    - {x: 24.58323, y: -20.57167, z: 0}
-    - {x: 26.349615, y: -19.36589, z: 0}
-    - {x: 27.6875, y: -18.1125, z: 0}
-  - fromId: Node_4
+    - {x: -7.3720727, y: -6.8289757, z: 0}
+    - {x: -5.281455, y: -2.6869783, z: 0}
+    - {x: -2.9453545, y: 0.39124858, z: 0}
+  - fromId: Node_2
     toId: Node_3
     waypoints:
-    - {x: 12.692499, y: -24.632502, z: 0}
-    - {x: 15.364999, y: -22.915005, z: 0}
-    - {x: 17.5375, y: -21.572502, z: 0}
-  - fromId: Node_5
+    - {x: 1.5080233, y: 1.0784861, z: 0}
+    - {x: 2.6520162, y: 2.006951, z: 0}
+    - {x: 3.8799996, y: 2.5994523, z: 0}
+  - fromId: Node_3
     toId: Node_4
     waypoints:
-    - {x: -0.75745344, y: -29.09584, z: 0}
-    - {x: 1.9834094, y: -29.051235, z: 0}
-    - {x: 5.083707, y: -28.90393, z: 0}
-    - {x: 7.002998, y: -28.0891, z: 0}
-    - {x: 8.819588, y: -27.27427, z: 0}
+    - {x: 7.607935, y: 1.5692683, z: 0}
+    - {x: 9.6822, y: -0.9569006, z: 0}
+    - {x: 10.598819, y: -2.97845, z: 0}
+  - fromId: Node_3
+    toId: Node_5
+    waypoints:
+    - {x: 6.648217, y: 4.6878467, z: 0}
+    - {x: 8.203009, y: 6.837472, z: 0}
+    - {x: 9.22081, y: 8.3734, z: 0}
+  - fromId: Node_2
+    toId: Node_7
+    waypoints:
+    - {x: -1.2352272, y: 3.7250707, z: 0}
+    - {x: -3.9113889, y: 6.555021, z: 0}
+    - {x: -6.011265, y: 8.932173, z: 0}
   - fromId: Node_5
     toId: Node_6
     waypoints:
-    - {x: -0.26840806, y: -22.915663, z: 0}
-    - {x: 1.7432867, y: -20.057995, z: 0}
-    - {x: 3.8724718, y: -17.376236, z: 0}
-    - {x: 5.5249443, y: -14.943935, z: 0}
-    - {x: 6.612587, y: -12.71553, z: 0}
-  - fromId: Node_7
+    - {x: 9.918976, y: 11.355253, z: 0}
+    - {x: 8.342844, y: 15.599889, z: 0}
+    - {x: 6.401004, y: 20.680437, z: 0}
+  - fromId: Node_6
+    toId: Node_12
+    waypoints:
+    - {x: -0.7275169, y: 21.903326, z: 0}
+    - {x: -3.0173888, y: 23.679407, z: 0}
+    - {x: -4.128037, y: 27.623737, z: 0}
+  - fromId: Node_10
     toId: Node_6
     waypoints:
-    - {x: -3.682124, y: -11.770788, z: 0}
-    - {x: 0.13302207, y: -11.30353, z: 0}
-    - {x: 1.8710806, y: -10.891553, z: 0}
-    - {x: 4.00904, y: -10.53188, z: 0}
-    - {x: 6.1586895, y: -10.530061, z: 0}
-  - fromId: Node_7
-    toId: Node_9
-    waypoints: []
-  - fromId: Node_8
-    toId: Node_9
+    - {x: -5.5767145, y: 26.751469, z: 0}
+    - {x: -4.0333223, y: 24.6208, z: 0}
+    - {x: -1.7950006, y: 22.367498, z: 0}
+  - fromId: Node_12
+    toId: Node_10
     waypoints:
-    - {x: -18.646666, y: -11.471666, z: 0}
-    - {x: -17.633333, y: -11.353333, z: 0}
-    - {x: -16.619999, y: -11.235001, z: 0}
-    - {x: -15.606667, y: -11.116667, z: 0}
-    - {x: -14.593333, y: -10.998334, z: 0}
-  - fromId: Node_8
+    - {x: -4.147542, y: 27.712765, z: 0}
+    - {x: -4.825001, y: 27.285, z: 0}
+    - {x: -6.360894, y: 26.734602, z: 0}
+  - fromId: Node_6
     toId: Node_7
     waypoints:
-    - {x: -16.988333, y: -11.54, z: 0}
-    - {x: -14.316666, y: -11.49, z: 0}
-    - {x: -11.6449995, y: -11.440001, z: 0}
-    - {x: -8.973332, y: -11.39, z: 0}
-    - {x: -6.3016663, y: -11.34, z: 0}
-  - fromId: Node_8
-    toId: Node_10
-    waypoints:
-    - {x: -19.820946, y: -9.88533, z: 0}
-    - {x: -20.14832, y: -8.61338, z: 0}
-    - {x: -20.475695, y: -7.208286, z: 0}
-    - {x: -20.769783, y: -5.703334, z: 0}
-    - {x: -21.197018, y: -4.198379, z: 0}
-  - fromId: Node_9
-    toId: Node_10
-    waypoints:
-    - {x: -14.703037, y: -8.663178, z: 0}
-    - {x: -15.959218, y: -7.245223, z: 0}
-    - {x: -16.882542, y: -6.1268435, z: 0}
-    - {x: -18.40501, y: -5.2747507, z: 0}
-    - {x: -20.792917, y: -4.123084, z: 0}
-  - fromId: Node_11
-    toId: Node_10
-    waypoints:
-    - {x: -20.625643, y: 5.546495, z: 0}
-    - {x: -24.046507, y: 3.616068, z: 0}
-    - {x: -25.568386, y: 1.6856422, z: 0}
-    - {x: -26.77377, y: -0.15435791, z: 0}
-    - {x: -28.250437, y: -2.1300006, z: 0}
-  - fromId: Node_11
-    toId: Node_12
-    waypoints: []
-  - fromId: Node_12
-    toId: Node_13
-    waypoints:
-    - {x: -1.5784367, y: 15.883848, z: 0}
-    - {x: 1.2231276, y: 17.132385, z: 0}
-    - {x: 4.080574, y: 18.045616, z: 0}
-    - {x: 7.0497932, y: 19.294159, z: 0}
-    - {x: 9.73959, y: 20.375042, z: 0}
-  - fromId: Node_11
-    toId: Node_18
-    waypoints:
-    - {x: -14.971666, y: 5.1916666, z: 0}
-    - {x: -12.273062, y: 2.1575863, z: 0}
-    - {x: -10.284523, y: -0.2909475, z: 0}
-    - {x: -9.024823, y: -1.8666698, z: 0}
-    - {x: -7.526145, y: -3.8340473, z: 0}
-  - fromId: Node_18
-    toId: Node_17
-    waypoints:
-    - {x: -1.6069329, y: -2.8744202, z: 0}
-    - {x: -1.2216523, y: -1.6710501, z: 0}
-    - {x: -0.5589528, y: -0.8639968, z: 0}
-    - {x: 0.8567455, y: -0.6910505, z: 0}
-    - {x: 1.7572329, y: -0.7162611, z: 0}
+    - {x: -3.6297736, y: 20.842329, z: 0}
+    - {x: -5.904241, y: 16.501604, z: 0}
+    - {x: -7.9334383, y: 12.569656, z: 0}
   - fromId: Node_10
-    toId: Node_19
+    toId: Node_9
     waypoints:
-    - {x: -31.37349, y: -3.9630718, z: 0}
-    - {x: -32.32089, y: -3.6044617, z: 0}
-    - {x: -33.779835, y: -2.414606, z: 0}
-    - {x: -33.41643, y: -1.16081, z: 0}
-    - {x: -33.212883, y: 0.3487544, z: 0}
+    - {x: -15.415327, y: 26.897675, z: 0}
+    - {x: -18.426823, y: 22.130522, z: 0}
+    - {x: -19.571648, y: 17.0872, z: 0}
+  - fromId: Node_7
+    toId: Node_8
+    waypoints:
+    - {x: -13.414105, y: 9.690967, z: 0}
+    - {x: -13.617285, y: 12.45935, z: 0}
+    - {x: -13.860594, y: 14.42513, z: 0}
+  - fromId: Node_7
+    toId: Node_11
+    waypoints:
+    - {x: -12.615001, y: 9.112499, z: 0}
+    - {x: -15.658271, y: 9.743158, z: 0}
+    - {x: -18.50992, y: 10.028902, z: 0}
+  - fromId: Node_9
+    toId: Node_8
+    waypoints:
+    - {x: -19.094835, y: 16.907475, z: 0}
+    - {x: -18.013546, y: 14.802086, z: 0}
+    - {x: -15.897501, y: 14.536263, z: 0}
+  - fromId: Node_9
+    toId: Node_11
+    waypoints:
+    - {x: -19.859257, y: 16.78132, z: 0}
+    - {x: -20.500494, y: 13.285082, z: 0}
+    - {x: -20.221949, y: 11.781703, z: 0}
   - fromId: Node_11
-    toId: Node_19
-    waypoints:
-    - {x: -20.873327, y: 7.0512195, z: 0}
-    - {x: -22.47904, y: 5.4499993, z: 0}
-    - {x: -24.75729, y: 4.244391, z: 0}
-    - {x: -27.075106, y: 2.2871184, z: 0}
-    - {x: -30.381939, y: 1.0419459, z: 0}
-  - fromId: Node_12
-    toId: Node_20
-    waypoints:
-    - {x: -1.6705465, y: 15.742221, z: 0}
-    - {x: 0.76557064, y: 16.865551, z: 0}
-    - {x: 3.0194643, y: 18.307772, z: 0}
-    - {x: 3.7700157, y: 20.205551, z: 0}
-    - {x: 3.9738977, y: 21.921108, z: 0}
-  - fromId: Node_20
     toId: Node_13
     waypoints:
-    - {x: 5.4750004, y: 23.675, z: 0}
-    - {x: 7.0000005, y: 23.03, z: 0}
-    - {x: 7.947398, y: 22.199055, z: 0}
-    - {x: 8.683325, y: 21.147776, z: 0}
-    - {x: 9.707211, y: 20.274998, z: 0}
-  - fromId: Node_13
-    toId: Node_14
-    waypoints:
-    - {x: 16.823442, y: 20.446095, z: 0}
-    - {x: 18.632404, y: 16.16071, z: 0}
-    - {x: 20.406557, y: 13.755001, z: 0}
-    - {x: 21.519348, y: 9.852516, z: 0}
-    - {x: 23.92006, y: 7.8993196, z: 0}
+    - {x: -22.70304, y: 9.069782, z: 0}
+    - {x: -23.457954, y: 7.6626163, z: 0}
+    - {x: -24.489304, y: 6.4529076, z: 0}
   - fromId: Node_14
-    toId: Node_24
+    toId: Node_13
     waypoints:
-    - {x: 31.326023, y: 7.120167, z: 0}
-    - {x: 31.916616, y: 6.3430614, z: 0}
-  - fromId: Node_24
+    - {x: -28.849304, y: -0.15516615, z: 0}
+    - {x: -26.885956, y: 1.150476, z: 0}
+    - {x: -26.240002, y: 2.0006294, z: 0}
+  - fromId: Node_14
     toId: Node_15
     waypoints:
-    - {x: 34.95, y: 3.485363, z: 0}
-    - {x: 36.766953, y: 1.8411608, z: 0}
-  - fromId: Node_14
-    toId: Node_17
+    - {x: -37.875328, y: -3.6673634, z: 0}
+    - {x: -35.012196, y: -8.0346775, z: 0}
+    - {x: -31.319107, y: -13.581398, z: 0}
+    - {x: -30.2906, y: -17.7303, z: 0}
+  - fromId: Node_15
+    toId: Node_1
     waypoints:
-    - {x: 22.024097, y: 5.337556, z: 0}
-    - {x: 21.501465, y: 2.658535, z: 0}
-    - {x: 20.89187, y: 0.5012827, z: 0}
-    - {x: 20.84753, y: -1.0907145, z: 0}
-  - fromId: Node_21
-    toId: Node_5
-    waypoints:
-    - {x: -8.276, y: -25.904, z: 0}
-    - {x: -6.8119993, y: -26.328, z: 0}
-    - {x: -5.347999, y: -26.752, z: 0}
-    - {x: -3.883999, y: -27.176, z: 0}
-  - fromId: Node_22
-    toId: Node_16
-    waypoints:
-    - {x: 50.953674, y: -12.023292, z: 0}
-    - {x: 49.23855, y: -12.207469, z: 0}
-  - fromId: Node_23
-    toId: Node_18
-    waypoints:
-    - {x: -0.88182235, y: -2.309722, z: 0}
-    - {x: -2.342135, y: -3.8800483, z: 0}
-    - {x: -7.51943, y: -3.897009, z: 0}
+    - {x: -10.144489, y: -17.623535, z: 0}
+    - {x: -8.272116, y: -17.65345, z: 0}
+    - {x: -5.9297667, y: -16.957045, z: 0}
+    - {x: -4.228286, y: -15.406145, z: 0}
   enemyPool: []
