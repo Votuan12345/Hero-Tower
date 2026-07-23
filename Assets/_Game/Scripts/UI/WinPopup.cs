@@ -37,6 +37,14 @@ namespace HeroTower.UI
         [SerializeField] private Image background;
         [SerializeField] private CanvasGroup group;
 
+        [Header("Reward Fly")]
+        [SerializeField] private Transform coinSpawnPoint;
+        [SerializeField] private RewardCollector rewardCollector;
+        [SerializeField] private RewardValue coinRewardPrefab;
+        [SerializeField] private CanvasGroup interactionDimGroup;
+        [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
+        [SerializeField] private float interactionDimDuration = 0.15f;
+        
         private const string StartAnim = "1start";
         private const string AppearAnim = "2.appear";
         private const string IdleAnim = "3.idle";
@@ -81,7 +89,9 @@ namespace HeroTower.UI
             noThanksButton.transform.localScale = Vector3.zero;
             noThanksButton.gameObject.SetActive(false);
             skeletonAnimation.gameObject.SetActive(false);
-
+            if (interactionDimGroup != null)
+                interactionDimGroup.alpha = 1f;
+            
             // Item unlock progress (unchanged)
             var db = DataManager.Instance?.ItemUnlockDatabase;
             int currentLevel = _data.LevelId + 1;
@@ -185,10 +195,63 @@ namespace HeroTower.UI
 
         private void Proceed(int coinAmount)
         {
-            DataManager.Instance?.AddCurrency(coinAmount);
+            PlayCoinRewardThenCloseAsync(coinAmount).Forget();
+        }
+
+        private async UniTaskVoid PlayCoinRewardThenCloseAsync(int coinAmount)
+        {
+            var ct = _cts?.Token ?? CancellationToken.None;
+
+            SetInteractionDim(true);
+            var currencyDisplay = UIManager.Instance.CurrencyDisplay;
+            
+            if (coinAmount > 0 && rewardCollector != null && currencyDisplay != null && coinRewardPrefab != null)
+            {
+                currencyDisplay.BeginManualUpdate();
+                
+                var startValue = DataManager.Instance?.PlayerData.Currency ?? 0;
+                DataManager.Instance?.AddCurrency(coinAmount);
+                
+                var runningTotal = startValue;
+
+                void OnCoinLanded(int value)
+                {
+                    runningTotal += value;
+                    currencyDisplay.ApplyManualValue(runningTotal, animate: false);
+                }
+
+                rewardCollector.OnRewardCollected += OnCoinLanded;
+
+                try
+                {
+                    await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, coinAmount, coinRewardPrefab, coinSpawnPoint, ct);
+                }
+                catch (OperationCanceledException) { }
+                finally
+                {
+                    rewardCollector.OnRewardCollected -= OnCoinLanded;
+                    currencyDisplay.EndManualUpdate();
+                }
+            }
+            else
+            {
+                DataManager.Instance?.AddCurrency(coinAmount);
+            }
+
             Hide(() => _onClosed?.Invoke());
         }
 
+        private void SetInteractionDim(bool dimmed)
+        {
+            if (interactionDimGroup == null) return;
+
+            interactionDimGroup.DOKill();
+            DOTween.To(() => interactionDimGroup.alpha, x => interactionDimGroup.alpha = x,
+                    dimmed ? interactionDimAlpha : 1f, interactionDimDuration)
+                .SetUpdate(true)
+                .SetTarget(interactionDimGroup);
+        }
+        
         // ─────────────────────────────────────────
         private void StopAll()
         {

@@ -10,15 +10,18 @@ namespace HeroTower.Level
         private readonly EntityPoolManager _pool;
         private readonly EnemyAddressableProvider _addressableProvider;
         private readonly ItemAddressableProvider _itemAddressableProvider;
-
+        private readonly DecorAddressableProvider _decorAddressableProvider;
+        
         public EntitySpawner(
             EntityPoolManager pool,
             EnemyAddressableProvider addressableProvider,
-            ItemAddressableProvider itemAddressableProvider)
+            ItemAddressableProvider itemAddressableProvider,
+            DecorAddressableProvider decorAddressableProvider)
         {
             _pool = pool;
             _addressableProvider = addressableProvider;
             _itemAddressableProvider = itemAddressableProvider;
+            _decorAddressableProvider = decorAddressableProvider;
         }
 
         // ─────────────────────────────────────────────────
@@ -95,6 +98,15 @@ namespace HeroTower.Level
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }
+        
+        public DecorEntity SpawnDecor(DecorDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int spawnIndex = 0, float stopOffsetOverride = -1f)
+        {
+            var entity = GetEntity<DecorEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node, stopOffsetOverride);
+            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
+            return entity;
+        }
 
         private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight) where T : BaseEntity
         {
@@ -152,6 +164,19 @@ namespace HeroTower.Level
                 return null;
             }
 
+            if (data is DecorDataSO decorData && decorData.HasAddressablePrefab)
+            {
+                if (_decorAddressableProvider != null &&
+                    _decorAddressableProvider.TryGetDecorPrefab(decorData, out var addressablePrefab))
+                {
+                    levelAddressablePool = true;
+                    return addressablePrefab;
+                }
+
+                GameLogger.LogError($"[EntitySpawner] Addressable decor prefab missing: {decorData.name}");
+                return null;
+            }
+            
             return data.prefab;
         }
     }

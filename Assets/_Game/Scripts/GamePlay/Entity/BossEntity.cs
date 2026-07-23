@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -15,7 +16,9 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.Boss;
 
         [SerializeField] private float roarDuration = 1f;
-
+        [SerializeField] private GameObject roarVFXObj;
+        [SerializeField] private float delayBeforeRoarVFX = 0.2f;
+        
         private BossEntityDataSO _bossData;
 
         public void Initialize(BossEntityDataSO data, MapNode node, int overridePower = -1, int orderIndex = 0, float stopOffsetOverride = -1f)
@@ -23,7 +26,16 @@ namespace HeroTower.Entities
             base.Initialize(data, node, overridePower, orderIndex, stopOffsetOverride);
             _bossData = data;
             
+            if(roarVFXObj != null) roarVFXObj.SetActive(false);
             _bossSpineAnimator.ResetToIdle();
+        }
+
+        public override void SetFacing(bool faceRight)
+        {
+            base.SetFacing(faceRight);
+            
+            var roarVfxScale = roarVFXObj.transform.localScale;
+            roarVFXObj.transform.localScale = new Vector3(faceRight ? Mathf.Abs(roarVfxScale.x) : -Mathf.Abs(roarVfxScale.x), roarVfxScale.y, roarVfxScale.z);
         }
 
         public override void OnDefeated(bool raiseEvent = true)
@@ -56,9 +68,49 @@ namespace HeroTower.Entities
             
             if (_bossSpineAnimator != null)
             {
+                PlayRoarVFXAsync(ct).Forget();
                 await _bossSpineAnimator.PlayRoarAsync(ct);
             }
             else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
+            
+            if(roarVFXObj != null) roarVFXObj.SetActive(false);
+        }
+        
+        private async UniTask PlayRoarVFXAsync(CancellationToken ct)
+        {
+            if (roarVFXObj != null)
+            {
+                try
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(delayBeforeRoarVFX), cancellationToken: ct);
+                    roarVFXObj.SetActive(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    roarVFXObj.SetActive(false);
+                }
+            }
+        }
+
+        private async UniTask TestRoarAnim(CancellationToken ct)
+        {
+            if (_bossSpineAnimator != null)
+            {
+                PlayRoarVFXAsync(ct).Forget();
+                await _bossSpineAnimator.PlayRoarAsync(ct);
+            }
+            else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
+            
+            if(roarVFXObj != null) roarVFXObj.SetActive(false);
+        }
+        
+        [Button("Test Play Roar")]
+        private void TestPlayRoar()
+        {
+            if(roarVFXObj != null) roarVFXObj.SetActive(false);
+            _bossSpineAnimator.ResetToIdle();
+            
+            TestRoarAnim(CancellationToken.None).Forget();
         }
     }
 }

@@ -9,7 +9,8 @@ namespace HeroTower.Map
         Coin,
         EndRoom,
         RewardRoom,
-        TeleportGate
+        TeleportGate,
+        Decor
     }
     
     public interface IMapEntity

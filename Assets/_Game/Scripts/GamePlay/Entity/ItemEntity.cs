@@ -31,7 +31,9 @@ namespace HeroTower.Entities
         public bool AutoCollect => _itemData?.autoCollect ?? false;
 
         protected ItemDataSO _itemData;
-
+        
+        public override bool IsDecorTarget => true;
+        
         public T GetData<T>() where T : EntityDataSO => _itemData as T;
 
         // ─── Init ────────────────────────────────────────────────────────────────

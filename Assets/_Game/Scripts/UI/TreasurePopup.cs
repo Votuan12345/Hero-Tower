@@ -6,6 +6,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.UI;
 using HeroTower.Ads;
+using DG.Tweening;
 
 namespace HeroTower.UI
 {
@@ -21,6 +22,14 @@ namespace HeroTower.UI
         [Header("Buttons")]
         [SerializeField] private Button continueButton;
         
+        [Header("Reward Fly")]
+        [SerializeField] private RewardCollector rewardCollector;
+        [SerializeField] private RewardValue coinRewardPrefab;
+        [SerializeField] private CanvasGroup interactionDimGroup;
+        [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
+        [SerializeField] private float interactionDimDuration = 0.15f;
+        [SerializeField] private Transform coinSpawnPoint;
+        
         private Action _onClosed;
         private CancellationTokenSource _cts;
         private List<TreasurePrize> _prizes;
@@ -31,6 +40,7 @@ namespace HeroTower.UI
         private bool _isRevealing;
 
         private bool _isInit;
+        private int _startCoinValue;
         
         // ─────────────────────────────────────────────────
         private new void Start()
@@ -64,7 +74,7 @@ namespace HeroTower.UI
             _prizes       = treasurePool.PickRandom9();
             _revealedCount = 0;
             _isRevealing   = false;
-
+            
             continueButton.gameObject.SetActive(false);
             
             for (int i = 0; i < slots.Count; i++)
@@ -80,6 +90,12 @@ namespace HeroTower.UI
         {
             StopAll();
             Time.timeScale = 0f;
+            if (interactionDimGroup != null)
+                interactionDimGroup.alpha = 1f;
+            
+            UIManager.Instance.CurrencyDisplay?.BeginManualUpdate();
+            _startCoinValue = DataManager.Instance.PlayerData.Currency;
+            
             _cts = new CancellationTokenSource();
             base.Show(callback);
         }
@@ -87,6 +103,8 @@ namespace HeroTower.UI
         public override void Hide(Action callback = null)
         {
             StopAll();
+            UIManager.Instance.CurrencyDisplay?.EndManualUpdate();
+            
             base.Hide(callback);
             Time.timeScale = 1;
         }
@@ -144,7 +162,70 @@ namespace HeroTower.UI
         {
             if (_isRevealing || !canClick) return;
             canClick = false;
+            PlayCoinFlyThenCloseAsync().Forget();
+        }
+
+        private async UniTaskVoid PlayCoinFlyThenCloseAsync()
+        {
+            var ct = _cts?.Token ?? CancellationToken.None;
+            var currencyDisplay = UIManager.Instance.CurrencyDisplay;
+            
+            SetInteractionDim(true);
+            
+            var totalCoinValue = GetTotalRevealedCoinValue();
+            var runningTotal = _startCoinValue;
+
+            void OnCoinLanded(int value)
+            {
+                runningTotal += value;
+                currencyDisplay.ApplyManualValue(runningTotal, animate: false);
+            }
+            
+            rewardCollector.OnRewardCollected += OnCoinLanded;
+            
+            if (totalCoinValue > 0 && rewardCollector != null && currencyDisplay != null && coinRewardPrefab != null)
+            {
+                try
+                {
+                    await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, totalCoinValue,
+                        coinRewardPrefab, coinSpawnPoint, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                finally
+                {
+                    rewardCollector.OnRewardCollected -= OnCoinLanded;
+                }
+            }
+
             Hide(() => _onClosed?.Invoke());
+        }
+
+        private int GetTotalRevealedCoinValue()
+        {
+            var total = 0;
+            foreach (var slot in slots)
+            {
+                if (!slot.IsRevealed) continue;
+
+                var prize = slot.GetPrize();
+                if (!prize.IsBooster)
+                    total += prize.coinAmount;
+            }
+
+            return total;
+        }
+
+        private void SetInteractionDim(bool dimmed)
+        {
+            if (interactionDimGroup == null) return;
+
+            interactionDimGroup.DOKill();
+            DOTween.To(() => interactionDimGroup.alpha, x => interactionDimGroup.alpha = x,
+                    dimmed ? interactionDimAlpha : 1f, interactionDimDuration)
+                .SetUpdate(true)
+                .SetTarget(interactionDimGroup);
         }
 
         // ─────────────────────────────────────────────────

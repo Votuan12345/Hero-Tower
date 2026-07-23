@@ -20,6 +20,7 @@ namespace HeroTower.Level
         private readonly EnemyAddressableProvider _enemyAddressableProvider;
         private readonly ItemAddressableProvider _itemAddressableProvider;
         private readonly MapAddressableProvider _mapAddressableProvider;
+        private readonly DecorAddressableProvider _decorAddressableProvider;
         private readonly EntitySpawner _spawner;
 
         private MapController _currentMapInstance;
@@ -41,7 +42,8 @@ namespace HeroTower.Level
             _enemyAddressableProvider = new EnemyAddressableProvider();
             _itemAddressableProvider = new ItemAddressableProvider();
             _mapAddressableProvider = new MapAddressableProvider();
-            _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider);
+            _decorAddressableProvider = new DecorAddressableProvider();
+            _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider, _decorAddressableProvider);
         }
 
         public async UniTask<LevelConfigSO> LoadLevelAsync(
@@ -110,6 +112,19 @@ namespace HeroTower.Level
                 return null;
             }
 
+            bool decorAssetsReady = await _decorAddressableProvider.PreloadDecorsAsync(config, cancellationToken);
+            if (!decorAssetsReady)
+            {
+                Debug.LogError($"[LevelLoader] Failed to load decor addressables for level {levelId}.");
+                UnloadCurrentLevel(
+                    clearThemedPools: themeChanged,
+                    destroyMapInstance: true,
+                    releaseMapAddressables: mapTypeChanged,
+                    clearLevelAddressablePools: true,
+                    releaseItemAddressables: true);
+                return null;
+            }
+            
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!canReuseCurrentMapInstance)
@@ -255,6 +270,7 @@ namespace HeroTower.Level
         {
             _poolManager.ClearLevelAddressablePools();
             _itemAddressableProvider.ReleaseAll();
+            _decorAddressableProvider.ReleaseAll();
         }
 
         public void DespawnEntity(BaseEntity entity)
@@ -332,6 +348,7 @@ namespace HeroTower.Level
             }
             
             ApplyTeleportGatePairVisuals();
+            LinkDecorEntities();
         }
         
         private void ApplyTeleportGatePairVisuals()
@@ -368,6 +385,26 @@ namespace HeroTower.Level
                 }
             }
         }
+        
+        private void LinkDecorEntities()
+        {
+            if (MapController.Current == null)
+                return;
+
+            foreach (var node in MapController.Current.GetAllNodes())
+            {
+                var decors = node.Entities.OfType<DecorEntity>().ToList();
+                if (decors.Count == 0) continue;
+
+                var targets = node.Entities
+                    .OfType<BaseEntity>()
+                    .Where(e => e is not DecorEntity && e.IsDecorTarget)
+                    .ToList();
+
+                foreach (var decor in decors)
+                    decor.LinkTargets(targets);
+            }
+        }
 
         private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
         {
@@ -383,6 +420,7 @@ namespace HeroTower.Level
                 RewardRoomDataSO rewardRoom => _spawner.SpawnRewardRoom(rewardRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), 
                                                 entry.teleportOffset, spawnIndex, entry.GetEffectiveStopOffset()),
+                DecorDataSO decor => _spawner.SpawnDecor(decor, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 _                           => null
             };
         }

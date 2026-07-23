@@ -27,6 +27,8 @@ namespace HeroTower.Entities
         protected override bool UseRedPowerDisplayBg => true;
         private const int FloorSortingOffset = 800;
         
+        public override bool IsDecorTarget => true;
+        
         public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
         {

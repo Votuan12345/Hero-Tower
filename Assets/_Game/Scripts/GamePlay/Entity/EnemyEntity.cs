@@ -19,7 +19,6 @@ namespace HeroTower.Entities
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
         
         [Header("Hit Reaction")]
-        [SerializeField] private Transform hitVfxSlot;
         [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
         [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
         
@@ -339,7 +338,7 @@ namespace HeroTower.Entities
 
             if (!_weaponHitVfxInstances.TryGetValue(vfxPrefab, out var instance) || instance == null)
             {
-                var parent = hitVfxSlot != null ? hitVfxSlot : vfxSlot != null  ? vfxSlot : transform;
+                var parent = vfxSlot != null  ? vfxSlot : transform;
                 instance = Instantiate(vfxPrefab, parent);
                 _weaponHitVfxInstances[vfxPrefab] = instance;
             }
