@@ -177,6 +177,7 @@ namespace HeroTower.UI
 
             void OnCoinLanded(int value)
             {
+                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxCoinFly);
                 runningTotal += value;
                 currencyDisplay.ApplyManualValue(runningTotal, animate: false);
             }

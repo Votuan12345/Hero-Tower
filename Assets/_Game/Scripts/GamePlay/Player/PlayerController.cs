@@ -705,7 +705,7 @@ namespace HeroTower.Player
 
             ct.ThrowIfCancellationRequested();
             AudioManager.Instance?.PlayPlayerAttack(weaponType);
-
+            
             if (onHit != null)
                 await onHit(hitEvent, ct);
         }

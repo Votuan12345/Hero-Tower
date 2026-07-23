@@ -54,6 +54,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxClaimItem;
     public AudioClip sfxOpenChest;
     public AudioClip sfxMeteor;
+    public AudioClip sfxCoinFly;
     
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;
