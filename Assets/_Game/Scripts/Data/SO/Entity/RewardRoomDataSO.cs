@@ -41,7 +41,7 @@ namespace HeroTower.Entities
         [ShowIf(nameof(ShowValue))]
         [Tooltip("Coin: amount. Key: amount. Power Add: +power. Power Multiply: x value.")]
         public int value = 1;
-
+        
         public bool IsPowerReward => powerMode != RewardRoomPowerMode.None && IsPowerMode;
         public bool IsItemReward => rewardType == RewardRoomRewardType.Item && IsPowerMode;
         public bool IsPowerMode => rewardType is RewardRoomRewardType.Power or RewardRoomRewardType.Item;
@@ -85,7 +85,9 @@ namespace HeroTower.Entities
         [Header("Reward Room")]
         [EnumToggleButtons]
         public RewardRoomContentMode contentMode = RewardRoomContentMode.Rewards;
-
+        
+        public bool mystery;
+        
         [ShowIf(nameof(IsRewardsMode))]
         public List<RewardRoomRewardEntry> rewards = new();
 
@@ -184,7 +186,7 @@ namespace HeroTower.Entities
 
         public string GetPreviewPowerLabel()
         {
-            if (!IsRewardsMode || rewards == null || rewards.Count == 0)
+            if (!IsRewardsMode || rewards == null || rewards.Count == 0 || mystery)
                 return "?";
 
             var totalAdd = 0;
