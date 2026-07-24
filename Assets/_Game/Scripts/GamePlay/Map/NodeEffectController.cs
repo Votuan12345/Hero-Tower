@@ -1,15 +1,27 @@
-﻿using HeroTower.Map;
+﻿using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Map;
 using UnityEngine;
 
 namespace HeroTower.Player
 {
     public class NodeEffectController : MonoBehaviour
     {
+        [SerializeField] private Color validColor = new Color(0.4f, 1f, 0.4f);
+        [SerializeField] private Color invalidColor = new Color(1f, 0.3f, 0.3f);
+        
+        [Header("Tap Shake")]
+        [SerializeField] protected float invalidShakeDuration = 0.25f;
+        [SerializeField] protected float invalidShakeStrength = 0.22f;
+        [SerializeField] protected int invalidShakeVibrato = 15;
+        
         public void ShowHoverEffect(MapNode node, bool isValidTarget)
         {
-            foreach (var entity in node.Entities)
+            var color = isValidTarget ? validColor : invalidColor;
+            foreach (var entity in node.BaseEntities)
             {
-                entity.SetOutline(true);
+                if (entity != null)
+                    entity.SetOutline(true, color);
             }
         }
         
@@ -25,28 +37,21 @@ namespace HeroTower.Player
         
         public void ShowTapConfirmEffect(MapNode node)
         {
-
+            foreach (var entity in node.BaseEntities)
+            {
+                entity?.PlayTapShake(invalidShakeDuration,  invalidShakeStrength, invalidShakeVibrato);
+            }
         }
-
-        // ─── Invalid Tap (tap vào node không đến được) ───────────────────────────
-
 
         public void ShowInvalidTapEffect(MapNode node)
         {
-            // TODO: shake nhẹ hoặc flash màu đỏ rồi tắt
-            // Gợi ý: DOTween ShakePosition hoặc color flash đỏ → trắng
+            // EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+            // {
+            //     Type = VibrationType.Light
+            // });
         }
 
-        // ─── Combat Preview (optional — hiện power comparison) ──────────────────
-        
-        public void ShowCombatPreview(MapNode node, int playerPower, int enemyTotalPower)
-        {
-            // TODO: hiện popup power comparison nhỏ
-        }
-
-        public void HideCombatPreview()
-        {
-            // TODO: ẩn popup
-        }
+        public void ShowCombatPreview(MapNode node, int playerPower, int enemyTotalPower) { }
+        public void HideCombatPreview() { }
     }
 }

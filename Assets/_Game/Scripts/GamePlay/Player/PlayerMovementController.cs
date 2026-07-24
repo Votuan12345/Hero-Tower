@@ -27,6 +27,11 @@ namespace HeroTower.Player
         [SerializeField] private PathVisualizer pathVisualizer;
         [SerializeField] private Transform visualRoot;
 
+        [Header("Landing Squash")]
+        [SerializeField] private float squashScaleY = 0.85f;
+        [SerializeField] private float squashDuration = 0.12f;
+        [SerializeField] private Ease squashEase = Ease.OutBack;
+        
         private const float PathPointEpsilon = 0.001f;
         private const float SortingMarkerSearchDistance = 0.15f;
 
@@ -38,7 +43,8 @@ namespace HeroTower.Player
         private Vector3 _currentMoveAnchorWorld;
         private CancellationTokenSource _movementPreviewCts;
         private bool _hasInitialRotation;
-
+        private Tween _squashTween;
+        
         public PathVisualizer PathVisualizer => pathVisualizer;
 
         private readonly struct PathSortingMarker
@@ -73,6 +79,7 @@ namespace HeroTower.Player
         private void OnDisable()
         {
             CancelMovementPreview();
+            _squashTween?.Kill();
         }
 
         private void OnDestroy()
@@ -94,6 +101,7 @@ namespace HeroTower.Player
         {
             CancelMovementPreview();
             _moveTween?.Kill();
+            _squashTween?.Kill();
             _movementPreviewCts?.Dispose();
             _movementPreviewCts = null;
         }
@@ -752,6 +760,20 @@ namespace HeroTower.Player
             float multiplier = Mathf.Lerp(1f, longPathMaxSpeedMultiplier, t);
 
             return moveSpeed * multiplier;
+        }
+        
+        private void PlayLandingSquash()
+        {
+            if (visualRoot == null) return;
+
+            _squashTween?.Kill(true);
+            var baseScale = visualRoot.localScale;
+            var squashed = new Vector3(baseScale.x, baseScale.y * squashScaleY, baseScale.z);
+
+            visualRoot.localScale = squashed;
+            _squashTween = visualRoot
+                .DOScale(baseScale, squashDuration)
+                .SetEase(squashEase);
         }
     }
 }

@@ -5,13 +5,14 @@ namespace HeroTower.Entities
 {
     public abstract class EntityDataSO : ScriptableObject
     {
-        [Header("Base Info")] public string entityId;
-
+        [Header("Base Info")] 
+        public string entityId;
+        public string displayName;
+        
         [ShowIf(nameof(IsEnemyData))]
         [Tooltip("Audio group id. Many entities can share one profile, e.g. goblin_lv1/2/3 -> goblin")]
         public string audioProfileId = "default_enemy";
-
-        public string displayName;
+        
         [HideIf(nameof(UsesAddressableRuntimePrefab))]
         [Tooltip(
             "Runtime prefab for non-addressable entities. For addressable entities, keep this empty in builds and use editorPrefab for previews.")]

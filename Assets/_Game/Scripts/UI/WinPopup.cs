@@ -36,7 +36,9 @@ namespace HeroTower.UI
         [SerializeField] private List<UIParticle> particles;
         [SerializeField] private Image background;
         [SerializeField] private CanvasGroup group;
-
+        [SerializeField] private UIParticle magicStar;
+        [SerializeField] private RectTransform glow;
+        
         [Header("Reward Fly")]
         [SerializeField] private Transform coinSpawnPoint;
         [SerializeField] private RewardCollector rewardCollector;
@@ -63,6 +65,7 @@ namespace HeroTower.UI
             base.Start();
             noThanksButton.onClick.AddListener(OnClickNext);
             adsMultiplyButton.onClick.AddListener(OnClickMultiply);
+            adsButtonCoinText.raycastTarget = false;
         }
 
         public void Setup(WinData data, Action onClosed = null)
@@ -85,13 +88,14 @@ namespace HeroTower.UI
             SetBackGroundAlpha(0);
             group.alpha = 0;
             group.interactable = false;
+            adsMultiplyButton.transform.localScale = Vector3.one;
             adsMultiplyButton.transform.localScale = Vector3.zero;
             noThanksButton.transform.localScale = Vector3.zero;
             noThanksButton.gameObject.SetActive(false);
             skeletonAnimation.gameObject.SetActive(false);
             if (interactionDimGroup != null)
                 interactionDimGroup.alpha = 1f;
-            
+
             // Item unlock progress (unchanged)
             var db = DataManager.Instance?.ItemUnlockDatabase;
             int currentLevel = _data.LevelId + 1;
@@ -216,6 +220,7 @@ namespace HeroTower.UI
 
                 void OnCoinLanded(int value)
                 {
+                    AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxCoinFly);
                     runningTotal += value;
                     currencyDisplay.ApplyManualValue(runningTotal, animate: false);
                 }
@@ -276,10 +281,14 @@ namespace HeroTower.UI
             
             background?.DOKill();
             group?.DOKill();
+            glow?.DOKill();
+            
+            adsMultiplyButton?.transform.DOKill();
             adsMultiplyButton?.transform.DOKill();
             noThanksButton?.transform.DOKill();
             coinText?.transform.DOKill();
-            SetParticlesActive(false);
+            SetConfettiParticlesActive(false);
+            SetParticleActive(magicStar, false);
         }
 
         private async UniTask PlayOneShotAsync(
@@ -325,7 +334,7 @@ namespace HeroTower.UI
             skeletonAnimation.gameObject.SetActive(true);
             await PlayOneShotAsync(StartAnim, ct);
 
-            SetParticlesActive(true);
+            SetConfettiParticlesActive(true);
 
             await UniTask.Delay(TimeSpan.FromSeconds(0.3f), ignoreTimeScale: true, cancellationToken: ct);
             await PlayOneShotAsync(AppearAnim, ct);
@@ -343,6 +352,8 @@ namespace HeroTower.UI
 
             group.interactable = true;
             multiplierSlider?.Play();
+            SetParticleActive(magicStar, true);
+            
             PlayItemUnlockAnimationAsync(ct).Forget();
             PlayIdle();
 
@@ -350,6 +361,7 @@ namespace HeroTower.UI
             OnShowComplete();
             ShowNoThanksButtonWithDelay(ct).Forget();
             ShowScaleAdsButtonLoop();
+            ShowGlowRotateLoop();
         }
 
         private async UniTask PlayItemUnlockAnimationAsync(CancellationToken ct)
@@ -370,13 +382,24 @@ namespace HeroTower.UI
         {
             _scaleAdsButtonTween?.Kill();
 
-            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 1.15f, 0.3f)
+            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 0.85f, 0.8f)
                 .SetEase(Ease.OutSine)
                 .SetUpdate(true)
                 .SetLoops(-1, LoopType.Yoyo);
         }
 
-        private void SetParticlesActive(bool active)
+        private void ShowGlowRotateLoop()
+        {
+            glow.rotation = Quaternion.Euler(0f, 0f, 0f);
+            Vector3 rotateDirection = new Vector3(0f, 0f, 360f);
+            
+            glow.DORotate(rotateDirection, 5f, RotateMode.FastBeyond360)
+                .SetEase(Ease.Linear)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Restart);
+        }
+
+        private void SetConfettiParticlesActive(bool active)
         {
             if (particles == null) return;
 
@@ -391,7 +414,7 @@ namespace HeroTower.UI
             particle.gameObject.SetActive(active);
             if (!active) return;
             
-            if (particle != null)
+            if (particle.raycastTarget)
                 particle.raycastTarget = false;
         }
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using DG.Tweening;
 using HeroTower.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,7 +12,7 @@ namespace HeroTower.UI
         [Header("Buttons")] [SerializeField] private Button restartButton;
         [SerializeField] private Button reviveButton;
         [SerializeField] private Button outOfReviveButton;
-
+        
         private Action _onRestart;
         private Action _onRevive;
         private Action _onClosed;
@@ -121,7 +122,7 @@ namespace HeroTower.UI
         {
             StopTween();
             
-            _scaleTween = target.DOScale(Vector3.one * 1.15f, 0.3f)
+            _scaleTween = target.DOScale(Vector3.one * 0.85f, 0.8f)
                 .SetEase(Ease.OutSine)
                 .SetUpdate(true)
                 .SetLoops(-1, LoopType.Yoyo);

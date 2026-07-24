@@ -34,6 +34,9 @@ namespace HeroTower.Entities
         [Header("HighLight")]
         [SerializeField] protected List<Outlinable> outlinables = new();
         [SerializeField] protected List<GameObject> highlightObjects = new();
+        [SerializeField] protected Color defaultOutlineColor = new Color(255, 235, 4, 255);
+        
+        protected Vector3 _initialModelLocalPosition;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -77,6 +80,7 @@ namespace HeroTower.Entities
             IsActive = true;
             _despawnRequested = false;
             _isSetPowerDisplay = true;
+            _initialModelLocalPosition = model?.localPosition ?? Vector3.zero;
             
             Removed = null;
             StopOffset = stopOffsetOverride > 0 ? stopOffsetOverride : data.stopOffset;
@@ -267,6 +271,28 @@ namespace HeroTower.Entities
             if (renderers == null || renderers.Count == 0) return 0;
             else return renderers[0].sortingOrder;
         }
+        
+        public void PlayTapShake(float invalidShakeDuration, float invalidShakeStrength, int invalidShakeVibrato)
+        {
+            if (model == null)
+                return;
+
+            var t = model.transform;
+
+            t.DOKill();
+            t.localPosition = _initialModelLocalPosition;
+
+            t.DOShakePosition(
+                    invalidShakeDuration,
+                    invalidShakeStrength,
+                    invalidShakeVibrato)
+                .SetEase(Ease.Linear)
+                .OnComplete(() =>
+                {
+                    if (t != null)
+                        t.localPosition = _initialModelLocalPosition;
+                });
+        }
 
         protected virtual void ApplySingleRendererOrder(int order)
         {
@@ -356,16 +382,19 @@ namespace HeroTower.Entities
                 powerDisplay.SetSpriteBlue();
         }
 
-        public virtual void SetOutline(bool enabled)
+        public virtual void SetOutline(bool enabled) => SetOutline(enabled, defaultOutlineColor);
+        
+        public virtual void SetOutline(bool enabled, Color color)
         {
             if (outlinables != null && outlinables.Count > 0)
             {
                 foreach (var outline in outlinables)
                 {
-                    if (outline != null && outline.enabled != enabled)
-                    {
+                    if (outline == null) continue;
+                    if(enabled && outline.OutlineParameters.Color != color) 
+                        outline.OutlineParameters.Color = color;
+                    if (outline.enabled != enabled)
                         outline.enabled = enabled;
-                    }
                 }
             }
 
@@ -374,9 +403,7 @@ namespace HeroTower.Entities
                 foreach (var obj in highlightObjects)
                 {
                     if (obj != null && obj.activeSelf != enabled)
-                    {
                         obj.SetActive(enabled);
-                    }
                 }
             }
         }
@@ -449,6 +476,8 @@ namespace HeroTower.Entities
 
             outlinables.Clear();
             outlinables.AddRange(model.GetComponentsInChildren<Outlinable>(true));
+            
+            if(outlinables.Count > 0) defaultOutlineColor = outlinables[0].OutlineParameters.Color;
         }
 
         [Button("Find And Set Shadow")]

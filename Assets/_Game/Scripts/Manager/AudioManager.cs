@@ -15,6 +15,7 @@ public class AudioManager : Singleton<AudioManager>
         public string profileId = "default_enemy";
         public AudioClip[] attackClips;
         public AudioClip[] dieClips;
+        public AudioClip[] hitClips;
     }
 
     [Serializable]
@@ -54,6 +55,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxClaimItem;
     public AudioClip sfxOpenChest;
     public AudioClip sfxMeteor;
+    public AudioClip sfxCoinFly;
     
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;
@@ -64,7 +66,8 @@ public class AudioManager : Singleton<AudioManager>
     [SerializeField] private EnemyAudioProfile[] enemyAudioProfiles;
     [SerializeField] private AudioClip[] defaultEnemyAttackClips;
     [SerializeField] private AudioClip[] defaultEnemyDieClips;
-    
+    [SerializeField] private AudioClip[] defaultEnemyHitClips;
+
     public PlayerData AudioData { get; private set; }
     public float MusicVolume { get; private set; } = 1f;
     public float SoundVolume { get; private set; } = 1f;
@@ -234,6 +237,13 @@ public class AudioManager : Singleton<AudioManager>
     {
         var profile = FindEnemyProfile(audioProfileId);
         var clip = GetRandomClip(profile?.dieClips) ?? GetRandomClip(defaultEnemyDieClips);
+        if (clip != null) PlaySFX(clip, volume);
+    }
+    
+    public void PlayEnemyHit(string audioProfileId, float volume = 1f)
+    {
+        var profile = FindEnemyProfile(audioProfileId);
+        var clip = GetRandomClip(profile?.hitClips) ?? GetRandomClip(defaultEnemyHitClips);
         if (clip != null) PlaySFX(clip, volume);
     }
 
