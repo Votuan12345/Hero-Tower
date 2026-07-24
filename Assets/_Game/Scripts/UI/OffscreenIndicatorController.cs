@@ -10,21 +10,25 @@ namespace HeroTower.UI
 {
     public class OffscreenIndicatorController : MonoBehaviour
     {
-        [Header("References")]
-        [SerializeField] private PlayerController player;
+        [Header("References")] [SerializeField]
+        private PlayerController player;
+
         [SerializeField] private UnityEngine.Camera worldCamera;
         [SerializeField] private Canvas canvas;
         [SerializeField] private RectTransform indicatorRoot;
         [SerializeField] private OffscreenIndicatorItem indicatorPrefab;
         [SerializeField] private Sprite fallbackIcon;
 
-        [Header("Rules")]
-        [SerializeField] private bool showVerticalIndicators = false;
+        [Header("Rules")] [SerializeField] private bool showVerticalIndicators = false;
         [SerializeField] private float refreshInterval = 0.15f;
-        
-        [Header("Screen Clamp")]
-        [SerializeField] private Vector2 screenPadding = new Vector2(64f, 96f);
+
+        [Header("Screen Clamp")] [SerializeField]
+        private Vector2 screenPadding = new Vector2(64f, 96f);
+
         [SerializeField] private float visibleViewportPadding = 0.04f;
+
+        [Header("Teleport Gate")] [SerializeField]
+        private Sprite teleportIcon;
 
         private const int DirectionCount = 4;
         private readonly List<IndicatorTarget> _targets = new();
@@ -36,11 +40,21 @@ namespace HeroTower.UI
         private readonly List<CachedEnemyTarget> _enemyCache = new();
         private readonly List<CachedEnemyTarget> _reachableCache = new();
 
+        private readonly List<TeleportGateEntity> _teleportCache = new();
+        private readonly List<OffscreenIndicatorItem> _teleportItems = new();
+        private readonly List<TeleportIndicatorTarget> _teleportTargets = new();
+
+        private readonly TeleportIndicatorTarget[] _teleportDirectionTargets =
+            new TeleportIndicatorTarget[DirectionCount];
+
+        private readonly bool[] _hasTeleportDirectionTarget = new bool[DirectionCount];
+
+        private bool _teleportCacheDirty = true;
         private bool _enemyCacheDirty = true;
         private bool _reachableCacheDirty = true;
         private MapNode _lastPlayerNode;
         private MapController _lastMap;
-        
+
         private RectTransform Root => indicatorRoot != null ? indicatorRoot : transform as RectTransform;
 
         private void Awake()
@@ -55,6 +69,7 @@ namespace HeroTower.UI
             EventBus<BossDefeatedEvent>.Subscribe(OnBossDefeated);
 
             MarkEnemyCacheDirty();
+            MarkTeleportCacheDirty();
         }
 
         private void OnDisable()
@@ -62,11 +77,16 @@ namespace HeroTower.UI
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
             EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
             EventBus<BossDefeatedEvent>.Unsubscribe(OnBossDefeated);
-            
+
             ClearRuntimeCache();
         }
 
-        private void OnLevelStarted(LevelStartedEvent evt) => MarkEnemyCacheDirty();
+        private void OnLevelStarted(LevelStartedEvent evt)
+        {
+            MarkEnemyCacheDirty();
+            MarkTeleportCacheDirty();
+        }
+
         private void OnEnemyDefeated(EnemyDefeatedEvent evt) => MarkEnemyCacheDirty();
         private void OnBossDefeated(BossDefeatedEvent evt) => MarkEnemyCacheDirty();
 
@@ -76,6 +96,8 @@ namespace HeroTower.UI
             _reachableCacheDirty = true;
         }
 
+        private void MarkTeleportCacheDirty() => _teleportCacheDirty = true;
+
         private void LateUpdate()
         {
             ResolveReferences();
@@ -84,6 +106,7 @@ namespace HeroTower.UI
             {
                 _lastMap = MapController.Current;
                 MarkEnemyCacheDirty();
+                MarkTeleportCacheDirty();
             }
 
             var currentNode = player != null ? player.CurrentNode : null;
@@ -99,13 +122,18 @@ namespace HeroTower.UI
             if (_reachableCacheDirty)
                 RebuildReachableCache();
 
+            if (_teleportCacheDirty)
+                RebuildTeleportCache();
+
             if (Time.time >= _nextRefreshTime)
             {
                 RefreshTargets();
+                RefreshTeleportTargets();
                 _nextRefreshTime = Time.time + Mathf.Max(0.02f, refreshInterval);
             }
-
+            
             UpdateIndicators();
+            UpdateTeleportIndicators();
         }
 
         public void RefreshTargets()
@@ -126,7 +154,7 @@ namespace HeroTower.UI
                 HideAll();
                 return;
             }
-            
+
             foreach (var cached in _reachableCache)
             {
                 if (!IsValidCachedTarget(cached))
@@ -179,7 +207,145 @@ namespace HeroTower.UI
                 });
             }
         }
-        
+
+        private void RebuildTeleportCache()
+        {
+            _teleportCacheDirty = false;
+            _teleportCache.Clear();
+
+            if (MapController.Current == null)
+                return;
+
+            foreach (var node in MapController.Current.GetAllNodes())
+            {
+                if (node?.Entities == null) continue;
+
+                foreach (var entity in node.Entities)
+                {
+                    if (entity is TeleportGateEntity gate && gate.IsActive)
+                        _teleportCache.Add(gate);
+                }
+            }
+        }
+
+        private void RefreshTeleportTargets()
+        {
+            _teleportTargets.Clear();
+            ClearTeleportDirectionTargets();
+
+            if (!CanShowIndicators())
+                return;
+
+            var currentNode = player.CurrentNode;
+
+            foreach (var gate in _teleportCache)
+            {
+                if (gate == null || !gate.IsActive)
+                    continue;
+
+                var targetPosition = gate.transform.position;
+                var viewport = worldCamera.WorldToViewportPoint(targetPosition);
+
+                if (IsVisible(viewport)) continue;
+                if (!TryGetDirection(viewport, out var direction)) continue;
+
+                TrySetTeleportDirectionTarget(new TeleportIndicatorTarget
+                {
+                    Gate = gate,
+                    WorldPosition = targetPosition,
+                    Direction = direction,
+                    SqrDistanceToPlayer = (targetPosition - currentNode.transform.position).sqrMagnitude
+                });
+            }
+
+            AddTeleportDirectionTarget(IndicatorDirection.Left);
+            AddTeleportDirectionTarget(IndicatorDirection.Right);
+            AddTeleportDirectionTarget(IndicatorDirection.Top);
+            AddTeleportDirectionTarget(IndicatorDirection.Bottom);
+
+            EnsureTeleportItemCount(_teleportTargets.Count);
+        }
+
+        private void TrySetTeleportDirectionTarget(TeleportIndicatorTarget candidate)
+        {
+            var index = (int)candidate.Direction;
+            if (!_hasTeleportDirectionTarget[index] ||
+                candidate.SqrDistanceToPlayer < _teleportDirectionTargets[index].SqrDistanceToPlayer)
+            {
+                _teleportDirectionTargets[index] = candidate;
+                _hasTeleportDirectionTarget[index] = true;
+            }
+        }
+
+        private void AddTeleportDirectionTarget(IndicatorDirection direction)
+        {
+            var index = (int)direction;
+            if (_hasTeleportDirectionTarget[index])
+                _teleportTargets.Add(_teleportDirectionTargets[index]);
+        }
+
+        private void ClearTeleportDirectionTargets()
+        {
+            for (var i = 0; i < DirectionCount; i++)
+                _hasTeleportDirectionTarget[i] = false;
+        }
+
+        private void UpdateTeleportIndicators()
+        {
+            if (!CanShowIndicators() || _teleportTargets.Count == 0)
+            {
+                HideAllTeleportItems();
+                return;
+            }
+
+            for (var i = 0; i < _teleportItems.Count; i++)
+            {
+                if (i >= _teleportTargets.Count)
+                {
+                    _teleportItems[i].gameObject.SetActive(false);
+                    continue;
+                }
+
+                var target = _teleportTargets[i];
+                if (target.Gate == null || !target.Gate.IsActive)
+                {
+                    _teleportItems[i].gameObject.SetActive(false);
+                    continue;
+                }
+
+                var viewport = worldCamera.WorldToViewportPoint(target.WorldPosition);
+                if (IsVisible(viewport))
+                {
+                    _teleportItems[i].gameObject.SetActive(false);
+                    continue;
+                }
+
+                var item = _teleportItems[i];
+                item.gameObject.SetActive(true);
+                item.Setup(target.Gate.Icon, teleportIcon, 0);
+                item.SetAnchoredPosition(GetClampedCanvasPosition(viewport));
+            }
+        }
+
+        private void EnsureTeleportItemCount(int count)
+        {
+            while (_teleportItems.Count < count)
+            {
+                var item = Instantiate(indicatorPrefab, Root);
+                item.gameObject.SetActive(false);
+                _teleportItems.Add(item);
+            }
+        }
+
+        private void HideAllTeleportItems()
+        {
+            foreach (var item in _teleportItems)
+            {
+                if (item != null)
+                    item.gameObject.SetActive(false);
+            }
+        }
+
         private void RebuildReachableCache()
         {
             _reachableCacheDirty = false;
@@ -208,7 +374,7 @@ namespace HeroTower.UI
                 });
             }
         }
-        
+
         private bool CanShowIndicators()
         {
             if (player == null || worldCamera == null || Root == null || indicatorPrefab == null)
@@ -378,7 +544,9 @@ namespace HeroTower.UI
                 Mathf.Clamp(viewport.x * Screen.width, screenPadding.x, Screen.width - screenPadding.x),
                 Mathf.Clamp(viewport.y * Screen.height, screenPadding.y, Screen.height - screenPadding.y));
 
-            var uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            var uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera
+                : null;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 Root,
                 screenPosition,
@@ -420,7 +588,7 @@ namespace HeroTower.UI
                    && target.Entity.IsActive
                    && target.Node.HasCombatEntity();
         }
-        
+
         public void ClearRuntimeCache()
         {
             _enemyCache.Clear();
@@ -428,6 +596,11 @@ namespace HeroTower.UI
             _targets.Clear();
             ClearDirectionTargets();
             HideAll();
+
+            _teleportCache.Clear();
+            _teleportTargets.Clear();
+            ClearTeleportDirectionTargets();
+            HideAllTeleportItems();
         }
 
         private struct CachedEnemyTarget
@@ -437,7 +610,7 @@ namespace HeroTower.UI
             public int PathLength;
             public float SqrDistanceToPlayer;
         }
-        
+
         private void ResolveReferences()
         {
             if (canvas == null)
@@ -458,6 +631,14 @@ namespace HeroTower.UI
             public Vector3 WorldPosition;
             public IndicatorDirection Direction;
             public int PathLength;
+            public float SqrDistanceToPlayer;
+        }
+
+        private struct TeleportIndicatorTarget
+        {
+            public TeleportGateEntity Gate;
+            public Vector3 WorldPosition;
+            public IndicatorDirection Direction;
             public float SqrDistanceToPlayer;
         }
 
