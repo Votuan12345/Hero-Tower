@@ -38,7 +38,6 @@ namespace HeroTower.UI
         [SerializeField] private CanvasGroup group;
         [SerializeField] private UIParticle magicStar;
         [SerializeField] private RectTransform glow;
-        [SerializeField] private RectTransform adsGroup;
         
         [Header("Reward Fly")]
         [SerializeField] private Transform coinSpawnPoint;
@@ -66,6 +65,7 @@ namespace HeroTower.UI
             base.Start();
             noThanksButton.onClick.AddListener(OnClickNext);
             adsMultiplyButton.onClick.AddListener(OnClickMultiply);
+            adsButtonCoinText.raycastTarget = false;
         }
 
         public void Setup(WinData data, Action onClosed = null)
@@ -89,7 +89,7 @@ namespace HeroTower.UI
             group.alpha = 0;
             group.interactable = false;
             adsMultiplyButton.transform.localScale = Vector3.one;
-            adsGroup.transform.localScale = Vector3.zero;
+            adsMultiplyButton.transform.localScale = Vector3.zero;
             noThanksButton.transform.localScale = Vector3.zero;
             noThanksButton.gameObject.SetActive(false);
             skeletonAnimation.gameObject.SetActive(false);
@@ -284,7 +284,7 @@ namespace HeroTower.UI
             glow?.DOKill();
             
             adsMultiplyButton?.transform.DOKill();
-            adsGroup?.transform.DOKill();
+            adsMultiplyButton?.transform.DOKill();
             noThanksButton?.transform.DOKill();
             coinText?.transform.DOKill();
             SetConfettiParticlesActive(false);
@@ -344,7 +344,7 @@ namespace HeroTower.UI
             tasks.Add(group.DOFade(1f, 0.3f).SetEase(Ease.OutSine)
                 .SetUpdate(true)
                 .ToUniTask(cancellationToken: ct));
-            tasks.Add(adsGroup.transform.DOScale(Vector3.one, 0.3f).SetEase(Ease.OutBack)
+            tasks.Add(adsMultiplyButton.transform.DOScale(Vector3.one, 0.3f).SetEase(Ease.OutBack)
                 .SetUpdate(true)
                 .ToUniTask(cancellationToken: ct));
 
@@ -382,7 +382,7 @@ namespace HeroTower.UI
         {
             _scaleAdsButtonTween?.Kill();
 
-            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 1.15f, 0.8f)
+            _scaleAdsButtonTween = adsMultiplyButton.transform.DOScale(Vector3.one * 0.85f, 0.8f)
                 .SetEase(Ease.OutSine)
                 .SetUpdate(true)
                 .SetLoops(-1, LoopType.Yoyo);
