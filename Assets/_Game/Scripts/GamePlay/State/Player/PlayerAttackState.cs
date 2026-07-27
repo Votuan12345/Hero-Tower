@@ -20,11 +20,14 @@ namespace HeroTower.Player
         private readonly List<EnemyEntity> enemies = new();
         private readonly List<UniTask> _enemyDeathTasks = new();
         private readonly List<UniTask> _powerOrbTasks = new();
-        private const float EnemyHitMergeWindow = 0.05f;
+        
         private bool _powerApplied;
         private int _remainingPowerHitEvents;
         private bool _playerDeathStarted;
         private UniTask _playerDeathTask;
+        
+        private const float EnemyHitMergeWindow = 0.05f;
+        private const float HitStopDuration = HitStopUtility.DefaultDuration;
         
         public PlayerAttackState(PlayerStateMachine sm) : base(sm) { }
 
@@ -175,8 +178,14 @@ namespace HeroTower.Player
             return node != null && node.Entities.OfType<PrincessEntity>().Any();
         }
         
-        private UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
+        private async UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
         {
+            bool isDamagingHit = hitEvent == null || hitEvent.playTargetHurt;
+            bool isKillingHit = isDamagingHit && _remainingPowerHitEvents - 1 <= 0;
+
+            if (isKillingHit)
+                await PlayKillingHitStopAsync(ct);
+            
             if (hitEvent?.shakeCamera == true)
             {
                 GameManager.Instance?.PlayShake(hitEvent.shakeForce);
@@ -192,7 +201,7 @@ namespace HeroTower.Player
                 }
             }
             
-            if (hitEvent == null || hitEvent.playTargetHurt)
+            if (isDamagingHit)
             {
                 EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
                 {
@@ -214,8 +223,6 @@ namespace HeroTower.Player
                         enemy?.PlayHurtAsync(ct).Forget();
                 }
             }
-
-            return UniTask.CompletedTask;
         }
 
         private async UniTask PlayMergedEnemyHitsAsync(CancellationToken ct)
@@ -235,6 +242,8 @@ namespace HeroTower.Player
                 bool isFinalKillingHit = i == hitDelays.Count - 1;
                 if (isFinalKillingHit)
                 {
+                    await PlayKillingHitStopAsync(ct);
+                    
                     player.PlayHitFeedbackAsync(ct).Forget();
                     StartPlayerDeath(ct);
                 }
@@ -333,6 +342,18 @@ namespace HeroTower.Player
             }
 
             return merged;
+        }
+        
+        private async UniTask PlayKillingHitStopAsync(CancellationToken ct)
+        {
+            var freezeActions = new List<Action<float>> { player.SpineAnimator.SetTimeScale };
+            foreach (var enemy in enemies)
+            {
+                if (enemy != null)
+                    freezeActions.Add(enemy.SetAnimationTimeScale);
+            }
+
+            await HitStopUtility.PlayAsync(HitStopDuration, ct, freezeActions.ToArray());
         }
     }
 }

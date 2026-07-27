@@ -33,7 +33,7 @@ public class ManagerAds : MonoBehaviour
 
     public int firstOpenTime = 90;
     public int timeShowAds = 30;
-    public bool isMaketing;
+    public bool isMarketing;
     private int isFirstOpen = 0;
 
     private void Awake()
@@ -298,7 +298,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowBanner()
     {
-        if (isMaketing) return;
+        if (isMarketing) return;
         MaxSdk.ShowBanner(bannerAdUnitId);
     }
 
@@ -324,7 +324,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowInterstitial(string placement)
     {
-        if (isMaketing) return;
+        if (isMarketing) return;
 
         if (MaxSdk.IsInterstitialReady(interstitialAdUnitId))
         {
@@ -354,7 +354,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowRewarded(UnityAction<bool> callback = null, string placeId = "")
     {
-        if (isMaketing)
+        if (isMarketing)
         {
             callback?.Invoke(true);
             return;
@@ -489,7 +489,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowAppOpenAd(string placement)
     {
-        if (isMaketing) return;
+        if (isMarketing) return;
         if (isFirstOpen == 0)
         {
             isFirstOpen = 1;
@@ -612,7 +612,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowMRecAds()
     {
-        if (isMaketing) return;
+        if (isMarketing) return;
 
         MaxSdk.ShowMRec(mrecAdUnitId);
         //Debug.LogError("SHOW MREC ADS");

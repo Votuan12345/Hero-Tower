@@ -805,7 +805,7 @@ public class BuildTool : EditorWindow
         if (prop != null) prop.boolValue = value;
     }
 
-    /// <summary>Open managerAdsScenePath additively, set isMaketing, save and close.</summary>
+    /// <summary>Open managerAdsScenePath additively, set isMarketing, save and close.</summary>
     private void SetManagerAdsIsMarketing(bool value)
     {
         if (!TryOpenScene(managerAdsScenePath, out var scene, out bool wasAlreadyOpen)) return;
@@ -818,7 +818,7 @@ public class BuildTool : EditorWindow
         }
 
         if (comp != null)
-            SetFieldOnComponent(comp, "isMaketing", value, "ManagerAds");
+            SetFieldOnComponent(comp, "isMarketing", value, "ManagerAds");
         else
             Debug.LogWarning($"[BuildTool] ManagerAds not found in '{managerAdsScenePath}'.");
 

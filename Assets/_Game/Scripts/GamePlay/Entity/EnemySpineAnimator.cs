@@ -208,6 +208,12 @@ namespace HeroTower.Entities
             var skeleton = skeletonAnimation.Skeleton;
             skeleton.A = alpha;
         }
+        
+        public virtual void SetTimeScale(float scale)
+        {
+            if (mainSkeleton != null) mainSkeleton.timeScale = scale;
+            if (dieSkeleton != null) dieSkeleton.timeScale = scale;
+        }
 
         protected static async UniTask FadeSkeletonAlphaAsync(
             SkeletonAnimation skeletonAnimation,

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
@@ -7,18 +8,21 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Cysharp.Threading.Tasks;
+using HeroTower.Shared;
 
 namespace HeroTower.UI
 {
     public class InGameUI : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI levelText;
-        [SerializeField] private ThemeProgressBar themeProgressBar;
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
         [SerializeField] private BoosterBar boosterBar;
 
+        [Header("Objective")]
+        [SerializeField] private RectTransform objectiveRoot;
+        [SerializeField] private List<LevelObjectiveView> objectiveViews = new();
+        
         [Header("Countdown")] [SerializeField] private TextMeshProUGUI countdownText;
         [SerializeField] private GameObject countdownRoot;
         [SerializeField] private float countdownTickInterval = 1f;
@@ -28,10 +32,13 @@ namespace HeroTower.UI
 
         [SerializeField] private float sideButtonOffset = 160f;
         [SerializeField] private float buttonEnterDuration = 0.32f;
+        [SerializeField] private float objectViewDuration = 0.3f;
         [SerializeField] private float boosterEnterDelay = 0.08f;
         [SerializeField] private float themeProgressEnterDelay = 0.04f;
+        [SerializeField] private float buttonEnterDelay = 0.04f;
         [SerializeField] private Ease buttonEnterEase = Ease.OutSine;
-
+        [SerializeField] private Ease objectViewEase = Ease.OutSine;
+        
         [SerializeField] private Color countdownNormalColor = Color.white;
         [SerializeField] private Color countdownWarningColor = Color.red;
         [SerializeField] private float countdownBlinkDuration = 0.3f;
@@ -46,6 +53,7 @@ namespace HeroTower.UI
         private WorldCounter _levelCountdown;
         private Tween _countdownBlinkTween;
         private bool _countdownBlinking;
+        private Vector3 _objectiveRootBaseScale;
         
         private void Awake()
         {
@@ -144,18 +152,15 @@ namespace HeroTower.UI
             PrepareButtonForEnter(homeButton, _homeButtonRect, _homeButtonPosition, -1f);
             PrepareButtonForEnter(replayButton, _replayButtonRect, _replayButtonPosition, 1f);
             boosterBar?.PrepareEnterTweenHidden();
-            themeProgressBar?.PrepareEnterTweenHidden();
-
+            PrepareObjectViewForEnter();
+            
             _enterSequence = DOTween.Sequence()
                 .SetUpdate(true)
                 .SetLink(gameObject);
-            AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, 0f);
-            AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, 0.04f);
-
-            var themeTween = themeProgressBar?.PlayEnterTween();
-            if (themeTween != null)
-                _enterSequence.Insert(themeProgressEnterDelay, themeTween);
-
+            AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, buttonEnterDelay);
+            AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, buttonEnterDelay);
+            AddObjectViewEnterTween(_enterSequence, objectiveRoot, _objectiveRootBaseScale, themeProgressEnterDelay);
+            
             var boosterTween = boosterBar?.PlayEnterTween();
             if (boosterTween != null)
                 _enterSequence.Insert(boosterEnterDelay, boosterTween);
@@ -168,11 +173,6 @@ namespace HeroTower.UI
             });
 
             return _enterSequence;
-        }
-
-        public void UpdateLevelText(int levelId)
-        {
-            levelText.SetText($"Level {levelId + 1}");
         }
 
         public void SetInteractableSwordBooster(bool interactable)
@@ -206,11 +206,9 @@ namespace HeroTower.UI
 
         private void OnLevelStarted(LevelStartedEvent evt)
         {
-            UpdateLevelText(evt.LevelId);
-            themeProgressBar.Refresh(evt.LevelId);
+            UpdateObjective(evt.LevelId);
         }
-
-
+        
         private void CacheLayout()
         {
             if (_layoutCached) return;
@@ -230,6 +228,10 @@ namespace HeroTower.UI
             if (_replayButtonRect != null)
                 _replayButtonPosition = _replayButtonRect.anchoredPosition;
 
+            if (objectiveRoot != null)
+            {
+                _objectiveRootBaseScale = objectiveRoot.localScale;
+            }
             _layoutCached = true;
         }
 
@@ -249,16 +251,15 @@ namespace HeroTower.UI
             CacheLayout();
             SetButtonImmediate(homeButton, _homeButtonRect, _homeButtonPosition, visible);
             SetButtonImmediate(replayButton, _replayButtonRect, _replayButtonPosition, visible);
-
+            SetObjectViewImmediate(objectiveRoot, _objectiveRootBaseScale, visible);
+            
             if (visible)
             {
                 boosterBar?.ShowImmediate();
-                themeProgressBar?.ShowImmediate();
             }
             else
             {
                 boosterBar?.PrepareEnterTweenHidden();
-                themeProgressBar?.PrepareEnterTweenHidden();
             }
         }
 
@@ -280,6 +281,18 @@ namespace HeroTower.UI
             button.gameObject.SetActive(true);
             rect.DOKill();
             rect.anchoredPosition = basePosition + Vector2.right * sideButtonOffset * direction;
+        }
+
+        private void PrepareObjectViewForEnter()
+        {
+            if(objectiveRoot == null) return;
+            
+            objectiveRoot.DOKill();
+            var hiddenScale = _objectiveRootBaseScale;
+            hiddenScale.x *= 0.01f;
+            
+            objectiveRoot.localScale = hiddenScale;
+            objectiveRoot.gameObject.SetActive(false);
         }
 
         private void AddButtonEnterTween(
@@ -307,6 +320,49 @@ namespace HeroTower.UI
             rect.DOKill();
             button.gameObject.SetActive(visible);
             rect.anchoredPosition = basePosition;
+        }
+
+        private void AddObjectViewEnterTween(Sequence sequence, RectTransform rect, Vector3 baseScale, float delay)
+        {
+            if (sequence == null || rect == null) return;
+
+            rect.gameObject.SetActive(true);
+           
+            sequence.Insert(delay, rect
+                .DOScale(baseScale, objectViewDuration)
+                .SetEase(objectViewEase)
+                .SetUpdate(true));
+        }
+        
+        private void UpdateObjective(int levelId)
+        {
+            var database = GameManager.Instance.LevelDatabase;
+            if (database == null)
+                return;
+
+            if (!database.TryGetThemeProgress(levelId, out var progressInfo))
+                return;
+
+            if (progressInfo.CurrentConfig != null)
+                UpdateObjective(progressInfo.CurrentConfig.levelType);
+        }
+        
+        private void UpdateObjective(LevelType levelType)
+        {
+            if (objectiveViews == null)
+                return;
+
+            foreach (var view in objectiveViews)
+                view?.SetVisible(view.LevelType == levelType);
+        }
+        
+        private void SetObjectViewImmediate(RectTransform rect, Vector3 baseScale, bool visible)
+        {
+            if (rect == null) return;
+
+            rect.DOKill();
+            rect.gameObject.SetActive(visible);
+            rect.localScale = visible ? baseScale : Vector3.zero;
         }
 
         private void KillEnterTween()
@@ -438,5 +494,21 @@ namespace HeroTower.UI
             if (skipIntroButton != null)
                 skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
         }
+        
+        [Serializable]
+        private sealed class LevelObjectiveView
+        {
+            [SerializeField] private LevelType levelType;
+            [SerializeField] private GameObject root;
+
+            public LevelType LevelType => levelType;
+
+            public void SetVisible(bool visible)
+            {
+                if (root != null)
+                    root.SetActive(visible);
+            }
+        }
     }
+    
 }

@@ -16,18 +16,23 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private LosePopup losePopup;
     [SerializeField] private TreasurePopup treasurePopup;
     [SerializeField] private SettingPopup settingPopup;
-    [SerializeField] private FadeUI  fadeUI;
+    [SerializeField] private FadeUI fadeUI;
     [SerializeField] private GameObject loadingLevel;
     [SerializeField] private CurrencyDisplay currencyDisplay;
+    [SerializeField] private KeyDisplay keyDisplay;
     
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
     public CurrencyDisplay CurrencyDisplay => currencyDisplay;
+    public KeyDisplay KeyDisplay => keyDisplay;
+    
+    private Vector2 _currencyRectPosition;
     
     protected override void Awake()
     {
         base.Awake();
+        
         DontDestroyOnLoad(gameObject);
     }
 
@@ -80,7 +85,10 @@ public class UIManager : Singleton<UIManager>
     public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
     {
         int index = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxDefeat);
-        losePopup.Setup(onRestart, onRevive, canRevive, () => AudioManager.Instance.StopSfx(index));
+        losePopup.Setup(onRestart, onRevive, canRevive, () =>
+        {
+            AudioManager.Instance.StopSfx(index);
+        });
         losePopup.Show();
     }
 
@@ -89,7 +97,10 @@ public class UIManager : Singleton<UIManager>
         if (treasurePopup == null) return;
         
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
-        treasurePopup.Setup(onClosed);
+        treasurePopup.Setup(() =>
+        {
+            onClosed?.Invoke();
+        });
         treasurePopup.Show();
     }
 
