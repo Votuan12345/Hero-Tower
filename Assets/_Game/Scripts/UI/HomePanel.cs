@@ -21,7 +21,8 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform setting;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
-
+        [SerializeField] private ThemeProgressBar themeProgressBar;
+        
         [Header("Tweening")] 
         [SerializeField] private bool isSantoAnim;
         [SerializeField] private float delaySantoAnim = 10f;
@@ -90,7 +91,7 @@ namespace HeroTower.UI
 
         public void SetLevelTxt(int levelId)
         {
-            levelTxt.SetText("LEVEL " + (levelId + 1));
+            levelTxt.SetText("Level " + (levelId + 1));
         }
 
         private void SetupCharacterDemo()
@@ -137,12 +138,19 @@ namespace HeroTower.UI
             avatar.anchoredPosition = new Vector2(startXPosAvatar, avatar.anchoredPosition.y);
             setting.anchoredPosition = new Vector2(startXPosSetting,  avatar.anchoredPosition.y);
             startButton.transform.localScale = Vector3.one * 0.7f;
-
+            themeProgressBar.transform.localScale = new Vector3(0.01f, 1f, 1f);
+            themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
+            
             _sequence.AppendInterval(0.35f)
                 .Append(avatar.DOAnchorPosX(endXPosAvatar, duration).SetEase(Ease.OutSine))
                 .Join(setting.DOAnchorPosX(endXPosSetting, duration).SetEase(Ease.OutSine))
                 .Join(startButton.transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
-                .OnComplete(() => canvasGroup.interactable = true);
+                .Join(themeProgressBar.transform.DOScaleX(1f, duration).SetEase(Ease.OutBack))
+                .OnComplete(() =>
+                {
+                    themeProgressBar.EnterProgressTween();
+                    canvasGroup.interactable = true;
+                });
         }
         
         private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);

@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
 using System;
+using Cysharp.Text;
 using DG.Tweening;
 using HeroTower.Level;
 using HeroTower.Shared;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,54 +27,31 @@ public class ThemeProgressBar : MonoBehaviour
 
         [Header("Database")]
         [SerializeField] private ThemeDatabaseSO themeDatabase;
-        [SerializeField] private LevelDatabaseSO levelDatabase;
 
         [Header("Icons")]
         [SerializeField] private Image currentThemeIcon;
         [SerializeField] private Image nextThemeIcon;
         [SerializeField] private Sprite unknownSprite; 
 
-        [Header("Dots")]
-        [SerializeField] private List<ThemeDotSlot> dots; 
-
-        [Header("Objective")]
-        [SerializeField] private List<LevelObjectiveView> objectiveViews = new();
-
-        [Header("Enter Tween")]
-        [SerializeField] private float enterDuration = 0.3f;
-        [SerializeField] private Ease enterEase = Ease.OutSine;
-
+        [Header("Fill Amount")]
+        [SerializeField] private Image fillImage; 
+        [SerializeField] private TextMeshProUGUI progressTxt;
+        
         private RectTransform _rectTransform;
-        private Vector3 _baseScale;
-        private Tween _enterTween;
-        private bool _layoutCached;
-
-        private LevelDatabaseSO ActiveLevelDatabase =>
-            levelDatabase != null
-                ? levelDatabase
-                : GameManager.Instance != null
-                    ? GameManager.Instance.LevelDatabase
-                    : null;
-
-        private void Awake()
-        {
-            CacheLayout();
-        }
+        private LevelThemeProgressInfo _progressInfo;
         
         public void Refresh(int levelId)
         {
-            var database = ActiveLevelDatabase;
+            var database = GameManager.Instance?.LevelDatabase;
             if (database == null)
                 return;
 
             if (!database.TryGetThemeProgress(levelId, out var progressInfo))
                 return;
 
+            _progressInfo = progressInfo;
             UpdateIcons(progressInfo);
-            UpdateDots(progressInfo);
-
-            if (progressInfo.CurrentConfig != null)
-                UpdateObjective(progressInfo.CurrentConfig.levelType);
+            SetupProgress(progressInfo);
         }
 
         private void UpdateIcons(LevelThemeProgressInfo progressInfo)
@@ -87,141 +66,58 @@ public class ThemeProgressBar : MonoBehaviour
 
             SetImageSprite(currentThemeIcon, current != null ? current.icon : unknownSprite);
             SetImageSprite(nextThemeIcon, next != null ? next.icon : unknownSprite);
-
-            if (progressInfo.IsFirstLevelOfTheme && progressInfo.SegmentStartLevelId > 0)
-                AnimateThemeChange();
-        }
-
-        private void UpdateDots(LevelThemeProgressInfo progressInfo)
-        {
-            if (dots == null || dots.Count == 0)
-                return;
-
-            int filled = CalculateFilledDots(progressInfo, dots.Count);
-            for (int i = 0; i < dots.Count; i++)
-            {
-                var dot = dots[i];
-                if (dot == null)
-                    continue;
-
-                bool shouldFill = i < filled;
-
-                bool animate = shouldFill && i == filled - 1;
-                dot.SetFilled(shouldFill, animate);
-            }
-        }
-
-        private static int CalculateFilledDots(LevelThemeProgressInfo progressInfo, int dotCount)
-        {
-            dotCount = Mathf.Max(0, dotCount);
-            if (dotCount == 0)
-                return 0;
-
-            if (!progressInfo.HasNextTheme)
-                return dotCount;
-
-            float progress = (progressInfo.IndexInSegment + 1f) / Mathf.Max(1, progressInfo.SegmentLength);
-            return Mathf.Clamp(Mathf.CeilToInt(progress * dotCount), 1, dotCount);
-        }
-
-        private void UpdateObjective(LevelType levelType)
-        {
-            if (objectiveViews == null)
-                return;
-
-            foreach (var view in objectiveViews)
-                view?.SetVisible(view.LevelType == levelType);
         }
 
         private static void SetImageSprite(Image image, Sprite sprite)
         {
             if (image == null)
                 return;
-
-            image.sprite = sprite;
+            
+            if(image.sprite != sprite) 
+                image.sprite = sprite;
             image.enabled = sprite != null;
         }
 
-        private void AnimateThemeChange()
+        private void SetupProgress(LevelThemeProgressInfo progressInfo)
         {
-            if (currentThemeIcon == null)
-                return;
-
-            currentThemeIcon.transform.DOKill();
-            currentThemeIcon.transform
-                .DOPunchScale(Vector3.one * 0.5f, 0.4f, vibrato: 6);
+            fillImage.fillAmount = 0f;
+            progressTxt.SetText($"0/{progressInfo.SegmentLength}");
         }
 
-        public void PrepareEnterTweenHidden(bool hidden = true)
+        private void UpdateProgress(LevelThemeProgressInfo progressInfo)
         {
-            CacheLayout();
-            KillEnterTween();
+            float targetFill = (float)(progressInfo.IndexInSegment + 1) / progressInfo.SegmentLength;
+            int targetIndex = progressInfo.IndexInSegment + 1;
+            int segmentStart = progressInfo.SegmentStartLevelId;
+            int segmentEnd = progressInfo.SegmentStartLevelId + progressInfo.SegmentLength - 1;
+            int segmentLength = progressInfo.SegmentLength;
+            float currentFillAmount = 0;
+            Debug.Log($"[ThemeProgressBar] UpdateProgress: targetFill={targetFill}, targetIndex={targetIndex}, segmentStart={segmentStart}, segmentEnd={segmentEnd}, segmentLength={segmentLength}");
+            DOTween.Kill(fillImage); 
 
-            if (_rectTransform != null)
-            {
-                var hiddenScale = _baseScale;
-                hiddenScale.x *= 0.01f;
-                _rectTransform.localScale = hiddenScale;
-            }
-
-            if(hidden) gameObject.SetActive(false);
+            DOTween.To(() => currentFillAmount, x => {
+                    currentFillAmount = x;
+                    fillImage.fillAmount = x;
+                    int displayValue = Mathf.RoundToInt(x * segmentLength);
+                    progressTxt.SetText(ZString.Concat(displayValue, "/", segmentLength));
+                }, targetFill, 0.3f)
+                .SetDelay(0.25f)
+                .SetTarget(fillImage)
+                .SetEase(Ease.OutQuad);
         }
 
-        public void ShowImmediate()
+        public void EnterProgressTween()
         {
-            CacheLayout();
-            KillEnterTween();
-
-            if (_rectTransform != null)
-                _rectTransform.localScale = _baseScale;
+            UpdateProgress(_progressInfo);
         }
 
-        public Tween PlayEnterTween()
+        public void ExitProgressTween()
         {
-            CacheLayout();
-            PrepareEnterTweenHidden(false);
-            
-            if(!gameObject.activeSelf) gameObject.SetActive(true);
-            
-            var sequence = DOTween.Sequence()
-                .SetUpdate(true)
-                .SetLink(gameObject);
-
-            if (_rectTransform != null)
-                sequence.Join(_rectTransform
-                    .DOScale(_baseScale, enterDuration)
-                    .SetEase(enterEase)
-                    .SetUpdate(true));
-            
-            sequence.OnComplete(ShowImmediate);
-            _enterTween = sequence;
-            return _enterTween;
+            DOTween.Kill(fillImage);
         }
-
-        private void OnDestroy()
+        
+        private void OnDisable()
         {
-            KillEnterTween();
-
-            if (currentThemeIcon != null)
-                currentThemeIcon.transform.DOKill();
-
-            if (nextThemeIcon != null)
-                nextThemeIcon.transform.DOKill();
-        }
-
-        private void CacheLayout()
-        {
-            if (_layoutCached) return;
-
-            _rectTransform = GetComponent<RectTransform>();
-
-            _baseScale = transform.localScale;
-            _layoutCached = true;
-        }
-
-        private void KillEnterTween()
-        {
-            _enterTween?.Kill();
-            _enterTween = null;
+            ExitProgressTween();
         }
     }

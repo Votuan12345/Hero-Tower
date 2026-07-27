@@ -34,7 +34,7 @@ namespace HeroTower.UI
         private CancellationTokenSource _cts;
         private List<TreasurePrize> _prizes;
         
-        private const int    KeyGrantAmount = 3;
+        private const int KeyGrantAmount = 3;
         
         private int  _revealedCount;
         private bool _isRevealing;

@@ -294,6 +294,12 @@ namespace HeroTower.Player
             _pausedMotionTrackTimeScale = currentTrack.TimeScale;
             currentTrack.TimeScale = 0f;
         }
+        
+        public void SetTimeScale(float scale)
+        {
+            if (skeletonAnimation != null)
+                skeletonAnimation.timeScale = scale;
+        }
 
         private void RestorePausedMotionAnimation()
         {

@@ -107,11 +107,17 @@ public class DataManager : Singleton<DataManager>
 
     public bool HasBooster(string boosterId) => PlayerData.HasBooster(boosterId);
     public int GetBoosterCount(string boosterId) => PlayerData.GetBoosterCount(boosterId);
+
+    private const int MaxReceivableKeyCount = 3;
     
     public void AddKeyCollected(int amount = 1)
     {
         var old = PlayerData.KeyCollected;
-        PlayerData.AddKeyCollected(amount);
+        if (old >= MaxReceivableKeyCount) return;
+        
+        var keyCollected = Mathf.Min(old + amount, MaxReceivableKeyCount);
+        
+        PlayerData.AddKeyCollected(keyCollected);
         RaiseKeyCountChanged(old, PlayerData.KeyCollected);
     }
 

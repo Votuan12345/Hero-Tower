@@ -17,7 +17,8 @@ namespace HeroTower.Player
     public class PlayerInteractionHandler
     {
         private readonly PlayerController _player;
-
+        private const float HitStopDuration = HitStopUtility.DefaultDuration;
+        
         public PlayerInteractionHandler(PlayerController player)
         {
             _player = player;
@@ -584,6 +585,13 @@ namespace HeroTower.Player
 
             async UniTask OnHitAsync(AttackHitEvent hitEvent, CancellationToken hitCt)
             {
+                bool canDamage = !enemyDied && enemy != null && enemy.IsActive;
+                bool isDamagingHit = canDamage && (hitEvent == null || hitEvent.playTargetHurt);
+                bool isKillingHit = isDamagingHit && remainingHitEvents - 1 <= 0;
+                
+                if (isKillingHit)
+                    await HitStopUtility.PlayAsync(HitStopDuration, hitCt, _player.SpineAnimator.SetTimeScale, enemy.SetAnimationTimeScale);
+                
                 if (hitEvent?.shakeCamera == true)
                     GameManager.Instance?.PlayShake(hitEvent.shakeForce);
 
@@ -593,8 +601,7 @@ namespace HeroTower.Player
                     enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, vfxPos);
                 }
 
-                if (enemyDied || enemy == null || !enemy.IsActive) return;
-                if (hitEvent != null && !hitEvent.playTargetHurt) return;
+                if (!isDamagingHit) return;
 
                 EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
                 {
@@ -657,9 +664,14 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
                 elapsed = delay;
-                ApplyAmbushEnemyHitFeedback(hitEvent);
-
+                
                 var isFinalHit = i == hitEvents.Count - 1;
+
+                if (isFinalHit)
+                    await HitStopUtility.PlayAsync(HitStopDuration, ct, _player.SpineAnimator.SetTimeScale, enemy.SetAnimationTimeScale);
+                
+                ApplyAmbushEnemyHitFeedback(hitEvent);
+                
                 if (!isFinalHit)
                 {
                     _player.PlayHurtAsync(ct).Forget();

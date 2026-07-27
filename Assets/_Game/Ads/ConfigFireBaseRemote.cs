@@ -71,7 +71,7 @@ public class ConfigFireBaseRemote : MonoBehaviour
                 {
                     ManagerAds.ins.timeShowAds = GetTimeShowAds();
                    //ManagerAds.ins.firstOpenTime = GetFirstTimeShowAds();
-                    ManagerAds.ins.isMaketing = IsMkt();
+                    ManagerAds.ins.isMarketing = IsMkt();
                     //ManagerAds.ins.isShowInterEndTurn = GetIsShowInterEndTurn();
                     
                     Debug.Log(String.Format("Remote data loaded and ready (last fetch time {0}).",

@@ -181,6 +181,8 @@ namespace HeroTower.Entities
             }
         }
 
+        public void SetAnimationTimeScale(float scale) => _spineAnimator?.SetTimeScale(scale);
+        
         public IReadOnlyList<AttackHitEvent> GetAttackHitEvents()
         {
             if (HasConfiguredAttackHitEvents)
