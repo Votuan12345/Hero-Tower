@@ -346,11 +346,17 @@ namespace HeroTower.Player
         
         private async UniTask PlayKillingHitStopAsync(CancellationToken ct)
         {
-            var freezeActions = new List<Action<float>> { player.SpineAnimator.SetTimeScale };
+            var freezeActions = new List<Action<float>>
+            {
+                player.SpineAnimator.SetTimeScale,
+                scale => player.SetWeaponVfxPaused(scale <= 0f)
+            };
+
             foreach (var enemy in enemies)
             {
-                if (enemy != null)
-                    freezeActions.Add(enemy.SetAnimationTimeScale);
+                if (enemy == null) continue;
+                freezeActions.Add(enemy.SetAnimationTimeScale);
+                freezeActions.Add(scale => enemy.SetActiveVfxPaused(scale <= 0f));
             }
 
             await HitStopUtility.PlayAsync(HitStopDuration, ct, freezeActions.ToArray());

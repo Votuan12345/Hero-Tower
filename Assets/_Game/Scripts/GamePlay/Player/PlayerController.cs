@@ -827,6 +827,8 @@ namespace HeroTower.Player
         public float GetBowStopOffsetBonus() =>
             CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
         
+        public void SetWeaponVfxPaused(bool paused) => _weaponVFXController?.SetActiveVfxPaused(paused);
+        
         public void SetWeapon(WeaponDataSO weaponData)
         {
             if (_isGodBlessing) return;

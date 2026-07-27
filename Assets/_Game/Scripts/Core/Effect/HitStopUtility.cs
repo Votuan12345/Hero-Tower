@@ -6,7 +6,7 @@ namespace HeroTower.Core
 {
     public static class HitStopUtility
     {
-        public const float DefaultDuration = 0;
+        public const float DefaultDuration = 0.08f;
 
         public static async UniTask PlayAsync(float duration, CancellationToken ct, params Action<float>[] setTimeScaleActions)
         {

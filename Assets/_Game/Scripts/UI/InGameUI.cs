@@ -18,7 +18,8 @@ namespace HeroTower.UI
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
         [SerializeField] private BoosterBar boosterBar;
-
+        [SerializeField] private RewardCollector rewardCollector;
+        
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
         [SerializeField] private List<LevelObjectiveView> objectiveViews = new();

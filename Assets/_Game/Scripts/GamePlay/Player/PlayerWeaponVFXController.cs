@@ -11,6 +11,7 @@ namespace HeroTower.Player
     {
         private readonly Transform _vfxSlot;
         private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
+        private readonly Dictionary<WeaponAttackVFXEvent, ParticleSystem> _weaponVfxPs = new();
         private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
 
         public PlayerWeaponVFXController(Transform vfxSlot)
@@ -74,7 +75,16 @@ namespace HeroTower.Player
                 go.transform.localScale = evt.localScale;
 
                 go.SetActive(false);
+                
                 _weaponVfxInstances.Add(evt, go);
+                
+                var ps = go.GetComponent<ParticleSystem>();
+                
+                if (ps == null)
+                    ps = go.GetComponentInChildren<ParticleSystem>();
+                
+                if (ps != null)
+                    _weaponVfxPs.Add(evt, ps);
             }
         }
 
@@ -123,6 +133,22 @@ namespace HeroTower.Player
             }
         }
 
+        public void SetActiveVfxPaused(bool paused)
+        {
+            foreach (var pair in _weaponVfxPs)
+                SetPsVfxPaused(pair.Value, paused);
+        }
+
+        private static void SetPsVfxPaused(ParticleSystem ps, bool paused)
+        {
+            if (ps == null || !ps.gameObject.activeSelf) return;
+
+            if (paused)
+                ps.Pause(true);
+            else
+                ps.Play(true);
+        }
+        
         private void DisableStepEndVFXEvents(IReadOnlyList<WeaponAttackVFXEvent> events)
         {
             if (events == null) return;
@@ -155,6 +181,7 @@ namespace HeroTower.Player
             }
 
             _weaponVfxInstances.Clear();
+            _weaponVfxPs.Clear();
             _endedStepVfxEvents.Clear();
         }
     }

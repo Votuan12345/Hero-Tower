@@ -590,7 +590,14 @@ namespace HeroTower.Player
                 bool isKillingHit = isDamagingHit && remainingHitEvents - 1 <= 0;
                 
                 if (isKillingHit)
-                    await HitStopUtility.PlayAsync(HitStopDuration, hitCt, _player.SpineAnimator.SetTimeScale, enemy.SetAnimationTimeScale);
+                {
+                    await HitStopUtility.PlayAsync(
+                        HitStopDuration, hitCt,
+                        _player.SpineAnimator.SetTimeScale,
+                        scale => _player.SetWeaponVfxPaused(scale <= 0f),
+                        enemy.SetAnimationTimeScale,
+                        scale => enemy.SetActiveVfxPaused(scale <= 0f));
+                }
                 
                 if (hitEvent?.shakeCamera == true)
                     GameManager.Instance?.PlayShake(hitEvent.shakeForce);
@@ -668,7 +675,14 @@ namespace HeroTower.Player
                 var isFinalHit = i == hitEvents.Count - 1;
 
                 if (isFinalHit)
-                    await HitStopUtility.PlayAsync(HitStopDuration, ct, _player.SpineAnimator.SetTimeScale, enemy.SetAnimationTimeScale);
+                {
+                    await HitStopUtility.PlayAsync(
+                        HitStopDuration, ct,
+                        _player.SpineAnimator.SetTimeScale,
+                        scale => _player.SetWeaponVfxPaused(scale <= 0f),
+                        enemy.SetAnimationTimeScale,
+                        scale => enemy.SetActiveVfxPaused(scale <= 0f));
+                }
                 
                 ApplyAmbushEnemyHitFeedback(hitEvent);
                 
