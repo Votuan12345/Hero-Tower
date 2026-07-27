@@ -208,6 +208,10 @@ namespace HeroTower.Player
                     Type = VibrationType.Light
                 });
                 
+                var playerPos = player.transform.position;
+                foreach (var enemy in enemies)
+                    enemy?.PlayKnockback(playerPos);
+                
                 _remainingPowerHitEvents--;
                 
                 if (_remainingPowerHitEvents <= 0)
@@ -228,7 +232,8 @@ namespace HeroTower.Player
         private async UniTask PlayMergedEnemyHitsAsync(CancellationToken ct)
         {
             var hitDelays = BuildMergedEnemyHitDelays();
-
+            var knockbackSource = _targetNode.transform.position;
+            
             var elapsed = 0f;
             for (var i = 0; i < hitDelays.Count; i++)
             {
@@ -240,6 +245,8 @@ namespace HeroTower.Player
                 elapsed = delay;
 
                 bool isFinalKillingHit = i == hitDelays.Count - 1;
+                player.PlayKnockback(knockbackSource);
+                
                 if (isFinalKillingHit)
                 {
                     await PlayKillingHitStopAsync(ct);

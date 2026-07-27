@@ -193,7 +193,6 @@ namespace HeroTower.Map
         }
 
 #if UNITY_EDITOR
-
         private static Rect NormalizeRect(Rect rect)
         {
             if (rect.width < 0f)

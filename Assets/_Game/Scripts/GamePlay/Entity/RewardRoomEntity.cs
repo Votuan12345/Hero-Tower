@@ -122,7 +122,7 @@ namespace HeroTower.Entities
 
         public virtual UniTask PlayAmbushVFXAsync(CancellationToken ct)
         {
-            return PlayAmbushOpenVFXAsync(transform.position, ct);
+            return PlayAmbushOpenVFXAsync((Vector3)_rewardRoomData.ambushSpawnOffset + transform.position, ct);
         }
 
         public async UniTask PlayAmbushOpenVFXAsync(Vector3 worldPosition, CancellationToken ct)
@@ -141,12 +141,12 @@ namespace HeroTower.Entities
             ShowAmbushVfx(worldPosition);
         }
 
-        public virtual async UniTask PlayAmbushCloseVFXAsync(CancellationToken ct)
+        public virtual async UniTask PlayAmbushCloseVFXAsync(Vector3 worldPosition, CancellationToken ct)
         {
             try
             {
-                ShowAmbushVfx(transform.position);
-                
+                ShowAmbushVfx(worldPosition);
+
                 await UniTask.Delay(System.TimeSpan.FromSeconds(vfxLifeTime), ignoreTimeScale: true, cancellationToken: ct);
             }
             

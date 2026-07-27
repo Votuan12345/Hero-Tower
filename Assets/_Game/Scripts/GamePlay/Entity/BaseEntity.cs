@@ -36,7 +36,13 @@ namespace HeroTower.Entities
         [SerializeField] protected List<GameObject> highlightObjects = new();
         [SerializeField] protected Color defaultOutlineColor = new Color(255, 235, 4, 255);
         
+        [Header("Knockback")]
+        [SerializeField] protected float knockbackDistance = 0.15f;
+        [SerializeField] protected float knockbackDuration = 0.15f;
+
+        protected Tween _knockbackTween;
         protected Vector3 _initialModelLocalPosition;
+        protected bool _isCachedModelLocalPostion;
         
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
@@ -80,7 +86,20 @@ namespace HeroTower.Entities
             IsActive = true;
             _despawnRequested = false;
             _isSetPowerDisplay = true;
-            _initialModelLocalPosition = model?.localPosition ?? Vector3.zero;
+            KillTween();
+
+            if (model != null)
+            {
+                if(!_isCachedModelLocalPostion)
+                {
+                    _initialModelLocalPosition = model.localPosition;
+                    _isCachedModelLocalPostion = true;
+                }
+                else
+                {
+                    model.localPosition = _initialModelLocalPosition;
+                }
+            }
             
             Removed = null;
             StopOffset = stopOffsetOverride > 0 ? stopOffsetOverride : data.stopOffset;
@@ -138,6 +157,23 @@ namespace HeroTower.Entities
 
             HideGroundRingImmediate();
             SetOutline(false);
+            
+            if(_knockbackTween != null)
+            {
+                _knockbackTween.Kill();
+                _knockbackTween = null;
+            }
+            
+            if(_groundRingTween != null)
+            {
+                _groundRingTween.Kill();
+                _groundRingTween = null;
+            }
+
+            if (_isCachedModelLocalPostion)
+            {
+                model.localPosition = _initialModelLocalPosition;
+            }
         }
 
         public void ShowGroundRing()
@@ -434,9 +470,49 @@ namespace HeroTower.Entities
             }
         }
 
-        protected void NotifyVisibilityChanged(bool visible)
+        protected virtual void NotifyVisibilityChanged(bool visible)
         {
             VisibilityChanged?.Invoke(visible);
+        }
+        
+        public virtual void PlayKnockback(Vector3 awayFromWorldPosition)
+        {
+            if (model == null || knockbackDistance <= 0f) return;
+
+            var direction = transform.position - awayFromWorldPosition;
+            direction.z = 0f;
+            if (direction.sqrMagnitude < 0.0001f) direction = Vector3.right;
+            direction.Normalize();
+
+            var punch = direction * knockbackDistance;
+
+            _knockbackTween?.Kill();
+            model.localPosition = _initialModelLocalPosition;
+            _knockbackTween = 
+                model.DOPunchPosition(punch, knockbackDuration, vibrato: 1, elasticity: 0.3f)
+                    .OnComplete(() =>
+                    {
+                        if (model != null)
+                            model.localPosition = _initialModelLocalPosition;
+                        _knockbackTween = null;
+                    });
+        }
+        
+        protected virtual void KillTween()
+        {
+            if (_knockbackTween != null)
+            {
+                _knockbackTween.Kill();
+                _knockbackTween = null;
+            }
+
+            if (_groundRingTween != null)
+            {
+                _groundRingTween.Kill();
+                _groundRingTween = null;
+            }
+
+            model?.DOKill();
         }
         
         [Button("Find PowerDisplay")]

@@ -489,6 +489,7 @@ namespace HeroTower.Player
         
         public void PlayIdleVisualOnly() => spineAnimator?.PlayIdle();
         public void PlayMoveVisualOnly() => spineAnimator?.PlayMove();
+        public void PlayKnockback(Vector3 awayFromWorldPosition) => MovementModule?.PlayKnockback(awayFromWorldPosition);
         
         #region Power
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)

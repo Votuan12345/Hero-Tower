@@ -463,7 +463,7 @@ namespace HeroTower.Player
                 if (!rewardRoom.AmbushChestOpened)
                 {
                     await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
-                        rewardRoom.PlayAmbushVFXAsync(ct));
+                        rewardRoom.PlayAmbushOpenVFXAsync(spawnPosition, ct));
 
                     rewardRoom.MarkAmbushChestOpened();
                 }
@@ -499,7 +499,7 @@ namespace HeroTower.Player
                 await UniTask.Delay(TimeSpan.FromSeconds(delayCombat), cancellationToken: ct);
 
                 rewardRoom.HideAmbushVfx();
-                await PlayRewardRoomAmbushEnemyInteractionAsync(rewardRoom, enemy, node, ct);
+                await PlayRewardRoomAmbushEnemyInteractionAsync(rewardRoom, enemy, node, spawnPosition, ct);
             }
             catch (OperationCanceledException)
             {
@@ -519,6 +519,7 @@ namespace HeroTower.Player
             RewardRoomEntity rewardRoom,
             EnemyEntity enemy,
             MapNode node,
+            Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
             if (enemy == null)
@@ -528,7 +529,7 @@ namespace HeroTower.Player
 
             if (HasSwordEquipped())
             {
-                await PlayRewardRoomAmbushCounterAsync(rewardRoom, enemy, ct);
+                await PlayRewardRoomAmbushCounterAsync(rewardRoom, enemy, enemySpawnPosition, ct);
                 _player.RefreshSortingForCurrentNode();
                 return;
             }
@@ -548,7 +549,7 @@ namespace HeroTower.Player
 
             if (rewardRoom != null)
             {
-                rewardRoom.PlayAmbushCloseVFXAsync(CancellationToken.None).Forget();
+                rewardRoom.PlayAmbushCloseVFXAsync(enemySpawnPosition, CancellationToken.None).Forget();
             }
 
             await UniTask.Delay(TimeSpan.FromSeconds(rewardRoom.AmbushDelayVFX), cancellationToken: ct);
@@ -576,6 +577,7 @@ namespace HeroTower.Player
         private async UniTask PlayRewardRoomAmbushCounterAsync(
             RewardRoomEntity rewardRoom,
             EnemyEntity enemy,
+            Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
             _player.ForceNextAttackVariant(isA: false);
@@ -614,7 +616,9 @@ namespace HeroTower.Player
                 {
                     Type = VibrationType.Light
                 });
-
+                
+                enemy.PlayKnockback(_player.transform.position);
+                
                 remainingHitEvents--;
 
                 if (remainingHitEvents <= 0)
@@ -644,7 +648,7 @@ namespace HeroTower.Player
             await UniTask.Delay(TimeSpan.FromSeconds(0.1f), cancellationToken: ct);
 
             if (rewardRoom != null)
-                rewardRoom.PlayAmbushCloseVFXAsync(CancellationToken.None).Forget();
+                rewardRoom.PlayAmbushCloseVFXAsync(enemySpawnPosition, CancellationToken.None).Forget();
 
             await UniTask.Delay(TimeSpan.FromSeconds(rewardRoom.AmbushDelayVFX), cancellationToken: ct);
 
@@ -685,6 +689,7 @@ namespace HeroTower.Player
                 }
                 
                 ApplyAmbushEnemyHitFeedback(hitEvent);
+                _player.PlayKnockback(enemy.transform.position);
                 
                 if (!isFinalHit)
                 {
