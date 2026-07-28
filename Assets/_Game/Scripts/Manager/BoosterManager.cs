@@ -210,6 +210,8 @@ public class BoosterManager : Singleton<BoosterManager>
         var hintNodes = GodGuidesPathfinder.FindHintPath(
             startNode,
             player.GodGuidesPower,
+            player.CurrentWeapon,
+            IsGodBlessingActive,
             _currentConfig.levelType,
             MapController.Current);
 

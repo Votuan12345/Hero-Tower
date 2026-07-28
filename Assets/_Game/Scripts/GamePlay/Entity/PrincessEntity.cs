@@ -37,6 +37,7 @@ namespace HeroTower.Entities
 
         public void PlayDanceLoop()
         {
+            _spineAnimator?.ResetMainSkeleton();
             _spineAnimator?.PlayDanceLoop();
         }
         

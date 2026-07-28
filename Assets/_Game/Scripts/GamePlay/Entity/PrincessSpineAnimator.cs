@@ -24,6 +24,7 @@ namespace HeroTower.Entities
 
         public void Init()
         {
+            ResetSkeletonForReuse(mainSkeleton);
             ShowScaredModel();
             PlayScaredLoop();
         }
@@ -154,6 +155,26 @@ namespace HeroTower.Entities
 
             if (scaredRenderer != null) _renderers.Add(scaredRenderer);
             if (winRenderer != null) _renderers.Add(winRenderer);
+        }
+        
+        private static void ResetSkeletonForReuse(SkeletonAnimation skeletonAnimation)
+        {
+            if (skeletonAnimation == null)
+                return;
+
+            skeletonAnimation.AnimationState?.ClearTracks();
+
+            if (skeletonAnimation.Skeleton != null)
+            {
+                skeletonAnimation.Skeleton.SetToSetupPose();
+            }
+            
+            skeletonAnimation.Update(0f);
+        }
+
+        public void ResetMainSkeleton()
+        {
+            ResetSkeletonForReuse(mainSkeleton);
         }
     }
 }
