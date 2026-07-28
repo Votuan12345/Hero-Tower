@@ -238,13 +238,51 @@ public class BoosterManager : Singleton<BoosterManager>
         GameLogger.Log($"[BoosterManager] God Guides activated. Path: {hintNodes.Count} nodes.");
     }
 
-    private Vector3[] BuildHintWorldPath(MapNode startNode,
-        List<MapNode> hintNodes)
+    private Vector3[] BuildHintWorldPath(MapNode startNode, List<MapNode> hintNodes)
     {
         var fullNodes = new List<MapNode> { startNode };
         fullNodes.AddRange(hintNodes);
 
-        return MapController.Current.GetFullMovePath(fullNodes);
+        var points = new List<Vector3> { fullNodes[0].transform.position };
+
+        for (int i = 0; i < fullNodes.Count - 1; i++)
+        {
+            var from = fullNodes[i];
+            var to = fullNodes[i + 1];
+
+            if (TryGetTeleportOffset(from, to, out var offset))
+            {
+                points.Add(to.transform.position + (Vector3)offset);
+                continue;
+            }
+
+            var waypoints = MapController.Current.GetWaypoints(from, to);
+            points.AddRange(waypoints);
+            points.Add(to.transform.position);
+        }
+
+        return points.ToArray();
+    }
+
+    private static bool TryGetTeleportOffset(MapNode from, MapNode to, out Vector2 offset)
+    {
+        offset = default;
+
+        foreach (var entity in from.Entities)
+        {
+            if (entity is not TeleportGateEntity gate) continue;
+
+            foreach (var otherEntity in to.Entities)
+            {
+                if (otherEntity is TeleportGateEntity otherGate && otherGate.PairId == gate.PairId)
+                {
+                    offset = otherGate.TeleportOffset;
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // ─── Divine Sword ────────────────────────────────────────────────────────

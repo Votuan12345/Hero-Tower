@@ -32,6 +32,8 @@ namespace HeroTower.Booster
             EntityType targetType,
             MapController mapController)
         {
+            var teleportPartners = BuildTeleportPartnerLookup(mapController);
+            
             var queue = new Queue<PathState>();
             var bestScoreAtNode = new Dictionary<string, NodeScore>();
             var startVisited = new HashSet<string> { startNode.NodeId };
@@ -45,7 +47,7 @@ namespace HeroTower.Booster
             {
                 var state = queue.Dequeue();
 
-                foreach (var neighbor in GetNeighbors(state.Node, mapController))
+                foreach (var neighbor in GetNeighbors(state.Node, mapController, teleportPartners))
                 {
                     if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
                     if (state.Visited.Contains(neighbor.NodeId)) continue;
@@ -87,7 +89,10 @@ namespace HeroTower.Booster
             return new List<MapNode>();
         }
 
-        private static List<MapNode> GetNeighbors(MapNode node, MapController mapController)
+        private static List<MapNode> GetNeighbors(
+            MapNode node,
+            MapController mapController,
+            Dictionary<string, MapNode> teleportPartners)
         {
             var result = new List<MapNode>();
             var neighbors = mapController.GetNeighbors(node);
@@ -98,7 +103,51 @@ namespace HeroTower.Booster
                     result.Add(neighbor);
             }
 
+            if (teleportPartners.TryGetValue(node.NodeId, out var partner) && partner != null)
+                result.Add(partner);
+
             return result;
+        }
+
+        private static Dictionary<string, MapNode> BuildTeleportPartnerLookup(MapController mapController)
+        {
+            var gatesByPair = new Dictionary<int, List<MapNode>>();
+
+            foreach (var node in mapController.GetAllNodes())
+            {
+                foreach (var entity in node.Entities)
+                {
+                    if (entity is TeleportGateEntity gate)
+                    {
+                        if (!gatesByPair.TryGetValue(gate.PairId, out var list))
+                        {
+                            list = new List<MapNode>();
+                            gatesByPair[gate.PairId] = list;
+                        }
+
+                        list.Add(node);
+                    }
+                }
+            }
+
+            var partners = new Dictionary<string, MapNode>();
+
+            foreach (var kvp in gatesByPair)
+            {
+                var nodes = kvp.Value;
+
+                if (nodes.Count != 2)
+                {
+                    GameLogger.LogWarning(
+                        $"[GodGuides] Teleport PairId {kvp.Key} co {nodes.Count} gate (expected 2). Bo qua.");
+                    continue;
+                }
+
+                partners[nodes[0].NodeId] = nodes[1];
+                partners[nodes[1].NodeId] = nodes[0];
+            }
+
+            return partners;
         }
 
         private static int SimulatePowerChange(int power, MapNode node)
