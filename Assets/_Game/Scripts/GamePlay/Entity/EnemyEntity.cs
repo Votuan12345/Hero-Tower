@@ -181,6 +181,26 @@ namespace HeroTower.Entities
             }
         }
 
+        public void SetActiveVfxPaused(bool paused)
+        {
+            foreach (var pair in _attackVfxInstances)
+                SetInstanceVfxPaused(pair.Value, paused);
+
+            foreach (var pair in _weaponHitVfxInstances)
+                SetInstanceVfxPaused(pair.Value, paused);
+        }
+
+        private static void SetInstanceVfxPaused(GameObject instance, bool paused)
+        {
+            if (instance == null || !instance.activeSelf) return;
+
+            foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>())
+            {
+                if (paused) ps.Pause(true);
+                else ps.Play(true);
+            }
+        }
+
         public void SetAnimationTimeScale(float scale) => _spineAnimator?.SetTimeScale(scale);
         
         public IReadOnlyList<AttackHitEvent> GetAttackHitEvents()

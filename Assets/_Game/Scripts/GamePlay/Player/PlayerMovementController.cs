@@ -32,6 +32,10 @@ namespace HeroTower.Player
         [SerializeField] private float squashDuration = 0.12f;
         [SerializeField] private Ease squashEase = Ease.OutBack;
         
+        [Header("Knockback")]
+        [SerializeField] private float knockbackDistance = 0.12f;
+        [SerializeField] private float knockbackDuration = 0.15f;
+        
         private const float PathPointEpsilon = 0.001f;
         private const float SortingMarkerSearchDistance = 0.15f;
 
@@ -44,6 +48,7 @@ namespace HeroTower.Player
         private CancellationTokenSource _movementPreviewCts;
         private bool _hasInitialRotation;
         private Tween _squashTween;
+        private Tween _knockbackTween;
         
         public PathVisualizer PathVisualizer => pathVisualizer;
 
@@ -80,6 +85,7 @@ namespace HeroTower.Player
         {
             CancelMovementPreview();
             _squashTween?.Kill();
+            _knockbackTween?.Kill();
         }
 
         private void OnDestroy()
@@ -102,6 +108,7 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             _squashTween?.Kill();
+            _knockbackTween?.Kill();
             _movementPreviewCts?.Dispose();
             _movementPreviewCts = null;
         }
@@ -113,7 +120,9 @@ namespace HeroTower.Player
 
             CancelMovementPreview();
             _moveTween?.Kill();
-
+            _knockbackTween?.Kill();
+            _squashTween?.Kill();
+            
             player.SetCurrentNodeFromMovement(startNode);
             transform.position = startNode.transform.position;
             transform.rotation = _initialRotation;
@@ -774,6 +783,21 @@ namespace HeroTower.Player
             _squashTween = visualRoot
                 .DOScale(baseScale, squashDuration)
                 .SetEase(squashEase);
+        }
+        
+        public void PlayKnockback(Vector3 awayFromWorldPosition)
+        {
+            if (visualRoot == null || knockbackDistance <= 0f) return;
+
+            var direction = transform.position - awayFromWorldPosition;
+            direction.z = 0f;
+            if (direction.sqrMagnitude < 0.0001f) direction = Vector3.right;
+            direction.Normalize();
+
+            var punch = direction * knockbackDistance;
+
+            _knockbackTween?.Kill();
+            _knockbackTween = visualRoot.DOPunchPosition(punch, knockbackDuration, vibrato: 1, elasticity: 0.3f);
         }
     }
 }

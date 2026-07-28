@@ -210,6 +210,8 @@ public class BoosterManager : Singleton<BoosterManager>
         var hintNodes = GodGuidesPathfinder.FindHintPath(
             startNode,
             player.GodGuidesPower,
+            player.CurrentWeapon,
+            IsGodBlessingActive,
             _currentConfig.levelType,
             MapController.Current);
 
@@ -220,8 +222,8 @@ public class BoosterManager : Singleton<BoosterManager>
         }
 
         // Convert node path → world path
-        var worldPath = BuildHintWorldPath(startNode, hintNodes);
-        if (worldPath == null || worldPath.Length < 2) return;
+        var worldSegments = BuildHintWorldPathSegments(startNode, hintNodes);
+        if (worldSegments == null || worldSegments.Count == 0) return;
 
         // Setup + show
         hintPathVisualizer.Setup(
@@ -231,20 +233,65 @@ public class BoosterManager : Singleton<BoosterManager>
             data.flowSpeed,
             data.arrowScale);
 
-        hintPathVisualizer.ShowPath(worldPath);
+        hintPathVisualizer.ShowPath(worldSegments);
 
         IsGodGuidesActive = true;
 
         GameLogger.Log($"[BoosterManager] God Guides activated. Path: {hintNodes.Count} nodes.");
     }
 
-    private Vector3[] BuildHintWorldPath(MapNode startNode,
-        List<MapNode> hintNodes)
+    private static bool TryGetTeleportOffset(MapNode from, MapNode to, out Vector2 offset)
+    {
+        offset = default;
+
+        foreach (var entity in from.Entities)
+        {
+            if (entity is not TeleportGateEntity gate) continue;
+
+            foreach (var otherEntity in to.Entities)
+            {
+                if (otherEntity is TeleportGateEntity otherGate && otherGate.PairId == gate.PairId)
+                {
+                    offset = otherGate.TeleportOffset;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+    
+    private List<Vector3[]> BuildHintWorldPathSegments(MapNode startNode, List<MapNode> hintNodes)
     {
         var fullNodes = new List<MapNode> { startNode };
         fullNodes.AddRange(hintNodes);
 
-        return MapController.Current.GetFullMovePath(fullNodes);
+        var segments = new List<Vector3[]>();
+        var currentSegment = new List<Vector3> { fullNodes[0].transform.position };
+
+        for (int i = 0; i < fullNodes.Count - 1; i++)
+        {
+            var from = fullNodes[i];
+            var to = fullNodes[i + 1];
+
+            if (TryGetTeleportOffset(from, to, out var offset))
+            {
+                if (currentSegment.Count >= 2)
+                    segments.Add(currentSegment.ToArray());
+                
+                currentSegment = new List<Vector3> { to.transform.position + (Vector3)offset };
+                continue;
+            }
+
+            var waypoints = MapController.Current.GetWaypoints(from, to);
+            currentSegment.AddRange(waypoints);
+            currentSegment.Add(to.transform.position);
+        }
+
+        if (currentSegment.Count >= 2)
+            segments.Add(currentSegment.ToArray());
+
+        return segments;
     }
 
     // ─── Divine Sword ────────────────────────────────────────────────────────

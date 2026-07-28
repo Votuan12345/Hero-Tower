@@ -16,14 +16,16 @@ namespace HeroTower.Map
         private float _flowSpeed;
         private float _arrowScale;
 
-        // Path data
-        private Vector3[] _pathPoints;
-        private float[]   _cumulativeLengths; 
-        private float     _totalLength;
+        private class PathSegment
+        {
+            public Vector3[] Points;
+            public float[] CumulativeLengths;
+            public float TotalLength;
+            public readonly List<Transform> Arrows = new();
+            public readonly List<float> ArrowOffsets = new();
+        }
 
-        // Arrows
-        private readonly List<Transform> _arrows    = new();
-        private readonly List<float>     _arrowOffsets = new();
+        private readonly List<PathSegment> _segments = new();
         private bool _isPlaying;
 
         // ─── Public API ──────────────────────────────────────────────────────────
@@ -39,72 +41,76 @@ namespace HeroTower.Map
             _arrowScale   = arrowScale;
         }
 
-        public void ShowPath(Vector3[] pathPoints)
+        public void ShowPath(List<Vector3[]> pathSegments)
         {
             HidePath();
+            if (pathSegments == null || pathSegments.Count == 0) return;
 
-            if (pathPoints == null || pathPoints.Length < 2) return;
+            foreach (var points in pathSegments)
+            {
+                if (points == null || points.Length < 2) continue;
 
-            _pathPoints = pathPoints;
-            BuildCumulativeLengths();
+                var segment = new PathSegment { Points = points };
+                BuildCumulativeLengths(segment);
+                if (segment.TotalLength < 0.001f) continue;
 
-            if (_totalLength < 0.001f) return;
+                int arrowCount = Mathf.Clamp(
+                    Mathf.RoundToInt(segment.TotalLength / _arrowSpacing),
+                    _minArrows, _maxArrows);
 
-            int arrowCount = Mathf.Clamp(
-                Mathf.RoundToInt(_totalLength / _arrowSpacing),
-                _minArrows,
-                _maxArrows);
+                SpawnArrows(segment, arrowCount);
+                _segments.Add(segment);
+            }
 
-            SpawnArrows(arrowCount);
-            _isPlaying = true;
+            _isPlaying = _segments.Count > 0;
         }
-
+        
         public void HidePath()
         {
             _isPlaying = false;
 
-            foreach (var arrow in _arrows)
+            foreach (var segment in _segments)
+            foreach (var arrow in segment.Arrows)
                 if (arrow != null) Destroy(arrow.gameObject);
 
-            _arrows.Clear();
-            _arrowOffsets.Clear();
-            _pathPoints = null;
+            _segments.Clear();
         }
 
         // ─── Update ──────────────────────────────────────────────────────────────
 
         private void Update()
         {
-            if (!_isPlaying || _arrows.Count == 0 || _pathPoints == null) return;
+            if (!_isPlaying || _segments.Count == 0) return;
 
             float delta = _flowSpeed * Time.deltaTime;
 
-            for (int i = 0; i < _arrows.Count; i++)
+            foreach (var segment in _segments)
             {
-                if (_arrows[i] == null) continue;
+                for (int i = 0; i < segment.Arrows.Count; i++)
+                {
+                    if (segment.Arrows[i] == null) continue;
 
-                _arrowOffsets[i] = (_arrowOffsets[i] + delta) % 1f;
+                    segment.ArrowOffsets[i] = (segment.ArrowOffsets[i] + delta) % 1f;
 
-                SamplePath(_arrowOffsets[i], out Vector3 pos, out Vector3 dir);
+                    SamplePath(segment, segment.ArrowOffsets[i], out Vector3 pos, out Vector3 dir);
 
-                _arrows[i].position = pos + Vector3.up * arrowYOffset;
+                    segment.Arrows[i].position = pos + Vector3.up * arrowYOffset;
 
-                if (dir != Vector3.zero)
-                    _arrows[i].rotation = Quaternion.LookRotation(Vector3.forward, dir);
+                    if (dir != Vector3.zero)
+                        segment.Arrows[i].rotation = Quaternion.LookRotation(Vector3.forward, dir);
+                }
             }
         }
-
         // ─── Spawn ───────────────────────────────────────────────────────────────
 
-        private void SpawnArrows(int count)
+        private void SpawnArrows(PathSegment segment, int count)
         {
             float spacing = 1f / count;
 
             for (int i = 0; i < count; i++)
             {
                 float t = i * spacing;
-
-                SamplePath(t, out Vector3 pos, out Vector3 dir);
+                SamplePath(segment, t, out Vector3 pos, out Vector3 dir);
 
                 var go = Instantiate(arrowPrefab, pos + Vector3.up * arrowYOffset,
                     dir != Vector3.zero
@@ -114,59 +120,57 @@ namespace HeroTower.Map
 
                 go.transform.localScale = Vector3.one * _arrowScale;
 
-                _arrows.Add(go.transform);
-                _arrowOffsets.Add(t);
+                segment.Arrows.Add(go.transform);
+                segment.ArrowOffsets.Add(t);
             }
         }
 
         // ─── Path Sampling ───────────────────────────────────────────────────────
 
-        private void BuildCumulativeLengths()
+        private static void BuildCumulativeLengths(PathSegment segment)
         {
-            _cumulativeLengths    = new float[_pathPoints.Length];
-            _cumulativeLengths[0] = 0f;
+            var points = segment.Points;
+            segment.CumulativeLengths = new float[points.Length];
+            segment.CumulativeLengths[0] = 0f;
 
-            for (int i = 1; i < _pathPoints.Length; i++)
-                _cumulativeLengths[i] = _cumulativeLengths[i - 1] +
-                    Vector3.Distance(_pathPoints[i - 1], _pathPoints[i]);
+            for (int i = 1; i < points.Length; i++)
+                segment.CumulativeLengths[i] = segment.CumulativeLengths[i - 1] +
+                                               Vector3.Distance(points[i - 1], points[i]);
 
-            _totalLength = _cumulativeLengths[^1];
+            segment.TotalLength = segment.CumulativeLengths[^1];
         }
 
-        /// <summary>
-        /// Sample position + direction tại t (0→1) dọc path.
-        /// </summary>
-        private void SamplePath(float t, out Vector3 position, out Vector3 direction)
+        private static void SamplePath(PathSegment segment, float t, out Vector3 position, out Vector3 direction)
         {
-            float targetDist = Mathf.Clamp01(t) * _totalLength;
+            var points = segment.Points;
+            var cumulative = segment.CumulativeLengths;
+            float targetDist = Mathf.Clamp01(t) * segment.TotalLength;
 
-            for (int i = 1; i < _pathPoints.Length; i++)
+            for (int i = 1; i < points.Length; i++)
             {
-                if (_cumulativeLengths[i] < targetDist && i < _pathPoints.Length - 1)
+                if (cumulative[i] < targetDist && i < points.Length - 1)
                     continue;
 
-                float segStart = _cumulativeLengths[i - 1];
-                float segEnd   = _cumulativeLengths[i];
-                float segLen   = segEnd - segStart;
+                float segStart = cumulative[i - 1];
+                float segEnd = cumulative[i];
+                float segLen = segEnd - segStart;
 
                 if (segLen < 0.0001f)
                 {
-                    position  = _pathPoints[i];
+                    position = points[i];
                     direction = Vector3.up;
                     return;
                 }
 
                 float localT = (targetDist - segStart) / segLen;
-                position  = Vector3.Lerp(_pathPoints[i - 1], _pathPoints[i], localT);
-                direction = (_pathPoints[i] - _pathPoints[i - 1]).normalized;
+                position = Vector3.Lerp(points[i - 1], points[i], localT);
+                direction = (points[i] - points[i - 1]).normalized;
                 return;
             }
 
-            position  = _pathPoints[^1];
-            direction = (_pathPoints[^1] - _pathPoints[^2]).normalized;
+            position = points[^1];
+            direction = (points[^1] - points[^2]).normalized;
         }
-
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void OnDestroy() => HidePath();
     }

@@ -87,12 +87,8 @@ public class ThemeProgressBar : MonoBehaviour
         private void UpdateProgress(LevelThemeProgressInfo progressInfo)
         {
             float targetFill = (float)(progressInfo.IndexInSegment + 1) / progressInfo.SegmentLength;
-            int targetIndex = progressInfo.IndexInSegment + 1;
-            int segmentStart = progressInfo.SegmentStartLevelId;
-            int segmentEnd = progressInfo.SegmentStartLevelId + progressInfo.SegmentLength - 1;
             int segmentLength = progressInfo.SegmentLength;
             float currentFillAmount = 0;
-            Debug.Log($"[ThemeProgressBar] UpdateProgress: targetFill={targetFill}, targetIndex={targetIndex}, segmentStart={segmentStart}, segmentEnd={segmentEnd}, segmentLength={segmentLength}");
             DOTween.Kill(fillImage); 
 
             DOTween.To(() => currentFillAmount, x => {
