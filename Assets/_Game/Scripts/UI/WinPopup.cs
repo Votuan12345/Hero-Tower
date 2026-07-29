@@ -36,7 +36,6 @@ namespace HeroTower.UI
         [SerializeField] private List<UIParticle> particles;
         [SerializeField] private Image background;
         [SerializeField] private CanvasGroup group;
-        [SerializeField] private UIParticle magicStar;
         [SerializeField] private RectTransform glow;
         
         [Header("Reward Fly")]
@@ -288,7 +287,7 @@ namespace HeroTower.UI
             noThanksButton?.transform.DOKill();
             coinText?.transform.DOKill();
             SetConfettiParticlesActive(false);
-            SetParticleActive(magicStar, false);
+            itemUnlockProgressUI.StopAll();
         }
 
         private async UniTask PlayOneShotAsync(
@@ -352,7 +351,6 @@ namespace HeroTower.UI
 
             group.interactable = true;
             multiplierSlider?.Play();
-            SetParticleActive(magicStar, true);
             
             PlayItemUnlockAnimationAsync(ct).Forget();
             PlayIdle();
@@ -411,7 +409,9 @@ namespace HeroTower.UI
         {
             if (particle == null) return;
 
-            particle.gameObject.SetActive(active);
+            if(particle.gameObject.activeSelf != active) 
+                particle.gameObject.SetActive(active);
+            
             if (!active) return;
             
             if (particle.raycastTarget)

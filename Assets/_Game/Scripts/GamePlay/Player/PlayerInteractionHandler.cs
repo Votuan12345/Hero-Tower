@@ -375,13 +375,20 @@ namespace HeroTower.Player
                 var rewardRoomPower = _player.CurrentPower;
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
-
+                var pendingCoinAmount = 0;
+                
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
                     var reward = visibleReward.Reward;
                     if (reward == null)
                         return;
 
+                    if (reward.rewardType == RewardRoomRewardType.Coin)
+                    {
+                        pendingCoinAmount = Mathf.Max(0, reward.value);
+                        return;
+                    }
+                    
                     ApplyRewardRoomEntry(reward, visibleReward.RewardIndex, ref hasSpecialReward, ref firstItemReward);
 
                     var nextPower = Mathf.Max(1, reward.ApplyPower(rewardRoomPower));
@@ -413,13 +420,21 @@ namespace HeroTower.Player
                 if (hasSpecialReward)
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
 
+                UniTask CoinFlyIfAnyAsync() => pendingCoinAmount > 0
+                    ? GameManager.Instance.PlayCoinRewardFlyAsync(pendingCoinAmount, rewardRoom.CoinFlyWorldPosition, ct)
+                    : UniTask.CompletedTask;
+                
                 if (hasSpecialReward && _player.SpineAnimator != null)
                 {
                     PlayClaimItemSfx();
-                    await _player.SpineAnimator.PlayDanceRewardAsync(ct);
+                    await UniTask.WhenAll(_player.SpineAnimator.PlayDanceRewardAsync(ct), CoinFlyIfAnyAsync());
                 }
                 else
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct);
+                {
+                    await UniTask.WhenAll(
+                        UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct),
+                        CoinFlyIfAnyAsync());
+                }
             }
             catch (OperationCanceledException)
             {
@@ -765,20 +780,35 @@ namespace HeroTower.Player
                 return result;
 
             var nodeId = rewardRoom.OccupiedNode?.NodeId ?? _player.CurrentNode?.NodeId;
+            var mergedCoinValue = 0;
+            
             for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
             {
                 var reward = rewardRoom.Rewards[rewardIndex];
                 if (reward == null) continue;
-
+                
                 if (reward.rewardType == RewardRoomRewardType.Key &&
                     GameManager.Instance?.HasClaimedRewardRoomKey(nodeId, rewardIndex) == true)
                 {
+                    continue;
+                }
+                
+                if (reward.rewardType == RewardRoomRewardType.Coin)
+                {
+                    mergedCoinValue += Mathf.Max(0, reward.value);
                     continue;
                 }
 
                 result.Add(new VisibleRewardRoomReward(reward, rewardIndex));
             }
 
+            if (mergedCoinValue > 0)
+            {
+                result.Add(new VisibleRewardRoomReward(
+                    new RewardRoomRewardEntry { rewardType = RewardRoomRewardType.Coin, value = mergedCoinValue },
+                    -1));
+            }
+            
             return result;
         }
 
@@ -840,12 +870,6 @@ namespace HeroTower.Player
         {
             switch (reward.rewardType)
             {
-                case RewardRoomRewardType.Coin:
-                    EventBus<CoinCollectedEvent>.Raise(new CoinCollectedEvent
-                    {
-                        Value = Mathf.Max(0, reward.value)
-                    });
-                    break;
                 case RewardRoomRewardType.Key:
                     if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
                         return;

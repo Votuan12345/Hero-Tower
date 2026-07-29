@@ -86,7 +86,7 @@ namespace HeroTower.Entities
                 }
                 catch (OperationCanceledException)
                 {
-                    roarVFXObj.SetActive(false);
+                    if(roarVFXObj != null) roarVFXObj.SetActive(false);
                 }
             }
         }
