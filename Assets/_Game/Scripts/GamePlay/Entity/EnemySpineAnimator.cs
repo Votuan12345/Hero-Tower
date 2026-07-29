@@ -78,7 +78,8 @@ namespace HeroTower.Entities
         public virtual async UniTask PlayDieAsync(CancellationToken ct, System.Func<UniTask> onFallen = null)
         {
             SkeletonAnimation fadeTarget;
-
+            
+            SetTimeScale(1.5f);
             if (dieSkeleton != null)
             {
                 mainSkeleton.gameObject.SetActive(false);
@@ -93,6 +94,7 @@ namespace HeroTower.Entities
                 await PlayOneShotAsync(mainSkeleton, AnimDie, ct);
             }
             
+            ResetTimeScale();
             ResetHitFlash();
 
             if (onFallen != null)
@@ -182,6 +184,11 @@ namespace HeroTower.Entities
             _flashVersion++;
             RestoreHitFlashColor();
         }
+        
+        protected void ResetTimeScale()
+        {
+            SetTimeScale(1f);
+        }
 
         private SkeletonAnimation GetHitFlashTarget()
         {
@@ -255,7 +262,8 @@ namespace HeroTower.Entities
         {
             ResetHitFlash();
             ResetSkeletonForReuse(mainSkeleton);
-
+            ResetTimeScale();
+            
             if (dieSkeleton != null)
             {
                 ResetSkeletonForReuse(dieSkeleton);

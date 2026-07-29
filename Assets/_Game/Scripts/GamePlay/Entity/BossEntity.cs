@@ -27,7 +27,6 @@ namespace HeroTower.Entities
             _bossData = data;
             
             if(roarVFXObj != null) roarVFXObj.SetActive(false);
-            _bossSpineAnimator.ResetToIdle();
         }
 
         public override void SetFacing(bool faceRight)

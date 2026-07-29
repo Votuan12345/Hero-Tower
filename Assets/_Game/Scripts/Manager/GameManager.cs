@@ -81,6 +81,7 @@ public sealed class GameManager : Singleton<GameManager>
     public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
     public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
     public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
+    
     #region Unity Event
 
     protected override void Awake()
@@ -412,7 +413,7 @@ public sealed class GameManager : Singleton<GameManager>
         
         await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
-        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f));
+        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
         
         player.ResolveCurrentNode();
     }

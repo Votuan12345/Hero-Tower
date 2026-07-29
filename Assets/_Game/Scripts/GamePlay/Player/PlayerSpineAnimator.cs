@@ -399,7 +399,7 @@ namespace HeroTower.Player
             if (skeleton != null)
                 skeleton.A = Mathf.Clamp01(t);
         }
-
+        
         public UniTask PlayDieAsync(CancellationToken ct) => PlayOneShotAsync(AnimDie, ct, returnToIdle: false);
 
         public async UniTask PlayBowAttackAsync(
