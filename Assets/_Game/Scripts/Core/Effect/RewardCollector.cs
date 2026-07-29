@@ -29,8 +29,27 @@ public class RewardCollector : MonoBehaviour
     public event Action OnAllRewardsCollected;
     public event Action<int> OnRewardCollected;
 
-    public async UniTask CollectRewards(
+    public UniTask CollectRewards(
         RectTransform target, int amount, RewardValue prefab, Transform spawnPoint = null, CancellationToken externalToken = default)
+    {
+        Transform spawnTransform = spawnPoint != null ? spawnPoint : spawnOrigin;
+        if (spawnTransform == null)
+        {
+            Debug.LogError("CollectRewards: Missing spawn transform reference");
+            return UniTask.CompletedTask;
+        }
+
+        return CollectRewardsAsync(target, amount, prefab, spawnTransform.position, externalToken);
+    }
+
+    public UniTask CollectRewards(
+        RectTransform target, int amount, RewardValue prefab, Vector3 spawnPosition, CancellationToken externalToken = default)
+    {
+        return CollectRewardsAsync(target, amount, prefab, spawnPosition, externalToken);
+    }
+    
+    private async UniTask CollectRewardsAsync(
+        RectTransform target, int amount, RewardValue prefab, Vector3 spawnPosition, CancellationToken externalToken = default)
     {
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
             this.GetCancellationTokenOnDestroy(), externalToken);
@@ -44,11 +63,9 @@ public class RewardCollector : MonoBehaviour
             return;
         }
 
-        Transform spawnTransform = spawnPoint ?? spawnOrigin;
-        
-        if (spawnParent == null || spawnTransform == null)
+        if (spawnParent == null)
         {
-            Debug.LogError("CollectRewards: Missing spawn references");
+            Debug.LogError("CollectRewards: Missing spawn parent reference");
             return;
         }
 
@@ -73,8 +90,8 @@ public class RewardCollector : MonoBehaviour
                 var reward = Instantiate(prefab, spawnParent);
                 reward.Value = values[i];
 
-                float x = spawnTransform.position.x + Random.Range(minX, maxX);
-                float y = spawnTransform.position.y + Random.Range(minY, maxY);
+                float x = spawnPosition.x + Random.Range(minX, maxX);
+                float y = spawnPosition.y + Random.Range(minY, maxY);
                 reward.transform.position = new Vector3(x, y, 0);
 
                 spawnTasks.Add(

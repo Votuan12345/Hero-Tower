@@ -1,4 +1,5 @@
 ﻿using System.Threading;
+using Coffee.UIExtensions;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
@@ -15,7 +16,8 @@ using UnityEngine.UI;
         [SerializeField] private Image progressBar;         
         [SerializeField] private TextMeshProUGUI progressText; 
         [SerializeField] private TextMeshProUGUI itemNameText;
-
+        [SerializeField] private UIParticle magicStar;
+        
         [Header("Fallback khi hết item")]
         [SerializeField] private GameObject iconWinRoot;  
 
@@ -30,17 +32,10 @@ using UnityEngine.UI;
         private Vector3 _initialIconScale;
 
         // ─── Public API ──────────────────────────────────────────────────────────
-
-        public void Setup(int currentLevel, ItemUnlockDatabaseSO database, CancellationToken token)
-        {
-            Prepare(currentLevel, database);
-            PlayAnimationAsync(token).Forget();
-        }
-
         public void Prepare(int currentLevel, ItemUnlockDatabaseSO database)
         {
             CacheInitialIconScale();
-            StopAnimation();
+            StopAll();
             _canAnimate = false;
 
             if (database == null)
@@ -140,6 +135,7 @@ using UnityEngine.UI;
                 cancellationToken: token);
 
             progressText.SetText("UNLOCKED!");
+            SetParticleActive(magicStar, true);
             
             // Pulse icon
             itemIcon.transform.DOKill();
@@ -155,6 +151,7 @@ using UnityEngine.UI;
             _canAnimate = false;
             progressRoot.SetActive(false);
             iconWinRoot.SetActive(true);
+            SetParticleActive(magicStar, true);
         }
 
         private void CacheInitialIconScale()
@@ -165,7 +162,7 @@ using UnityEngine.UI;
             _hasInitialIconScale = true;
         }
 
-        private void StopAnimation()
+        public void StopAll()
         {
             _canAnimate = false;
             DOTween.Kill(this);
@@ -177,8 +174,20 @@ using UnityEngine.UI;
                 if (_hasInitialIconScale)
                     itemIcon.transform.localScale = _initialIconScale;
             }
+            
+            SetParticleActive(magicStar, false);
         }
+        
+        private static void SetParticleActive(UIParticle particle, bool active)
+        {
+            if (particle == null) return;
 
-        private void OnDisable() => StopAnimation();
-        private void OnDestroy() => StopAnimation();
+            if(particle.gameObject.activeSelf != active) 
+                particle.gameObject.SetActive(active);
+            
+            if (!active) return;
+            
+            if (particle.raycastTarget)
+                particle.raycastTarget = false;
+        }
     }

@@ -31,6 +31,10 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
     
+    [Header("Coin Reward Fly")]
+    [SerializeField] private RewardCollector rewardCollector;
+    [SerializeField] private RewardValue coinRewardPrefab;
+    
     private int _reviveCount;
     private const int CoinEarned = 200;
 
@@ -54,6 +58,8 @@ public sealed class GameManager : Singleton<GameManager>
     private const float FadeReviveDuration = 0.3f;
     private const float FadeReviveDelay = 0.18f;
 
+    private UnityEngine.Camera _mainCamera;
+    
     private enum LoseReason
     {
         EnemyOrTrap,
@@ -81,6 +87,7 @@ public sealed class GameManager : Singleton<GameManager>
     public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
     public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
     public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
+    
     #region Unity Event
 
     protected override void Awake()
@@ -92,6 +99,7 @@ public sealed class GameManager : Singleton<GameManager>
         timeUpCutscene.Initialize(cameraController, player);
         _levelIntro.Initialize(cameraController, player);
         _levelTransition.Initialize(cameraController, player);
+        _mainCamera = UnityEngine.Camera.main;
     }
 
     private void OnEnable()
@@ -412,7 +420,7 @@ public sealed class GameManager : Singleton<GameManager>
         
         await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
-        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f));
+        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
         
         player.ResolveCurrentNode();
     }
@@ -462,6 +470,56 @@ public sealed class GameManager : Singleton<GameManager>
     public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
     public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
 
+    public async UniTask PlayCoinRewardFlyAsync(int amount, Vector3 worldSpawnPosition, CancellationToken ct)
+    {
+        if (amount <= 0) return;
+
+        var currencyDisplay = UIManager.Instance?.CurrencyDisplay;
+        if (rewardCollector == null || coinRewardPrefab == null || currencyDisplay == null)
+        {
+            DataManager.Instance?.AddCurrency(amount);
+            return;
+        }
+
+        currencyDisplay.BeginManualUpdate();
+
+        var startValue = DataManager.Instance?.PlayerData.Currency ?? 0;
+        DataManager.Instance?.AddCurrency(amount);
+
+        var runningTotal = startValue;
+
+        void OnCoinLanded(int value)
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinFly);
+            runningTotal += value;
+            currencyDisplay.ApplyManualValue(runningTotal);
+        }
+
+        rewardCollector.OnRewardCollected += OnCoinLanded;
+
+        try
+        {
+            var uiPosition = WorldToUiPosition(worldSpawnPosition);
+            await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, amount, coinRewardPrefab, uiPosition, ct);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            rewardCollector.OnRewardCollected -= OnCoinLanded;
+            currencyDisplay.EndManualUpdate();
+        }
+    }
+
+    private Vector3 WorldToUiPosition(Vector3 worldPosition)
+    {
+        if (_mainCamera == null)
+            _mainCamera = UnityEngine.Camera.main;
+
+        return _mainCamera != null ? _mainCamera.WorldToScreenPoint(worldPosition) : worldPosition;
+    }
+    
     public bool TryClaimRewardRoomKey(string nodeId, int rewardIndex) =>
         _rewardRoomKeyTracker.TryClaim(_currentLevelId, nodeId, rewardIndex);
 

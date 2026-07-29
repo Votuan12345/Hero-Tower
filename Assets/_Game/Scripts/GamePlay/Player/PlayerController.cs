@@ -206,7 +206,8 @@ namespace HeroTower.Player
             CurrentNode = startNode;
             ClearProjectedPower();
             SetStartPower(startPower);
-
+            SetTimeScale(1f);
+            
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
             CurrentSkinData = defaultSkinData;
@@ -484,6 +485,7 @@ namespace HeroTower.Player
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
         public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
+        public void SetTimeScale(float timeScale) => spineAnimator?.SetTimeScale(timeScale);
         public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
         public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();
         

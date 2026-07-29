@@ -20,6 +20,9 @@ namespace HeroTower.Entities
         [SerializeField] private float ambushVfxDelayDisable = 0.25f;
         [SerializeField] private Vector3 ambushVfxOffset = new Vector3(0f, 1.74f, 0f);
         
+        [Header("Coin Fly")]
+        [SerializeField] private Transform coinFlySpawnPoint;
+        
         private readonly List<RewardRoomRewardEntry> _coinRewardViewData = new()
         {
             new RewardRoomRewardEntry
@@ -37,6 +40,7 @@ namespace HeroTower.Entities
         public Vector3 AmbushSpawnOffset => ambushSpawnOffset;
         
         public bool IsFaceRight => model != null && model.localScale.x < 0;
+        public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
         
         public void Initialize(EndRoomDataSO data, MapNode node, int coinRewardOverride = -1, float stopOffsetOverride = -1f)
         {
@@ -69,16 +73,6 @@ namespace HeroTower.Entities
 
             if (openDelay > 0f)
                 await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
-        }
-
-        public void GrantReward()
-        {
-            if (_coinReward <= 0) return;
-
-            EventBus<CoinCollectedEvent>.Raise(new CoinCollectedEvent
-            {
-                Value = _coinReward
-            });
         }
         
         public void ResetCutsceneVisual()

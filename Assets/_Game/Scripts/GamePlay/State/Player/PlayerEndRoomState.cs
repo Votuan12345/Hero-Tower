@@ -37,7 +37,12 @@ namespace HeroTower.Player
                 if (endRoom != null)
                 {
                     await endRoom.PlayOpenAsync(ct);
-                    endRoom.GrantReward();
+
+                    if (endRoom.CoinReward > 0)
+                    {
+                        await GameManager.Instance.PlayCoinRewardFlyAsync(
+                            endRoom.CoinReward, endRoom.CoinFlyWorldPosition, ct);
+                    }
                 }
                 
                 EventBus<EndRoomRescuedEvent>.Raise(new EndRoomRescuedEvent

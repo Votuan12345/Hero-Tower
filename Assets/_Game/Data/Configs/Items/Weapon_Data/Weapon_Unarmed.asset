@@ -24,6 +24,7 @@ MonoBehaviour:
         playTargetHurt: 1
         shakeCamera: 0
         shakeForce: 0.35
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
@@ -41,6 +42,7 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
@@ -50,7 +52,8 @@ MonoBehaviour:
       - delay: 0.25
         playTargetHurt: 1
         shakeCamera: 1
-        shakeForce: 0.55
+        shakeForce: 0.65
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
@@ -68,16 +71,18 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_1/unarmed_attacks_1_3
       hitEvents:
-      - delay: 0.3
+      - delay: 0.35
         playTargetHurt: 1
         shakeCamera: 1
-        shakeForce: 0.55
+        shakeForce: 0.75
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
@@ -95,6 +100,7 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
@@ -106,7 +112,8 @@ MonoBehaviour:
       - delay: 0.3
         playTargetHurt: 1
         shakeCamera: 1
-        shakeForce: 0.55
+        shakeForce: 0.65
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
@@ -124,6 +131,7 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
@@ -133,7 +141,8 @@ MonoBehaviour:
       - delay: 0.3
         playTargetHurt: 1
         shakeCamera: 1
-        shakeForce: 0.55
+        shakeForce: 0.65
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
           type: 3}
@@ -151,16 +160,18 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_2/unarmed_attacks_2_3
       hitEvents:
-      - delay: 0.15
+      - delay: 0.2
         playTargetHurt: 1
         shakeCamera: 1
-        shakeForce: 0.55
+        shakeForce: 0.75
+        hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 5472961092710451687, guid: 849dafb8f0a86ee4081c8769a9b8ec14,
           type: 3}
@@ -178,7 +189,16 @@ MonoBehaviour:
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
+        stopDuration: 0.1
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.2
+  arrowIconInAttackA:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  arrowIconInAttackB:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}

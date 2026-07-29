@@ -15,7 +15,13 @@ namespace HeroTower.Player
 
         public override void OnEnter()
         {
+            player.SetTimeScale(1.5f);
             player.SetInputEnabled(false);
+        }
+
+        public override void OnExit()
+        {
+            player.SetTimeScale(1f);
         }
 
         public void OnRevived()

@@ -20,7 +20,7 @@ namespace HeroTower.Entities
         
         [Header("Hit Reaction")]
         [SerializeField] private Color hitFlashColor = new(1f, 0.15f, 0.1f, 1f);
-        [SerializeField, Min(0f)] private float hitFlashDuration = 0.1f;
+        [SerializeField, Min(0f)] private float hitFlashDuration = 0.2f;
         
         public override EntityType EntityType => EntityType.Enemy;
         public override int Power => _power;

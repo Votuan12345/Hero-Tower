@@ -21,6 +21,9 @@ namespace HeroTower.Entities
         [SerializeField] protected float ambushDelayVFX = 0.1f;
         [SerializeField] protected float delayCombat = 0.35f;
         [SerializeField] protected float vfxLifeTime = 2f;
+        
+        [Header("Coin Fly")]
+        [SerializeField] protected Transform coinFlySpawnPoint;
 
         protected RewardRoomDataSO _rewardRoomData;
         protected GameObject _smokeVfx;
@@ -43,7 +46,8 @@ namespace HeroTower.Entities
         
         public bool AmbushChestOpened { get; private set; }
         public bool AmbushResolved { get; private set; }
-        
+        public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
+
         public virtual void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
             ShowModel();
