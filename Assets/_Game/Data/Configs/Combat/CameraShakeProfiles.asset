@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86b79a9bb9f24def856fd45880f90a72, type: 3}
+  m_Name: CameraShakeProfiles
+  m_EditorClassIdentifier: 
+  profiles:
+  - type: 1
+    profile:
+      shape: 2
+      duration: 0.08
+      velocity: {x: 0.15, y: -0.6, z: 0}
+  - type: 2
+    profile:
+      shape: 2
+      duration: 0.1
+      velocity: {x: 0.2, y: -0.9, z: 0}
+  - type: 3
+    profile:
+      shape: 2
+      duration: 0.18
+      velocity: {x: 0.25, y: -1.4, z: 0}
+  - type: 4
+    profile:
+      shape: 3
+      duration: 0.22
+      velocity: {x: 0, y: -1.5, z: 0}
+  - type: 5
+    profile:
+      shape: 3
+      duration: 0.35
+      velocity: {x: 0, y: -2, z: 0}
+  - type: 6
+    profile:
+      shape: 3
+      duration: 0.5
+      velocity: {x: 0, y: -2.5, z: 0}
+  - type: 7
+    profile:
+      shape: 2
+      duration: 0.1
+      velocity: {x: 0.2, y: -1, z: 0}
+  - type: 8
+    profile:
+      shape: 2
+      duration: 0.1
+      velocity: {x: 0.2, y: -1, z: 0}

@@ -35,6 +35,10 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private RewardCollector rewardCollector;
     [SerializeField] private RewardValue coinRewardPrefab;
     
+    [Header("Combat Feel")]
+    [SerializeField] private CombatFeelPresetDatabaseSO playerAttackFeelDatabase;
+    [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
+    
     private int _reviveCount;
     private const int CoinEarned = 200;
 
@@ -87,6 +91,8 @@ public sealed class GameManager : Singleton<GameManager>
     public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
     public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
     public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
+    public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
+    public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     
     #region Unity Event
 
@@ -467,7 +473,8 @@ public sealed class GameManager : Singleton<GameManager>
         );
     }
 
-    public void PlayShake(float force = 1f) => cameraController?.PlayShake(force);
+    public void PlayShake(CameraShakeType shakeType) => cameraController?.PlayShake(shakeType);
+    
     public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
 
     public async UniTask PlayCoinRewardFlyAsync(int amount, Vector3 worldSpawnPosition, CancellationToken ct)
@@ -499,6 +506,8 @@ public sealed class GameManager : Singleton<GameManager>
 
         try
         {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear);
+            
             var uiPosition = WorldToUiPosition(worldSpawnPosition);
             await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, amount, coinRewardPrefab, uiPosition, ct);
         }

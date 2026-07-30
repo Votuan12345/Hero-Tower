@@ -80,7 +80,7 @@ namespace HeroTower.Entities
 
             if (shakeCamera)
             {
-                GameManager.Instance?.PlayShake(shakeForce);
+                GameManager.Instance?.PlayShake(CameraShakeType.Skill);
             }
 
             await visualTask;

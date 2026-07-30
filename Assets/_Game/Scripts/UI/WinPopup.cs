@@ -228,6 +228,8 @@ namespace HeroTower.UI
 
                 try
                 {
+                    AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear);
+                    
                     await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, coinAmount, coinRewardPrefab, coinSpawnPoint, ct);
                 }
                 catch (OperationCanceledException) { }

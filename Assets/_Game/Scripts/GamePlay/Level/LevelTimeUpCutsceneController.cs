@@ -142,7 +142,7 @@ namespace HeroTower.Level
             if (meteorImpactDelay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(meteorImpactDelay), cancellationToken: token);
 
-            GameManager.Instance.PlayShake(1f);
+            GameManager.Instance.PlayShake(CameraShakeType.Ultimate);
             AudioManager.Instance?.PlayPlayerDie();
             await _player.SpineAnimator.PlayDieAsync(token);
         }

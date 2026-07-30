@@ -17,8 +17,7 @@ namespace HeroTower.Player
     public class PlayerInteractionHandler
     {
         private readonly PlayerController _player;
-        private const float HitStopDuration = HitStopUtility.DefaultDuration;
-        
+
         public PlayerInteractionHandler(PlayerController player)
         {
             _player = player;
@@ -376,7 +375,7 @@ namespace HeroTower.Player
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
                 var pendingCoinAmount = 0;
-                
+
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
                     var reward = visibleReward.Reward;
@@ -388,7 +387,7 @@ namespace HeroTower.Player
                         pendingCoinAmount = Mathf.Max(0, reward.value);
                         return;
                     }
-                    
+
                     ApplyRewardRoomEntry(reward, visibleReward.RewardIndex, ref hasSpecialReward, ref firstItemReward);
 
                     var nextPower = Mathf.Max(1, reward.ApplyPower(rewardRoomPower));
@@ -421,9 +420,10 @@ namespace HeroTower.Player
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
 
                 UniTask CoinFlyIfAnyAsync() => pendingCoinAmount > 0
-                    ? GameManager.Instance.PlayCoinRewardFlyAsync(pendingCoinAmount, rewardRoom.CoinFlyWorldPosition, ct)
+                    ? GameManager.Instance.PlayCoinRewardFlyAsync(pendingCoinAmount, rewardRoom.CoinFlyWorldPosition,
+                        ct)
                     : UniTask.CompletedTask;
-                
+
                 if (hasSpecialReward && _player.SpineAnimator != null)
                 {
                     PlayClaimItemSfx();
@@ -489,7 +489,7 @@ namespace HeroTower.Player
 
                 if (delayVFX > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(delayVFX), cancellationToken: ct);
-                
+
                 rewardRoom.HideModel();
 
                 bool targetFaceRight = _player.transform.position.x >= spawnPosition.x;
@@ -598,26 +598,35 @@ namespace HeroTower.Player
             _player.ForceNextAttackVariant(isA: false);
 
             var remainingHitEvents = _player.CountUpcomingAttackHitEvents();
+            var comboHitIndex = 0;
             var enemyDied = false;
 
             async UniTask OnHitAsync(AttackHitEvent hitEvent, CancellationToken hitCt)
             {
                 bool canDamage = !enemyDied && enemy != null && enemy.IsActive;
                 bool isDamagingHit = canDamage && (hitEvent == null || hitEvent.playTargetHurt);
-                bool isKillingHit = isDamagingHit && remainingHitEvents - 1 <= 0;
-                
-                if (isKillingHit)
+
+                CombatFeelPreset preset = null;
+                if (isDamagingHit)
                 {
-                    await HitStopUtility.PlayAsync(
-                        HitStopDuration, hitCt,
-                        _player.SpineAnimator.SetTimeScale,
-                        scale => _player.SetWeaponVfxPaused(scale <= 0f),
-                        enemy.SetAnimationTimeScale,
-                        scale => enemy.SetActiveVfxPaused(scale <= 0f));
+                    bool isKillingHit = remainingHitEvents - 1 <= 0;
+                    var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
+                    preset = GameManager.Instance?.PlayerAttackFeelDatabase?.GetPreset(feelType, comboHitIndex, isKillingHit);
+                    comboHitIndex++;
+
+                    if (preset != null && preset.hitStopDuration > 0f)
+                    {
+                        await HitStopUtility.PlayAsync(
+                            preset.hitStopDuration, hitCt,
+                            _player.SpineAnimator.SetTimeScale,
+                            scale => _player.SetWeaponVfxPaused(scale <= 0f),
+                            enemy.SetAnimationTimeScale,
+                            scale => enemy.SetActiveVfxPaused(scale <= 0f));
+                    }
+
+                    if (preset != null && preset.shakeType != CameraShakeType.None)
+                        GameManager.Instance?.PlayShake(preset.shakeType);
                 }
-                
-                if (hitEvent?.shakeCamera == true)
-                    GameManager.Instance?.PlayShake(hitEvent.shakeForce);
 
                 if (hitEvent?.hitVfxPrefab != null && enemy != null)
                 {
@@ -631,9 +640,9 @@ namespace HeroTower.Player
                 {
                     Type = VibrationType.Light
                 });
-                
-                enemy.PlayKnockback(_player.transform.position);
-                
+    
+                enemy.PlayKnockback(_player.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
+    
                 remainingHitEvents--;
 
                 if (remainingHitEvents <= 0)
@@ -649,14 +658,15 @@ namespace HeroTower.Player
             }
 
             var targetPos = enemy.transform.position + new Vector3(0, 3f, 0);
-            
+
             enemy.PlayAttackAsync(ct).Forget();
-            
+
             await _player.PlayAttackAsync(ct, targetPos, OnHitAsync);
 
             if (!enemyDied)
             {
-                GameLogger.LogWarning("[RewardRoom] Sword counter has no killing hit event. Forcing enemy death after attack.");
+                GameLogger.LogWarning(
+                    "[RewardRoom] Sword counter has no killing hit event. Forcing enemy death after attack.");
                 await enemy.PlayDieAsync(ct);
             }
 
@@ -671,7 +681,7 @@ namespace HeroTower.Player
             rewardRoom.Collect();
             ResolveAmbushEnemy(enemy, true);
         }
-        
+
         private async UniTask<bool> PlayRewardRoomAmbushEnemyHitsAsync(
             EnemyEntity enemy,
             int startPower,
@@ -690,22 +700,27 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
                 elapsed = delay;
-                
+        
                 var isFinalHit = i == hitEvents.Count - 1;
 
-                if (isFinalHit)
+                var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
+                var preset = GameManager.Instance?.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalHit);
+
+                if (preset != null && preset.hitStopDuration > 0f)
                 {
                     await HitStopUtility.PlayAsync(
-                        HitStopDuration, ct,
+                        preset.hitStopDuration, ct,
                         _player.SpineAnimator.SetTimeScale,
                         scale => _player.SetWeaponVfxPaused(scale <= 0f),
                         enemy.SetAnimationTimeScale,
                         scale => enemy.SetActiveVfxPaused(scale <= 0f));
                 }
-                
-                ApplyAmbushEnemyHitFeedback(hitEvent);
-                _player.PlayKnockback(enemy.transform.position);
-                
+
+                if (preset != null && preset.shakeType != CameraShakeType.None)
+                    GameManager.Instance?.PlayShake(preset.shakeType);
+
+                _player.PlayKnockback(enemy.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
+        
                 if (!isFinalHit)
                 {
                     _player.PlayHurtAsync(ct).Forget();
@@ -750,12 +765,6 @@ namespace HeroTower.Player
             return result;
         }
 
-        private static void ApplyAmbushEnemyHitFeedback(AttackHitEvent hitEvent)
-        {
-            if (hitEvent?.shakeCamera == true)
-                GameManager.Instance?.PlayShake(hitEvent.shakeForce);
-        }
-
         private static void ResolveAmbushEnemy(EnemyEntity enemy, bool invokeEvent)
         {
             if (enemy == null || !enemy.IsActive)
@@ -781,18 +790,18 @@ namespace HeroTower.Player
 
             var nodeId = rewardRoom.OccupiedNode?.NodeId ?? _player.CurrentNode?.NodeId;
             var mergedCoinValue = 0;
-            
+
             for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
             {
                 var reward = rewardRoom.Rewards[rewardIndex];
                 if (reward == null) continue;
-                
+
                 if (reward.rewardType == RewardRoomRewardType.Key &&
                     GameManager.Instance?.HasClaimedRewardRoomKey(nodeId, rewardIndex) == true)
                 {
                     continue;
                 }
-                
+
                 if (reward.rewardType == RewardRoomRewardType.Coin)
                 {
                     mergedCoinValue += Mathf.Max(0, reward.value);
@@ -808,7 +817,7 @@ namespace HeroTower.Player
                     new RewardRoomRewardEntry { rewardType = RewardRoomRewardType.Coin, value = mergedCoinValue },
                     -1));
             }
-            
+
             return result;
         }
 
@@ -838,6 +847,8 @@ namespace HeroTower.Player
         private async UniTaskVoid TeleportWithEffectAsync(MapNode destinationNode, Vector2 teleportOffset)
         {
             _player.SetInputEnabled(false);
+
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxTeleport);
 
             try
             {

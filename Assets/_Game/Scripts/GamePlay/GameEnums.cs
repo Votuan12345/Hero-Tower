@@ -57,4 +57,17 @@ namespace HeroTower.Shared
         Map2,
         Map3,
     }
+    
+    public enum CameraShakeType
+    {
+        None,
+        LightHit,
+        MediumHit,
+        HeavyHit,
+        Skill,
+        Ultimate,
+        BossSmash,
+        TakeDamage,
+        Earthquake
+    }
 }

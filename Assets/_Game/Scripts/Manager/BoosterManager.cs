@@ -11,6 +11,7 @@ using HeroTower.Level;
 using HeroTower.Player;
 using UnityEngine;
 using HeroTower.Map;
+using HeroTower.Shared;
 
 public class BoosterManager : Singleton<BoosterManager>
 {
@@ -402,7 +403,7 @@ public class BoosterManager : Singleton<BoosterManager>
             if (divineSwordTargeting != null)
                 await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
 
-            GameManager.Instance.PlayShake();
+            GameManager.Instance.PlayShake(CameraShakeType.Skill);
 
             if (divineSwordTargeting != null)
             {

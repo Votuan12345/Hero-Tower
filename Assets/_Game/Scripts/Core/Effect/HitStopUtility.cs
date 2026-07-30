@@ -15,7 +15,8 @@ namespace HeroTower.Core
 
             foreach (var action in setTimeScaleActions)
                 action?.Invoke(0f);
-
+            
+            GameLogger.Log($"[HitStopUtility] HitStop duration: {duration}s");
             try
             {
                 await UniTask.Delay(TimeSpan.FromSeconds(duration), ignoreTimeScale: true, cancellationToken: ct);

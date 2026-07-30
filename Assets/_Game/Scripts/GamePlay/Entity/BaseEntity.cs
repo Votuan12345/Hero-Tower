@@ -476,20 +476,26 @@ namespace HeroTower.Entities
         }
         
         public virtual void PlayKnockback(Vector3 awayFromWorldPosition)
+            => PlayKnockback(awayFromWorldPosition, knockbackDistance, knockbackDuration);
+
+        public virtual void PlayKnockback(Vector3 awayFromWorldPosition, float distanceOverride, float durationOverride)
         {
-            if (model == null || knockbackDistance <= 0f) return;
+            var distance = distanceOverride > 0f ? distanceOverride : knockbackDistance;
+            var duration = durationOverride > 0f ? durationOverride : knockbackDuration;
+
+            if (model == null || distance <= 0f) return;
 
             var direction = transform.position - awayFromWorldPosition;
             direction.z = 0f;
             if (direction.sqrMagnitude < 0.0001f) direction = Vector3.right;
             direction.Normalize();
 
-            var punch = direction * knockbackDistance;
+            var punch = direction * distance;
 
             _knockbackTween?.Kill();
             model.localPosition = _initialModelLocalPosition;
-            _knockbackTween = 
-                model.DOPunchPosition(punch, knockbackDuration, vibrato: 1, elasticity: 0.3f)
+            _knockbackTween =
+                model.DOPunchPosition(punch, duration, vibrato: 1, elasticity: 0.3f)
                     .OnComplete(() =>
                     {
                         if (model != null)

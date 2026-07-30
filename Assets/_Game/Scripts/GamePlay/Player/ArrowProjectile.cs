@@ -16,6 +16,9 @@ namespace HeroTower.Player
         [SerializeField] private float arcHeight = 1.2f;
         [SerializeField] private Transform visualRoot;
 
+        [Tooltip("Nếu khoảng cách tới mục tiêu <= giá trị này, mũi tên bay thẳng vào mục tiêu (không bo cong). Xa hơn thì bay theo vòng cung như bình thường.")]
+        [SerializeField] private float straightFlightDistance = 3f;
+        
         private Vector3 _defaultLocalScale;
         private Vector3 _visualDefaultLocalPos;
         private bool _hasSeparateVisualRoot;
@@ -37,7 +40,7 @@ namespace HeroTower.Player
         {
             gameObject.SetActive(true);
             ApplyParentFlipCompensation();
-            
+
             if (_hasSeparateVisualRoot)
                 visualRoot.localPosition = _visualDefaultLocalPos;
 
@@ -51,34 +54,58 @@ namespace HeroTower.Player
                 return;
             }
 
-            await DOVirtual.Float(0f, 1f, duration, t =>
-            {
-                transform.position = Vector3.Lerp(startPos, targetPos, t);
-                
-                float height = arcHeight * Mathf.Sin(t * Mathf.PI);
-
-                if (_hasSeparateVisualRoot)
-                {
-                    Vector3 localPos = _visualDefaultLocalPos;
-                    localPos.y += height;
-                    visualRoot.localPosition = localPos;
-                }
-                else
-                {
-                    Vector3 pos = transform.position;
-                    pos.y += height;
-                    transform.position = pos;
-                }
-                
-                float dx = targetPos.x - startPos.x;
-                float dy = (targetPos.y - startPos.y) + arcHeight * Mathf.PI * Mathf.Cos(t * Mathf.PI);
-                float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
-                visualRoot.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
-            })
-            .SetEase(Ease.Linear) 
-            .WithCancellation(ct);
+            if (distance <= straightFlightDistance)
+                await FlyStraightAsync(startPos, targetPos, duration, ct);
+            else
+                await FlyArcAsync(startPos, targetPos, duration, ct);
 
             gameObject.SetActive(false);
+        }
+        
+        private async UniTask FlyStraightAsync(Vector3 startPos, Vector3 targetPos, float duration, CancellationToken ct)
+        {
+            // Facing angle is constant for a straight line, so set it once up front.
+            float dx = targetPos.x - startPos.x;
+            float dy = targetPos.y - startPos.y;
+            float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+            visualRoot.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+
+            await DOVirtual.Float(0f, 1f, duration, t =>
+                {
+                    transform.position = Vector3.Lerp(startPos, targetPos, t);
+                })
+                .SetEase(Ease.Linear)
+                .WithCancellation(ct);
+        }
+
+        private async UniTask FlyArcAsync(Vector3 startPos, Vector3 targetPos, float duration, CancellationToken ct)
+        {
+            await DOVirtual.Float(0f, 1f, duration, t =>
+                {
+                    transform.position = Vector3.Lerp(startPos, targetPos, t);
+
+                    float height = arcHeight * Mathf.Sin(t * Mathf.PI);
+
+                    if (_hasSeparateVisualRoot)
+                    {
+                        Vector3 localPos = _visualDefaultLocalPos;
+                        localPos.y += height;
+                        visualRoot.localPosition = localPos;
+                    }
+                    else
+                    {
+                        Vector3 pos = transform.position;
+                        pos.y += height;
+                        transform.position = pos;
+                    }
+
+                    float dx = targetPos.x - startPos.x;
+                    float dy = (targetPos.y - startPos.y) + arcHeight * Mathf.PI * Mathf.Cos(t * Mathf.PI);
+                    float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                    visualRoot.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                })
+                .SetEase(Ease.Linear)
+                .WithCancellation(ct);
         }
 
         private void ApplyParentFlipCompensation()

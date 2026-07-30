@@ -113,6 +113,8 @@ namespace HeroTower.Booster
             
             _swordTween?.Kill();
             
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSwordBooster);
+            
             var worldPos = targetNode.transform.position;
             Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
             
