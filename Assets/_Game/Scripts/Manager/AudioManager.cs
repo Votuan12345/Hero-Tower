@@ -56,6 +56,13 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxOpenChest;
     public AudioClip sfxMeteor;
     public AudioClip sfxCoinFly;
+    public AudioClip sfxRunning;
+    public AudioClip sfxTapTing;
+    public AudioClip sfxTapValid;
+    public AudioClip sfxBuy;
+    public AudioClip sfxTeleport;
+    public AudioClip sfxCoinAppear;
+    public AudioClip sfxSwordBooster;
     
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;
@@ -182,7 +189,7 @@ public class AudioManager : Singleton<AudioManager>
         return source;
     }
 
-    public int PlaySFXStoppable(AudioClip clip, float volume = 1f)
+    public int PlaySFXStoppable(AudioClip clip, float volume = 1f, bool loop = false)
     {
         if (clip == null) return -1;
         if (SoundVolume <= 0f) return -1;
@@ -192,7 +199,7 @@ public class AudioManager : Singleton<AudioManager>
         
         source.clip   = clip;
         source.volume = Mathf.Clamp01(volume) * SoundVolume;
-        source.loop   = false;
+        source.loop   = loop;
         source.Play();
 
         return index; 

@@ -492,6 +492,8 @@ namespace HeroTower.Player
         public void PlayIdleVisualOnly() => spineAnimator?.PlayIdle();
         public void PlayMoveVisualOnly() => spineAnimator?.PlayMove();
         public void PlayKnockback(Vector3 awayFromWorldPosition) => MovementModule?.PlayKnockback(awayFromWorldPosition);
+        public void PlayKnockback(Vector3 awayFromWorldPosition, float distanceOverride, float durationOverride)
+            => MovementModule?.PlayKnockback(awayFromWorldPosition, distanceOverride, durationOverride);
         
         #region Power
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)
@@ -713,9 +715,10 @@ namespace HeroTower.Player
             var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
-
-            ct.ThrowIfCancellationRequested();
+            
             AudioManager.Instance?.PlayPlayerAttack(weaponType);
+            
+            ct.ThrowIfCancellationRequested();
             
             if (onHit != null)
                 await onHit(hitEvent, ct);

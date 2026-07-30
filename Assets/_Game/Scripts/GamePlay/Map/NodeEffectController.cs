@@ -37,6 +37,8 @@ namespace HeroTower.Player
         
         public void ShowTapConfirmEffect(MapNode node)
         {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxTapTing);
+            
             foreach (var entity in node.BaseEntities)
             {
                 entity?.PlayTapShake(invalidShakeDuration,  invalidShakeStrength, invalidShakeVibrato);
@@ -45,10 +47,7 @@ namespace HeroTower.Player
 
         public void ShowInvalidTapEffect(MapNode node)
         {
-            // EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
-            // {
-            //     Type = VibrationType.Light
-            // });
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxTapValid);
         }
 
         public void ShowCombatPreview(MapNode node, int playerPower, int enemyTotalPower) { }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DG.Tweening;
+using HeroTower.Core;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -73,29 +74,26 @@ namespace HeroTower.Entities
         }
 
         [Button]
-        private void SetShakeHitEvent(float value)
+        private void SetFeelType(CombatFeelSequenceType value)
         {
-            SetShakeHitEventByAttack(attackA, value);
-            SetShakeHitEventByAttack(attackB, value);
-            
+            SetFeelTypeByAttack(attackA, value);
+            SetFeelTypeByAttack(attackB, value);
+
             UnityEditor.EditorUtility.SetDirty(this);
             AssetDatabase.SaveAssets();
         }
 
-        private void SetShakeHitEventByAttack(WeaponAttackSequence attackSequence, float value)
+        private void SetFeelTypeByAttack(WeaponAttackSequence attackSequence, CombatFeelSequenceType value)
         {
             foreach (var step in attackSequence.steps)
             {
-                if(step == null) continue;
+                if (step == null) continue;
                 foreach (var hitEvent in step.hitEvents)
                 {
-                    if (hitEvent.shakeCamera)
-                    {
-                        hitEvent.shakeForce = value;
-                    }
+                    hitEvent.feelType = value;
                 }
             }
-            
+
             UnityEditor.EditorUtility.SetDirty(this);
         }
 #endif
@@ -214,16 +212,12 @@ namespace HeroTower.Entities
         [Tooltip("Bat neu hit nay lam target chay hurt reaction.")]
         public bool playTargetHurt = true;
 
-        [Tooltip("Player attack: rung camera khi enemy bi hit.")]
-        public bool shakeCamera;
-
-        [Min(0f), HideIf(nameof(HideShakeForce))]
-        public float shakeForce = 0.55f;
+        [Header("Feel")]
+        [Tooltip("Combo = tự động lấy preset theo thứ tự hit (Hit1/Hit2/Hit3.../Finisher). Type khác = lấy preset riêng theo type, không phụ thuộc thứ tự.")]
+        public CombatFeelSequenceType feelType = CombatFeelSequenceType.Combo;
 
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
-        
-        private bool HideShakeForce => !shakeCamera;
     }
 
     [System.Serializable]

@@ -154,10 +154,10 @@ namespace HeroTower.Entities
 
         public virtual async UniTask PlayHitFeedbackAsync(CancellationToken ct)
         {
+            AudioManager.Instance.PlayEnemyHit(AudioProfileId);
+            
             if (_spineAnimator != null)
                 await _spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
-            
-            AudioManager.Instance.PlayEnemyHit(AudioProfileId);
         }
 
         public virtual async UniTask PlayDieAsync(

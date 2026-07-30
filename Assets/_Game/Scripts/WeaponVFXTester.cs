@@ -461,13 +461,7 @@ public class WeaponVFXTester : MonoBehaviour
         var delay = Mathf.Max(0f, hitEvent.delay);
         if (delay > 0f)
             yield return new WaitForSeconds(delay);
-
-        Debug.Log(
-            $"[WeaponVFXTester] Hit event: delay={delay:F2}, hurt={hitEvent.playTargetHurt}, shake={hitEvent.shakeCamera}, force={hitEvent.shakeForce:F2}");
-
-        if (hitEvent.shakeCamera)
-            GameManager.Instance?.PlayShake(hitEvent.shakeForce);
-
+        
         if (hitEvent.playTargetHurt)
             PlayTargetReaction();
     }

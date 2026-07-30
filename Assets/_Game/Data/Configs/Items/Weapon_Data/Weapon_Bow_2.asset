@@ -22,8 +22,7 @@ MonoBehaviour:
       hitEvents:
       - delay: 0.85
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.65
+        feelType: 0
         hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
           type: 3}
       vfxEvents:
@@ -50,23 +49,22 @@ MonoBehaviour:
       fallbackDuration: 0.4
   attackB:
     steps:
-    - animationName: bow_attacks_2
+    - animationName: bow_attacks_1
       hitEvents:
       - delay: 0.85
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.65
+        feelType: 0
         hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 2754827692365991042, guid: 62a81190bd47f7646af2c491d8e1c156,
           type: 3}
-        offset: {x: -1.307, y: 2.601, z: 0}
-        delay: 0.38
+        offset: {x: -0.826, y: 1.344, z: 0}
+        delay: 0.35
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
-        autoDisableAfter: 0.28
+        autoDisableAfter: 0.4
       motion:
         enabled: 0
         mode: 0

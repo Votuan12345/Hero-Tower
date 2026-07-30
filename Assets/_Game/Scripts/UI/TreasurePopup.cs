@@ -142,7 +142,9 @@ namespace HeroTower.UI
                         return;
                     }
                 }
-
+                
+                AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxOpenChest);
+                
                 await slot.RevealAsync(ct);
                 GrantPrize(slot.GetPrize());
 
@@ -188,6 +190,8 @@ namespace HeroTower.UI
             {
                 try
                 {
+                    AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxCoinAppear);
+                    
                     await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, totalCoinValue,
                         coinRewardPrefab, coinSpawnPoint, ct);
                 }

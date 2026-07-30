@@ -66,7 +66,7 @@ MonoBehaviour:
   hitFlashDuration: 0.12
   spineAnimator: {fileID: 1793271245705262673}
   appearanceController: {fileID: 9106792539557344669}
-  bowStopOffsetBonus: 1.5
+  bowStopOffsetBonus: 5
   unarmedWeaponData: {fileID: 11400000, guid: 905a2bf4c78d286489ab0cd4e553e914, type: 2}
   defaultSkinData: {fileID: 11400000, guid: d1d1dfbdb683b234d98f0044a70bdc81, type: 2}
   godBlessingVFX: {fileID: 3369423532371847088}
@@ -99,6 +99,11 @@ MonoBehaviour:
   player: {fileID: 6798414613224922482}
   pathVisualizer: {fileID: 0}
   visualRoot: {fileID: 1584212253687716699}
+  squashScaleY: 0.85
+  squashDuration: 0.12
+  squashEase: 27
+  knockbackDistance: 0.12
+  knockbackDuration: 0.15
 --- !u!114 &1209804356594996205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -693,6 +698,11 @@ PrefabInstance:
         type: 3}
       propertyPath: arcHeight
       value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 438628906609393668, guid: 290307e9c6beac448a3b933e5db262ad,
+        type: 3}
+      propertyPath: straightFlightDistance
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 607415592357496637, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}

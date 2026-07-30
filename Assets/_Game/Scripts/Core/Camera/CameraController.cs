@@ -4,6 +4,7 @@ using Cinemachine;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HeroTower.Player;
+using HeroTower.Shared;
 using Lean.Touch;
 using Sirenix.OdinInspector;
 using Sirenix.Utilities;
@@ -39,6 +40,7 @@ namespace HeroTower.Camera
         [SerializeField] private Transform cameraAnchor;
         [SerializeField] private CinemachineVirtualCamera virtualCamera;
         [SerializeField] private CinemachineImpulseSource impulseSource;
+        [SerializeField] private CameraShakeProfileDatabaseSO shakeProfileDatabase;
         [SerializeField] private PlayerController player;
         
         [Header("Pan")]
@@ -408,12 +410,17 @@ namespace HeroTower.Camera
         }
 
         [Button("Play Shake")]
-        public void PlayShake(float force = 1f)
+        public void PlayShake(CameraShakeType shakeType)
         {
-            if (impulseSource == null)
-                return;
+            if (shakeType == CameraShakeType.None) return;
+            if (impulseSource == null) return;
 
-            impulseSource.GenerateImpulse(force);
+            var profile = shakeProfileDatabase != null ? shakeProfileDatabase.GetProfile(shakeType) : null;
+            if (profile == null) return;
+
+            impulseSource.m_ImpulseDefinition.m_ImpulseShape = profile.shape;
+            impulseSource.m_ImpulseDefinition.m_ImpulseDuration = profile.duration;
+            impulseSource.GenerateImpulseWithVelocity(profile.velocity);
         }
 
         public void SetInputEnabled(bool enabled)

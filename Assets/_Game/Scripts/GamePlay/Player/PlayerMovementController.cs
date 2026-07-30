@@ -49,6 +49,7 @@ namespace HeroTower.Player
         private bool _hasInitialRotation;
         private Tween _squashTween;
         private Tween _knockbackTween;
+        private int _audioSourceIndex = -1;
         
         public PathVisualizer PathVisualizer => pathVisualizer;
 
@@ -86,6 +87,7 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _squashTween?.Kill();
             _knockbackTween?.Kill();
+            StopRunningSfx();
         }
 
         private void OnDestroy()
@@ -101,6 +103,7 @@ namespace HeroTower.Player
 
             ResolvePlayer();
             CacheInitialRotation();
+            StopRunningSfx();
         }
 
         public void Dispose()
@@ -219,7 +222,9 @@ namespace HeroTower.Player
             float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
 
             GameLogger.Log("Current Speed: " + effectiveMoveSpeed);
-                
+
+            StartRunningSfx();
+            
             _moveTween?.Kill();
             _lastPosition = transform.position;
             _moveTween = transform
@@ -357,14 +362,25 @@ namespace HeroTower.Player
         
         public bool IsMovingAlongPath => _moveTween != null && _moveTween.IsActive() && _moveTween.IsPlaying();
 
-        public void PauseMovementInPlace() => _moveTween?.Pause();
-        public void ResumeMovementInPlace() => _moveTween?.Play();
+        public void PauseMovementInPlace()
+        {
+            _moveTween?.Pause();
+            StopRunningSfx();
+        }
+
+        public void ResumeMovementInPlace()
+        {
+            StartRunningSfx();
+            _moveTween?.Play();
+        }
 
         public void ForceStopMovement()
         {
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
+            
+            StopRunningSfx();
         }
 
         public void CancelMovementPreview()
@@ -417,6 +433,23 @@ namespace HeroTower.Player
             scale.x = Mathf.Abs(scale.x) * (_isFacingRight ? -1 : 1);
             visualRoot.localScale = scale;
         }
+        
+        private void StartRunningSfx()
+        {
+            if(_audioSourceIndex >= 0)
+                return;
+            
+            _audioSourceIndex = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxRunning, 1f, true);
+        }
+        
+        private void StopRunningSfx()
+        {
+            if (_audioSourceIndex >= 0)
+            {
+                AudioManager.Instance.StopSfx(_audioSourceIndex);
+                _audioSourceIndex = -1;
+            }
+        }
 
         private Vector3 GetPrincessInteractionPosition(PrincessEntity princess)
         {
@@ -451,6 +484,8 @@ namespace HeroTower.Player
             player.SpineAnimator?.PlayMove();
             _lastPosition = transform.position;
 
+            StartRunningSfx();
+            
             var tween = transform
                 .DOMove(targetPosition, moveSpeed)
                 .SetSpeedBased()
@@ -475,6 +510,10 @@ namespace HeroTower.Player
                 tween.Kill();
                 throw;
             }
+            finally
+            {
+                StopRunningSfx();
+            }
 
             transform.rotation = _initialRotation;
             _currentMoveAnchorWorld = transform.position;
@@ -487,7 +526,7 @@ namespace HeroTower.Player
                 GameConst.EntitySortingLayer,
                 node.GetPlayerSortingOrder(transform.position));
         }
-
+        
         private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
         {
             transform.rotation = _initialRotation;
@@ -495,7 +534,7 @@ namespace HeroTower.Player
             _currentMoveAnchorWorld = transform.position;
             player.NotifyMovementCompletedFromMovement();
             RefreshSortingForNode(player.CurrentNode);
-
+            
             if (resolveInteraction)
             {
                 player.HideGroundRingsOnNodeAnimated(destination);
@@ -786,18 +825,24 @@ namespace HeroTower.Player
         }
         
         public void PlayKnockback(Vector3 awayFromWorldPosition)
+            => PlayKnockback(awayFromWorldPosition, knockbackDistance, knockbackDuration);
+
+        public void PlayKnockback(Vector3 awayFromWorldPosition, float distanceOverride, float durationOverride)
         {
-            if (visualRoot == null || knockbackDistance <= 0f) return;
+            var distance = distanceOverride > 0f ? distanceOverride : knockbackDistance;
+            var duration = durationOverride > 0f ? durationOverride : knockbackDuration;
+
+            if (visualRoot == null || distance <= 0f) return;
 
             var direction = transform.position - awayFromWorldPosition;
             direction.z = 0f;
             if (direction.sqrMagnitude < 0.0001f) direction = Vector3.right;
             direction.Normalize();
 
-            var punch = direction * knockbackDistance;
+            var punch = direction * distance;
 
             _knockbackTween?.Kill();
-            _knockbackTween = visualRoot.DOPunchPosition(punch, knockbackDuration, vibrato: 1, elasticity: 0.3f);
+            _knockbackTween = visualRoot.DOPunchPosition(punch, duration, vibrato: 1, elasticity: 0.3f);
         }
     }
 }
