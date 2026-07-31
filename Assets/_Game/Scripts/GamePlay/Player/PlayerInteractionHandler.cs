@@ -595,7 +595,7 @@ namespace HeroTower.Player
             Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
-            _player.ForceNextAttackVariant(isA: false);
+            //_player.ForceNextAttackVariant(isA: false);
 
             var remainingHitEvents = _player.CountUpcomingAttackHitEvents();
             var comboHitIndex = 0;
@@ -659,7 +659,7 @@ namespace HeroTower.Player
             
             enemy.PlayAttackAsync(ct).Forget();
 
-            await _player.PlayAttackAsync(ct, onHit: OnHitAsync);
+            await _player.PlayAttackAsync(ct, onHit: OnHitAsync, isBossTarget: true);
 
             if (!enemyDied)
             {
