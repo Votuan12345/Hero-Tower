@@ -131,9 +131,9 @@ namespace HeroTower.Player
         {
             var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
 
-            _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents();
+            _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(isBoss);
 
-            await player.PlayAttackAsync(ct, targetPos, TriggerPlayerHitAsync);
+            await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
 
             if (ct.IsCancellationRequested) return;
 

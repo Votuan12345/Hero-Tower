@@ -596,20 +596,37 @@ namespace HeroTower.Player
         public async UniTask PlayAttackAsync(
             CancellationToken ct,
             Vector3? arrowTarget = null,
-            Func<AttackHitEvent, CancellationToken, UniTask> onHit = null)
+            ProjectileTrajectoryType arrowType = ProjectileTrajectoryType.Straight,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit = null,
+            bool isBossTarget = false)
         {
             var attackWeapon = CurrentWeapon;
             var hitTasks = new List<UniTask>();
 
             if (spineAnimator != null)
             {
-                bool isA = !_lastAttackWasA;
-                bool hasSequenceData = CurrentWeaponData?.GetAttackSequence(isA)?.HasSteps == true;
-
+                AttackVariant variant;
+                if (isBossTarget)
+                {
+                    variant = AttackVariant.C;
+                }
+                else
+                {
+                    bool isA = !_lastAttackWasA;
+                    variant = isA ? AttackVariant.A : AttackVariant.B;
+                    _lastAttackWasA = !_lastAttackWasA;
+                }
+                
+                bool hasSequenceData = CurrentWeaponData?.GetAttackSequence(variant)?.HasSteps == true;
+                bool isBowAttack = CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue;
+                AttackHitEvent bowHitEvent = isBowAttack ? FindBowHitEvent(CurrentWeaponData, variant) : null;
+                
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
                     _weaponVFXController.PlayAttackStepVFX(step, hasSequenceData, token);
-                    ScheduleAttackStepHits(step, attackWeapon, onHit, hitTasks, token);
+                    
+                    if (!isBowAttack)
+                        ScheduleAttackStepHits(step, attackWeapon, onHit, hitTasks, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step)
@@ -622,19 +639,22 @@ namespace HeroTower.Player
                     _weaponVFXController.PlayAttackMotionVFX(step, token);
                 }
 
-                _lastAttackWasA = !_lastAttackWasA;
-
-                bool isBowAttack = CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue;
+                void OnArrowReleased(float flightDuration, CancellationToken token)
+                {
+                    hitTasks.Add(PlayBowHitAsync(flightDuration, bowHitEvent, attackWeapon, onHit, token));
+                }
+                
                 if (isBowAttack)
                 {
-                    appearanceController.SetArrowIconTranform(isA ? CurrentWeaponData?.arrowIconInAttackA : CurrentWeaponData?.arrowIconInAttackB);
+                    appearanceController.SetArrowIconTranform(GetArrowIconTransform(CurrentWeaponData, variant));
                 }
                 
                 var trigger = isBowAttack
-                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, isA, arrowTarget.Value, ct, 
+                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, variant, 
+                        arrowTarget.Value, arrowType, ct, 
                         appearanceController.ResetArrowIconTranform,
-                        OnStepStarted, OnStepEnded, OnMotionStarted)
-                    : spineAnimator.PlayAttackAsync(CurrentWeaponData, isA, ct, OnStepStarted, OnStepEnded,
+                        OnStepStarted, OnStepEnded, OnMotionStarted, OnArrowReleased)
+                    : spineAnimator.PlayAttackAsync(CurrentWeaponData, variant, ct, OnStepStarted, OnStepEnded,
                         OnMotionStarted);
 
                 await trigger;
@@ -650,13 +670,23 @@ namespace HeroTower.Player
                 await UniTask.WhenAll(hitTasks);
         }
 
-        public int CountUpcomingAttackHitEvents()
+        public int CountUpcomingAttackHitEvents(bool isBossTarget = false)
         {
             if (spineAnimator == null)
                 return 1;
 
-            var nextAttackIsA = !_lastAttackWasA;
-            var sequence = CurrentWeaponData?.GetAttackSequence(nextAttackIsA);
+            AttackVariant variant;
+            if (isBossTarget)
+            {
+                variant = AttackVariant.C;
+            }
+            else
+            {
+                var nextAttackIsA = !_lastAttackWasA;
+                variant = nextAttackIsA ? AttackVariant.A : AttackVariant.B;
+            }
+
+            var sequence = CurrentWeaponData?.GetAttackSequence(variant);
 
             if (sequence?.steps == null)
                 return 0;
@@ -723,7 +753,57 @@ namespace HeroTower.Player
             if (onHit != null)
                 await onHit(hitEvent, ct);
         }
+        
+        private static AttackHitEvent FindBowHitEvent(WeaponDataSO weaponData, AttackVariant variant)
+        {
+            var sequence = weaponData?.GetAttackSequence(variant);
+            if (sequence?.steps == null) return null;
 
+            foreach (var step in sequence.steps)
+            {
+                if (step?.hitEvents == null) continue;
+                foreach (var hitEvent in step.hitEvents)
+                {
+                    if (hitEvent != null && hitEvent.playTargetHurt)
+                        return hitEvent;
+                }
+            }
+
+            return null;
+        }
+        
+        private static async UniTask PlayBowHitAsync(
+            float flightDuration,
+            AttackHitEvent hitEvent,
+            WeaponType weaponType,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            CancellationToken ct)
+        {
+            var offset = hitEvent?.delay ?? 0f;
+
+            var wait = Mathf.Max(0f, flightDuration + offset);
+
+            if (wait > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
+            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+
+            if (onHit != null)
+                await onHit(hitEvent ?? new AttackHitEvent(), ct);
+        }
+
+        private static ArrowIconTranform GetArrowIconTransform(WeaponDataSO weaponData, AttackVariant variant)
+        {
+            return variant switch
+            {
+                AttackVariant.A => weaponData?.arrowIconInAttackA,
+                AttackVariant.B => weaponData?.arrowIconInAttackB,
+                AttackVariant.C => weaponData?.arrowIconInAttackC,
+                _ => weaponData?.arrowIconInAttackA
+            };
+        }
+        
         public async UniTask PlayHurtAsync(CancellationToken ct)
         {
             if (_isDying)

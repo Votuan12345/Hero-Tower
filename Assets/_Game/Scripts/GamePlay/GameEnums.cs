@@ -58,6 +58,12 @@ namespace HeroTower.Shared
         Map3,
     }
     
+    public enum ProjectileTrajectoryType
+    {
+        Straight,
+        Arc
+    }
+    
     public enum CameraShakeType
     {
         None,

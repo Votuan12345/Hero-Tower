@@ -56,13 +56,13 @@ namespace HeroTower.Player
 
         public async UniTask PlayAttackAsync(
             WeaponDataSO weaponData,
-            bool isA,
+            AttackVariant variant,
             CancellationToken ct,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
         {
-            var steps = GetAttackSteps(weaponData, isA);
+            var steps = GetAttackSteps(weaponData, variant);
             var motionRoot = GetModelMotionRoot();
             var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
             var motionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -226,9 +226,11 @@ namespace HeroTower.Player
             
             try
             {
+                Debug.Log("Stop motion");
                 if (stopDuration > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(stopDuration), cancellationToken: ct);
 
+                Debug.Log("Resume motion");
                 ct.ThrowIfCancellationRequested();
             }
             finally
@@ -404,13 +406,16 @@ namespace HeroTower.Player
 
         public async UniTask PlayBowAttackAsync(
             WeaponDataSO weaponData,
-            bool isA,
+            AttackVariant variant,
             Vector3 targetPos,
+            ProjectileTrajectoryType arrowType,
             CancellationToken ct,
+            
             Action resetArrowIcon = null,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
-            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
+            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null,
+            Action<float, CancellationToken> onArrowReleased = null)
         {
             ShowIdleArrow(true);
             ShowFlyArrow(false);
@@ -428,12 +433,14 @@ namespace HeroTower.Player
                 
                 resetArrowIcon?.Invoke();
                 
-                arrowProjectile.FlyToAsync(targetPos, ct).Forget();
+                var flightDuration = arrowProjectile.GetFlightDuration(targetPos);
+                arrowProjectile.FlyToAsync(targetPos, arrowType, ct).Forget();
+                onArrowReleased?.Invoke(flightDuration, ct);
             }
 
             if (skeletonAnimation?.AnimationState == null)
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded, onMotionStarted);
+                await PlayAttackAsync(weaponData, variant, ct, onStepStarted, onStepEnded, onMotionStarted);
                 return;
             }
 
@@ -441,7 +448,7 @@ namespace HeroTower.Player
 
             try
             {
-                await PlayAttackAsync(weaponData, isA, ct, onStepStarted, onStepEnded, onMotionStarted);
+                await PlayAttackAsync(weaponData, variant, ct, onStepStarted, onStepEnded, onMotionStarted);
             }
             finally
             {
@@ -554,9 +561,9 @@ namespace HeroTower.Player
                 skeleton.A = 1f;  
         }
 
-        private static IReadOnlyList<WeaponAttackStep> GetAttackSteps(WeaponDataSO weaponData, bool isA)
+        private static IReadOnlyList<WeaponAttackStep> GetAttackSteps(WeaponDataSO weaponData, AttackVariant variant)
         {
-            var sequence = weaponData?.GetAttackSequence(isA);
+            var sequence = weaponData?.GetAttackSequence(variant);
             if (sequence != null && sequence.HasSteps)
                 return sequence.steps;
 
@@ -565,7 +572,7 @@ namespace HeroTower.Player
             {
                 new WeaponAttackStep
                 {
-                    animationName = GetDefaultAttackAnim(weaponType, isA)
+                    animationName = GetDefaultAttackAnim(weaponType, variant != AttackVariant.B)
                 }
             };
         }

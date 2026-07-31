@@ -27,6 +27,7 @@ namespace HeroTower.Player
 
             SpawnSequenceVFX(weaponData.attackA);
             SpawnSequenceVFX(weaponData.attackB);
+            SpawnSequenceVFX(weaponData.attackC);
         }
 
         public void PlayAttackStepVFX(WeaponAttackStep step, bool hasSequenceData, CancellationToken ct)

@@ -29,12 +29,23 @@ namespace HeroTower.Entities
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
         
+        [Header("Attack Sequence — Boss")]
+        public WeaponAttackSequence attackC = new();
+        
         [HideIf(nameof(IsHideArrowSprite))]
         public ArrowIconTranform arrowIconInAttackA;
         [HideIf(nameof(IsHideArrowSprite))]
         public ArrowIconTranform arrowIconInAttackB;
+        [HideIf(nameof(IsHideArrowSprite))]
+        public ArrowIconTranform arrowIconInAttackC;
         
-        public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
+        public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
+        {
+            AttackVariant.A => attackA,
+            AttackVariant.B => attackB,
+            AttackVariant.C => attackC,
+            _ => attackA
+        };
 
         private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
 
@@ -51,8 +62,14 @@ namespace HeroTower.Entities
         private void CopyAttackB() => CopyAttackSequence(attackB);
 
         [Button("Paste To Attack B"), BoxGroup("Clipboard")]
-        private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack B");
+        private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack C");
 
+        [Button("Copy Attack C"), BoxGroup("Clipboard")]
+        private void CopyAttackC() => CopyAttackSequence(attackC);
+
+        [Button("Paste To Attack C"), BoxGroup("Clipboard")]
+        private void PasteToAttackC() => PasteAttackSequence(ref attackC, "Paste Attack C");
+        
         private static void CopyAttackSequence(WeaponAttackSequence sequence)
         {
             _attackSequenceClipboardJson = EditorJsonUtility.ToJson(sequence ?? new WeaponAttackSequence());
@@ -78,6 +95,7 @@ namespace HeroTower.Entities
         {
             SetFeelTypeByAttack(attackA, value);
             SetFeelTypeByAttack(attackB, value);
+            SetFeelTypeByAttack(attackC, value);
 
             UnityEditor.EditorUtility.SetDirty(this);
             AssetDatabase.SaveAssets();
@@ -193,6 +211,13 @@ namespace HeroTower.Entities
         private bool HideLocalPosFields => Hide || mode == WeaponAttackMotionMode.Stop;
     }
 
+    public enum AttackVariant
+    {
+        A,
+        B,
+        C
+    }
+    
     public enum WeaponAttackMotionMode
     {
         Tween,
@@ -204,8 +229,7 @@ namespace HeroTower.Entities
     public class AttackHitEvent
     {
         public const float DefaultDelay = 0.4f;
-
-        [Min(0f)]
+        
         [Tooltip("Delay tinh tu luc animation/step bat dau.")]
         public float delay = DefaultDelay;
 

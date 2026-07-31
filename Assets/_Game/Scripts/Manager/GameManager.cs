@@ -665,7 +665,8 @@ public sealed class GameManager : Singleton<GameManager>
                 await UniTask.WhenAny(idleTask, failsafeTask);
             }
 
-            if (_levelCompleted || _levelFailed)
+            if (_levelCompleted || _levelFailed 
+                || (player != null && player.StateMachine.IsState<PlayerDeadState>()))
             {
                 player?.SetTimeUpLock(false);
                 cameraController?.SetInputEnabled(true);

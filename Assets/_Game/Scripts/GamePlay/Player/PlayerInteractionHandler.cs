@@ -327,7 +327,7 @@ namespace HeroTower.Player
             {
                 var arrowTarget = trap.transform.position;
 
-                await _player.PlayAttackAsync(ct, arrowTarget);
+                await _player.PlayAttackAsync(ct, arrowTarget, ProjectileTrajectoryType.Arc);
 
                 await trap.PlayInteractVisualAsync(ct);
                 trap.Collect();
@@ -656,12 +656,10 @@ namespace HeroTower.Player
                     enemy.PlayHurtAsync(hitCt).Forget();
                 }
             }
-
-            var targetPos = enemy.transform.position + new Vector3(0, 3f, 0);
-
+            
             enemy.PlayAttackAsync(ct).Forget();
 
-            await _player.PlayAttackAsync(ct, targetPos, OnHitAsync);
+            await _player.PlayAttackAsync(ct, onHit: OnHitAsync);
 
             if (!enemyDied)
             {

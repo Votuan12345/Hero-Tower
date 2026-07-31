@@ -307,7 +307,7 @@ public class WeaponVFXTester : MonoBehaviour
 
             arrowFly.transform.position = arrowIdle.transform.position;
             arrowFly.transform.rotation = arrowIdle.transform.rotation;
-            arrowFly.FlyToAsync(transform.position + new Vector3(-4.5f, 3f, 0f), this.GetCancellationTokenOnDestroy())
+            arrowFly.FlyToAsync(transform.position + new Vector3(-4.5f, 3f, 0f), ProjectileTrajectoryType.Straight, this.GetCancellationTokenOnDestroy())
                 .Forget();
         }
 
@@ -585,7 +585,7 @@ public class WeaponVFXTester : MonoBehaviour
         if (sequenceSource == AttackSequenceSource.Manual)
             return isAttackA ? manualAttackA : manualAttackB;
 
-        return weaponData?.GetAttackSequence(isAttackA);
+        return weaponData?.GetAttackSequence(AttackVariant.A);
     }
 
     private WeaponDataSO GetPreviewWeaponData()

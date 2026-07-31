@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -36,7 +37,7 @@ namespace HeroTower.Player
         // ─── Public API ──────────────────────────────────────────────────────────
 
         [Button]
-        public async UniTask FlyToAsync(Vector3 targetPos, CancellationToken ct)
+        public async UniTask FlyToAsync(Vector3 targetPos, ProjectileTrajectoryType type, CancellationToken ct, System.Action callback = null)
         {
             gameObject.SetActive(true);
             ApplyParentFlipCompensation();
@@ -54,12 +55,19 @@ namespace HeroTower.Player
                 return;
             }
 
-            if (distance <= straightFlightDistance)
-                await FlyStraightAsync(startPos, targetPos, duration, ct);
-            else
-                await FlyArcAsync(startPos, targetPos, duration, ct);
+            switch (type)
+            {
+                case ProjectileTrajectoryType.Straight:
+                    await FlyStraightAsync(startPos, targetPos, duration, ct);
+                    break;
+                case ProjectileTrajectoryType.Arc:
+                    await FlyArcAsync(startPos, targetPos, duration, ct);
+                    break;
+            }
 
             gameObject.SetActive(false);
+            
+            callback?.Invoke();
         }
         
         private async UniTask FlyStraightAsync(Vector3 startPos, Vector3 targetPos, float duration, CancellationToken ct)
@@ -121,6 +129,12 @@ namespace HeroTower.Player
         private bool IsParentFlippedX()
         {
             return transform.parent != null && transform.parent.lossyScale.x < 0f;
+        }
+        
+        public float GetFlightDuration(Vector3 targetPos)
+        {
+            float distance = Vector2.Distance(transform.position, targetPos);
+            return flySpeed > 0f ? distance / flySpeed : 0f;
         }
     }
 }

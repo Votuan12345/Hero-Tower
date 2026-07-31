@@ -20,7 +20,7 @@ MonoBehaviour:
     steps:
     - animationName: bow_attacks_1
       hitEvents:
-      - delay: 0.85
+      - delay: -0.2
         playTargetHurt: 1
         feelType: 0
         hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
@@ -29,20 +29,20 @@ MonoBehaviour:
       - vfxPrefab: {fileID: 2754827692365991042, guid: d6406cb9bf8371f4bb10ab83f905d276,
           type: 3}
         offset: {x: -0.826, y: 1.344, z: 0}
-        delay: 0.35
+        delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
-        autoDisableAfter: 0.4
+        autoDisableAfter: 0.6
       motion:
-        enabled: 0
-        mode: 0
-        delay: 0
+        enabled: 1
+        mode: 2
+        delay: 0.56
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
-        stopDuration: 0.1
+        stopDuration: 0.2
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
@@ -51,7 +51,7 @@ MonoBehaviour:
     steps:
     - animationName: bow_attacks_1
       hitEvents:
-      - delay: 0.85
+      - delay: -0.2
         playTargetHurt: 1
         feelType: 0
         hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
@@ -60,29 +60,29 @@ MonoBehaviour:
       - vfxPrefab: {fileID: 2754827692365991042, guid: d6406cb9bf8371f4bb10ab83f905d276,
           type: 3}
         offset: {x: -0.826, y: 1.344, z: 0}
-        delay: 0.35
+        delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
-        autoDisableAfter: 0.4
+        autoDisableAfter: 0.6
       motion:
-        enabled: 0
-        mode: 0
-        delay: 0
+        enabled: 1
+        mode: 2
+        delay: 0.56
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
-        stopDuration: 0.1
+        stopDuration: 0.2
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
-      fallbackDuration: 0.4
+      fallbackDuration: 0.6
   arrowIconInAttackA:
     localPosition: {x: 1.33, y: -0.01, z: 0}
     localRotation: {x: 0, y: 0, z: -94.806}
     localScale: {x: 1, y: 1, z: 1}
   arrowIconInAttackB:
-    localPosition: {x: 1.33, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: -80.936}
+    localPosition: {x: 1.33, y: -0.01, z: 0}
+    localRotation: {x: 0, y: 0, z: -94.806}
     localScale: {x: 1, y: 1, z: 1}
