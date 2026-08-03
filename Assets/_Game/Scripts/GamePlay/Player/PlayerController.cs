@@ -1,35 +1,36 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
+using HeroTower.Shared;
 using Lean.Touch;
 using Sirenix.OdinInspector;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
-using HeroTower.Shared;
+using static UnityEditor.UIElements.ToolbarMenu;
 
 namespace HeroTower.Player
 {
-    [RequireComponent(typeof(PlayerMovementController), 
+    [RequireComponent(typeof(PlayerMovementController),
         typeof(PlayerPowerOrbVFXController),
         typeof(PlayerReachableGroundRingController))]
     public class PlayerController : MonoBehaviour
     {
         #region Inspector Field
-        
+
         [SerializeField] private float powerDuration = 0.35f;
-        
+
         [Header("References")]
         [SerializeField] private PlayerMovementController movement;
         [SerializeField] private PlayerPowerOrbVFXController powerOrbVFXController;
         [SerializeField] private PowerDisplay powerDisplay;
         [SerializeField] private PlayerReachableGroundRingController reachableGroundRing;
-        
+
         [Header("Input")]
         [SerializeField] private LayerMask nodeLayerMask = ~0;
 
@@ -69,11 +70,11 @@ namespace HeroTower.Player
 
         [Header("VFX Die")]
         [SerializeField] private GameObject vfxDeath;
-        
+
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
         #endregion
-        
+
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
         public PlayerAppearanceController AppearanceController => appearanceController;
@@ -93,7 +94,7 @@ namespace HeroTower.Player
 
         public PlayerStateMachine StateMachine { get; private set; }
         public MapNode CurrentNode { get; private set; }
-        
+
         public event Action MovementStarted;
         public event Action MovementCompleted;
         public event Action IdleStateEntered;
@@ -109,7 +110,7 @@ namespace HeroTower.Player
         private int _projectedPower;
         private bool _hasProjectedPower;
         private bool _lockedForTimeUp;
-        
+
         private UnityEngine.Camera _mainCamera;
 
         // Weapon
@@ -137,8 +138,8 @@ namespace HeroTower.Player
                 return movement;
             }
         }
-        
-        private bool _isGodBlessing; 
+
+        private bool _isGodBlessing;
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
@@ -169,7 +170,7 @@ namespace HeroTower.Player
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             _ = MovementModule;
             _mainCamera = UnityEngine.Camera.main;
-            
+
             if (reachableGroundRing == null)
                 reachableGroundRing = GetComponent<PlayerReachableGroundRingController>();
 
@@ -197,6 +198,7 @@ namespace HeroTower.Player
             _hurtReactionCts?.Cancel();
             _hurtReactionCts?.Dispose();
             _weaponVFXController?.DestroySequenceVFX();
+            spineAnimator?.Dispose();
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -207,25 +209,26 @@ namespace HeroTower.Player
             ClearProjectedPower();
             SetStartPower(startPower);
             SetTimeScale(1f);
-            
+
             _lastAttackWasA = false;
             CurrentWeaponData = unarmedWeaponData;
             CurrentSkinData = defaultSkinData;
             _isGodBlessing = false;
             SetInputEnabled(true);
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
+            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
             _lockedForTimeUp = false;
-            
+
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
             vfxDeath?.SetActive(false);
-            
+
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
             MovementModule?.RefreshSortingForCurrentNode();
             RefreshReachableGroundRings();
@@ -326,7 +329,7 @@ namespace HeroTower.Player
                 HasCombatEntity = hoveredNode.HasCombatEntity()
             });
             ClearHover();
-            
+
             // Trap + Bow
             if (_interactionHandler.TryBuildBowTrapApproach(path, out var approachPath, out var trap, out var trapNode))
             {
@@ -351,7 +354,7 @@ namespace HeroTower.Player
 
                 return;
             }
-            
+
             // Normal Movement
             MovementModule?.StartNormalTapMovement(path);
         }
@@ -394,7 +397,7 @@ namespace HeroTower.Player
                 callback?.Invoke();
             }
         }
-        
+
         public void RefreshSortingForCurrentNode()
         {
             MovementModule?.RefreshSortingForCurrentNode();
@@ -429,7 +432,7 @@ namespace HeroTower.Player
         {
             MovementModule?.TeleportToNode(node, forceIdle, offset);
         }
-        
+
         public UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
         {
             return MovementModule != null
@@ -488,13 +491,13 @@ namespace HeroTower.Player
         public void SetTimeScale(float timeScale) => spineAnimator?.SetTimeScale(timeScale);
         public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
         public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();
-        
+
         public void PlayIdleVisualOnly() => spineAnimator?.PlayIdle();
         public void PlayMoveVisualOnly() => spineAnimator?.PlayMove();
         public void PlayKnockback(Vector3 awayFromWorldPosition) => MovementModule?.PlayKnockback(awayFromWorldPosition);
         public void PlayKnockback(Vector3 awayFromWorldPosition, float distanceOverride, float durationOverride)
             => MovementModule?.PlayKnockback(awayFromWorldPosition, distanceOverride, durationOverride);
-        
+
         #region Power
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)
         {
@@ -562,7 +565,7 @@ namespace HeroTower.Player
             ClearHover();
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
         }
-        
+
         public void SetGodBlessingSkin(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
         {
             SetWeapon(weaponDataSo);
@@ -584,7 +587,7 @@ namespace HeroTower.Player
             _interactionCts?.Dispose();
             _interactionCts = new CancellationTokenSource();
         }
-        
+
         public void ForceNextAttackVariant(bool isA) => _lastAttackWasA = !isA;
 
         #region Animation
@@ -593,12 +596,35 @@ namespace HeroTower.Player
             spineAnimator?.PlayDanceWinLoop();
         }
 
-        public async UniTask PlayAttackAsync(
+        public UniTask PlayAttackAsync(
             CancellationToken ct,
             Vector3? arrowTarget = null,
             ProjectileTrajectoryType arrowType = ProjectileTrajectoryType.Straight,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit = null,
             bool isBossTarget = false)
+        {
+            var targets = arrowTarget.HasValue ? new[] { arrowTarget.Value } : null;
+            return PlayAttackCoreAsync(ct, targets, arrowTarget, arrowType, onHit, isBossTarget);
+        }
+
+        public UniTask PlayGroupAttackAsync(
+            CancellationToken ct,
+            IReadOnlyList<Vector3> arrowTargets,
+            Vector3 durationReferencePosition,
+            ProjectileTrajectoryType arrowType = ProjectileTrajectoryType.Straight,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit = null,
+            bool isBossTarget = false)
+        {
+            return PlayAttackCoreAsync(ct, arrowTargets, durationReferencePosition, arrowType, onHit, isBossTarget);
+        }
+
+        public async UniTask PlayAttackCoreAsync(
+            CancellationToken ct,
+            IReadOnlyList<Vector3> arrowTargets,
+            Vector3? durationReferencePosition,
+            ProjectileTrajectoryType arrowType,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            bool isBossTarget)
         {
             var attackWeapon = CurrentWeapon;
             var hitTasks = new List<UniTask>();
@@ -616,15 +642,15 @@ namespace HeroTower.Player
                     variant = isA ? AttackVariant.A : AttackVariant.B;
                     _lastAttackWasA = !_lastAttackWasA;
                 }
-                
+
                 bool hasSequenceData = CurrentWeaponData?.GetAttackSequence(variant)?.HasSteps == true;
-                bool isBowAttack = CurrentWeapon == WeaponType.Bow && arrowTarget.HasValue;
+                bool isBowAttack = CurrentWeapon == WeaponType.Bow && arrowTargets != null && arrowTargets.Count > 0;
                 AttackHitEvent bowHitEvent = isBowAttack ? FindBowHitEvent(CurrentWeaponData, variant) : null;
-                
+
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
                     _weaponVFXController.PlayAttackStepVFX(step, hasSequenceData, token);
-                    
+
                     if (!isBowAttack)
                         ScheduleAttackStepHits(step, attackWeapon, onHit, hitTasks, token);
                 }
@@ -643,21 +669,20 @@ namespace HeroTower.Player
                 {
                     hitTasks.Add(PlayBowHitAsync(flightDuration, bowHitEvent, attackWeapon, onHit, token));
                 }
-                
+
                 if (isBowAttack)
                 {
-                    appearanceController.SetArrowIconTranform(GetArrowIconTransform(CurrentWeaponData, variant));
+                    await spineAnimator.PlayBowAttackAsync(
+                        CurrentWeaponData, variant, arrowTargets,
+                        arrowType,
+                        durationReferencePosition ?? arrowTargets[0],
+                        ct,
+                        OnStepStarted, OnStepEnded, OnMotionStarted, OnArrowReleased);
                 }
-                
-                var trigger = isBowAttack
-                    ? spineAnimator.PlayBowAttackAsync(CurrentWeaponData, variant, 
-                        arrowTarget.Value, arrowType, ct, 
-                        appearanceController.ResetArrowIconTranform,
-                        OnStepStarted, OnStepEnded, OnMotionStarted, OnArrowReleased)
-                    : spineAnimator.PlayAttackAsync(CurrentWeaponData, variant, ct, OnStepStarted, OnStepEnded,
-                        OnMotionStarted);
-
-                await trigger;
+                else
+                {
+                    await spineAnimator.PlayAttackAsync(CurrentWeaponData, variant, ct, OnStepStarted, OnStepEnded, OnMotionStarted);
+                }
             }
             else
             {
@@ -705,7 +730,7 @@ namespace HeroTower.Player
 
             return count;
         }
-        
+
         private static void ScheduleAttackStepHits(
             WeaponAttackStep step,
             WeaponType weaponType,
@@ -745,15 +770,15 @@ namespace HeroTower.Player
             var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
-            
+
             AudioManager.Instance?.PlayPlayerAttack(weaponType);
-            
+
             ct.ThrowIfCancellationRequested();
-            
+
             if (onHit != null)
                 await onHit(hitEvent, ct);
         }
-        
+
         private static AttackHitEvent FindBowHitEvent(WeaponDataSO weaponData, AttackVariant variant)
         {
             var sequence = weaponData?.GetAttackSequence(variant);
@@ -771,7 +796,7 @@ namespace HeroTower.Player
 
             return null;
         }
-        
+
         private static async UniTask PlayBowHitAsync(
             float flightDuration,
             AttackHitEvent hitEvent,
@@ -793,17 +818,6 @@ namespace HeroTower.Player
                 await onHit(hitEvent ?? new AttackHitEvent(), ct);
         }
 
-        private static ArrowIconTranform GetArrowIconTransform(WeaponDataSO weaponData, AttackVariant variant)
-        {
-            return variant switch
-            {
-                AttackVariant.A => weaponData?.arrowIconInAttackA,
-                AttackVariant.B => weaponData?.arrowIconInAttackB,
-                AttackVariant.C => weaponData?.arrowIconInAttackC,
-                _ => weaponData?.arrowIconInAttackA
-            };
-        }
-        
         public async UniTask PlayHurtAsync(CancellationToken ct)
         {
             if (_isDying)
@@ -813,7 +827,7 @@ namespace HeroTower.Player
             {
                 Type = VibrationType.Medium
             });
-            
+
             AudioManager.Instance.PlayPlayerHurt();
 
             var reactionToken = BeginHurtReaction(ct, out var version);
@@ -844,7 +858,7 @@ namespace HeroTower.Player
             {
                 Type = VibrationType.Medium
             });
-            
+
             if (spineAnimator != null)
                 await spineAnimator.PlayHitFlashAsync(hitFlashColor, hitFlashDuration, ct);
         }
@@ -865,7 +879,7 @@ namespace HeroTower.Player
                 return;
 
             if (ct.IsCancellationRequested) return;
-            
+
             _isDying = true;
             CancelHurtReaction();
 
@@ -912,15 +926,16 @@ namespace HeroTower.Player
         #region SetItem: Weapon/Armor
         public float GetBowStopOffsetBonus() =>
             CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
-        
+
         public void SetWeaponVfxPaused(bool paused) => _weaponVFXController?.SetActiveVfxPaused(paused);
-        
+
         public void SetWeapon(WeaponDataSO weaponData)
         {
             if (_isGodBlessing) return;
-            
+
             CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
             appearanceController?.SetWeapon(CurrentWeaponData);
+            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
 
             // Swap VFX
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
@@ -928,8 +943,8 @@ namespace HeroTower.Player
 
         public void SetSkin(SkinDataSO skinData)
         {
-            if(_isGodBlessing)  return;
-            
+            if (_isGodBlessing) return;
+
             CurrentSkinData = skinData != null ? skinData : defaultSkinData;
             appearanceController?.SetSkin(CurrentSkinData);
         }
@@ -988,7 +1003,7 @@ namespace HeroTower.Player
         {
             MovementCompleted?.Invoke();
         }
-        
+
         internal void NotifyIdleStateEnteredFromState()
         {
             IdleStateEntered?.Invoke();
@@ -1054,7 +1069,7 @@ namespace HeroTower.Player
                     break;
             }
         }
-        
+
         public void RefreshReachableGroundRings()
         {
             reachableGroundRing?.RefreshReachableRings();

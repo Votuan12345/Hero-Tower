@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -17,16 +17,18 @@ namespace HeroTower.Player
         [SerializeField] private SkeletonAnimation skeletonAnimation;
         [SerializeField] private Transform modelMotionRoot;
         [SerializeField] private List<Renderer> renderers = new();
-        
+
         [Header("Arrow")]
         [SerializeField] private GameObject idleArrow;
+        [SerializeField] private GameObject moveArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
-        [SerializeField] private ArrowProjectile arrowProjectile;
+        [SerializeField] private int extraArrowPoolMaxSize = 2;
+        [SerializeField] private int extraArrowPoolPrewarm = 2;
 
         [Header("Teleport VFX")]
         [SerializeField, Min(0f)] private float teleportOutDuration = 0.15f;
         [SerializeField, Min(0f)] private float teleportInDuration = 0.18f;
-        
+
         private const string AnimIdle = "idle";
         private const string AnimMove = "move";
         private const string AnimHurt = "hurt";
@@ -43,6 +45,10 @@ namespace HeroTower.Player
 
         private Vector3 _teleportScale;
 
+        private GameObject _currentIdleArrowInstance;
+        private ObjectPool<ArrowProjectile> _currentFlyArrowPool;
+        private ArrowIconTranform _currentArrowTransform;
+
         public static string GetDefaultAttackAnim(WeaponType weapon, bool isA) => weapon switch
         {
             WeaponType.Unarmed => isA ? "unarmed-attacks_kick" : "unarmed-attacks_punch",
@@ -50,6 +56,7 @@ namespace HeroTower.Player
             WeaponType.Bow => isA ? "bow-attacks_1" : "bow-attacks_2",
             _ => "unarmed-attacks_kick"
         };
+
 
         public void PlayIdle() => PlayLoop(AnimIdle);
         public void PlayMove() => PlayLoop(AnimMove);
@@ -145,7 +152,7 @@ namespace HeroTower.Player
                     await PlayStopMotionAsync(motion.stopDuration, ct);
                     return;
                 }
-                
+
                 _activeMotionTween?.Kill();
                 var targetPosition = originLocalPosition + motion.localPosition;
 
@@ -155,7 +162,7 @@ namespace HeroTower.Player
                     pos.x = targetPosition.x;
                 }
                 else pos.x = -targetPosition.x;
-                
+
                 if (motion.mode == WeaponAttackMotionMode.Teleport)
                 {
                     await PlayTeleportMotionAsync(motionRoot, pos, motion.hiddenDuration, ct);
@@ -202,7 +209,7 @@ namespace HeroTower.Player
         {
             if (motionRoot == null)
                 return;
-            
+
             var rendererStates = SetRenderersEnabled(false);
 
             try
@@ -211,7 +218,7 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(hiddenDuration), cancellationToken: ct);
 
                 ct.ThrowIfCancellationRequested();
-                
+
                 motionRoot.localPosition = targetPosition;
             }
             finally
@@ -223,7 +230,7 @@ namespace HeroTower.Player
         private async UniTask PlayStopMotionAsync(float stopDuration, CancellationToken ct)
         {
             PauseCurrentAnimationForMotion();
-            
+
             try
             {
                 Debug.Log("Stop motion");
@@ -238,7 +245,7 @@ namespace HeroTower.Player
                 RestorePausedMotionAnimation();
             }
         }
-        
+
         private bool[] SetRenderersEnabled(bool enabled)
         {
             if (renderers == null)
@@ -296,7 +303,7 @@ namespace HeroTower.Player
             _pausedMotionTrackTimeScale = currentTrack.TimeScale;
             currentTrack.TimeScale = 0f;
         }
-        
+
         public void SetTimeScale(float scale)
         {
             if (skeletonAnimation != null)
@@ -345,7 +352,7 @@ namespace HeroTower.Player
                 }
             }
         }
-        
+
         public async UniTask PlayTeleportOutAsync(CancellationToken ct)
         {
             var motionRoot = GetModelMotionRoot();
@@ -370,7 +377,7 @@ namespace HeroTower.Player
             var motionRoot = GetModelMotionRoot();
 
             if (motionRoot.localScale != Vector3.zero) motionRoot.localScale = Vector3.zero;
-            
+
             _teleportScaleTween?.Kill();
             _teleportScaleTween = DOVirtual.Float(0f, 1f, teleportInDuration,
                     t => ApplyTeleportVisualState(t, _teleportScale, motionRoot))
@@ -401,41 +408,53 @@ namespace HeroTower.Player
             if (skeleton != null)
                 skeleton.A = Mathf.Clamp01(t);
         }
-        
+
         public UniTask PlayDieAsync(CancellationToken ct) => PlayOneShotAsync(AnimDie, ct, returnToIdle: false);
 
         public async UniTask PlayBowAttackAsync(
             WeaponDataSO weaponData,
             AttackVariant variant,
-            Vector3 targetPos,
+            IReadOnlyList<Vector3> targetPositions,
             ProjectileTrajectoryType arrowType,
+            Vector3 durationReferencePosition,
             CancellationToken ct,
-            
-            Action resetArrowIcon = null,
+
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null,
             Action<float, CancellationToken> onArrowReleased = null)
         {
-            ShowIdleArrow(true);
+            ShowIdleArrow(false);
             ShowFlyArrow(false);
+
+            ShowSFXDrawBowAync(ct).Forget();
 
             void OnSpineEvent(TrackEntry entry, Spine.Event e)
             {
-                if (e.Data.Name != "arrow_release") return;
-                ShowIdleArrow(false);
+                if(e.Data.Name == "arrow_appear")
+                {
+                    ShowIdleArrow(true);
+                }
+                else if (e.Data.Name == "arrow_release")
+                {
+                    if (moveArrow == null || idleArrow == null || _currentFlyArrowPool == null
+                        || targetPositions == null || targetPositions.Count == 0)
+                        return;
 
-                if (arrowProjectile == null || idleArrow == null) return;
+                    ShowIdleArrow(false);
+                    ShowFlyArrow(true);
 
-                arrowProjectile.transform.position = idleArrow.transform.position;
-                arrowProjectile.transform.rotation = idleArrow.transform.rotation;
-                arrowProjectile.transform.localScale = idleArrow.transform.localScale;
-                
-                resetArrowIcon?.Invoke();
-                
-                var flightDuration = arrowProjectile.GetFlightDuration(targetPos);
-                arrowProjectile.FlyToAsync(targetPos, arrowType, ct).Forget();
-                onArrowReleased?.Invoke(flightDuration, ct);
+                    moveArrow.transform.position = idleArrow.transform.position;
+                    moveArrow.transform.rotation = idleArrow.transform.rotation;
+                    moveArrow.transform.localScale = idleArrow.transform.localScale;
+
+                    var firstArrow = _currentFlyArrowPool.Get();
+                    ApplyArrowTransform(firstArrow.transform, _currentArrowTransform);
+                    var flightDuration = firstArrow.GetFlightDuration(durationReferencePosition);
+
+                    FireArrowGroup(firstArrow, targetPositions, arrowType, flightDuration, ct);
+                    onArrowReleased?.Invoke(flightDuration, ct);
+                }
             }
 
             if (skeletonAnimation?.AnimationState == null)
@@ -453,6 +472,42 @@ namespace HeroTower.Player
             finally
             {
                 skeletonAnimation.AnimationState.Event -= OnSpineEvent;
+            }
+        }
+
+        private void FireArrowGroup(ArrowProjectile firstArrow, IReadOnlyList<Vector3> targetPositions, 
+            ProjectileTrajectoryType arrowType, float flightDuration, CancellationToken ct)
+        {
+            FlyAndReleaseAsync(firstArrow, targetPositions[0], arrowType, flightDuration, ct).Forget();
+
+            for (var i = 1; i < targetPositions.Count; i++)
+            {
+                var arrow = _currentFlyArrowPool?.Get();
+                if (arrow == null) break;
+
+                ApplyArrowTransform(arrow.transform, _currentArrowTransform);
+                FlyAndReleaseAsync(arrow, targetPositions[i], arrowType, flightDuration, ct).Forget();
+            }
+        }
+
+        private async UniTaskVoid FlyAndReleaseAsync(
+            ArrowProjectile arrow,
+            Vector3 targetPos,
+            ProjectileTrajectoryType type,
+            float duration,
+            CancellationToken ct)
+        {
+            try
+            {
+                arrow.gameObject.SetActive(true);
+                await arrow.FlyToAsync(targetPos, type, duration, ct, ignoreTargetHeightOnStraightFlight: true);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                _currentFlyArrowPool?.Release(arrow);  
             }
         }
 
@@ -474,9 +529,10 @@ namespace HeroTower.Player
 
         public void ShowFlyArrow(bool show)
         {
-            if (arrowProjectile != null)
-                arrowProjectile.gameObject.SetActive(show);
+            if (moveArrow != null)
+                moveArrow.SetActive(show);
         }
+
 
         public async UniTask ShowIdleArrowAync(CancellationToken ct)
         {
@@ -525,6 +581,87 @@ namespace HeroTower.Player
                 skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
         }
 
+        public void SetWeaponArrowVisual(WeaponDataSO weaponData)
+        {
+            DestroyIdleArrowInstance();
+            DisposeFlyArrowPool();
+
+            _currentArrowTransform = weaponData?.arrowTransform;
+
+            if (weaponData == null || weaponData.weaponType != WeaponType.Bow)
+                return;
+
+            if (weaponData.idleArrowPrefab != null && idleArrow != null)
+            {
+                _currentIdleArrowInstance = Instantiate(weaponData.idleArrowPrefab, idleArrow.transform);
+                ApplyArrowTransform(_currentIdleArrowInstance.transform, _currentArrowTransform);
+            }
+
+            if (weaponData.flyArrowPrefab != null && moveArrow != null)
+            {
+                _currentFlyArrowPool = new ObjectPool<ArrowProjectile>(
+                    weaponData.flyArrowPrefab,
+                    moveArrow.transform,
+                    prewarm: 2);
+            }
+
+            moveArrow?.SetActive(false);
+        }
+
+        private async UniTask ShowSFXDrawBowAync(CancellationToken ct)
+        {
+            try
+            {
+                await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
+                ShowSFXDrawBow();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private void ShowSFXDrawBow()
+        {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxBowDraw);
+        }
+
+        private void DestroyIdleArrowInstance()
+        {
+            if (_currentIdleArrowInstance != null)
+                Destroy(_currentIdleArrowInstance);
+            _currentIdleArrowInstance = null;
+        }
+
+        private void DisposeFlyArrowPool()
+        {
+            _currentFlyArrowPool?.Dispose();
+            _currentFlyArrowPool = null;
+        }
+
+        private static void ApplyArrowTransform(Transform target, ArrowIconTranform data)
+        {
+            if (target == null) return;
+
+            if (data != null)
+            {
+                target.localPosition = data.localPosition;
+                target.localRotation = Quaternion.Euler(data.localRotation);
+                target.localScale = data.localScale;
+            }
+            else
+            {
+                target.localPosition = Vector3.zero;
+                target.localRotation = Quaternion.identity;
+                target.localScale = Vector3.one;
+            }
+        }
+
+        public void Dispose()
+        {
+            DestroyIdleArrowInstance();
+            DisposeFlyArrowPool();
+        }
+
         private static Color GetSkeletonColor(Skeleton skeleton)
             => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
 
@@ -553,12 +690,12 @@ namespace HeroTower.Player
             RestorePausedMotionAnimation();
             ResetHitFlash();
 
-            _teleportScaleTween?.Kill();  
-            _teleportScaleTween = null;   
+            _teleportScaleTween?.Kill();
+            _teleportScaleTween = null;
 
             var skeleton = skeletonAnimation?.Skeleton;
             if (skeleton != null)
-                skeleton.A = 1f;  
+                skeleton.A = 1f;
         }
 
         private static IReadOnlyList<WeaponAttackStep> GetAttackSteps(WeaponDataSO weaponData, AttackVariant variant)

@@ -129,11 +129,26 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteWinSequence(bool isBoss, CancellationToken ct)
         {
-            var targetPos = _targetNode.transform.position + new Vector3(0, 3f, 0);
-
             _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(isBoss);
 
-            await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
+            bool useGroupShot = player.CurrentWeapon == WeaponType.Bow
+                         && player.CurrentWeaponData != null
+                         && player.CurrentWeaponData.multiShotOnGroupTarget
+                         && enemies.Count > 1;
+
+            if (useGroupShot)
+            {
+                var targets = enemies.Select(e => e.GetAttackTargetPosition()).ToList();
+                await player.PlayGroupAttackAsync(ct, targets, _targetNode.transform.position, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
+            }
+            else
+            {
+                var targetPos = enemies.Count > 0
+                    ? enemies[0].GetAttackTargetPosition()
+                    : _targetNode.transform.position;
+
+                await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
+            }
 
             if (ct.IsCancellationRequested) return;
 
@@ -221,7 +236,7 @@ namespace HeroTower.Player
                 foreach (var enemy in enemies)
                 {
                     if(enemy == null) continue;
-                    var targetPos = enemy.transform.position + new Vector3(0, 3f, 0);
+                    var targetPos = enemy.GetAttackTargetPosition();
                     enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, targetPos);
                 }
             }

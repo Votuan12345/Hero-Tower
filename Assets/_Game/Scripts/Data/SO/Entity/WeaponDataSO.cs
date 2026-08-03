@@ -4,6 +4,8 @@ using HeroTower.Core;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using HeroTower.Player;
+
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -21,24 +23,29 @@ namespace HeroTower.Entities
         [Tooltip("Tên skin trong Spine, ví dụ: weapon/bow_1, weapon/sword_2")]
         public string skinName;
 
-        [Header("Arrow Sprite")]
-        [HideIf(nameof(IsHideArrowSprite))]
-        public Sprite arrowSprite;
-
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
         
         [Header("Attack Sequence — Boss")]
         public WeaponAttackSequence attackC = new();
-        
-        [HideIf(nameof(IsHideArrowSprite))]
-        public ArrowIconTranform arrowIconInAttackA;
-        [HideIf(nameof(IsHideArrowSprite))]
-        public ArrowIconTranform arrowIconInAttackB;
-        [HideIf(nameof(IsHideArrowSprite))]
-        public ArrowIconTranform arrowIconInAttackC;
-        
+
+        [Header("Arrow Prefabs")]
+        [HideIf(nameof(IsHideArrowFields))]
+        public GameObject idleArrowPrefab;
+        [HideIf(nameof(IsHideArrowFields))]
+        public ArrowProjectile flyArrowPrefab;
+        [HideIf(nameof(IsHideArrowFields))]
+        [Tooltip("Áp dụng chung cho cả prefab Idle và Fly.")]
+        public ArrowIconTranform arrowTransform;
+
+        [Header("Bow — Multi Target")]
+        [ShowIf(nameof(IsShowMultiShot))]
+        [Tooltip("Khi node có nhiều enemy, bắn đồng thời nhiều mũi tên (mỗi mũi nhắm 1 enemy) thay vì chỉ nhắm 1 điểm chung.")]
+        public bool multiShotOnGroupTarget;
+
+        private bool IsShowMultiShot => weaponType == WeaponType.Bow;
+
         public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
         {
             AttackVariant.A => attackA,
@@ -47,7 +54,7 @@ namespace HeroTower.Entities
             _ => attackA
         };
 
-        private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
+        private bool IsHideArrowFields => weaponType != WeaponType.Bow;
 
 #if UNITY_EDITOR
         private static string _attackSequenceClipboardJson;

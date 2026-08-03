@@ -16,10 +16,16 @@ namespace HeroTower.Player
         [Header("Arc Settings")]
         [Tooltip("Độ cao đỉnh vòng cung (world units). 0 = bay thẳng như cũ.")]
         [SerializeField] private float arcHeight = 1.2f;
-        
+
         // ─── Public API ──────────────────────────────────────────────────────────
         [Button]
-        public async UniTask FlyToAsync(Vector3 targetPos, ProjectileTrajectoryType type, float duration, CancellationToken ct, System.Action callback = null)
+        public async UniTask FlyToAsync(
+            Vector3 targetPos,
+            ProjectileTrajectoryType type,
+            float duration,
+            CancellationToken ct,
+            System.Action callback = null,
+            bool ignoreTargetHeightOnStraightFlight = false)
         {
             StopTween();
 
@@ -30,7 +36,7 @@ namespace HeroTower.Player
             Quaternion startRot = transform.rotation;
 
             float durationFly = duration;
-            
+
             if (durationFly <= 0f)
             {
                 float distance = Vector2.Distance(startPos, targetPos);
@@ -48,10 +54,10 @@ namespace HeroTower.Player
                 switch (type)
                 {
                     case ProjectileTrajectoryType.Straight:
-                        await FlyStraightAsync(startPos, targetPos, duration, ct);
+                        await FlyStraightAsync(startPos, targetPos, durationFly, ct, ignoreTargetHeightOnStraightFlight);
                         break;
                     case ProjectileTrajectoryType.Arc:
-                        await FlyArcAsync(startPos, targetPos, duration, ct);
+                        await FlyArcAsync(startPos, targetPos, durationFly, ct);
                         break;
                 }
 
@@ -65,19 +71,44 @@ namespace HeroTower.Player
                 transform.rotation = startRot;
             }
         }
-        
-        private async UniTask FlyStraightAsync(Vector3 startPos, Vector3 targetPos, float duration, CancellationToken ct)
+
+        private async UniTask FlyStraightAsync(
+            Vector3 startPos,
+            Vector3 targetPos,
+            float duration,
+            CancellationToken ct,
+            bool ignoreTargetHeight)
         {
-            // Facing angle is constant for a straight line, so set it once up front.
-            float dx = targetPos.x - startPos.x;
-            float dy = targetPos.y - startPos.y;
-            float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+            Vector3 endPos = targetPos;
+
+            if (ignoreTargetHeight)
+            {
+                float releaseAngleDeg = transform.eulerAngles.z;
+                float releaseAngleRad = releaseAngleDeg * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(releaseAngleRad);
+                float dx = targetPos.x - startPos.x;
+
+                const float MinCosThreshold = 0.05f;
+
+                if (Mathf.Abs(cos) > MinCosThreshold)
+                {
+                    float totalDistance = dx / cos;
+                    var direction = new Vector3(cos, Mathf.Sin(releaseAngleRad), 0f);
+                    endPos = startPos + direction * totalDistance;
+                }
+            }
+            else
+            {
+                float dx = targetPos.x - startPos.x;
+                float dy = targetPos.y - startPos.y;
+                float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+            }
 
             await DOVirtual.Float(0f, 1f, duration, t =>
-                {
-                    transform.position = Vector3.Lerp(startPos, targetPos, t);
-                })
+            {
+                transform.position = Vector3.Lerp(startPos, endPos, t);
+            })
                 .SetEase(Ease.Linear)
                 .WithCancellation(ct);
         }
