@@ -17,17 +17,42 @@ MonoBehaviour:
   skinName: weapon/bow_1
   attackA:
     steps:
-    - animationName: bow_attacks_1
+    - animationName: bow_attacks_3
       hitEvents:
-      - delay: 0
+      - delay: 1.25
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
+        hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
+          type: 3}
+      - delay: 1.4
+        playTargetHurt: 1
+        feelType: 0
+        multiShotOnGroupTarget: 0
+        hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
+          type: 3}
+      - delay: 1.65
+        playTargetHurt: 1
+        feelType: 0
+        multiShotOnGroupTarget: 0
+        hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
+          type: 3}
+      - delay: 1.8
+        playTargetHurt: 1
+        feelType: 0
+        multiShotOnGroupTarget: 0
+        hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
+          type: 3}
+      - delay: 2
+        playTargetHurt: 1
+        feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 6704718609537345853, guid: 6aff01566de20bb429b61b485bdeb597,
           type: 3}
-        offset: {x: -0.826, y: 1.344, z: 0}
+        offset: {x: -0.536, y: 1.6, z: 0}
         delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
@@ -41,6 +66,24 @@ MonoBehaviour:
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 1
         autoDisableAfter: 0
+      worldTargetVfxEvents:
+      - vfxPrefab: {fileID: 6944547019773053556, guid: a2b6aebe2e5eea8479d6dcad4e828767,
+          type: 3}
+        delay: 0.9
+        worldOffset: {x: 0, y: 0, z: 0}
+        localRotation: {x: -35, y: 0, z: 0}
+        localScale: {x: 3.5, y: 3.5, z: 3.5}
+        autoDestroyAfter: 2.8
+      - vfxPrefab: {fileID: 5340149846625041611, guid: 5aee212fc00054d43acad97fa26b020d,
+          type: 3}
+        delay: 1.2
+        worldOffset: {x: 0, y: 0, z: 0}
+        localRotation: {x: -35, y: 0, z: 0}
+        localScale: {x: 2, y: 2, z: 2}
+        autoDestroyAfter: 2.5
+      audioEvents:
+      - clip: {fileID: 8300000, guid: 6edbdb82b7b30634ca92652272872a3c, type: 3}
+        delay: 0.5
       motion:
         enabled: 1
         mode: 2
@@ -53,7 +96,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
-      fallbackDuration: 0.6
+      fallbackDuration: 0.4
+    usesProjectileFlightTiming: 0
+    flyArrowPrefabOverride: {fileID: 0}
   attackB:
     steps:
     - animationName: bow_attacks_1
@@ -61,6 +106,7 @@ MonoBehaviour:
       - delay: 0
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 1
         hitVfxPrefab: {fileID: 7768003811861961310, guid: 1abc8213746370440aaf32c515c6f43a,
           type: 3}
       vfxEvents:
@@ -80,6 +126,10 @@ MonoBehaviour:
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 1
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents:
+      - clip: {fileID: 8300000, guid: 6edbdb82b7b30634ca92652272872a3c, type: 3}
+        delay: 0.5
       motion:
         enabled: 1
         mode: 2
@@ -93,8 +143,12 @@ MonoBehaviour:
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.6
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
   attackC:
     steps: []
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
   idleArrowPrefab: {fileID: 3660120805771435840, guid: f46079ed9b1765d468bc9c5b0ab6d7d2,
     type: 3}
   flyArrowPrefab: {fileID: 5747761592442519822, guid: 497f5d7b528e9764a8d66ee093ea7fdf,
@@ -103,4 +157,3 @@ MonoBehaviour:
     localPosition: {x: 2.56, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
-  multiShotOnGroupTarget: 1

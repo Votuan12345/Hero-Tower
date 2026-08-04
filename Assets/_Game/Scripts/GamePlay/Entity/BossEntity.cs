@@ -74,7 +74,12 @@ namespace HeroTower.Entities
             
             if(roarVFXObj != null) roarVFXObj.SetActive(false);
         }
-        
+
+        public void StopRoarVFXObj()
+        {
+            if(roarVFXObj != null) roarVFXObj.SetActive(false);
+        }
+
         private async UniTask PlayRoarVFXAsync(CancellationToken ct)
         {
             if (roarVFXObj != null)
@@ -87,6 +92,7 @@ namespace HeroTower.Entities
                 catch (OperationCanceledException)
                 {
                     if(roarVFXObj != null) roarVFXObj.SetActive(false);
+                    throw;
                 }
             }
         }
