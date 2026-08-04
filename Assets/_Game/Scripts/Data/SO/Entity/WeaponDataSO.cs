@@ -4,6 +4,8 @@ using HeroTower.Core;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using HeroTower.Player;
+
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -21,22 +23,38 @@ namespace HeroTower.Entities
         [Tooltip("Tên skin trong Spine, ví dụ: weapon/bow_1, weapon/sword_2")]
         public string skinName;
 
-        [Header("Arrow Sprite")]
-        [HideIf(nameof(IsHideArrowSprite))]
-        public Sprite arrowSprite;
-
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
         
-        [HideIf(nameof(IsHideArrowSprite))]
-        public ArrowIconTranform arrowIconInAttackA;
-        [HideIf(nameof(IsHideArrowSprite))]
-        public ArrowIconTranform arrowIconInAttackB;
-        
-        public WeaponAttackSequence GetAttackSequence(bool isAttackA) => isAttackA ? attackA : attackB;
+        [Header("Attack Sequence — Boss")]
+        public WeaponAttackSequence attackC = new();
 
-        private bool IsHideArrowSprite => weaponType != WeaponType.Bow;
+        [Header("Arrow Prefabs")]
+        [HideIf(nameof(IsHideArrowFields))]
+        public GameObject idleArrowPrefab;
+        [HideIf(nameof(IsHideArrowFields))]
+        public ArrowProjectile flyArrowPrefab;
+        [HideIf(nameof(IsHideArrowFields))]
+        [Tooltip("Áp dụng chung cho cả prefab Idle và Fly.")]
+        public ArrowIconTranform arrowTransform;
+
+        [Header("Bow — Multi Target")]
+        [ShowIf(nameof(IsShowMultiShot))]
+        [Tooltip("Khi node có nhiều enemy, bắn đồng thời nhiều mũi tên (mỗi mũi nhắm 1 enemy) thay vì chỉ nhắm 1 điểm chung.")]
+        public bool multiShotOnGroupTarget;
+
+        private bool IsShowMultiShot => weaponType == WeaponType.Bow;
+
+        public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
+        {
+            AttackVariant.A => attackA,
+            AttackVariant.B => attackB,
+            AttackVariant.C => attackC,
+            _ => attackA
+        };
+
+        private bool IsHideArrowFields => weaponType != WeaponType.Bow;
 
 #if UNITY_EDITOR
         private static string _attackSequenceClipboardJson;
@@ -51,8 +69,14 @@ namespace HeroTower.Entities
         private void CopyAttackB() => CopyAttackSequence(attackB);
 
         [Button("Paste To Attack B"), BoxGroup("Clipboard")]
-        private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack B");
+        private void PasteToAttackB() => PasteAttackSequence(ref attackB, "Paste Attack C");
 
+        [Button("Copy Attack C"), BoxGroup("Clipboard")]
+        private void CopyAttackC() => CopyAttackSequence(attackC);
+
+        [Button("Paste To Attack C"), BoxGroup("Clipboard")]
+        private void PasteToAttackC() => PasteAttackSequence(ref attackC, "Paste Attack C");
+        
         private static void CopyAttackSequence(WeaponAttackSequence sequence)
         {
             _attackSequenceClipboardJson = EditorJsonUtility.ToJson(sequence ?? new WeaponAttackSequence());
@@ -78,6 +102,7 @@ namespace HeroTower.Entities
         {
             SetFeelTypeByAttack(attackA, value);
             SetFeelTypeByAttack(attackB, value);
+            SetFeelTypeByAttack(attackC, value);
 
             UnityEditor.EditorUtility.SetDirty(this);
             AssetDatabase.SaveAssets();
@@ -193,6 +218,13 @@ namespace HeroTower.Entities
         private bool HideLocalPosFields => Hide || mode == WeaponAttackMotionMode.Stop;
     }
 
+    public enum AttackVariant
+    {
+        A,
+        B,
+        C
+    }
+    
     public enum WeaponAttackMotionMode
     {
         Tween,
@@ -204,8 +236,7 @@ namespace HeroTower.Entities
     public class AttackHitEvent
     {
         public const float DefaultDelay = 0.4f;
-
-        [Min(0f)]
+        
         [Tooltip("Delay tinh tu luc animation/step bat dau.")]
         public float delay = DefaultDelay;
 

@@ -15,12 +15,11 @@ MonoBehaviour:
   weaponType: 2
   tier: 3
   skinName: weapon/bow_3
-  arrowSprite: {fileID: 21300000, guid: d4e8353e38b8b7649ae526e84988b04e, type: 3}
   attackA:
     steps:
     - animationName: bow_attacks_1
       hitEvents:
-      - delay: 0.85
+      - delay: 0
         playTargetHurt: 1
         feelType: 0
         hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
@@ -29,20 +28,20 @@ MonoBehaviour:
       - vfxPrefab: {fileID: 2754827692365991042, guid: d6406cb9bf8371f4bb10ab83f905d276,
           type: 3}
         offset: {x: -0.826, y: 1.344, z: 0}
-        delay: 0.35
+        delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
-        autoDisableAfter: 0.4
+        autoDisableAfter: 0.6
       motion:
-        enabled: 0
-        mode: 0
-        delay: 0
+        enabled: 1
+        mode: 2
+        delay: 0.56
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
-        stopDuration: 0.1
+        stopDuration: 0.2
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
@@ -51,38 +50,49 @@ MonoBehaviour:
     steps:
     - animationName: bow_attacks_1
       hitEvents:
-      - delay: 0.85
+      - delay: 0
         playTargetHurt: 1
         feelType: 0
-        hitVfxPrefab: {fileID: 4122467182675905204, guid: 28b014901899a644fb68f69834a84779,
+        hitVfxPrefab: {fileID: 8749301836817810734, guid: 99567a64c2abf3c4d801da0da1da6fae,
           type: 3}
       vfxEvents:
-      - vfxPrefab: {fileID: 2754827692365991042, guid: d6406cb9bf8371f4bb10ab83f905d276,
+      - vfxPrefab: {fileID: 5728491956762678946, guid: 005a0611f7fdca345a8b31e4f975d621,
           type: 3}
         offset: {x: -0.826, y: 1.344, z: 0}
-        delay: 0.35
+        delay: 0.3
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
-        autoDisableAfter: 0.4
+        autoDisableAfter: 0.6
+      - vfxPrefab: {fileID: 7805503269499045521, guid: 80ce941b2854da643a6ea0c9840ddc9c,
+          type: 3}
+        offset: {x: -0.826, y: 1.344, z: 0}
+        delay: 0.85
+        localRotation: {x: 0, y: 125, z: 0}
+        localScale: {x: -1, y: 1, z: 1}
+        disableOnStepEnd: 1
+        autoDisableAfter: 0
       motion:
-        enabled: 0
-        mode: 0
-        delay: 0
+        enabled: 1
+        mode: 2
+        delay: 0.56
         localPosition: {x: 0, y: 0, z: 0}
         duration: 0.1
         ease: 6
         hiddenDuration: 0.1
-        stopDuration: 0.1
+        stopDuration: 0.2
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
-      fallbackDuration: 0.4
-  arrowIconInAttackA:
-    localPosition: {x: 1.33, y: -0.01, z: 0}
-    localRotation: {x: 0, y: 0, z: -94.806}
+      fallbackDuration: 0.6
+  attackC:
+    steps: []
+  idleArrowPrefab: {fileID: 3660120805771435840, guid: 04c9ca64b48355e4b85c7bb20b313feb,
+    type: 3}
+  flyArrowPrefab: {fileID: 5747761592442519822, guid: 6d6f0b58c4ce91e43890205ca8973de4,
+    type: 3}
+  arrowTransform:
+    localPosition: {x: 2.56, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackB:
-    localPosition: {x: 1.33, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: -80.936}
-    localScale: {x: 1, y: 1, z: 1}
+  multiShotOnGroupTarget: 1

@@ -80,6 +80,64 @@ MonoBehaviour:
       fallbackDuration: 0.4
   attackB:
     steps:
+    - animationName: sword_attacks_2/sword_attacks_2_3
+      hitEvents:
+      - delay: 0.2
+        playTargetHurt: 1
+        feelType: 0
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 4710858225836091091, guid: 87bc977b327040048a44b0106764a8fd,
+          type: 3}
+        offset: {x: -1.23, y: 1.1, z: 0}
+        delay: 0.13
+        localRotation: {x: 0, y: -90, z: -45}
+        localScale: {x: -1, y: 1, z: 1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_3
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        feelType: 0
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 4710858225836091091, guid: 87bc977b327040048a44b0106764a8fd,
+          type: 3}
+        offset: {x: -1.4, y: 1.4, z: 0}
+        delay: 0.22
+        localRotation: {x: 45, y: 0, z: 0}
+        localScale: {x: -1, y: 1, z: -1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      fallbackDuration: 0.4
+  attackC:
+    steps:
     - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
       hitEvents: []
       vfxEvents: []
@@ -98,7 +156,7 @@ MonoBehaviour:
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
       hitEvents:
-      - delay: 0.35
+      - delay: 0.4
         playTargetHurt: 1
         feelType: 0
         hitVfxPrefab: {fileID: 0}
@@ -161,9 +219,9 @@ MonoBehaviour:
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 4710858225836091091, guid: 87bc977b327040048a44b0106764a8fd,
           type: 3}
-        offset: {x: -0.92, y: 1.16, z: 0}
-        delay: 0.18
-        localRotation: {x: 45, y: 0, z: 0}
+        offset: {x: -1.23, y: 1.1, z: 0}
+        delay: 0.12
+        localRotation: {x: 0, y: -90, z: -45}
         localScale: {x: -1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
@@ -253,6 +311,10 @@ MonoBehaviour:
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
   arrowIconInAttackB:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  arrowIconInAttackC:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}

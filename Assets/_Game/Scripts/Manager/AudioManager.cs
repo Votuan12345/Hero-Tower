@@ -63,7 +63,8 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxTeleport;
     public AudioClip sfxCoinAppear;
     public AudioClip sfxSwordBooster;
-    
+    public AudioClip sfxBowDraw;
+
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;
     [SerializeField] private AudioClip[] playerHurtClips;
@@ -179,6 +180,7 @@ public class AudioManager : Singleton<AudioManager>
         source.clip = clip;
         source.volume = Mathf.Clamp01(volume) * SoundVolume;
         source.loop = false;
+
         source.PlayOneShot(clip);
     }
 

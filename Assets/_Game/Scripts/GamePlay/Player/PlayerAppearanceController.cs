@@ -11,7 +11,6 @@ namespace HeroTower.Player
     public class PlayerAppearanceController : MonoBehaviour
     {
         [SerializeField] private SkeletonAnimation skeletonAnimation;
-        [SerializeField] private List<SpriteRenderer> arrowSpriteRenderers;
         
         private ClothesType _currentClothes = ClothesType.Original;
         private WeaponType  _currentWeapon  = WeaponType.Unarmed;
@@ -19,10 +18,8 @@ namespace HeroTower.Player
         private string      _currentClothesSkinName;
         private string      _currentWeaponSkinName;
         private bool        _isGodBlessing;
-        private bool _isCacheArrowIconTranform;
         
         private MeshRenderer _meshRenderer;
-        private Dictionary<GameObject, ArrowIconTranform> _arrowIconTransforms = new();
         
         public void Initialize(SkinDataSO defaultSkinData = null, WeaponDataSO defaultWeaponData = null)
         {
@@ -39,9 +36,7 @@ namespace HeroTower.Player
             _isGodBlessing  = false;
 
             if(_meshRenderer == null) _meshRenderer = skeletonAnimation.GetComponent<MeshRenderer>();
-            
-            CacheArrowIconTranform();
-            SetArrowSprite(defaultWeaponData);
+
             RebuildSkin();
         }
 
@@ -55,22 +50,8 @@ namespace HeroTower.Player
             _currentWeaponSkinName = weaponData != null
                 ? weaponData.GetSkinNameOrDefault()
                 : WeaponDataSO.GetDefaultSkinName(_currentWeapon);
-
-            SetArrowSprite(weaponData);
             
             RebuildSkin();
-        }
-
-        private void SetArrowSprite(WeaponDataSO weaponData)
-        {
-            if (weaponData != null && weaponData.arrowSprite != null && arrowSpriteRenderers != null && weaponData.weaponType == WeaponType.Bow)
-            {
-                foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
-                {
-                    if(arrowSpriteRenderer == null) continue;
-                    arrowSpriteRenderer.sprite = weaponData.arrowSprite;
-                }
-            }
         }
 
         public void SetClothes(ClothesType clothes)
@@ -100,15 +81,6 @@ namespace HeroTower.Player
             {
                 _meshRenderer.sortingLayerName = layerSortingName;
                 _meshRenderer.sortingOrder = orderInLayer;
-            }
-
-            if (arrowSpriteRenderers == null) return;
-
-            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
-            {
-                if (arrowSpriteRenderer == null) continue;
-                arrowSpriteRenderer.sortingLayerName = layerSortingName;
-                arrowSpriteRenderer.sortingOrder = orderInLayer;
             }
         }
 
@@ -148,56 +120,6 @@ namespace HeroTower.Player
                 target.AddSkin(skin);
             else
                 GameLogger.LogWarning($"[Appearance] Skin not found: '{skinName}'");
-        }
-
-        private void CacheArrowIconTranform()
-        {
-            if (_isCacheArrowIconTranform || arrowSpriteRenderers == null) return;
-            
-            _isCacheArrowIconTranform = true;
-            
-            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
-            {
-                if (arrowSpriteRenderer == null) continue;
-                if (!_arrowIconTransforms.ContainsKey(arrowSpriteRenderer.gameObject))
-                {
-                    var transformData = new ArrowIconTranform
-                    {
-                        localPosition = arrowSpriteRenderer.transform.localPosition,
-                        localRotation = arrowSpriteRenderer.transform.localRotation.eulerAngles,
-                        localScale = arrowSpriteRenderer.transform.localScale
-                    };
-                    _arrowIconTransforms.Add(arrowSpriteRenderer.gameObject, transformData);
-                }
-            }
-        }
-        
-        public void SetArrowIconTranform(ArrowIconTranform value)
-        {
-            CacheArrowIconTranform();
-            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
-            {
-                if (arrowSpriteRenderer == null) continue;
-                arrowSpriteRenderer.transform.localPosition = value.localPosition;
-                arrowSpriteRenderer.transform.localRotation = Quaternion.Euler(value.localRotation);
-                arrowSpriteRenderer.transform.localScale = value.localScale;
-            }
-        }
-
-        public void ResetArrowIconTranform()
-        {
-            if(arrowSpriteRenderers == null) return;
-            
-            foreach (var arrowSpriteRenderer in arrowSpriteRenderers)
-            {
-                if (arrowSpriteRenderer == null) continue;
-                if (_arrowIconTransforms.TryGetValue(arrowSpriteRenderer.gameObject, out var transformData))
-                {
-                    arrowSpriteRenderer.transform.localPosition = transformData.localPosition;
-                    arrowSpriteRenderer.transform.localRotation = Quaternion.Euler(transformData.localRotation);
-                    arrowSpriteRenderer.transform.localScale = transformData.localScale;
-                }
-            }
         }
     }
 }

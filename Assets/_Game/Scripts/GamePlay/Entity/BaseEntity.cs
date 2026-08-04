@@ -64,7 +64,8 @@ namespace HeroTower.Entities
         public event System.Action<bool> VisibilityChanged;
 
         public virtual bool IsDecorTarget => true;
-        
+        public virtual Vector3 GetAttackTargetPosition() => transform.position + Vector3.up * ((GetDisplayHeight() / 2f) - 0.25f);
+
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
     
         // ─── State ───────────────────────────────────────────────────────────────
