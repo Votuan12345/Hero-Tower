@@ -15,7 +15,6 @@ MonoBehaviour:
   weaponType: 1
   tier: 1
   skinName: weapon/sword_1
-  arrowSprite: {fileID: 0}
   attackA:
     steps:
     - animationName: sword_attacks_1
@@ -23,6 +22,7 @@ MonoBehaviour:
       - delay: 0.9
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 3719681470559685574, guid: 061370f822d0a0b4899616f688a34b65,
@@ -57,6 +57,7 @@ MonoBehaviour:
         localScale: {x: 1.5, y: 1.5, z: 1.5}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      audioEvents: []
       motion:
         enabled: 1
         mode: 2
@@ -85,6 +86,7 @@ MonoBehaviour:
       - delay: 0.2
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 83946554675713485, guid: b437ae857ea6fd14bb1811680e021b3b,
@@ -95,6 +97,7 @@ MonoBehaviour:
         localScale: {x: -1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -113,6 +116,7 @@ MonoBehaviour:
       - delay: 0.3
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 83946554675713485, guid: b437ae857ea6fd14bb1811680e021b3b,
@@ -123,6 +127,7 @@ MonoBehaviour:
         localScale: {x: -1, y: 1, z: -1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -141,6 +146,7 @@ MonoBehaviour:
     - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
       hitEvents: []
       vfxEvents: []
+      audioEvents: []
       motion:
         enabled: 1
         mode: 0
@@ -159,8 +165,10 @@ MonoBehaviour:
       - delay: 0.4
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 0}
       vfxEvents: []
+      audioEvents: []
       motion:
         enabled: 1
         mode: 1
@@ -249,6 +257,7 @@ MonoBehaviour:
         localScale: {x: 1.5, y: 1.5, z: 1.5}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      audioEvents: []
       motion:
         enabled: 1
         mode: 2
@@ -275,8 +284,10 @@ MonoBehaviour:
       - delay: 0.8
         playTargetHurt: 1
         feelType: 0
+        multiShotOnGroupTarget: 0
         hitVfxPrefab: {fileID: 0}
       vfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 1
@@ -293,6 +304,7 @@ MonoBehaviour:
     - animationName: sword_attacks_2/sword_attacks_2_5
       hitEvents: []
       vfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -306,15 +318,10 @@ MonoBehaviour:
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.4
-  arrowIconInAttackA:
+  idleArrowPrefab: {fileID: 0}
+  flyArrowPrefab: {fileID: 0}
+  arrowTransform:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackB:
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackC:
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 1, y: 1, z: 1}
+  multiShotOnGroupTarget: 0

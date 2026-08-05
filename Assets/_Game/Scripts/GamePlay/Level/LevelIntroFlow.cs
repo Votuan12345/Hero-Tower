@@ -267,6 +267,7 @@ namespace HeroTower.Level
                     if (entity is BossEntity boss)
                     {
                         boss.PlayIdle();
+                        boss.StopRoarVFXObj();
                     }
                 }
 

@@ -132,22 +132,25 @@ namespace HeroTower.Player
             _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(isBoss);
 
             bool useGroupShot = player.CurrentWeapon == WeaponType.Bow
-                         && player.CurrentWeaponData != null
-                         && player.CurrentWeaponData.multiShotOnGroupTarget
-                         && enemies.Count > 1;
+                                && enemies.Count > 1
+                                && player.WillUseGroupShotAttack(isBoss);
 
+            var nodePosition = _targetNode.transform.position;
+            
             if (useGroupShot)
             {
                 var targets = enemies.Select(e => e.GetAttackTargetPosition()).ToList();
-                await player.PlayGroupAttackAsync(ct, targets, _targetNode.transform.position, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
+                await player.PlayGroupAttackAsync(ct, targets, nodePosition, ProjectileTrajectoryType.Straight, 
+                    TriggerPlayerHitAsync, isBoss, worldEffectAnchor: nodePosition);
             }
             else
             {
                 var targetPos = enemies.Count > 0
                     ? enemies[0].GetAttackTargetPosition()
-                    : _targetNode.transform.position;
+                    : nodePosition;
 
-                await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, isBoss);
+                await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, 
+                    TriggerPlayerHitAsync, isBoss, worldEffectAnchor: nodePosition);
             }
 
             if (ct.IsCancellationRequested) return;

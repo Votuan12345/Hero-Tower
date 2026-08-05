@@ -46,7 +46,7 @@ namespace HeroTower.Player
         private Vector3 _teleportScale;
 
         private GameObject _currentIdleArrowInstance;
-        private ObjectPool<ArrowProjectile> _currentFlyArrowPool;
+        private readonly Dictionary<ArrowProjectile, ObjectPool<ArrowProjectile>> _flyArrowPoolsByPrefab = new();
         private ArrowIconTranform _currentArrowTransform;
 
         public static string GetDefaultAttackAnim(WeaponType weapon, bool isA) => weapon switch
@@ -60,7 +60,7 @@ namespace HeroTower.Player
 
         public void PlayIdle() => PlayLoop(AnimIdle);
         public void PlayMove() => PlayLoop(AnimMove);
-
+        
         public async UniTask PlayAttackAsync(
             WeaponDataSO weaponData,
             AttackVariant variant,
@@ -415,6 +415,7 @@ namespace HeroTower.Player
             WeaponDataSO weaponData,
             AttackVariant variant,
             IReadOnlyList<Vector3> targetPositions,
+            ArrowProjectile flyArrowPrefab,
             ProjectileTrajectoryType arrowType,
             Vector3 durationReferencePosition,
             CancellationToken ct,
@@ -427,8 +428,6 @@ namespace HeroTower.Player
             ShowIdleArrow(false);
             ShowFlyArrow(false);
 
-            ShowSFXDrawBowAync(ct).Forget();
-
             void OnSpineEvent(TrackEntry entry, Spine.Event e)
             {
                 if(e.Data.Name == "arrow_appear")
@@ -437,7 +436,9 @@ namespace HeroTower.Player
                 }
                 else if (e.Data.Name == "arrow_release")
                 {
-                    if (moveArrow == null || idleArrow == null || _currentFlyArrowPool == null
+                    var pool = GetOrCreateFlyArrowPool(flyArrowPrefab);
+                    
+                    if (moveArrow == null || idleArrow == null || pool == null
                         || targetPositions == null || targetPositions.Count == 0)
                         return;
 
@@ -448,11 +449,11 @@ namespace HeroTower.Player
                     moveArrow.transform.rotation = idleArrow.transform.rotation;
                     moveArrow.transform.localScale = idleArrow.transform.localScale;
 
-                    var firstArrow = _currentFlyArrowPool.Get();
+                    var firstArrow = pool.Get();
                     ApplyArrowTransform(firstArrow.transform, _currentArrowTransform);
-                    var flightDuration = firstArrow.GetFlightDuration(durationReferencePosition);
+                    var flightDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
 
-                    FireArrowGroup(firstArrow, targetPositions, arrowType, flightDuration, ct);
+                    FireArrowGroup(pool, firstArrow, targetPositions, arrowType, flightDuration, ct);
                     onArrowReleased?.Invoke(flightDuration, ct);
                 }
             }
@@ -475,22 +476,24 @@ namespace HeroTower.Player
             }
         }
 
-        private void FireArrowGroup(ArrowProjectile firstArrow, IReadOnlyList<Vector3> targetPositions, 
+        private void FireArrowGroup(ObjectPool<ArrowProjectile> pool, 
+            ArrowProjectile firstArrow, IReadOnlyList<Vector3> targetPositions, 
             ProjectileTrajectoryType arrowType, float flightDuration, CancellationToken ct)
         {
-            FlyAndReleaseAsync(firstArrow, targetPositions[0], arrowType, flightDuration, ct).Forget();
+            FlyAndReleaseAsync(pool, firstArrow, targetPositions[0], arrowType, flightDuration, ct).Forget();
 
             for (var i = 1; i < targetPositions.Count; i++)
             {
-                var arrow = _currentFlyArrowPool?.Get();
+                var arrow = pool.Get();
                 if (arrow == null) break;
 
                 ApplyArrowTransform(arrow.transform, _currentArrowTransform);
-                FlyAndReleaseAsync(arrow, targetPositions[i], arrowType, flightDuration, ct).Forget();
+                FlyAndReleaseAsync(pool, arrow, targetPositions[i], arrowType, flightDuration, ct).Forget();
             }
         }
 
         private async UniTaskVoid FlyAndReleaseAsync(
+            ObjectPool<ArrowProjectile> pool,
             ArrowProjectile arrow,
             Vector3 targetPos,
             ProjectileTrajectoryType type,
@@ -507,7 +510,7 @@ namespace HeroTower.Player
             }
             finally
             {
-                _currentFlyArrowPool?.Release(arrow);  
+                pool?.Release(arrow);  
             }
         }
 
@@ -584,7 +587,7 @@ namespace HeroTower.Player
         public void SetWeaponArrowVisual(WeaponDataSO weaponData)
         {
             DestroyIdleArrowInstance();
-            DisposeFlyArrowPool();
+            DisposeAllFlyArrowPools();
 
             _currentArrowTransform = weaponData?.arrowTransform;
 
@@ -597,32 +600,7 @@ namespace HeroTower.Player
                 ApplyArrowTransform(_currentIdleArrowInstance.transform, _currentArrowTransform);
             }
 
-            if (weaponData.flyArrowPrefab != null && moveArrow != null)
-            {
-                _currentFlyArrowPool = new ObjectPool<ArrowProjectile>(
-                    weaponData.flyArrowPrefab,
-                    moveArrow.transform,
-                    prewarm: 2);
-            }
-
             moveArrow?.SetActive(false);
-        }
-
-        private async UniTask ShowSFXDrawBowAync(CancellationToken ct)
-        {
-            try
-            {
-                await UniTask.Delay(TimeSpan.FromSeconds(0.5f), cancellationToken: ct);
-                ShowSFXDrawBow();
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        private void ShowSFXDrawBow()
-        {
-            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxBowDraw);
         }
 
         private void DestroyIdleArrowInstance()
@@ -632,12 +610,25 @@ namespace HeroTower.Player
             _currentIdleArrowInstance = null;
         }
 
-        private void DisposeFlyArrowPool()
+        private void DisposeAllFlyArrowPools()
         {
-            _currentFlyArrowPool?.Dispose();
-            _currentFlyArrowPool = null;
+            foreach (var pool in _flyArrowPoolsByPrefab.Values)
+                pool?.Dispose();
+            _flyArrowPoolsByPrefab.Clear();
         }
 
+        private ObjectPool<ArrowProjectile> GetOrCreateFlyArrowPool(ArrowProjectile prefab)
+        {
+            if (prefab == null) return null;
+
+            if (_flyArrowPoolsByPrefab.TryGetValue(prefab, out var pool) && pool != null)
+                return pool;
+
+            pool = new ObjectPool<ArrowProjectile>(prefab, moveArrow != null ? moveArrow.transform : transform, prewarm: 2);
+            _flyArrowPoolsByPrefab[prefab] = pool;
+            return pool;
+        }
+        
         private static void ApplyArrowTransform(Transform target, ArrowIconTranform data)
         {
             if (target == null) return;
@@ -659,7 +650,7 @@ namespace HeroTower.Player
         public void Dispose()
         {
             DestroyIdleArrowInstance();
-            DisposeFlyArrowPool();
+            DisposeAllFlyArrowPools();
         }
 
         private static Color GetSkeletonColor(Skeleton skeleton)

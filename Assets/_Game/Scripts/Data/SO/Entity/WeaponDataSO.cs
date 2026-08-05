@@ -39,11 +39,6 @@ namespace HeroTower.Entities
         [Tooltip("Áp dụng chung cho cả prefab Idle và Fly.")]
         public ArrowIconTranform arrowTransform;
 
-        [Header("Bow — Multi Target")]
-        [ShowIf(nameof(IsShowMultiShot))]
-        [Tooltip("Khi node có nhiều enemy, bắn đồng thời nhiều mũi tên (mỗi mũi nhắm 1 enemy) thay vì chỉ nhắm 1 điểm chung.")]
-        public bool multiShotOnGroupTarget;
-
         private bool IsShowMultiShot => weaponType == WeaponType.Bow;
 
         public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
@@ -54,6 +49,12 @@ namespace HeroTower.Entities
             _ => attackA
         };
 
+        public ArrowProjectile GetFlyArrowPrefab(AttackVariant variant)
+        {
+            var sequence = GetAttackSequence(variant);
+            return sequence?.flyArrowPrefabOverride != null ? sequence.flyArrowPrefabOverride : flyArrowPrefab;
+        }
+        
         private bool IsHideArrowFields => weaponType != WeaponType.Bow;
 
 #if UNITY_EDITOR
@@ -147,6 +148,14 @@ namespace HeroTower.Entities
     {
         public List<WeaponAttackStep> steps = new();
 
+        [Header("Bow — Projectile Timing")]
+        [Tooltip("true = hit trigger theo lúc ArrowProjectile bay tới đích (như attackA/B bắn cung thường). " +
+                 "false = hit trigger theo hitEvents.delay như Sword/Unarmed — dùng cho đòn không bắn 1 mũi tên thật (VD: mưa tên VFX).")]
+        public bool usesProjectileFlightTiming = true;
+
+        [Tooltip("Để trống = dùng flyArrowPrefab mặc định của WeaponDataSO. Set riêng nếu đòn này cần hình dáng mũi tên khác.")]
+        public ArrowProjectile flyArrowPrefabOverride;
+
         public bool HasSteps => steps != null && steps.Count > 0;
     }
 
@@ -161,7 +170,13 @@ namespace HeroTower.Entities
 
         [Tooltip("Các VFX bật theo delay tính từ lúc animation step bắt đầu.")]
         public List<WeaponAttackVFXEvent> vfxEvents = new();
-
+        
+        [Tooltip("VFX spawn tại 1 vị trí world cố định (node/target hiện tại), không phụ thuộc offset theo player như vfxEvents thường.")]
+        public List<WeaponAttackWorldVFXEvent> worldTargetVfxEvents = new();
+        
+        [Tooltip("Các âm thanh phát theo delay tính từ lúc animation step bắt đầu.")]
+        public List<WeaponAttackAudioEvent> audioEvents = new();
+        
         [Tooltip("Optional: di chuyển model local trong step này. Dùng cho attack đặc biệt, root Player không di chuyển.")]
         public WeaponAttackMotion motion = new();
 
@@ -247,6 +262,9 @@ namespace HeroTower.Entities
         [Tooltip("Combo = tự động lấy preset theo thứ tự hit (Hit1/Hit2/Hit3.../Finisher). Type khác = lấy preset riêng theo type, không phụ thuộc thứ tự.")]
         public CombatFeelSequenceType feelType = CombatFeelSequenceType.Combo;
 
+        [Tooltip("Bow: bắn nhiều mũi tên đồng thời khi node có nhiều enemy, thay vì chỉ nhắm 1 điểm chung.")]
+        public bool multiShotOnGroupTarget;
+        
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
     }
@@ -265,6 +283,34 @@ namespace HeroTower.Entities
 
         [Tooltip("0 = không tự tắt. > 0 thì VFX tự tắt sau số giây này, tính từ lúc được bật.")]
         public float autoDisableAfter;
+    }
+    
+    [System.Serializable]
+    public class WeaponAttackWorldVFXEvent
+    {
+        public GameObject vfxPrefab;
+
+        [Min(0f)]
+        [Tooltip("Delay tính từ lúc animation step bắt đầu.")]
+        public float delay;
+
+        [Tooltip("Cộng thêm vào vị trí world anchor (node/target), dùng để chỉnh cao/thấp nếu cần.")]
+        public Vector3 worldOffset;
+        public Vector3 localRotation;
+        public Vector3 localScale = Vector3.one;
+        
+        [Tooltip("0 = không tự huỷ — VFX tự lo vòng đời của chính nó (Stop Action trên Particle System, v.v.).")]
+        public float autoDestroyAfter;
+    }
+    
+    [System.Serializable]
+    public class WeaponAttackAudioEvent
+    {
+        public AudioClip clip;
+
+        [Min(0f)]
+        [Tooltip("Delay tính từ lúc animation step bắt đầu.")]
+        public float delay;
     }
 
     [System.Serializable]
