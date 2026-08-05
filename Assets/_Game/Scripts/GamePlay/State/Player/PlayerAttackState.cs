@@ -129,29 +129,13 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteWinSequence(bool isBoss, CancellationToken ct)
         {
-            _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(isBoss);
-
-            bool useGroupShot = player.CurrentWeapon == WeaponType.Bow
-                                && enemies.Count > 1
-                                && player.WillUseGroupShotAttack(isBoss);
-
-            var nodePosition = _targetNode.transform.position;
+            AttackVariant? forcedVariant = isBoss ? AttackVariant.C : null;
+            _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(forcedVariant);
             
-            if (useGroupShot)
-            {
-                var targets = enemies.Select(e => e.GetAttackTargetPosition()).ToList();
-                await player.PlayGroupAttackAsync(ct, targets, nodePosition, ProjectileTrajectoryType.Straight, 
-                    TriggerPlayerHitAsync, isBoss, worldEffectAnchor: nodePosition);
-            }
-            else
-            {
-                var targetPos = enemies.Count > 0
-                    ? enemies[0].GetAttackTargetPosition()
-                    : nodePosition;
-
-                await player.PlayAttackAsync(ct, targetPos, ProjectileTrajectoryType.Straight, 
-                    TriggerPlayerHitAsync, isBoss, worldEffectAnchor: nodePosition);
-            }
+            var nodePosition = _targetNode.transform.position;
+            var targetPositions = enemies.Select(e => e.GetAttackTargetPosition()).ToList();
+            
+            await player.PlayAttackAsync(ct, targetPositions, nodePosition, ProjectileTrajectoryType.Straight, TriggerPlayerHitAsync, forcedVariant);
 
             if (ct.IsCancellationRequested) return;
 
