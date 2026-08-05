@@ -1,6 +1,6 @@
 {
 "skeleton": {
-	"hash": "QupzNK/bBfI",
+	"hash": "naLYmOVD1OA",
 	"spine": "4.2.43",
 	"x": -345.42,
 	"y": -27.89,
@@ -274,6 +274,10 @@
 		}
 	}
 ],
+"events": {
+	"roar_end": {},
+	"roar_start": {}
+},
 "animations": {
 	"die": {
 		"slots": {
@@ -2327,7 +2331,11 @@
 					{ "time": 1.9667 }
 				]
 			}
-		}
+		},
+		"events": [
+			{ "time": 0.4, "name": "roar_start" },
+			{ "time": 1.6333, "name": "roar_end" }
+		]
 	}
 }
 }

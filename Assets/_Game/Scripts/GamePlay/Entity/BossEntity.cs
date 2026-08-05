@@ -16,8 +16,6 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.Boss;
 
         [SerializeField] private float roarDuration = 1f;
-        [SerializeField] private GameObject roarVFXObj;
-        [SerializeField] private float delayBeforeRoarVFX = 0.2f;
         
         private BossEntityDataSO _bossData;
 
@@ -25,8 +23,6 @@ namespace HeroTower.Entities
         {
             base.Initialize(data, node, overridePower, orderIndex, stopOffsetOverride);
             _bossData = data;
-            
-            if(roarVFXObj != null) roarVFXObj.SetActive(false);
         }
         
         public override void OnDefeated(bool raiseEvent = true)
@@ -59,52 +55,28 @@ namespace HeroTower.Entities
             
             if (_bossSpineAnimator != null)
             {
-                PlayRoarVFXAsync(ct).Forget();
                 await _bossSpineAnimator.PlayRoarAsync(ct);
             }
             else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
-            
-            if(roarVFXObj != null) roarVFXObj.SetActive(false);
         }
 
         public void StopRoarVFXObj()
         {
-            if(roarVFXObj != null) roarVFXObj.SetActive(false);
-        }
-
-        private async UniTask PlayRoarVFXAsync(CancellationToken ct)
-        {
-            if (roarVFXObj != null)
-            {
-                try
-                {
-                    await UniTask.Delay(TimeSpan.FromSeconds(delayBeforeRoarVFX), cancellationToken: ct);
-                    roarVFXObj.SetActive(true);
-                }
-                catch (OperationCanceledException)
-                {
-                    if(roarVFXObj != null) roarVFXObj.SetActive(false);
-                    throw;
-                }
-            }
+            _bossSpineAnimator.ShowSpineRoarObject(false);
         }
 
         private async UniTask TestRoarAnim(CancellationToken ct)
         {
             if (_bossSpineAnimator != null)
             {
-                PlayRoarVFXAsync(ct).Forget();
                 await _bossSpineAnimator.PlayRoarAsync(ct);
             }
             else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
-            
-            if(roarVFXObj != null) roarVFXObj.SetActive(false);
         }
         
         [Button("Test Play Roar")]
         private void TestPlayRoar()
         {
-            if(roarVFXObj != null) roarVFXObj.SetActive(false);
             _bossSpineAnimator.ResetToIdle();
             
             TestRoarAnim(CancellationToken.None).Forget();
