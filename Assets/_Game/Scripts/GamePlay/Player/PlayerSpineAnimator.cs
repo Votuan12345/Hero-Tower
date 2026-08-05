@@ -414,10 +414,10 @@ namespace HeroTower.Player
         public async UniTask PlayBowAttackAsync(
             WeaponDataSO weaponData,
             AttackVariant variant,
-            IReadOnlyList<Vector3> targetPositions,
+            IReadOnlyList<ArrowShotTarget> shots,
             ArrowProjectile flyArrowPrefab,
-            ProjectileTrajectoryType arrowType,
             Vector3 durationReferencePosition,
+            ProjectileTrajectoryType arrowType,
             CancellationToken ct,
 
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
@@ -439,7 +439,7 @@ namespace HeroTower.Player
                     var pool = GetOrCreateFlyArrowPool(flyArrowPrefab);
                     
                     if (moveArrow == null || idleArrow == null || pool == null
-                        || targetPositions == null || targetPositions.Count == 0)
+                        || shots == null || shots.Count == 0)
                         return;
 
                     ShowIdleArrow(false);
@@ -451,10 +451,9 @@ namespace HeroTower.Player
 
                     var firstArrow = pool.Get();
                     ApplyArrowTransform(firstArrow.transform, _currentArrowTransform);
-                    var flightDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
+                    var baseDuration  = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
 
-                    FireArrowGroup(pool, firstArrow, targetPositions, arrowType, flightDuration, ct);
-                    onArrowReleased?.Invoke(flightDuration, ct);
+                    FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, onArrowReleased, ct).Forget();
                 }
             }
 
@@ -476,19 +475,29 @@ namespace HeroTower.Player
             }
         }
 
-        private void FireArrowGroup(ObjectPool<ArrowProjectile> pool, 
-            ArrowProjectile firstArrow, IReadOnlyList<Vector3> targetPositions, 
-            ProjectileTrajectoryType arrowType, float flightDuration, CancellationToken ct)
+        private async UniTaskVoid FireArrowVolleyAsync(
+            ObjectPool<ArrowProjectile> pool,
+            ArrowProjectile firstArrow,
+            IReadOnlyList<ArrowShotTarget> shots,
+            float baseDuration,
+            ProjectileTrajectoryType arrowType,
+            Action<float, CancellationToken> onArrowReleased,
+            CancellationToken ct)
         {
-            FlyAndReleaseAsync(pool, firstArrow, targetPositions[0], arrowType, flightDuration, ct).Forget();
-
-            for (var i = 1; i < targetPositions.Count; i++)
+            for (var i = 0; i < shots.Count; i++)
             {
-                var arrow = pool.Get();
-                if (arrow == null) break;
+                var shot = shots[i];
+                var arrow = i == 0 ? firstArrow : pool.Get();
 
-                ApplyArrowTransform(arrow.transform, _currentArrowTransform);
-                FlyAndReleaseAsync(pool, arrow, targetPositions[i], arrowType, flightDuration, ct).Forget();
+                if (i > 0)
+                    ApplyArrowTransform(arrow.transform, _currentArrowTransform);
+
+                var duration = baseDuration * Mathf.Max(0.01f, shot.DurationMultiplier);
+
+                FlyAndReleaseAsync(pool, arrow, shot.Position, duration, arrowType, shot.LateralOffset, ct).Forget();
+
+                if (shot.TriggersHit)
+                    onArrowReleased?.Invoke(duration, ct);
             }
         }
 
@@ -496,14 +505,15 @@ namespace HeroTower.Player
             ObjectPool<ArrowProjectile> pool,
             ArrowProjectile arrow,
             Vector3 targetPos,
-            ProjectileTrajectoryType type,
             float duration,
+            ProjectileTrajectoryType type,
+            float lateralOffset,
             CancellationToken ct)
         {
             try
             {
                 arrow.gameObject.SetActive(true);
-                await arrow.FlyToAsync(targetPos, type, duration, ct, ignoreTargetHeightOnStraightFlight: true);
+                await arrow.FlyToAsync(targetPos, type, duration, ct, ignoreTargetHeightOnStraightFlight: true, lateralOffset: lateralOffset);
             }
             catch (OperationCanceledException)
             {

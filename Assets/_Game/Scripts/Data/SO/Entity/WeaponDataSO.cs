@@ -240,6 +240,13 @@ namespace HeroTower.Entities
         C
     }
     
+    public enum BowShotMode
+    {
+        Single,
+        GroupPerEnemy,
+        ConvergingVolley
+    }
+    
     public enum WeaponAttackMotionMode
     {
         Tween,
@@ -261,12 +268,30 @@ namespace HeroTower.Entities
         [Header("Feel")]
         [Tooltip("Combo = tự động lấy preset theo thứ tự hit (Hit1/Hit2/Hit3.../Finisher). Type khác = lấy preset riêng theo type, không phụ thuộc thứ tự.")]
         public CombatFeelSequenceType feelType = CombatFeelSequenceType.Combo;
-
-        [Tooltip("Bow: bắn nhiều mũi tên đồng thời khi node có nhiều enemy, thay vì chỉ nhắm 1 điểm chung.")]
-        public bool multiShotOnGroupTarget;
         
+        [Header("Bow — Shot Mode")]
+        public BowShotMode shotMode = BowShotMode.Single;
+
+        [ShowIf(nameof(IsConvergingVolley))]
+        [Min(1)]
+        [Tooltip("Số mũi tên bắn cùng lúc vào 1 điểm hội tụ.")]
+        public int multiShotCount = 3;
+
+        [ShowIf(nameof(IsConvergingVolley))]
+        [Range(0f, 0.9f)]
+        [Tooltip("Độ lệch tốc độ giữa các mũi tên trong loạt hội tụ. 0 = mọi mũi cùng tốc độ. Mũi CUỐI luôn bay đúng tốc độ gốc (chậm nhất, tới sau cùng, tất định).")]
+        public float multiShotDurationSpread = 0.3f;
+
+        [ShowIf(nameof(IsMultiShot))]
+        [Min(0f)]
+        [Tooltip("Khoảng lệch ngang (world units) giữa các mũi tên trong 1 loạt, tính vuông góc với hướng bắn ban đầu. Dùng để tránh mũi tên chồng khít lên nhau khi bay thẳng cùng 1 hướng (ignoreTargetHeightOnStraightFlight).")]
+        public float multiShotLateralSpacing = 0.35f;
+
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
+
+        private bool IsConvergingVolley => shotMode == BowShotMode.ConvergingVolley;
+        private bool IsMultiShot => shotMode == BowShotMode.GroupPerEnemy || shotMode == BowShotMode.ConvergingVolley;
     }
 
     [System.Serializable]

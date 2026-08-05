@@ -22,31 +22,46 @@ MonoBehaviour:
       - delay: 1.25
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.4
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.65
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.8
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 2
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
@@ -106,7 +121,10 @@ MonoBehaviour:
       - delay: 0
         playTargetHurt: 1
         feelType: 0
-        multiShotOnGroupTarget: 1
+        shotMode: 1
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
@@ -146,7 +164,52 @@ MonoBehaviour:
     usesProjectileFlightTiming: 1
     flyArrowPrefabOverride: {fileID: 0}
   attackC:
-    steps: []
+    steps:
+    - animationName: bow_attacks_1
+      hitEvents:
+      - delay: 0
+        playTargetHurt: 1
+        feelType: 0
+        shotMode: 2
+        multiShotCount: 5
+        multiShotDurationSpread: 0.55
+        multiShotLateralSpacing: 0.5
+        hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
+          type: 3}
+      vfxEvents:
+      - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
+          type: 3}
+        offset: {x: -0.826, y: 1.344, z: 0}
+        delay: 0.4
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.6
+      - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
+          type: 3}
+        offset: {x: -0.826, y: 1.344, z: 0}
+        delay: 0.85
+        localRotation: {x: 0, y: 125, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+        disableOnStepEnd: 1
+        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents:
+      - clip: {fileID: 8300000, guid: 6edbdb82b7b30634ca92652272872a3c, type: 3}
+        delay: 0.5
+      motion:
+        enabled: 1
+        mode: 2
+        delay: 0.56
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.2
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      fallbackDuration: 0.6
     usesProjectileFlightTiming: 1
     flyArrowPrefabOverride: {fileID: 0}
   idleArrowPrefab: {fileID: 3660120805771435840, guid: 7a34b8b5a88ed1348b021a929d826d08,

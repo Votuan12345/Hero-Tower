@@ -25,13 +25,17 @@ namespace HeroTower.Player
             float duration,
             CancellationToken ct,
             System.Action callback = null,
-            bool ignoreTargetHeightOnStraightFlight = false)
+            bool ignoreTargetHeightOnStraightFlight = false,
+            float lateralOffset = 0f)
         {
             StopTween();
 
             gameObject.SetActive(true);
             ApplyParentFlipCompensation();
 
+            if (lateralOffset != 0f)
+                ApplyLateralOffset(lateralOffset);
+            
             Vector3 startPos = transform.position;
             Quaternion startRot = transform.rotation;
 
@@ -142,6 +146,13 @@ namespace HeroTower.Player
                 scale.x = -scale.x;
 
             transform.localScale = scale;
+        }
+        
+        private void ApplyLateralOffset(float lateralOffset)
+        {
+            float releaseAngleRad = transform.eulerAngles.z * Mathf.Deg2Rad;
+            Vector3 perpendicular = new Vector3(-Mathf.Sin(releaseAngleRad), Mathf.Cos(releaseAngleRad), 0f);
+            transform.position += perpendicular * lateralOffset;
         }
 
         private bool IsParentFlippedX()
