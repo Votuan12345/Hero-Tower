@@ -82,6 +82,18 @@ MonoBehaviour:
           localScale: {x: 0.5, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.45
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     usesProjectileFlightTiming: 1
     flyArrowPrefabOverride: {fileID: 0}
@@ -120,6 +132,18 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_3
       hitEvents:
@@ -154,6 +178,18 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     usesProjectileFlightTiming: 1
     flyArrowPrefabOverride: {fileID: 0}
@@ -176,6 +212,18 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 1
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
       hitEvents:
@@ -234,6 +282,18 @@ MonoBehaviour:
           localScale: {x: 0.5, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.5
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_3
       hitEvents: []
@@ -284,6 +344,18 @@ MonoBehaviour:
           localScale: {x: 0.5, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.25
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_3
       hitEvents:
@@ -304,14 +376,7 @@ MonoBehaviour:
         localScale: {x: -1, y: 1, z: -1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
-      worldTargetVfxEvents:
-      - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
-          type: 3}
-        delay: 0.88
-        worldOffset: {x: -2.9, y: 0, z: 0}
-        localRotation: {x: -35, y: 0, z: 0}
-        localScale: {x: 1.5, y: 1.5, z: 1.5}
-        autoDestroyAfter: 0
+      worldTargetVfxEvents: []
       audioEvents: []
       motion:
         enabled: 0
@@ -325,6 +390,18 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
       hitEvents: []
@@ -351,6 +428,18 @@ MonoBehaviour:
           localScale: {x: 0.5, y: 0.5, z: 0.5}
           disableOnStepEnd: 0
           autoDisableAfter: 0.25
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: sword_attacks_2/sword_attacks_2_5
       hitEvents:
@@ -393,12 +482,28 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     usesProjectileFlightTiming: 1
     flyArrowPrefabOverride: {fileID: 0}
   idleArrowPrefab: {fileID: 0}
   flyArrowPrefab: {fileID: 0}
-  arrowTransform:
+  idleArrowTransform:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  flyArrowTransform:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}

@@ -93,10 +93,16 @@ namespace HeroTower.Entities
             try
             {
                 await UniTask.Delay(System.TimeSpan.FromSeconds(ambushShowDelayVFX), cancellationToken: ct);
+
+                AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSmokePoof);
+
                 ambushVfxObject.transform.position = enemyPos + ambushVfxOffset;
                 ambushVfxObject.SetActive(true);
+
                 await UniTask.Delay(System.TimeSpan.FromSeconds(ambushSpawnEnemyDelayVFX), cancellationToken: ct);
+
                 spawnEnemyAmbush?.Invoke();
+
                 await UniTask.Delay(System.TimeSpan.FromSeconds(ambushVfxDelayDisable), cancellationToken: ct);
             }
             finally
