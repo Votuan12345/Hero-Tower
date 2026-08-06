@@ -63,6 +63,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxTeleport;
     public AudioClip sfxCoinAppear;
     public AudioClip sfxSwordBooster;
+    public AudioClip sfxSmokePoof;
 
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;

@@ -184,6 +184,8 @@ namespace HeroTower.Entities
         {
             if (ambushVfxPrefab == null) return;
 
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSmokePoof);
+
             if (_smokeVfx == null)
                 _smokeVfx = Instantiate(ambushVfxPrefab, worldPosition + offset, Quaternion.identity);
             else
