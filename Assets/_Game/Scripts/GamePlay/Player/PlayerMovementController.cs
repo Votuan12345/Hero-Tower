@@ -14,7 +14,7 @@ namespace HeroTower.Player
     public class PlayerMovementController : MonoBehaviour
     {
         [Header("Movement")] 
-        [SerializeField] private float durationMove = 4f;
+        [SerializeField] private float moveDuration = 1f;
         [SerializeField] private float moveSpeed = 7.75f;
         [SerializeField, Min(1)] private int longPathBoostStartStepCount = 2;
         [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 6;
@@ -220,16 +220,16 @@ namespace HeroTower.Player
                 return;
             }
 
-            float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
-
-            GameLogger.Log("Current Speed: " + effectiveMoveSpeed);
+            //float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
+            float effectiveMovementDuration = GetMoveDurationForPath(nodePath);
+            GameLogger.Log("Current Move Duration: " + effectiveMovementDuration);
 
             StartRunningSfx();
             
             _moveTween?.Kill();
             _lastPosition = transform.position;
             _moveTween = transform
-                .DOPath(worldPath, durationMove, pathType)
+                .DOPath(worldPath, effectiveMovementDuration, pathType)
                 .SetEase(Ease.Linear)
                 .OnWaypointChange(ApplySortingMarkersUpTo)
                 .OnUpdate(() =>
@@ -487,7 +487,7 @@ namespace HeroTower.Player
             StartRunningSfx();
             
             var tween = transform
-                .DOMove(targetPosition, durationMove)
+                .DOMove(targetPosition, moveDuration)
                 .SetEase(Ease.Linear)
                 .OnUpdate(() =>
                 {
@@ -808,7 +808,17 @@ namespace HeroTower.Player
 
             return moveSpeed * multiplier;
         }
-        
+
+        private float GetMoveDurationForPath(IReadOnlyList<MapNode> nodePath)
+        {
+            if (nodePath == null)
+                return moveDuration;
+
+            int stepCount = Mathf.Max(0, nodePath.Count - 1);
+
+            return moveDuration * stepCount;
+        }
+
         private void PlayLandingSquash()
         {
             if (visualRoot == null) return;

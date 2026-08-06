@@ -35,7 +35,8 @@ namespace HeroTower.Entities
         [SerializeField] protected List<Outlinable> outlinables = new();
         [SerializeField] protected List<GameObject> highlightObjects = new();
         [SerializeField] protected Color defaultOutlineColor = new Color(255, 235, 4, 255);
-        
+        [SerializeField, Range(0f, 1f)] protected float reachableOutlineAlpha = 0.5f;
+
         [Header("Knockback")]
         [SerializeField] protected float knockbackDistance = 0.15f;
         [SerializeField] protected float knockbackDuration = 0.15f;
@@ -43,7 +44,10 @@ namespace HeroTower.Entities
         protected Tween _knockbackTween;
         protected Vector3 _initialModelLocalPosition;
         protected bool _isCachedModelLocalPostion;
-        
+        protected bool _reachableOutlineActive;
+        protected bool _hoverOutlineActive;
+        protected Color _hoverOutlineColor;
+
         // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
@@ -106,7 +110,7 @@ namespace HeroTower.Entities
             StopOffset = stopOffsetOverride > 0 ? stopOffsetOverride : data.stopOffset;
             
             HideGroundRingImmediate();
-            SetOutline(false);
+            ResetOutlineState();
             DisableObjectsWhenDead(false);
             UpdateCurrentPowerText();
             RefreshPowerTextVisual();
@@ -157,9 +161,9 @@ namespace HeroTower.Entities
                 MapController.Current?.UnregisterEntity(this);
 
             HideGroundRingImmediate();
-            SetOutline(false);
-            
-            if(_knockbackTween != null)
+            ResetOutlineState();
+
+            if (_knockbackTween != null)
             {
                 _knockbackTween.Kill();
                 _knockbackTween = null;
@@ -419,16 +423,55 @@ namespace HeroTower.Entities
                 powerDisplay.SetSpriteBlue();
         }
 
+        #region Outline
+        public virtual void SetReachableOutline(bool enabled)
+        {
+            if (_reachableOutlineActive == enabled) return;
+            _reachableOutlineActive = enabled;
+            RefreshOutlineVisual();
+        }
+
         public virtual void SetOutline(bool enabled) => SetOutline(enabled, defaultOutlineColor);
-        
+
         public virtual void SetOutline(bool enabled, Color color)
+        {
+            _hoverOutlineActive = enabled;
+            _hoverOutlineColor = color;
+            RefreshOutlineVisual();
+        }
+
+        protected virtual void ResetOutlineState()
+        {
+            _reachableOutlineActive = false;
+            _hoverOutlineActive = false;
+            ApplyOutlineVisual(false, defaultOutlineColor);
+        }
+
+        protected virtual void RefreshOutlineVisual()
+        {
+            if (_hoverOutlineActive)
+                ApplyOutlineVisual(true, _hoverOutlineColor);
+            else if (_reachableOutlineActive)
+                ApplyOutlineVisual(true, GetReachableOutlineColor());
+            else
+                ApplyOutlineVisual(false, defaultOutlineColor);
+        }
+
+        protected virtual Color GetReachableOutlineColor()
+        {
+            var color = defaultOutlineColor;
+            color.a *= reachableOutlineAlpha;
+            return color;
+        }
+
+        protected virtual void ApplyOutlineVisual(bool enabled, Color color)
         {
             if (outlinables != null && outlinables.Count > 0)
             {
                 foreach (var outline in outlinables)
                 {
                     if (outline == null) continue;
-                    if(enabled && outline.OutlineParameters.Color != color) 
+                    if (enabled && outline.OutlineParameters.Color != color)
                         outline.OutlineParameters.Color = color;
                     if (outline.enabled != enabled)
                         outline.enabled = enabled;
@@ -444,7 +487,8 @@ namespace HeroTower.Entities
                 }
             }
         }
-        
+        #endregion
+
         protected static Color GetSkeletonColor(SkeletonAnimation target)
         {
             var skeleton = target.Skeleton;

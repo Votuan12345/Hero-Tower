@@ -7,8 +7,8 @@ namespace HeroTower.Player
 {
     public class NodeEffectController : MonoBehaviour
     {
-        [SerializeField] private Color validColor = new Color(0.4f, 1f, 0.4f);
-        [SerializeField] private Color invalidColor = new Color(1f, 0.3f, 0.3f);
+        [SerializeField] private Color validColor = new Color(255, 235, 4, 255);
+        [SerializeField] private Color invalidColor = new Color(255, 40, 4, 255);
         
         [Header("Tap Shake")]
         [SerializeField] protected float invalidShakeDuration = 0.25f;
