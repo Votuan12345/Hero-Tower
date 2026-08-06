@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using HeroTower.Entities;
 using UnityEngine;
 
@@ -17,6 +18,34 @@ namespace HeroTower.Player
             DurationMultiplier = durationMultiplier;
             TriggersHit = triggersHit;
             LateralOffset = lateralOffset;
+        }
+    }
+    
+    public readonly struct BowStepShotPlan
+    {
+        public readonly AttackHitEvent HitEvent;
+        public readonly IReadOnlyList<ArrowShotTarget> Shots;
+        public readonly bool UsesProjectileFlightTiming;
+        public readonly ArrowProjectile FlyArrowPrefab;
+        public readonly ArrowIconTranform IdleArrowTransform;
+        public readonly ArrowIconTranform FlyArrowTransform;
+
+        public bool HasHit => HitEvent != null;
+
+        public BowStepShotPlan(
+            AttackHitEvent hitEvent,
+            IReadOnlyList<ArrowShotTarget> shots,
+            bool usesProjectileFlightTiming,
+            ArrowProjectile flyArrowPrefab,
+            ArrowIconTranform idleArrowTransform,
+            ArrowIconTranform flyArrowTransform)
+        {
+            HitEvent = hitEvent;
+            Shots = shots;
+            UsesProjectileFlightTiming = usesProjectileFlightTiming;
+            FlyArrowPrefab = flyArrowPrefab;
+            IdleArrowTransform = idleArrowTransform;
+            FlyArrowTransform = flyArrowTransform;
         }
     }
 
@@ -38,6 +67,66 @@ namespace HeroTower.Player
                 return BuildConvergingVolley(hitEvent, targetPositions, nodePosition);
 
             return BuildSingle(targetPositions, nodePosition);
+        }
+        
+        public static IReadOnlyList<BowStepShotPlan> BuildStepPlans(
+            WeaponDataSO weaponData,
+            WeaponAttackSequence sequence,
+            AttackVariant variant,
+            IReadOnlyList<Vector3> targetPositions,
+            Vector3 nodePosition)
+        {
+            if (sequence?.steps == null || sequence.steps.Count == 0)
+                return Array.Empty<BowStepShotPlan>();
+
+            var sequenceFlyArrowPrefab = weaponData?.GetFlyArrowPrefab(variant);
+            var plans = new BowStepShotPlan[sequence.steps.Count];
+
+            for (var i = 0; i < sequence.steps.Count; i++)
+            {
+                var step = sequence.steps[i];
+                var hitEvent = FindStepHitEvent(step);
+                var shots = BuildTargets(hitEvent, targetPositions, nodePosition);
+
+                var usesProjectileFlightTiming = ResolveUsesProjectileFlightTiming(step, sequence);
+                var flyArrowPrefab = step?.flyArrowPrefabOverride != null
+                    ? step.flyArrowPrefabOverride
+                    : sequenceFlyArrowPrefab;
+                var idleArrowTransform = step?.overrideArrowTransform == true && step.idleArrowTransformOverride != null
+                    ? step.idleArrowTransformOverride
+                    : weaponData?.idleArrowTransform;
+
+                var flyArrowTransform = step?.overrideArrowTransform == true && step.flyArrowTransformOverride != null
+                    ? step.flyArrowTransformOverride
+                    : weaponData?.flyArrowTransform;
+
+                plans[i] = new BowStepShotPlan(
+                    hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform);
+            }
+
+            return plans;
+        }
+
+        public static bool ResolveUsesProjectileFlightTiming(
+            WeaponAttackStep step,
+            WeaponAttackSequence sequence)
+        {
+            return step != null && step.overrideProjectileFlightTiming
+                ? step.projectileFlightTiming
+                : (sequence?.usesProjectileFlightTiming ?? true);
+        }
+
+        private static AttackHitEvent FindStepHitEvent(WeaponAttackStep step)
+        {
+            if (step?.hitEvents == null) return null;
+
+            foreach (var hitEvent in step.hitEvents)
+            {
+                if (hitEvent != null && hitEvent.playTargetHurt)
+                    return hitEvent;
+            }
+
+            return null;
         }
 
         public static int CountHitSignals(AttackHitEvent hitEvent)
@@ -91,12 +180,12 @@ namespace HeroTower.Player
             {
                 bool isLast = i == count - 1;
 
-                var multiplier = isLast ? 1f : Random.Range(1f - spread, 1f);
+                var multiplier = isLast ? 1f : UnityEngine.Random.Range(1f - spread, 1f);
                 result[i] = new ArrowShotTarget(targetPosition, multiplier, triggersHit: true, offsets[i]);
             }
             return result;
         }
-        
+
         private static float[] BuildSymmetricOffsets(int count, float spacing)
         {
             var offsets = new float[count];

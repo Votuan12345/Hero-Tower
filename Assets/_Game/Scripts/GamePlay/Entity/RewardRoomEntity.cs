@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using HeroTower.Map;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -21,13 +22,29 @@ namespace HeroTower.Entities
         [SerializeField] protected float ambushDelayVFX = 0.1f;
         [SerializeField] protected float delayCombat = 0.35f;
         [SerializeField] protected float vfxLifeTime = 2f;
-        
-        [Header("Coin Fly")]
-        [SerializeField] protected Transform coinFlySpawnPoint;
+
+        [Header("Coin Fly")] [SerializeField] protected Transform coinFlySpawnPoint;
+
+        [Header("Ambush Orb")] [SerializeField]
+        protected Transform orbVisual;
+
+        [SerializeField] protected float orbMinDistanceToSpawn = 3f;
+        [SerializeField] protected float orbLiftOffsetY = 3f;
+        [SerializeField] protected float orbRiseDuration = 0.2f;
+        [SerializeField] protected float orbHoldDelay = 0.1f;
+        [SerializeField] protected float orbFlyDuration = 0.3f;
+        [SerializeField] protected float orbCurveDropY = 0.85f;
+        [SerializeField] protected float orbCurveSideOffset = 0.25f;
+        [SerializeField] protected Ease orbRiseEase = Ease.OutQuad;
+        [SerializeField] protected Ease orbFlyEase = Ease.InQuad;
 
         protected RewardRoomDataSO _rewardRoomData;
         protected GameObject _smokeVfx;
-        
+
+        protected Tween _orbTween;
+        protected Vector3 _orbInitialLocalPosition;
+        protected bool _isCachedOrbLocalPosition;
+
         public override EntityType EntityType => EntityType.RewardRoom;
         public override int Power => 0;
 
@@ -43,7 +60,7 @@ namespace HeroTower.Entities
         public Vector2 AmbushSpawnOffset => IsEnemyAmbush ? _rewardRoomData.ambushSpawnOffset : Vector2.zero;
         public float AmbushDelayVFX => IsEnemyAmbush ? ambushDelayVFX : 0f;
         public float DelayCombat => IsEnemyAmbush ? delayCombat : 0f;
-        
+
         public bool AmbushChestOpened { get; private set; }
         public bool AmbushResolved { get; private set; }
         public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
@@ -57,6 +74,7 @@ namespace HeroTower.Entities
             visual?.ResetVisual();
             AmbushChestOpened = false;
             AmbushResolved = false;
+            HideOrb();
             MapController.Current?.RegisterEntity(node, this);
         }
 
@@ -74,7 +92,7 @@ namespace HeroTower.Entities
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
             SetPowerTextVisible(false);
             _isSetPowerDisplay = false;
-            
+
             if (chestAnimator != null)
             {
                 if (!IsEnemyAmbush) chestAnimator.ShowVfxOpenChest(true);
@@ -106,7 +124,7 @@ namespace HeroTower.Entities
         protected override void UpdateCurrentPowerText()
         {
             if (powerDisplay == null) return;
-            
+
             powerDisplay.Show(_rewardRoomData != null ? _rewardRoomData.GetPreviewPowerLabel() : "?");
         }
 
@@ -151,18 +169,21 @@ namespace HeroTower.Entities
             {
                 ShowAmbushVfx(worldPosition);
 
-                await UniTask.Delay(System.TimeSpan.FromSeconds(vfxLifeTime), ignoreTimeScale: true, cancellationToken: ct);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(vfxLifeTime), ignoreTimeScale: true,
+                    cancellationToken: ct);
             }
-            
-            catch(System.OperationCanceledException){}
-            
+
+            catch (System.OperationCanceledException)
+            {
+            }
+
             DestroyAmbushVfx();
         }
 
         public virtual void ShowAmbushVfx(Vector3 worldPosition)
         {
             if (ambushVfxPrefab == null) return;
-            
+
             if (_smokeVfx == null)
                 _smokeVfx = Instantiate(ambushVfxPrefab, worldPosition + offset, Quaternion.identity);
             else
@@ -175,7 +196,7 @@ namespace HeroTower.Entities
         public virtual void HideAmbushVfx()
         {
             if (_smokeVfx == null) return;
-            
+
             _smokeVfx.gameObject.SetActive(false);
         }
 
@@ -202,6 +223,86 @@ namespace HeroTower.Entities
             if (_smokeVfx == null) return;
             Destroy(_smokeVfx);
             _smokeVfx = null;
+        }
+
+        // ─── Ambush Orb ──────────────────────────────────────────────────────────
+
+        public virtual bool ShouldPlayOrbToSpawn(Vector3 spawnWorldPosition)
+            => orbVisual != null
+               && (transform.position - spawnWorldPosition).sqrMagnitude >=
+               orbMinDistanceToSpawn * orbMinDistanceToSpawn;
+
+        public virtual async UniTask PlayOrbToSpawnAsync(Vector3 spawnWorldPosition, CancellationToken ct)
+        {
+            if (orbVisual == null) return;
+
+            CacheOrbInitialLocalPosition();
+            KillOrbTween();
+
+            orbVisual.localPosition = _orbInitialLocalPosition;
+            var startPosition = orbVisual.position;
+            var liftedPosition = startPosition + Vector3.up * orbLiftOffsetY;
+
+            orbVisual.gameObject.SetActive(true);
+
+            try
+            {
+                _orbTween = orbVisual.DOMove(liftedPosition, orbRiseDuration).SetEase(orbRiseEase);
+                await _orbTween.ToUniTask(cancellationToken: ct);
+                _orbTween = null;
+
+                if (orbHoldDelay > 0f)
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(orbHoldDelay), cancellationToken: ct);
+
+                var path = BuildOrbFlyPath(liftedPosition, spawnWorldPosition);
+                _orbTween = orbVisual.DOPath(path, orbFlyDuration, PathType.CatmullRom).SetEase(orbFlyEase);
+                await _orbTween.ToUniTask(cancellationToken: ct);
+                _orbTween = null;
+            }
+            finally
+            {
+                HideOrb();
+            }
+        }
+
+        protected virtual Vector3[] BuildOrbFlyPath(Vector3 startPosition, Vector3 targetPosition)
+        {
+            var mid = Vector3.Lerp(startPosition, targetPosition, 0.55f);
+            var side = targetPosition.x >= startPosition.x ? 1f : -1f;
+            mid.x += side * orbCurveSideOffset;
+            mid.y -= orbCurveDropY;
+
+            return new[] { startPosition, mid, targetPosition };
+        }
+
+        protected virtual void HideOrb()
+        {
+            KillOrbTween();
+            if (orbVisual == null) return;
+
+            orbVisual.gameObject.SetActive(false);
+            if (_isCachedOrbLocalPosition)
+                orbVisual.localPosition = _orbInitialLocalPosition;
+        }
+
+        protected void KillOrbTween()
+        {
+            if (_orbTween == null) return;
+            _orbTween.Kill();
+            _orbTween = null;
+        }
+
+        protected void CacheOrbInitialLocalPosition()
+        {
+            if (_isCachedOrbLocalPosition || orbVisual == null) return;
+            _isCachedOrbLocalPosition = true;
+            _orbInitialLocalPosition = orbVisual.localPosition;
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            HideOrb();
         }
     }
 }
