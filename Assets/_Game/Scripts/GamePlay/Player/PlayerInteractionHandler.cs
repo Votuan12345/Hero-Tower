@@ -477,8 +477,17 @@ namespace HeroTower.Player
 
                 if (!rewardRoom.AmbushChestOpened)
                 {
-                    await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
-                        rewardRoom.PlayAmbushOpenVFXAsync(spawnPosition, ct));
+                    if (rewardRoom.ShouldPlayOrbToSpawn(spawnPosition))
+                    {
+                        await rewardRoom.PlayOpenAsync(System.Array.Empty<RewardRoomRewardEntry>(), ct);
+                        await rewardRoom.PlayOrbToSpawnAsync(spawnPosition, ct);
+                        rewardRoom.ShowAmbushVfx(spawnPosition);
+                    }
+                    else
+                    {
+                        await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
+                            rewardRoom.PlayAmbushOpenVFXAsync(spawnPosition, ct));
+                    }
 
                     rewardRoom.MarkAmbushChestOpened();
                 }
@@ -595,9 +604,9 @@ namespace HeroTower.Player
             Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
-            //_player.ForceNextAttackVariant(isA: false);
-
-            var remainingHitEvents = _player.CountUpcomingAttackHitEvents();
+            AttackVariant? forceAttackVariant = AttackVariant.C;
+            
+            var remainingHitEvents = _player.CountUpcomingAttackHitEvents(forceAttackVariant);
             var comboHitIndex = 0;
             var enemyDied = false;
 
@@ -659,7 +668,7 @@ namespace HeroTower.Player
             
             enemy.PlayAttackAsync(ct).Forget();
 
-            await _player.PlayAttackAsync(ct, new[] { enemy.transform.position }, enemySpawnPosition, onHit: OnHitAsync, forcedVariant: AttackVariant.C);
+            await _player.PlayAttackAsync(ct, new[] { enemy.transform.position }, enemySpawnPosition, onHit: OnHitAsync, forcedVariant: forceAttackVariant);
 
             if (!enemyDied)
             {

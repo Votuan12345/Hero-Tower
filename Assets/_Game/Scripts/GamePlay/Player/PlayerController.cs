@@ -695,11 +695,8 @@ namespace HeroTower.Player
             Action<WeaponAttackStep> onStepEnded,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted)
         {
-            bool waitsForArrowImpact = sequence?.usesProjectileFlightTiming ?? true;
-            var bowHitEvent = FindBowHitEvent(CurrentWeaponData, variant);
-            var flyArrowPrefab = CurrentWeaponData?.GetFlyArrowPrefab(variant);
-            var shots = BowShotPlanner.BuildTargets(bowHitEvent, targetPositions, nodePosition);
-            
+            var stepPlans = BowShotPlanner.BuildStepPlans(CurrentWeaponData, sequence, variant, targetPositions, nodePosition);
+
             var durationReferencePosition = targetPositions != null && targetPositions.Count > 1
                 ? nodePosition
                 : targetPositions != null && targetPositions.Count > 0
@@ -709,19 +706,23 @@ namespace HeroTower.Player
             void OnStepStartedForBow(WeaponAttackStep step, CancellationToken token)
             {
                 onStepStarted(step, token);
-                
-                if (!waitsForArrowImpact)
+
+                if (!BowShotPlanner.ResolveUsesProjectileFlightTiming(step, sequence))
                     ScheduleAttackStepHits(step, CurrentWeapon, onHit, hitTasks, token);
             }
 
-            void OnArrowReleased(float duration, CancellationToken token)
+            void OnArrowReleased(int stepIndex, float duration, CancellationToken token)
             {
-                if (waitsForArrowImpact)
-                    hitTasks.Add(PlayBowHitAsync(duration, bowHitEvent, CurrentWeapon, onHit, token));
+                if (stepIndex < 0 || stepIndex >= stepPlans.Count) return;
+
+                var plan = stepPlans[stepIndex];
+                if (!plan.UsesProjectileFlightTiming || !plan.HasHit) return;
+
+                hitTasks.Add(PlayBowHitAsync(duration, plan.HitEvent, CurrentWeapon, onHit, token));
             }
 
             await spineAnimator.PlayBowAttackAsync(
-                CurrentWeaponData, variant, shots, flyArrowPrefab, durationReferencePosition, arrowType, ct,
+                CurrentWeaponData, variant, stepPlans, durationReferencePosition, arrowType, ct,
                 OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased);
         }
         
@@ -860,24 +861,6 @@ namespace HeroTower.Player
 
             if (onHit != null)
                 await onHit(hitEvent, ct);
-        }
-
-        private static AttackHitEvent FindBowHitEvent(WeaponDataSO weaponData, AttackVariant variant)
-        {
-            var sequence = weaponData?.GetAttackSequence(variant);
-            if (sequence?.steps == null) return null;
-
-            foreach (var step in sequence.steps)
-            {
-                if (step?.hitEvents == null) continue;
-                foreach (var hitEvent in step.hitEvents)
-                {
-                    if (hitEvent != null && hitEvent.playTargetHurt)
-                        return hitEvent;
-                }
-            }
-
-            return null;
         }
 
         private static async UniTask PlayBowHitAsync(

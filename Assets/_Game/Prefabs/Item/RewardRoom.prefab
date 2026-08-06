@@ -427,6 +427,7 @@ Transform:
   - {fileID: 6289969415278977266}
   - {fileID: 3085495125760803707}
   - {fileID: 4820622585758318125}
+  - {fileID: 5862525054767521702}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6757158454695336988
@@ -480,6 +481,16 @@ MonoBehaviour:
   delayCombat: 0.35
   vfxLifeTime: 2
   coinFlySpawnPoint: {fileID: 4820622585758318125}
+  orbVisual: {fileID: 5862525054767521702}
+  orbMinDistanceToSpawn: 3
+  orbLiftOffsetY: 3
+  orbRiseDuration: 0.2
+  orbHoldDelay: 0.1
+  orbFlyDuration: 0.3
+  orbCurveDropY: 0.85
+  orbCurveSideOffset: 0.25
+  orbRiseEase: 6
+  orbFlyEase: 5
 --- !u!1 &3830618459915811002
 GameObject:
   m_ObjectHideFlags: 0
@@ -1551,6 +1562,85 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3098989583235878773, guid: 40bac1f42b9019b44827b403eb5ae47f,
     type: 3}
   m_PrefabInstance: {fileID: 3656878701650193280}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &5903185536792202808
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2203344764819317569}
+    m_Modifications:
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.84
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6205346298861245212, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_Name
+      value: OrbRedVFX
+      objectReference: {fileID: 0}
+    - target: {fileID: 6205346298861245212, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 85ca619ac791047439b8ccb0f6aec4ef, type: 3}
+--- !u!4 &5862525054767521702 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 51664409965613470, guid: 85ca619ac791047439b8ccb0f6aec4ef,
+    type: 3}
+  m_PrefabInstance: {fileID: 5903185536792202808}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7845004500239122121
 PrefabInstance:

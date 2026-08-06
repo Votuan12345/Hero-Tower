@@ -5,6 +5,7 @@ using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using HeroTower.Player;
+using UnityEngine.Serialization;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -36,8 +37,12 @@ namespace HeroTower.Entities
         [HideIf(nameof(IsHideArrowFields))]
         public ArrowProjectile flyArrowPrefab;
         [HideIf(nameof(IsHideArrowFields))]
-        [Tooltip("Áp dụng chung cho cả prefab Idle và Fly.")]
-        public ArrowIconTranform arrowTransform;
+        [FormerlySerializedAs("arrowTransform")]
+        [Tooltip("Áp dụng cho Idle Arrow (mũi tên đứng yên trên cung trước khi bắn).")]
+        public ArrowIconTranform idleArrowTransform;
+        [HideIf(nameof(IsHideArrowFields))]
+        [Tooltip("Áp dụng cho Fly Arrow (mũi tên đang bay)")]
+        public ArrowIconTranform flyArrowTransform;
 
         private bool IsShowMultiShot => weaponType == WeaponType.Bow;
 
@@ -146,6 +151,7 @@ namespace HeroTower.Entities
     [System.Serializable]
     public class WeaponAttackSequence
     {
+        [ListDrawerSettings(ListElementLabelName = nameof(WeaponAttackStep.animationName))]
         public List<WeaponAttackStep> steps = new();
 
         [Header("Bow — Projectile Timing")]
@@ -180,7 +186,23 @@ namespace HeroTower.Entities
         [Tooltip("Optional: di chuyển model local trong step này. Dùng cho attack đặc biệt, root Player không di chuyển.")]
         public WeaponAttackMotion motion = new();
 
-        [Tooltip("Fallback nếu animation không tìm thấy duration từ Spine.")]
+        [Header("Bow — Step Override")]
+        [Tooltip("Để trống = dùng flyArrowPrefab của sequence/weapon.")]
+        public ArrowProjectile flyArrowPrefabOverride;
+        
+        public bool overrideProjectileFlightTiming;
+
+        [ShowIf(nameof(overrideProjectileFlightTiming))]
+        public bool projectileFlightTiming;
+
+        [LabelText("Override Arrow Transform")]
+        public bool overrideArrowTransform;
+
+        [ShowIf(nameof(overrideArrowTransform))]
+        public ArrowIconTranform idleArrowTransformOverride;
+        [ShowIf(nameof(overrideArrowTransform))]
+        public ArrowIconTranform flyArrowTransformOverride;
+
         public float fallbackDuration = 0.4f;
     }
 
