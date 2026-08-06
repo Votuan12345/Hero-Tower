@@ -13,7 +13,8 @@ namespace HeroTower.Player
 {
     public class PlayerMovementController : MonoBehaviour
     {
-        [Header("Movement")]
+        [Header("Movement")] 
+        [SerializeField] private float durationMove = 4f;
         [SerializeField] private float moveSpeed = 7.75f;
         [SerializeField, Min(1)] private int longPathBoostStartStepCount = 2;
         [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 6;
@@ -228,8 +229,7 @@ namespace HeroTower.Player
             _moveTween?.Kill();
             _lastPosition = transform.position;
             _moveTween = transform
-                .DOPath(worldPath, effectiveMoveSpeed, pathType)
-                .SetSpeedBased()
+                .DOPath(worldPath, durationMove, pathType)
                 .SetEase(Ease.Linear)
                 .OnWaypointChange(ApplySortingMarkersUpTo)
                 .OnUpdate(() =>
@@ -487,8 +487,7 @@ namespace HeroTower.Player
             StartRunningSfx();
             
             var tween = transform
-                .DOMove(targetPosition, moveSpeed)
-                .SetSpeedBased()
+                .DOMove(targetPosition, durationMove)
                 .SetEase(Ease.Linear)
                 .OnUpdate(() =>
                 {
