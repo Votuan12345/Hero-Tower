@@ -15,7 +15,6 @@ MonoBehaviour:
   weaponType: 1
   tier: 1
   skinName: weapon/sword_god
-  arrowSprite: {fileID: 0}
   attackA:
     steps:
     - animationName: sword_attacks_1
@@ -23,6 +22,10 @@ MonoBehaviour:
       - delay: 0.9
         playTargetHurt: 1
         feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 6100728391397636547, guid: 342d0d885c9a87d48a048e6a1fa1f03e,
@@ -57,6 +60,8 @@ MonoBehaviour:
         localScale: {x: 1.5, y: 1.5, z: 1.5}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 1
         mode: 2
@@ -78,6 +83,8 @@ MonoBehaviour:
           disableOnStepEnd: 0
           autoDisableAfter: 0.45
       fallbackDuration: 0.4
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
   attackB:
     steps:
     - animationName: sword_attacks_2/sword_attacks_2_3
@@ -85,6 +92,10 @@ MonoBehaviour:
       - delay: 0.2
         playTargetHurt: 1
         feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
@@ -95,6 +106,8 @@ MonoBehaviour:
         localScale: {x: -1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -113,6 +126,10 @@ MonoBehaviour:
       - delay: 0.3
         playTargetHurt: 1
         feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
@@ -123,6 +140,8 @@ MonoBehaviour:
         localScale: {x: -1, y: 1, z: -1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -136,11 +155,15 @@ MonoBehaviour:
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.4
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
   attackC:
     steps:
     - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
       hitEvents: []
       vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 1
         mode: 0
@@ -159,8 +182,14 @@ MonoBehaviour:
       - delay: 0.4
         playTargetHurt: 1
         feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 0}
       vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 1
         mode: 1
@@ -209,14 +238,6 @@ MonoBehaviour:
     - animationName: sword_attacks_2/sword_attacks_2_3
       hitEvents: []
       vfxEvents:
-      - vfxPrefab: {fileID: 6100728391397636547, guid: 342d0d885c9a87d48a048e6a1fa1f03e,
-          type: 3}
-        offset: {x: 0.3, y: 1.75, z: 0}
-        delay: 1.08
-        localRotation: {x: 0, y: 0, z: 0}
-        localScale: {x: -2, y: 2, z: 2}
-        disableOnStepEnd: 0
-        autoDisableAfter: 0
       - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
           type: 3}
         offset: {x: -1.23, y: 1.1, z: 0}
@@ -241,16 +262,10 @@ MonoBehaviour:
         localScale: {x: 0.5, y: 0.5, z: 0.5}
         disableOnStepEnd: 0
         autoDisableAfter: 0.25
-      - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
-          type: 3}
-        offset: {x: -2.9, y: 0, z: 0}
-        delay: 1.08
-        localRotation: {x: -35, y: 0, z: 0}
-        localScale: {x: 1.5, y: 1.5, z: 1.5}
-        disableOnStepEnd: 0
-        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
-        enabled: 1
+        enabled: 0
         mode: 2
         delay: 0.7
         localPosition: {x: 0, y: 0, z: 0}
@@ -270,29 +285,34 @@ MonoBehaviour:
           disableOnStepEnd: 0
           autoDisableAfter: 0.25
       fallbackDuration: 0.4
-    - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
+    - animationName: sword_attacks_3
       hitEvents:
-      - delay: 0.8
+      - delay: 0.3
         playTargetHurt: 1
         feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
         hitVfxPrefab: {fileID: 0}
-      vfxEvents: []
-      motion:
-        enabled: 0
-        mode: 1
-        delay: 0.05
-        localPosition: {x: 0, y: 0, z: 0}
-        duration: 0.15
-        ease: 6
-        hiddenDuration: 0.15
-        stopDuration: 0.1
-        waitBeforeAnimation: 0
-        waitForComplete: 1
-        vfxEvents: []
-      fallbackDuration: 0.4
-    - animationName: sword_attacks_2/sword_attacks_2_5
-      hitEvents: []
-      vfxEvents: []
+      vfxEvents:
+      - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
+          type: 3}
+        offset: {x: -1.4, y: 1.4, z: 0}
+        delay: 0.21
+        localRotation: {x: 45, y: 0, z: 0}
+        localScale: {x: -1, y: 1, z: -1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      worldTargetVfxEvents:
+      - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
+          type: 3}
+        delay: 0.88
+        worldOffset: {x: -2.9, y: 0, z: 0}
+        localRotation: {x: -35, y: 0, z: 0}
+        localScale: {x: 1.5, y: 1.5, z: 1.5}
+        autoDestroyAfter: 0
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -306,15 +326,79 @@ MonoBehaviour:
         waitForComplete: 0
         vfxEvents: []
       fallbackDuration: 0.4
-  arrowIconInAttackA:
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackB:
-    localPosition: {x: 0, y: 0, z: 0}
-    localRotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackC:
+    - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 2
+        delay: 0.47
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.15
+        ease: 6
+        hiddenDuration: 0.15
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents:
+        - vfxPrefab: {fileID: 8782729844101546154, guid: 7d38bf0196eb33f4bb82800a7929acb7,
+            type: 3}
+          offset: {x: 1.42, y: 3.87, z: 0}
+          delay: 0.46
+          localRotation: {x: -90, y: 0, z: 0}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.25
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_5
+      hitEvents:
+      - delay: 0.16
+        playTargetHurt: 1
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 6100728391397636547, guid: 342d0d885c9a87d48a048e6a1fa1f03e,
+          type: 3}
+        offset: {x: 0.3, y: 1.75, z: 0}
+        delay: 0.16
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: -2, y: 2, z: 2}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
+          type: 3}
+        offset: {x: -2.9, y: 0, z: 0}
+        delay: 0.16
+        localRotation: {x: -35, y: 0, z: 0}
+        localScale: {x: 1.5, y: 1.5, z: 1.5}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      fallbackDuration: 0.4
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
+  idleArrowPrefab: {fileID: 0}
+  flyArrowPrefab: {fileID: 0}
+  arrowTransform:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}

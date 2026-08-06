@@ -49,6 +49,11 @@ namespace HeroTower.Player
         private readonly Dictionary<ArrowProjectile, ObjectPool<ArrowProjectile>> _flyArrowPoolsByPrefab = new();
         private ArrowIconTranform _currentArrowTransform;
 
+#if UNITY_EDITOR
+        public event Action<WeaponAttackStep, int> DebugStepStarted;
+        public event Action<WeaponAttackStep, int> DebugStepEnded;
+#endif
+        
         public static string GetDefaultAttackAnim(WeaponType weapon, bool isA) => weapon switch
         {
             WeaponType.Unarmed => isA ? "unarmed-attacks_kick" : "unarmed-attacks_punch",
@@ -74,7 +79,8 @@ namespace HeroTower.Player
             var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
             var motionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var motionTasks = new List<UniTask>();
-
+            var stepIndex = 0;
+            
             try
             {
                 foreach (var step in steps)
@@ -100,9 +106,14 @@ namespace HeroTower.Player
                     }
 
                     onStepStarted?.Invoke(step, ct);
+#if UNITY_EDITOR
+                    DebugStepStarted?.Invoke(step, stepIndex);
+#endif
                     await PlayOneShotAsync(step.animationName, ct, step.fallbackDuration, returnToIdle: false);
                     onStepEnded?.Invoke(step);
-
+#if UNITY_EDITOR
+                    DebugStepEnded?.Invoke(step, stepIndex);
+#endif
                     if (!waitBeforeAnimation && waitForMotion)
                         await motionTask;
                 }
