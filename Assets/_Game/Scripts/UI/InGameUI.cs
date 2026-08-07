@@ -44,7 +44,11 @@ namespace HeroTower.UI
         [SerializeField] private Color countdownWarningColor = Color.red;
         [SerializeField] private float countdownBlinkDuration = 0.3f;
         [SerializeField] private int countdownWarningThreshold = 10;
-        
+
+        [Header("Marketing Hidden")]
+        [SerializeField] private Button hiddenUIButton;
+        [SerializeField] private List<GameObject> cleanModeHideRoots = new();
+
         private RectTransform _homeButtonRect;
         private RectTransform _replayButtonRect;
         private Vector2 _homeButtonPosition;
@@ -55,7 +59,8 @@ namespace HeroTower.UI
         private Tween _countdownBlinkTween;
         private bool _countdownBlinking;
         private Vector3 _objectiveRootBaseScale;
-        
+        private bool _isHiddenUI = false;
+
         private void Awake()
         {
             CacheLayout();
@@ -82,23 +87,51 @@ namespace HeroTower.UI
             {
                 skipIntroButton.onClick.AddListener(OnClickSkipIntro);
             }
+
+            if (hiddenUIButton != null)
+            {
+                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
+            }
         }
 
-        public void OnClickHome()
+        private void OnClickHome()
         {
             GameManager.Instance.ShowAdsInter("GoHome_Level");
             GameManager.Instance.GoHome();
         }
 
-        public void OnClickReplay()
+        private void OnClickReplay()
         {
             GameManager.Instance.ShowAdsInter("Replay_Level");
             GameManager.Instance.RestartLevel();
         }
 
-        public void OnClickSkipIntro()
+        private void OnClickSkipIntro()
         {
             GameManager.Instance.SkipIntro();
+        }
+
+        private void OnClickHiddenUI()
+        {
+            _isHiddenUI = !_isHiddenUI;
+            SetMarketingCleanMode(_isHiddenUI);
+        }
+
+        public void ResetHiddenWhenLoadLevel()
+        {
+            _isHiddenUI = false; 
+            SetMarketingCleanMode(_isHiddenUI);
+        }
+
+        public void SetMarketingCleanMode(bool hidden)
+        {
+            foreach (var go in cleanModeHideRoots)
+            {
+                if (go != null) go.SetActive(!hidden);
+            }
+
+            EventBus<MarketingCleanModeChangedEvent>.Raise(new MarketingCleanModeChangedEvent { Hidden = hidden });
         }
 
         public Tween SetIntroMode(bool active, bool playEnterTween = false, bool enableHudInputOnComplete = true)

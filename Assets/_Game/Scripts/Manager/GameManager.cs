@@ -93,7 +93,8 @@ public sealed class GameManager : Singleton<GameManager>
     public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
-    
+    public bool IsLevelActive => _currentConfig != null;
+
     #region Unity Event
 
     protected override void Awake()
@@ -847,4 +848,25 @@ public sealed class GameManager : Singleton<GameManager>
 
         return result;
     }
+
+    #region ─── Hack / Marketing Debug ────────────────────────────────────────────────
+    public void HackGoToLevel(int levelId)
+    {
+        player?.ForceStop();
+        timeUpCutscene.Cleanup();
+        LoadLevel(Mathf.Max(0, levelId), playIntro: false);
+    }
+
+    public void HackSkipLevel()
+    {
+        if (_currentConfig == null) return;
+
+        player?.ForceStop();
+        timeUpCutscene.Cleanup();
+
+        SaveNextLevelProgress();
+        UIManager.Instance?.InGameUI?.ResetHiddenWhenLoadLevel();
+        LoadLevel(_currentLevelId + 1, playIntro: false);
+    }
+    #endregion
 }

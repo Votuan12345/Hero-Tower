@@ -129,4 +129,14 @@ namespace HeroTower.Events
     {
         public int LevelId;
     }
+
+    public struct MarketingCleanModeChangedEvent
+    {
+        public bool Hidden;
+    }
+
+    public struct HackUnlockAllChangedEvent
+    {
+        public bool Active;
+    }
 }

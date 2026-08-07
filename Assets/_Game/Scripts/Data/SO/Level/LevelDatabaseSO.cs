@@ -237,6 +237,14 @@ namespace HeroTower.Level
             if (errors == 0)
                 Debug.Log($"[LevelDatabase] ✓ Validate passed. Total: {levels.Count} levels.");
         }
+
+        [ButtonGroup("Tools")]
+        [Button]
+        private void Clear()
+        {
+            levels.Clear();
+            Debug.Log("[LevelDatabase] Cleared all levels.");
+        }
 #endif
     }
 }

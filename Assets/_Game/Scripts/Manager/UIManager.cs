@@ -2,6 +2,7 @@ using System;
 using HeroTower.Core;
 using HeroTower.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class UIManager : Singleton<UIManager>
 {
@@ -18,15 +19,21 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private SettingPopup settingPopup;
     [SerializeField] private FadeUI fadeUI;
     [SerializeField] private GameObject loadingLevel;
+    [SerializeField] private GameObject disPlayUIRoot;
     [SerializeField] private CurrencyDisplay currencyDisplay;
     [SerializeField] private KeyDisplay keyDisplay;
-    
+
+    [Header("Hack Panel")]
+    [SerializeField] private HackPanel hackPanel;
+    [SerializeField] private Button hackReentryButton;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
     public CurrencyDisplay CurrencyDisplay => currencyDisplay;
     public KeyDisplay KeyDisplay => keyDisplay;
-    
+    public HackPanel HackPanel => hackPanel;
+
     private Vector2 _currencyRectPosition;
     
     protected override void Awake()
@@ -50,12 +57,23 @@ public class UIManager : Singleton<UIManager>
         
         // Show
         ShowHome();
+
+        // Hack
+        if (hackReentryButton != null)
+        {
+            hackReentryButton.gameObject.SetActive(HackDebugController.IsEnabled);
+            hackReentryButton.onClick.AddListener(OnClickHackReentry);
+        }
+
+        HideHackPanel();
+        ShowDisplayUIRoot();
     }
 
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
         HideLoadingLevel();
+        ShowDisplayUIRoot();
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
         gameplayUI.SetIntroMode(false);
@@ -67,6 +85,7 @@ public class UIManager : Singleton<UIManager>
         if (hideLoading)
             HideLoadingLevel();
 
+        ShowDisplayUIRoot();
         homeUI.gameObject.SetActive(false);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
@@ -123,4 +142,34 @@ public class UIManager : Singleton<UIManager>
         
         loadingLevel.SetActive(false);
     }
+
+    public void ShowDisplayUIRoot()
+    {
+        if(disPlayUIRoot == null || disPlayUIRoot.activeSelf) return;
+        
+        disPlayUIRoot.SetActive(true);
+    }
+
+    public void HideDisplayUIRoot()
+    {
+        if(disPlayUIRoot == null || !disPlayUIRoot.activeSelf) return;
+        
+        disPlayUIRoot.SetActive(false);
+    }
+
+    public void ShowHackPanel()
+    {
+        if(hackPanel == null) return;
+        
+        hackPanel.Show();
+    }
+
+    public void HideHackPanel()
+    {
+        if(hackPanel == null) return;
+        
+        hackPanel.Hide();
+    }
+
+    private void OnClickHackReentry() => ShowHackPanel();
 }

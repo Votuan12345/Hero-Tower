@@ -1,10 +1,11 @@
-﻿using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HeroTower.Core;
 using Spine;
 using Spine.Unity;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,17 +34,28 @@ namespace HeroTower.UI
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
 
+        [Header("Marketing Hack")]
+        [SerializeField] private Button hiddenUIButton;
+        [SerializeField] private List<GameObject> cleanModeHideRoots = new();
+
         private const string AnimIdle = "idle";
         private const string AnimSanto = "unarmed_attacks_2/unarmed_attacks_2_3";
 
         private CancellationTokenSource _cts;
         private Sequence _sequence;
         private bool _isSetupDemo;
-        
+        private bool _isHiddenUI = false;
+
         private void Start()
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
+ 
+            if (hiddenUIButton != null)
+            {
+                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
+            }
         }
 
         private void OnEnable()
@@ -56,7 +68,13 @@ namespace HeroTower.UI
                 SetupCharacterDemo();
             }
 
-            if(isSantoAnim) LoopCharacterAnimation();
+            if (_isHiddenUI)
+            {
+                _isHiddenUI = false;
+                SetMarketingCleanMode(false);
+            }
+
+            if (isSantoAnim) LoopCharacterAnimation();
             else PlayIdle();
         }
 
@@ -83,10 +101,25 @@ namespace HeroTower.UI
             UIManager.Instance?.ShowSettingPopup();
         }
 
+        private void OnClickHiddenUI()
+        {
+            _isHiddenUI = !_isHiddenUI;
+            SetMarketingCleanMode(_isHiddenUI);
+        }
+
+        public void SetMarketingCleanMode(bool hidden)
+        {
+            foreach (var go in cleanModeHideRoots)
+            {
+                if (go != null) go.SetActive(!hidden);
+            }
+        }
+
         private void OnDestroy()
         {
             startButton.onClick.RemoveListener(OnClickStart);
             settingButton.onClick.RemoveListener(OnClickSetting);
+            hiddenUIButton?.onClick.RemoveListener(OnClickHiddenUI);
         }
 
         public void SetLevelTxt(int levelId)

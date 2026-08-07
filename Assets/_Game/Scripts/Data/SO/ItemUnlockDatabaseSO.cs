@@ -72,6 +72,8 @@ namespace HeroTower.Level
 
         public bool IsUnlocked(string itemId, int currentLevel)
         {
+            if (HackDebugController.IsForceUnlockAllActive) return true;
+
             var unlockLevel = GetUnlockLevel(itemId);
             return unlockLevel >= 0 && currentLevel >= unlockLevel;
         }

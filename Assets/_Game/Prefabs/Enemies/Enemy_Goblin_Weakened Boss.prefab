@@ -186,7 +186,7 @@ Transform:
   m_GameObject: {fileID: 3700501202293403582}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -221,6 +221,7 @@ MonoBehaviour:
   highlightObjects:
   - {fileID: 3325146923722976630}
   defaultOutlineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  reachableOutlineAlpha: 0.5
   knockbackDistance: 0.15
   knockbackDuration: 0.15
   vfxSlot: {fileID: 4288190092518635663}
@@ -382,6 +383,7 @@ MonoBehaviour:
   mainSkeleton: {fileID: 6091480797823556542}
   dieSkeleton: {fileID: 0}
   roarSkeleton: {fileID: 0}
+  roarSpineObj: {fileID: 0}
 --- !u!114 &5354579390772474078
 MonoBehaviour:
   m_ObjectHideFlags: 0
