@@ -1,9 +1,10 @@
-using System;
 using Coffee.UIEffects;
 using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,10 +23,11 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private RectTransform visualRoot;
     [SerializeField] private CanvasGroup visualCanvasGroup;
     [SerializeField] private GameObject iconEffect;
-    
+
     [Header("Visual")]
     [SerializeField] private float normalAlpha = 1f;
     [SerializeField] private float disabledAlpha = 0.7f;
+    [SerializeField] private List<Graphic> dimmableGraphics = new();
 
     private BoosterDataSO _data;
     private RectTransform _rectTransform;
@@ -220,19 +222,19 @@ public class BoosterSlot : MonoBehaviour
             return;
         }
 
-        if (canAfford)
-        {
-            if (coinCostRoot != null)
-                coinCostRoot.SetActive(true);
+        if (coinCostRoot != null)
+            coinCostRoot.SetActive(true);
 
-            if (costText != null)
-                costText.SetText(_data.coinCost.ToString());
+        if (costText != null)
+            costText.SetText(_data.coinCost.ToString());
+
+        if (!canAfford)
+        {
+            if (adsCostRoot != null)
+                adsCostRoot.SetActive(true);
 
             return;
         }
-
-        if (adsCostRoot != null)
-            adsCostRoot.SetActive(true);
     }
 
     private void RefreshInteractable(bool unlocked)
@@ -252,9 +254,8 @@ public class BoosterSlot : MonoBehaviour
         }
         else
         {
-            //if (!Mathf.Approximately(iconEffect.toneIntensity, 0f)) iconEffect.toneFilter = 0f;
-            if(iconEffect.activeSelf) iconEffect.SetActive(false);
-            SetAlpha(iconImage, disabled ? disabledAlpha : normalAlpha);
+            if(iconEffect != null && iconEffect.activeSelf) iconEffect.SetActive(false);
+            SetDimmableAlpha(disabled ? disabledAlpha : normalAlpha);
         }
     }
 
@@ -265,7 +266,7 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        SetAlpha(iconImage, disabledAlpha);
+        SetDimmableAlpha(disabledAlpha);
     }
 
     private void HideAllCostRoots()
@@ -296,7 +297,7 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        SetAlpha(iconImage, disabledAlpha);
+        SetDimmableAlpha(disabledAlpha);
     }
 
     public void PrepareEnterTweenHidden(float enterOffsetY)
@@ -409,12 +410,18 @@ public class BoosterSlot : MonoBehaviour
         RefreshView();
     }
 
-    private void SetAlpha(Image img, float alpha)
+    private void SetDimmableAlpha(float alpha)
     {
-        if (img == null) return;
+        if (dimmableGraphics == null) return;
 
-        Color color = img.color;
-        color.a = alpha;
-        img.color = color;
+        foreach (var graphic in dimmableGraphics)
+        {
+            if (graphic == null) continue;
+            if (!graphic.gameObject.activeSelf) continue;
+
+            var color = graphic.color;
+            color.a = alpha;
+            graphic.color = color;
+        }
     }
 }
