@@ -14,6 +14,8 @@ namespace HeroTower.Level
 {
     public sealed class LevelIntroFlow
     {
+        private const float ObjectiveHoldDelay = 1f;
+
         private CameraController _cameraController;
         private PlayerController _player;
 
@@ -36,7 +38,7 @@ namespace HeroTower.Level
             _introCts = CancellationTokenSource.CreateLinkedTokenSource(flowToken);
             var introToken = _introCts.Token;
 
-            UIManager.Instance.InGameUI.SetIntroMode(true);
+            _=UIManager.Instance.InGameUI.SetIntroMode(true);
 
             _introRunning = true;
             _introCompletionHandled = false;
@@ -237,11 +239,25 @@ namespace HeroTower.Level
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
 
+                await HoldOnObjectiveAsync(token);
                 await PlayIntroBossRoarAsync(node, token);
             }
 
             if (segment.Count > 0)
+            {
                 await _cameraController.PlayIntroPathAsync(segment, token);
+                await HoldOnObjectiveAsync(token);
+            }
+        }
+
+        private static async UniTask HoldOnObjectiveAsync(CancellationToken token)
+        {
+            if (ObjectiveHoldDelay <= 0f) return;
+
+            await UniTask.Delay(
+                TimeSpan.FromSeconds(ObjectiveHoldDelay),
+                ignoreTimeScale: true,
+                cancellationToken: token);
         }
 
         private static async UniTask PlayIntroBossRoarAsync(MapNode node, CancellationToken token)

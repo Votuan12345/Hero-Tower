@@ -22,6 +22,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private GameObject disPlayUIRoot;
     [SerializeField] private CurrencyDisplay currencyDisplay;
     [SerializeField] private KeyDisplay keyDisplay;
+    [SerializeField] private RewardCollector rewardCollector;
 
     [Header("Hack Panel")]
     [SerializeField] private HackPanel hackPanel;
@@ -33,6 +34,7 @@ public class UIManager : Singleton<UIManager>
     public CurrencyDisplay CurrencyDisplay => currencyDisplay;
     public KeyDisplay KeyDisplay => keyDisplay;
     public HackPanel HackPanel => hackPanel;
+    public RewardCollector RewardCollector => rewardCollector;
 
     private Vector2 _currencyRectPosition;
     
@@ -51,8 +53,9 @@ public class UIManager : Singleton<UIManager>
         if(!popupUI.activeSelf) popupUI.SetActive(true);
         if(!tutorialPanel.gameObject.activeSelf) tutorialPanel.gameObject.SetActive(true);
         if(!currencyDisplay.gameObject.activeSelf) currencyDisplay.gameObject.SetActive(true);
-        
-        if(fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
+        if(!rewardCollector.gameObject.activeSelf) rewardCollector.gameObject.SetActive(true);
+
+        if (fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
         HideLoadingLevel();
         
         // Show

@@ -224,19 +224,19 @@ public class BoosterSlot : MonoBehaviour
             return;
         }
 
-        if (coinCostRoot != null)
-            coinCostRoot.SetActive(true);
-
-        if (costText != null)
-            costText.SetText(_data.coinCost.ToString());
-
-        if (!canAfford)
+        if (canAfford)
         {
-            if (adsCostRoot != null)
-                adsCostRoot.SetActive(true);
+            if (coinCostRoot != null)
+                coinCostRoot.SetActive(true);
+
+            if (costText != null)
+                costText.SetText(_data.coinCost.ToString());
 
             return;
         }
+
+        if (adsCostRoot != null)
+            adsCostRoot.SetActive(true);
     }
 
     private void RefreshInteractable(bool unlocked)

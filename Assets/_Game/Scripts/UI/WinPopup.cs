@@ -40,7 +40,6 @@ namespace HeroTower.UI
         
         [Header("Reward Fly")]
         [SerializeField] private Transform coinSpawnPoint;
-        [SerializeField] private RewardCollector rewardCollector;
         [SerializeField] private RewardValue coinRewardPrefab;
         [SerializeField] private CanvasGroup interactionDimGroup;
         [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
@@ -204,6 +203,10 @@ namespace HeroTower.UI
         private async UniTaskVoid PlayCoinRewardThenCloseAsync(int coinAmount)
         {
             var ct = _cts?.Token ?? CancellationToken.None;
+
+            var rewardCollector = UIManager.Instance?.RewardCollector;
+
+            if(rewardCollector == null) return;
 
             SetInteractionDim(true);
             var currencyDisplay = UIManager.Instance.CurrencyDisplay;

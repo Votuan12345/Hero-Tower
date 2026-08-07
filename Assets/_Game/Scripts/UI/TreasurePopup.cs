@@ -23,7 +23,6 @@ namespace HeroTower.UI
         [SerializeField] private Button continueButton;
         
         [Header("Reward Fly")]
-        [SerializeField] private RewardCollector rewardCollector;
         [SerializeField] private RewardValue coinRewardPrefab;
         [SerializeField] private CanvasGroup interactionDimGroup;
         [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
@@ -172,6 +171,10 @@ namespace HeroTower.UI
             var ct = _cts?.Token ?? CancellationToken.None;
             var currencyDisplay = UIManager.Instance.CurrencyDisplay;
             
+            var rewardCollector = UIManager.Instance.RewardCollector;
+
+            if (rewardCollector == null) return;
+
             SetInteractionDim(true);
             
             var totalCoinValue = GetTotalRevealedCoinValue();

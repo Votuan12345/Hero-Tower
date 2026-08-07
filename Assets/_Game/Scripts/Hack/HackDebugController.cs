@@ -15,7 +15,7 @@ public static class HackDebugController
 
     public static bool IsEnabled => ManagerAds.ins != null && ManagerAds.ins.isMarketing;
 
-    public static bool IsForceUnlockAllActive => _forceUnlockAll;
+    public static bool IsForceUnlockAllActive => _forceUnlockAll && IsEnabled;
 
     public static void SetForceUnlockAll(bool active)
     {

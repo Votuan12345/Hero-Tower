@@ -87,7 +87,8 @@ namespace HeroTower.UI
             SetupPrizeDisplay();
             prizeRoot.SetActive(true);
             prizeRoot.transform.localScale = Vector3.zero;
-            chestIcon.gameObject.SetActive(false);
+
+            chestObject.SetActive(false);
             chestIcon.transform.localScale = Vector3.one;
             
             await prizeRoot.transform
