@@ -8,7 +8,6 @@ namespace HeroTower.Entities
 {
     public class TeleportGateEntity : BaseEntity
     {
-        [SerializeField] private bool isOppositeDirection;
         [SerializeField] private List<Renderer> portalRenders = new();
         [SerializeField] private List<ParticleSystem> colorParticles = new();
         
@@ -49,13 +48,6 @@ namespace HeroTower.Entities
             return null;
         }
 
-        public override void SetFacing(bool faceRight)
-        {
-            bool isDirection = faceRight;
-            if(isOppositeDirection) isDirection = !isDirection;
-            base.SetFacing(isDirection);
-        }
-        
         public override void SetFloorOrderSorting(int minRendererOrder, int orderInt = 1)
         {
             SetPortalsVfxOrderSorting(minRendererOrder, orderInt);
