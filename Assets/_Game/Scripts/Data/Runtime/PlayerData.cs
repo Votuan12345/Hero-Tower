@@ -13,6 +13,7 @@ public class PlayerData
     [SerializeField] private int currentLevelId;
     [SerializeField] private int currency;
     [SerializeField] private bool isTutorialDone;
+    [SerializeField] private bool isTeleportTutorialDone;
     [SerializeField] private List<BoosterInventoryEntry> boosterInventory;
     [SerializeField] private int keyCollected;
     
@@ -65,7 +66,13 @@ public class PlayerData
         get => isTutorialDone;
         set => isTutorialDone = value;
     }
-    
+
+    public bool IsTeleportTutorialDone
+    {
+        get => isTeleportTutorialDone;
+        set => isTeleportTutorialDone = value;
+    }
+
     public PlayerData()
     {
         isSoundOn = true;
@@ -76,6 +83,7 @@ public class PlayerData
         currentLevelId = 0;
         currency = 0;
         isTutorialDone = false;
+        isTeleportTutorialDone = false;
         boosterInventory = new List<BoosterInventoryEntry>();
         keyCollected = 0;
     }

@@ -5,6 +5,7 @@ using Coffee.UIExtensions;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Core;
 using Spine.Unity;
 using TMPro;
 using UnityEngine;
@@ -295,31 +296,7 @@ namespace HeroTower.UI
             itemUnlockProgressUI.StopAll();
         }
 
-        private async UniTask PlayOneShotAsync(
-            string animName,
-            CancellationToken ct)
-        {
-            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
-            {
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(animName) ||
-                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
-            {
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-
-            await tcs.Task.AttachExternalCancellation(ct);
-        }
-
-        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, IdleAnim, loop: true);
+        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, IdleAnim);
 
         protected override void AnimateShow(Action callback = null)
         {
@@ -336,12 +313,12 @@ namespace HeroTower.UI
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxVictory);
             
             skeletonAnimation.gameObject.SetActive(true);
-            await PlayOneShotAsync(StartAnim, ct);
+            await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, StartAnim, ct);
 
             SetConfettiParticlesActive(true);
 
             await UniTask.Delay(TimeSpan.FromSeconds(0.3f), ignoreTimeScale: true, cancellationToken: ct);
-            await PlayOneShotAsync(AppearAnim, ct);
+            await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AppearAnim, ct);
 
             List<UniTask> tasks = new List<UniTask>();
 

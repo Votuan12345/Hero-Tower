@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Map;
 using System;
 using System.Threading;
+using TMPro;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -12,6 +13,8 @@ namespace HeroTower.Entities
 
         [Header("Help Me Box")]
         [SerializeField] private GameObject helpMeBox;
+        [SerializeField] private TextMeshPro helpMeText;
+
         [SerializeField, Min(0.01f)] private float helpBoxVisibleDuration = 2f;
         [SerializeField, Min(0.01f)] private float helpBoxHiddenDuration = 2f;
 
@@ -26,6 +29,7 @@ namespace HeroTower.Entities
             _spineAnimator.Init();
             MapController.Current?.RegisterEntity(node, this);
 
+            helpMeText.SetText("Help Me!");
             StartHelpBoxCycle();
         }
 
@@ -38,6 +42,7 @@ namespace HeroTower.Entities
         public override void SetFacing(bool faceRight)
         {
             base.SetFacing(!faceRight);
+            helpMeText.rectTransform.localScale = new Vector3(faceRight ? -1f : 1f, 1f, 1f);
         }
 
         public void PlayScaredLoop()

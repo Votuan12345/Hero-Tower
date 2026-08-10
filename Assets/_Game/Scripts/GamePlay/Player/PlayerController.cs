@@ -223,6 +223,7 @@ namespace HeroTower.Player
             _lockedForTimeUp = false;
 
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
+            spineAnimator?.ResetForReuse();
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
@@ -548,6 +549,7 @@ namespace HeroTower.Player
 
             SetPower(revivePower, false, false);
             StateMachine.DeadState.OnRevived();
+            spineAnimator.ResetForReuse();
             spineAnimator.PlayIdle();
         }
 
@@ -893,8 +895,6 @@ namespace HeroTower.Player
             {
                 Type = VibrationType.Medium
             });
-
-            AudioManager.Instance.PlayPlayerHurt();
 
             var reactionToken = BeginHurtReaction(ct, out var version);
 

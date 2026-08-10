@@ -186,33 +186,7 @@ namespace HeroTower.UI
                 });
         }
         
-        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
-        
-        private async UniTask PlayOneShotAsync(
-            string animName,
-            CancellationToken ct)
-        {
-            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
-            {
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(animName) ||
-                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
-            {
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-
-            await tcs.Task.AttachExternalCancellation(ct);
-            
-            skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
-        }
+        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, AnimIdle);
 
         private void LoopCharacterAnimation()
         {
@@ -228,7 +202,7 @@ namespace HeroTower.UI
             while (!ct.IsCancellationRequested)
             {
                 await UniTask.Delay(TimeSpan.FromSeconds(delaySantoAnim), cancellationToken: ct);
-                await PlayOneShotAsync(AnimSanto, ct);
+                await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimSanto, ct);
             }
         }
         

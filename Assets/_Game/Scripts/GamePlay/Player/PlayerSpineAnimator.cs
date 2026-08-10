@@ -38,9 +38,7 @@ namespace HeroTower.Player
         private Tween _activeMotionTween;
         private TrackEntry _pausedMotionTrack;
         private float _pausedMotionTrackTimeScale = 1f;
-        private int _flashVersion;
-        private bool _hasFlashRestoreColor;
-        private Color _flashRestoreColor;
+        private readonly SpineHitFlashState _hitFlashState = new();
         private Tween _teleportScaleTween;
 
         private Vector3 _teleportScale;
@@ -62,8 +60,19 @@ namespace HeroTower.Player
         };
 
 
-        public void PlayIdle() => PlayLoop(AnimIdle);
-        public void PlayMove() => PlayLoop(AnimMove);
+        public void PlayIdle()
+        {
+            SpineAnimationUtility.TryPlayLoop(
+                skeletonAnimation,
+                AnimIdle);
+        }
+
+        public void PlayMove()
+        {
+            SpineAnimationUtility.TryPlayLoop(
+                skeletonAnimation,
+                AnimMove);
+        }
 
         public async UniTask PlayAttackAsync(
             WeaponDataSO weaponData,
@@ -331,40 +340,28 @@ namespace HeroTower.Player
             _pausedMotionTrackTimeScale = 1f;
         }
 
-        public UniTask PlayHurtAsync(CancellationToken ct, bool returnToIdle = true)
-            => PlayOneShotAsync(AnimHurt, ct, returnToIdle: returnToIdle);
-
-        public async UniTask PlayHitFlashAsync(Color flashColor, float duration, CancellationToken ct)
+        public UniTask PlayHurtAsync(
+            CancellationToken ct,
+            bool returnToIdle = true)
         {
-            var skeleton = skeletonAnimation?.Skeleton;
-            if (skeleton == null)
-                return;
+            return SpineAnimationUtility.PlayOneShotAsync(
+                skeletonAnimation,
+                AnimHurt,
+                ct,
+                nextAnimation: returnToIdle ? AnimIdle : null);
+        }
 
-            var version = ++_flashVersion;
-            if (!_hasFlashRestoreColor)
-            {
-                _flashRestoreColor = GetSkeletonColor(skeleton);
-                _hasFlashRestoreColor = true;
-            }
-
-            SetSkeletonColor(skeleton, flashColor);
-
-            try
-            {
-                if (duration > 0f)
-                    await UniTask.Delay(TimeSpan.FromSeconds(duration), cancellationToken: ct);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            finally
-            {
-                if (_flashVersion == version && skeletonAnimation?.Skeleton != null)
-                {
-                    SetSkeletonColor(skeletonAnimation.Skeleton, _flashRestoreColor);
-                    _hasFlashRestoreColor = false;
-                }
-            }
+        public UniTask PlayHitFlashAsync(
+            Color flashColor,
+            float duration,
+            CancellationToken ct)
+        {
+            return SpineAnimationUtility.PlayHitFlashAsync(
+                _hitFlashState,
+                skeletonAnimation,
+                flashColor,
+                duration,
+                ct);
         }
 
         public async UniTask PlayTeleportOutAsync(CancellationToken ct)
@@ -423,7 +420,13 @@ namespace HeroTower.Player
                 skeleton.A = Mathf.Clamp01(t);
         }
 
-        public UniTask PlayDieAsync(CancellationToken ct) => PlayOneShotAsync(AnimDie, ct, returnToIdle: false);
+        public UniTask PlayDieAsync(CancellationToken ct)
+        {
+            return SpineAnimationUtility.PlayOneShotAsync(
+                skeletonAnimation,
+                AnimDie,
+                ct);
+        }
 
         public async UniTask PlayBowAttackAsync(
             WeaponDataSO weaponData,
@@ -560,12 +563,16 @@ namespace HeroTower.Player
 
         public void PlayDanceWinLoop()
         {
-            skeletonAnimation.AnimationState.SetAnimation(0, AnimDanceWin, loop: true);
+            SpineAnimationUtility.TryPlayLoop(
+                skeletonAnimation,
+                AnimDanceWin);
         }
 
         public void PlayDanceLoop(string animName)
         {
-            skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: true);
+            SpineAnimationUtility.TryPlayLoop(
+                skeletonAnimation,
+                animName);
         }
 
         public void ShowIdleArrow(bool show)
@@ -589,7 +596,12 @@ namespace HeroTower.Player
         }
 
         public UniTask PlayDanceRewardAsync(CancellationToken ct)
-            => PlayOneShotAsync(AnimDanceReward, ct);
+        {
+            return SpineAnimationUtility.PlayOneShotAsync(
+                skeletonAnimation,
+                AnimDanceReward,
+                ct);
+        }
 
         private void PlayLoop(string animName)
         {
@@ -602,30 +614,20 @@ namespace HeroTower.Player
             float fallbackDuration = 0.4f,
             bool returnToIdle = true)
         {
-            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
+            if (!SpineAnimationUtility.HasAnimation(skeletonAnimation, animName))
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(fallbackDuration), cancellationToken: ct);
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(fallbackDuration),
+                    cancellationToken: ct);
+
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(animName) ||
-                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
-            {
-                GameLogger.LogWarning($"[PlayerSpineAnimator] Animation not found: {animName}");
-                await UniTask.Delay(TimeSpan.FromSeconds(fallbackDuration), cancellationToken: ct);
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-
-            await tcs.Task.AttachExternalCancellation(ct);
-
-            if (returnToIdle && animName != AnimDie)
-                skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+            await SpineAnimationUtility.PlayOneShotAsync(
+                skeletonAnimation,
+                animName,
+                ct,
+                nextAnimation: returnToIdle ? AnimIdle : null);
         }
 
         public void SetWeaponArrowVisual(WeaponDataSO weaponData)
@@ -696,25 +698,14 @@ namespace HeroTower.Player
             DisposeAllFlyArrowPools();
         }
 
-        private static Color GetSkeletonColor(Skeleton skeleton)
-            => new(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
-
-        private static void SetSkeletonColor(Skeleton skeleton, Color color)
-        {
-            skeleton.R = color.r;
-            skeleton.G = color.g;
-            skeleton.B = color.b;
-            skeleton.A = color.a;
-        }
-
         private void ResetHitFlash()
         {
-            _flashVersion++;
+            SpineAnimationUtility.ResetHitFlash(_hitFlashState);
+        }
 
-            if (_hasFlashRestoreColor && skeletonAnimation?.Skeleton != null)
-                SetSkeletonColor(skeletonAnimation.Skeleton, _flashRestoreColor);
-
-            _hasFlashRestoreColor = false;
+        public void ResetForReuse()
+        {
+            SpineAnimationUtility.ResetForReuse(skeletonAnimation);
         }
 
         private void OnDisable()

@@ -290,8 +290,9 @@ MonoBehaviour:
   knockbackDuration: 0.15
   _spineAnimator: {fileID: 3905068444379100017}
   helpMeBox: {fileID: 642150122774269112}
+  helpMeText: {fileID: 9009100351157577996}
   helpBoxVisibleDuration: 2
-  helpBoxHiddenDuration: 2
+  helpBoxHiddenDuration: 3
 --- !u!1 &4857981697272380614
 GameObject:
   m_ObjectHideFlags: 0
@@ -430,6 +431,7 @@ GameObject:
   - component: {fileID: 2358714655498796844}
   - component: {fileID: 3905068444379100017}
   - component: {fileID: 220307417814355175}
+  - component: {fileID: 8127471481735211195}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -522,6 +524,18 @@ MonoBehaviour:
     fillPass:
       shader: {fileID: 0}
       serializedProperties: []
+--- !u!114 &8127471481735211195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6790705653683081909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &7689087025205139280
 GameObject:
   m_ObjectHideFlags: 0
@@ -549,7 +563,7 @@ RectTransform:
   m_GameObject: {fileID: 7689087025205139280}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2883432480176485198}

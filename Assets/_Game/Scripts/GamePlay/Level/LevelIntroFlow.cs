@@ -22,14 +22,14 @@ namespace HeroTower.Level
         private CancellationTokenSource _introCts;
         private bool _introRunning;
         private bool _introCompletionHandled;
-        
-        
+
+
         public void Initialize(CameraController cameraController, PlayerController player)
         {
             _cameraController = cameraController;
             _player = player;
         }
-        
+
         // ─── Entry points ────────────────────────────────────────────────────
         public async UniTask PlayIntroAsync(LevelConfigSO config, CancellationToken flowToken, Action onGameplayReady)
         {
@@ -38,7 +38,7 @@ namespace HeroTower.Level
             _introCts = CancellationTokenSource.CreateLinkedTokenSource(flowToken);
             var introToken = _introCts.Token;
 
-            _=UIManager.Instance.InGameUI.SetIntroMode(true);
+            _ = UIManager.Instance.InGameUI.SetIntroMode(true);
 
             _introRunning = true;
             _introCompletionHandled = false;
@@ -79,8 +79,8 @@ namespace HeroTower.Level
                 }
             }
         }
-        
-         public void EnableGameplayAfterLevelLoad(CancellationToken flowToken, Action onGameplayReady)
+
+        public void EnableGameplayAfterLevelLoad(CancellationToken flowToken, Action onGameplayReady)
         {
             if (flowToken.IsCancellationRequested) return;
 
@@ -120,18 +120,22 @@ namespace HeroTower.Level
 
             var gameplayTutorialManager = GameManager.Instance.GameplayTutorialManager;
             var boosterTutorialManager = GameManager.Instance.BoosterTutorialManager;
+            var teleportTutorialManager = GameManager.Instance.TeleportTutorialManager;
             var levelId = GameManager.Instance.CurrentProgressLevelId;
             var hasGameplayTutorial = gameplayTutorialManager != null
                                       && gameplayTutorialManager.HasPendingTutorial(levelId);
             var hasBoosterTutorial = boosterTutorialManager != null
                                      && boosterTutorialManager.HasPendingUnlockTutorial(levelId);
+            var hasTeleportTutorial = teleportTutorialManager != null
+                                      && teleportTutorialManager.HasPendingTutorial(levelId);
 
-            if (hasGameplayTutorial || hasBoosterTutorial)
+            if (hasGameplayTutorial || hasBoosterTutorial || hasTeleportTutorial)
             {
                 CompleteIntroWithTutorialsAsync(
                     playEnterTween,
                     gameplayTutorialManager,
                     boosterTutorialManager,
+                    teleportTutorialManager,
                     onGameplayReady).Forget();
                 return;
             }
@@ -143,6 +147,7 @@ namespace HeroTower.Level
             bool playEnterTween,
             GameplayTutorialManager gameplayTutorialManager,
             BoosterTutorialManager boosterTutorialManager,
+            TeleportTutorialManager teleportTutorialManager,
             Action onGameplayReady)
         {
             var token = GameManager.Instance.CurrentFlowToken;
@@ -172,10 +177,15 @@ namespace HeroTower.Level
                     await gameplayTutorialManager.TryPlayTutorialAsync(levelId, token);
                 }
 
+                if (teleportTutorialManager != null
+                    && teleportTutorialManager.HasPendingTutorial(levelId))
+                {
+                    await teleportTutorialManager.TryPlayTutorialAsync(levelId, token);
+                }
+
                 if (boosterTutorialManager != null
                     && boosterTutorialManager.HasPendingUnlockTutorial(levelId))
                 {
-                    // SoftMask filters the tutorial click area, so HUD raycasts must stay on for the highlighted booster.
                     inGameUI?.SetGameplayHudInputEnabled(true);
                     await boosterTutorialManager.TryPlayUnlockTutorialAsync(levelId, token);
                 }

@@ -81,21 +81,17 @@ public class SettingPopup : PopupUI
     private void OnSoundChanged(float volume)
     {
         AudioManager.Instance.SetSound(volume);
-        DataManager.Instance.SavePlayerData();
     }
 
     private void OnMusicChanged(float volume)
     {
         AudioManager.Instance.SetMusic(volume);
-        DataManager.Instance.SavePlayerData();
     }
 
     private void OnVibrateChanged(bool isOn)
     {
         ButtonSfx();
-        PlayerData.IsVibrateOn = isOn;
-        DataManager.Instance.SavePlayerData();
-        //GameManager.Instance.VibrationManager.VibateChanged(isOn);
+        PlayerData.IsVibrateOn = isOn;    
     }
 
     #endregion

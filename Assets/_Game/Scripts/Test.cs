@@ -8,7 +8,6 @@ using Sirenix.OdinInspector;
 using Spine;
 using Spine.Unity;
 using UnityEngine;
-using Event = UnityEngine.Event;
 using DOTweenIso;
 using TMPro;
 

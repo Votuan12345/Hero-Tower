@@ -24,6 +24,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private PlayerController player;
     [SerializeField] private GameplayTutorialManager gameplayTutorialManager;
     [SerializeField] private BoosterTutorialManager boosterTutorialManager;
+    [SerializeField] private TeleportTutorialManager teleportTutorialManager;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -91,6 +92,7 @@ public sealed class GameManager : Singleton<GameManager>
     public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
     public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
     public BoosterTutorialManager BoosterTutorialManager => boosterTutorialManager;
+    public TeleportTutorialManager TeleportTutorialManager => teleportTutorialManager;
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
