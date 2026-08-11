@@ -12,14 +12,11 @@ public class SettingPopup : PopupUI
 
     private PlayerData PlayerData => DataManager.Instance.PlayerData;
 
-    protected override void Start()
+    protected void Start()
     {
-        base.Start();
-        
         RegisterEvents();
 
         versionTxt.SetText("Version " + Application.version);
-        exitButton.onClick.AddListener(OnClickExit);
     }
     
     protected override void OnDestroy()
@@ -54,10 +51,12 @@ public class SettingPopup : PopupUI
         if (vibrateButton != null) vibrateButton.OnValueChanged -= OnVibrateChanged;
     }
 
-    private void OnClickExit()
+    protected override void OnClickExitButton()
     {
+        if(!_canClick) return;
+
         ButtonSfx();
-        Hide();
+        base.OnClickExitButton();
     }
 
     private void ButtonSfx()

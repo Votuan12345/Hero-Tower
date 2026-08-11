@@ -12,13 +12,12 @@ public class HackCoin : PopupUI
     [SerializeField] private float  holdDelay   = 0.5f;
     [SerializeField] private float  holdInterval = 0.1f;
 
-    protected override void Start()
+    protected void Start()
     {
         if (ManagerAds.ins != null && ManagerAds.ins.isMarketing)
         {
             SetupHoldButton(addButton,    () => AddCoin());
             SetupHoldButton(removeButton, () => RemoveCoin());
-            exitButton.onClick.AddListener(() => Hide());
         }
         else gameObject.SetActive(false);
     }

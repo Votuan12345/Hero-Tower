@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 using HeroTower.Camera;
 using HeroTower.Entities;
 using HeroTower.Map;
@@ -22,7 +21,6 @@ namespace HeroTower.Level
         private CancellationTokenSource _introCts;
         private bool _introRunning;
         private bool _introCompletionHandled;
-
 
         public void Initialize(CameraController cameraController, PlayerController player)
         {
@@ -261,10 +259,13 @@ namespace HeroTower.Level
 
         private static async UniTask HoldOnObjectiveAsync(CancellationToken token)
         {
-            await UniTask.Delay(
-                TimeSpan.FromSeconds(ObjectiveHoldDelay),
-                ignoreTimeScale: true,
-                cancellationToken: token);
+            if (ObjectiveHoldDelay > 0f)
+            {
+                await UniTask.Delay(
+                    TimeSpan.FromSeconds(ObjectiveHoldDelay),
+                    ignoreTimeScale: true,
+                    cancellationToken: token);
+            }
         }
 
         private static async UniTask PlayIntroBossRoarAsync(MapNode node, CancellationToken token)

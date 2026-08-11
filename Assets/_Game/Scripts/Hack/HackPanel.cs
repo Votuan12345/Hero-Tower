@@ -34,8 +34,10 @@ public class HackPanel : PopupUI
     [SerializeField] private Button gameSkipLevelButton;
     [SerializeField] private Button gameRestartLevelButton;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
+
         addCurrencyButton?.onClick.AddListener(OnClickAddCurrency);
         subtractCurrencyButton?.onClick.AddListener(OnClickSubtractCurrency);
         unlockAllToggle?.onValueChanged.AddListener(OnUnlockAllToggleChanged);
@@ -154,11 +156,5 @@ public class HackPanel : PopupUI
         gameGoToLevelButton?.onClick.RemoveListener(OnClickGameGoToLevel);
         gameSkipLevelButton?.onClick.RemoveListener(OnClickGameSkipLevel);
         gameRestartLevelButton?.onClick.RemoveListener(OnClickGameRestartLevel);
-    }
-
-    protected override void OnClickExitButton()
-    {
-        base.OnClickExitButton();
-        Hide();
     }
 }
