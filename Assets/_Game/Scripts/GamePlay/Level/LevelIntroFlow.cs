@@ -249,21 +249,18 @@ namespace HeroTower.Level
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
 
-                await HoldOnObjectiveAsync(token);
                 await PlayIntroBossRoarAsync(node, token);
             }
 
             if (segment.Count > 0)
             {
                 await _cameraController.PlayIntroPathAsync(segment, token);
-                await HoldOnObjectiveAsync(token);
+                await HoldOnObjectiveAsync(token); // ignore delay for boss roar
             }
         }
 
         private static async UniTask HoldOnObjectiveAsync(CancellationToken token)
         {
-            if (ObjectiveHoldDelay <= 0f) return;
-
             await UniTask.Delay(
                 TimeSpan.FromSeconds(ObjectiveHoldDelay),
                 ignoreTimeScale: true,

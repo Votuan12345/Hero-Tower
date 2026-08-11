@@ -2,7 +2,7 @@ using System.Threading;
 using Spine.Unity;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
-using HeroTower.Core;
+using Game.Core;
 
 namespace HeroTower.Entities
 {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
-using HeroTower.Core;
+using Game.Core;
 using HeroTower.Entities;
 using HeroTower.Shared;
 using Spine;

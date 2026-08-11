@@ -6,7 +6,7 @@ using Spine.Unity;
 using UnityEngine;
 using AnimationState = Spine.AnimationState;
 
-namespace HeroTower.Core
+namespace Game.Core
 {
     public sealed class SpineHitFlashState
     {
@@ -78,9 +78,10 @@ namespace HeroTower.Core
 
             if (anim == null)
             {
-                GameLogger.LogWarning(
+#if UNITY_EDITOR
+                Debug.LogWarning(
                     $"[SpineAnimationUtility] Animation not found: {animName}");
-
+#endif
                 return;
             }
 
@@ -109,8 +110,10 @@ namespace HeroTower.Core
 
             if (completed != 0)
             {
-                GameLogger.LogWarning(
+#if UNITY_EDITOR
+                Debug.LogWarning(
                     $"[SpineAnimationUtility] Timeout waiting '{animName}' on {objectName}");
+#endif
             }
 
             if (!string.IsNullOrWhiteSpace(nextAnimation))
@@ -163,17 +166,19 @@ namespace HeroTower.Core
 
             if (string.IsNullOrWhiteSpace(animName))
             {
-                GameLogger.LogWarning(
+#if UNITY_EDITOR
+                Debug.LogWarning(
                     "[SpineAnimationUtility] Animation name is empty.");
-
+#endif
                 return;
             }
 
             if (skeleton.Data.FindAnimation(animName) == null)
             {
-                GameLogger.LogWarning(
+#if UNITY_EDITOR
+                Debug.LogWarning(
                     $"[SpineAnimationUtility] Animation not found: {animName}");
-
+#endif
                 return;
             }
 
