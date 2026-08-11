@@ -71,12 +71,14 @@ public class BoosterSlot : MonoBehaviour
     {
         EventBus<BoosterActivatedEvent>.Subscribe(OnBoosterActivated);
         EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
+        EventBus<HackUnlockAllChangedEvent>.Subscribe(OnHackUnlockAllChanged);
     }
 
     private void OnDisable()
     {
         EventBus<BoosterActivatedEvent>.Unsubscribe(OnBoosterActivated);
         EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
+        EventBus<HackUnlockAllChangedEvent>.Unsubscribe(OnHackUnlockAllChanged);
         KillVisualTween();
     }
 
@@ -222,19 +224,19 @@ public class BoosterSlot : MonoBehaviour
             return;
         }
 
-        if (coinCostRoot != null)
-            coinCostRoot.SetActive(true);
-
-        if (costText != null)
-            costText.SetText(_data.coinCost.ToString());
-
-        if (!canAfford)
+        if (canAfford)
         {
-            if (adsCostRoot != null)
-                adsCostRoot.SetActive(true);
+            if (coinCostRoot != null)
+                coinCostRoot.SetActive(true);
+
+            if (costText != null)
+                costText.SetText(_data.coinCost.ToString());
 
             return;
         }
+
+        if (adsCostRoot != null)
+            adsCostRoot.SetActive(true);
     }
 
     private void RefreshInteractable(bool unlocked)
@@ -393,7 +395,8 @@ public class BoosterSlot : MonoBehaviour
 
     private bool IsUnlocked()
     {
-        return _data != null && _currentLevelId + 1 >= _data.unlockAtLevel;
+        return HackDebugController.IsForceUnlockAllActive
+               || (_data != null && _currentLevelId + 1 >= _data.unlockAtLevel);
     }
 
     public bool CheckUnlocked()
@@ -424,4 +427,6 @@ public class BoosterSlot : MonoBehaviour
             graphic.color = color;
         }
     }
+
+    private void OnHackUnlockAllChanged(HackUnlockAllChangedEvent evt) => RefreshView();
 }

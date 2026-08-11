@@ -8,7 +8,6 @@ using Sirenix.OdinInspector;
 using Spine;
 using Spine.Unity;
 using UnityEngine;
-using Event = UnityEngine.Event;
 using DOTweenIso;
 using TMPro;
 
@@ -36,7 +35,7 @@ public class Test : MonoBehaviour
     private Vector3 _originPosition;
     private bool _isCachePosition = false;
 
-    private WorldCounter _worldCounter;
+    private WorldCounter _worldCounter; 
     private void Awake()
     {
         CachePosition();

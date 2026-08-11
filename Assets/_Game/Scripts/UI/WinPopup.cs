@@ -5,6 +5,7 @@ using Coffee.UIExtensions;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using Game.Core;
 using Spine.Unity;
 using TMPro;
 using UnityEngine;
@@ -14,21 +15,23 @@ namespace HeroTower.UI
 {
     public class WinPopup : PopupUI
     {
-        [Header("Display")] [SerializeField] private TextMeshProUGUI coinText;
+        [Header("Display")][SerializeField] private TextMeshProUGUI coinText;
         [SerializeField] private TextMeshProUGUI levelText;
 
-        [Header("Item Unlock Progress")] [SerializeField]
+        [Header("Item Unlock Progress")]
+        [SerializeField]
         private ItemUnlockProgressUI itemUnlockProgressUI;
 
-        [Header("Multiplier")] [SerializeField]
+        [Header("Multiplier")]
+        [SerializeField]
         private MultiplierSliderUI multiplierSlider;
 
         [SerializeField] private TextMeshProUGUI adsButtonCoinText;
 
-        [Header("Buttons")] [SerializeField] private Button noThanksButton;
+        [Header("Buttons")][SerializeField] private Button noThanksButton;
         [SerializeField] private Button adsMultiplyButton;
 
-        [Header("Settings")] [SerializeField] private float delayShowNoThanksButton = 2f;
+        [Header("Settings")][SerializeField] private float delayShowNoThanksButton = 2f;
         [SerializeField] private float scaleShowNoThanksDuration = 0.35f;
 
         [Header("Animation")]
@@ -37,15 +40,14 @@ namespace HeroTower.UI
         [SerializeField] private Image background;
         [SerializeField] private CanvasGroup group;
         [SerializeField] private RectTransform glow;
-        
+
         [Header("Reward Fly")]
         [SerializeField] private Transform coinSpawnPoint;
-        [SerializeField] private RewardCollector rewardCollector;
         [SerializeField] private RewardValue coinRewardPrefab;
         [SerializeField] private CanvasGroup interactionDimGroup;
         [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
         [SerializeField] private float interactionDimDuration = 0.15f;
-        
+
         private const string StartAnim = "1start";
         private const string AppearAnim = "2.appear";
         private const string IdleAnim = "3.idle";
@@ -55,13 +57,12 @@ namespace HeroTower.UI
 
         private Tween _scaleNoThanksTween;
         private Tween _scaleAdsButtonTween;
-        
+
         private CancellationTokenSource _cts;
 
         // ─────────────────────────────────────────
-        private new void Start()
+        private void Start()
         {
-            base.Start();
             noThanksButton.onClick.AddListener(OnClickNext);
             adsMultiplyButton.onClick.AddListener(OnClickMultiply);
             adsButtonCoinText.raycastTarget = false;
@@ -82,7 +83,7 @@ namespace HeroTower.UI
             Time.timeScale = 0f;
             StopAll();
             _cts = new CancellationTokenSource();
-            canClick = false;
+            _canClick = false;
 
             SetBackGroundAlpha(0);
             group.alpha = 0;
@@ -158,8 +159,8 @@ namespace HeroTower.UI
         // ─────────────────────────────────────────
         private void OnClickNext()
         {
-            if (!canClick) return;
-            canClick = false;
+            if (!_canClick) return;
+            _canClick = false;
             multiplierSlider?.Stop();
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
             Proceed(_data.CoinEarned);
@@ -167,12 +168,12 @@ namespace HeroTower.UI
 
         private void OnClickMultiply()
         {
-            if (!canClick) return;
-            canClick = false;
+            if (!_canClick) return;
+            _canClick = false;
 
             if (ManagerAds.ins == null)
             {
-                canClick = true;
+                _canClick = true;
                 GameLogger.Log("Ads Manager Is Missing");
                 return;
             }
@@ -181,7 +182,7 @@ namespace HeroTower.UI
             {
                 if (!success)
                 {
-                    canClick = true;
+                    _canClick = true;
                     GameLogger.Log("Ads Click Multiply Failed");
                     return;
                 }
@@ -189,7 +190,7 @@ namespace HeroTower.UI
                 multiplierSlider?.Stop();
                 _scaleAdsButtonTween?.Kill();
                 _scaleAdsButtonTween = null;
-                
+
                 int multiplied = _data.CoinEarned * (multiplierSlider?.CurrentMultiplier ?? 1);
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
                 Proceed(multiplied);
@@ -205,16 +206,20 @@ namespace HeroTower.UI
         {
             var ct = _cts?.Token ?? CancellationToken.None;
 
+            var rewardCollector = UIManager.Instance?.RewardCollector;
+
+            if (rewardCollector == null) return;
+
             SetInteractionDim(true);
             var currencyDisplay = UIManager.Instance.CurrencyDisplay;
-            
+
             if (coinAmount > 0 && rewardCollector != null && currencyDisplay != null && coinRewardPrefab != null)
             {
                 currencyDisplay.BeginManualUpdate();
-                
+
                 var startValue = DataManager.Instance?.PlayerData.Currency ?? 0;
                 DataManager.Instance?.AddCurrency(coinAmount);
-                
+
                 var runningTotal = startValue;
 
                 void OnCoinLanded(int value)
@@ -229,7 +234,7 @@ namespace HeroTower.UI
                 try
                 {
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear);
-                    
+
                     await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, coinAmount, coinRewardPrefab, coinSpawnPoint, ct);
                 }
                 catch (OperationCanceledException) { }
@@ -257,7 +262,7 @@ namespace HeroTower.UI
                 .SetUpdate(true)
                 .SetTarget(interactionDimGroup);
         }
-        
+
         // ─────────────────────────────────────────
         private void StopAll()
         {
@@ -279,11 +284,11 @@ namespace HeroTower.UI
 
             _scaleAdsButtonTween?.Kill();
             _scaleAdsButtonTween = null;
-            
+
             background?.DOKill();
             group?.DOKill();
             glow?.DOKill();
-            
+
             adsMultiplyButton?.transform.DOKill();
             adsMultiplyButton?.transform.DOKill();
             noThanksButton?.transform.DOKill();
@@ -292,31 +297,7 @@ namespace HeroTower.UI
             itemUnlockProgressUI.StopAll();
         }
 
-        private async UniTask PlayOneShotAsync(
-            string animName,
-            CancellationToken ct)
-        {
-            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
-            {
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(animName) ||
-                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
-            {
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-
-            await tcs.Task.AttachExternalCancellation(ct);
-        }
-
-        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, IdleAnim, loop: true);
+        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, IdleAnim);
 
         protected override void AnimateShow(Action callback = null)
         {
@@ -331,14 +312,14 @@ namespace HeroTower.UI
                 .ToUniTask(cancellationToken: ct);
 
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxVictory);
-            
+
             skeletonAnimation.gameObject.SetActive(true);
-            await PlayOneShotAsync(StartAnim, ct);
+            await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, StartAnim, ct);
 
             SetConfettiParticlesActive(true);
 
             await UniTask.Delay(TimeSpan.FromSeconds(0.3f), ignoreTimeScale: true, cancellationToken: ct);
-            await PlayOneShotAsync(AppearAnim, ct);
+            await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AppearAnim, ct);
 
             List<UniTask> tasks = new List<UniTask>();
 
@@ -353,7 +334,7 @@ namespace HeroTower.UI
 
             group.interactable = true;
             multiplierSlider?.Play();
-            
+
             PlayItemUnlockAnimationAsync(ct).Forget();
             PlayIdle();
 
@@ -377,7 +358,7 @@ namespace HeroTower.UI
                 // Popup closed while the unlock animation was playing.
             }
         }
-        
+
         private void ShowScaleAdsButtonLoop()
         {
             _scaleAdsButtonTween?.Kill();
@@ -392,7 +373,7 @@ namespace HeroTower.UI
         {
             glow.rotation = Quaternion.Euler(0f, 0f, 0f);
             Vector3 rotateDirection = new Vector3(0f, 0f, 360f);
-            
+
             glow.DORotate(rotateDirection, 5f, RotateMode.FastBeyond360)
                 .SetEase(Ease.Linear)
                 .SetUpdate(true)
@@ -411,11 +392,11 @@ namespace HeroTower.UI
         {
             if (particle == null) return;
 
-            if(particle.gameObject.activeSelf != active) 
+            if (particle.gameObject.activeSelf != active)
                 particle.gameObject.SetActive(active);
-            
+
             if (!active) return;
-            
+
             if (particle.raycastTarget)
                 particle.raycastTarget = false;
         }
@@ -428,8 +409,12 @@ namespace HeroTower.UI
             c.a = alpha;
             background.color = c;
         }
-        
-        private void OnDisable() => StopAll();
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            StopAll();
+        }
 
         protected override void OnDestroy()
         {

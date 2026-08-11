@@ -272,6 +272,9 @@ namespace HeroTower.Player
 
                 bool isFinalKillingHit = i == hits.Count - 1;
 
+                if (!isFinalKillingHit)
+                    AudioManager.Instance?.PlayPlayerHurt();
+
                 var feelType = hit.Source?.feelType ?? CombatFeelSequenceType.Combo;
                 var preset = GameManager.Instance?.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalKillingHit);
 

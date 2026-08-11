@@ -190,6 +190,7 @@ MonoBehaviour:
   highlightObjects:
   - {fileID: 760845292554213999}
   defaultOutlineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 255}
+  reachableOutlineAlpha: 0.5
   knockbackDistance: 0.15
   knockbackDuration: 0.15
   vfxSlot: {fileID: 6997647101636517677}
@@ -198,8 +199,6 @@ MonoBehaviour:
   hitFlashDuration: 0.2
   _bossSpineAnimator: {fileID: 6582625290773575254}
   roarDuration: 1
-  roarVFXObj: {fileID: 2356582560286749072}
-  delayBeforeRoarVFX: 0.7
 --- !u!1 &5321970294603278134
 GameObject:
   m_ObjectHideFlags: 0
@@ -421,7 +420,7 @@ PrefabInstance:
     - target: {fileID: 5711672135157920441, guid: 384b29988e11a1d49ba1ce1526624c6f,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 20.33
+      value: 19.42
       objectReference: {fileID: 0}
     - target: {fileID: 5711672135157920441, guid: 384b29988e11a1d49ba1ce1526624c6f,
         type: 3}

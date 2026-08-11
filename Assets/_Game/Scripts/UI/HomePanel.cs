@@ -1,10 +1,11 @@
-﻿using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using DG.Tweening;
-using HeroTower.Core;
+using Game.Core;
 using Spine;
 using Spine.Unity;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,17 +34,28 @@ namespace HeroTower.UI
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
 
+        [Header("Marketing Hack")]
+        [SerializeField] private Button hiddenUIButton;
+        [SerializeField] private List<GameObject> cleanModeHideRoots = new();
+
         private const string AnimIdle = "idle";
         private const string AnimSanto = "unarmed_attacks_2/unarmed_attacks_2_3";
 
         private CancellationTokenSource _cts;
         private Sequence _sequence;
         private bool _isSetupDemo;
-        
+        private bool _isHiddenUI = false;
+
         private void Start()
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
+ 
+            if (hiddenUIButton != null)
+            {
+                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
+            }
         }
 
         private void OnEnable()
@@ -56,7 +68,13 @@ namespace HeroTower.UI
                 SetupCharacterDemo();
             }
 
-            if(isSantoAnim) LoopCharacterAnimation();
+            if (_isHiddenUI)
+            {
+                _isHiddenUI = false;
+                SetMarketingCleanMode(false);
+            }
+
+            if (isSantoAnim) LoopCharacterAnimation();
             else PlayIdle();
         }
 
@@ -83,10 +101,25 @@ namespace HeroTower.UI
             UIManager.Instance?.ShowSettingPopup();
         }
 
+        private void OnClickHiddenUI()
+        {
+            _isHiddenUI = !_isHiddenUI;
+            SetMarketingCleanMode(_isHiddenUI);
+        }
+
+        public void SetMarketingCleanMode(bool hidden)
+        {
+            foreach (var go in cleanModeHideRoots)
+            {
+                if (go != null) go.SetActive(!hidden);
+            }
+        }
+
         private void OnDestroy()
         {
             startButton.onClick.RemoveListener(OnClickStart);
             settingButton.onClick.RemoveListener(OnClickSetting);
+            hiddenUIButton?.onClick.RemoveListener(OnClickHiddenUI);
         }
 
         public void SetLevelTxt(int levelId)
@@ -153,33 +186,7 @@ namespace HeroTower.UI
                 });
         }
         
-        private void PlayIdle() => skeletonAnimation.AnimationState.SetAnimation(0, AnimIdle, loop: true);
-        
-        private async UniTask PlayOneShotAsync(
-            string animName,
-            CancellationToken ct)
-        {
-            if (skeletonAnimation == null || skeletonAnimation.AnimationState == null)
-            {
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(animName) ||
-                skeletonAnimation.Skeleton?.Data?.FindAnimation(animName) == null)
-            {
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeletonAnimation.AnimationState.SetAnimation(0, animName, loop: false);
-
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-
-            await tcs.Task.AttachExternalCancellation(ct);
-            
-            skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
-        }
+        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, AnimIdle);
 
         private void LoopCharacterAnimation()
         {
@@ -195,7 +202,7 @@ namespace HeroTower.UI
             while (!ct.IsCancellationRequested)
             {
                 await UniTask.Delay(TimeSpan.FromSeconds(delaySantoAnim), cancellationToken: ct);
-                await PlayOneShotAsync(AnimSanto, ct);
+                await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimSanto, ct);
             }
         }
         

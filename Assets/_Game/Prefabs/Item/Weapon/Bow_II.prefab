@@ -63,8 +63,15 @@ MonoBehaviour:
   - {fileID: 3076048134296131821}
   highlightObjects: []
   defaultOutlineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  reachableOutlineAlpha: 0.5
+  knockbackDistance: 0.15
+  knockbackDuration: 0.15
   adsObject: {fileID: 4352467120243880275}
   adsSpriteRenderer: {fileID: 7580649259355761290}
+  enableIdleBob: 1
+  idleBobOffsetY: 0.5
+  idleBobDuration: 1
+  idleBobEase: 4
 --- !u!114 &3572152397133092831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -332,7 +339,7 @@ PrefabInstance:
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4.8
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 5048235562633002418, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}

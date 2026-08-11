@@ -65,6 +65,7 @@ namespace HeroTower.Camera
 
         [Header("Focus")]
         [SerializeField] private CameraMoveFocusMode moveFocusMode = CameraMoveFocusMode.KeepOffset;
+        [SerializeField] private float focusMoveSpeed = 20f; 
         [SerializeField] private float focusDuration = 0.25f;
         [SerializeField] private Ease focusEase = Ease.OutCubic;
 
@@ -300,6 +301,31 @@ namespace HeroTower.Camera
             _anchorLimitY = limitY - _halfScreenHeight;
         }
 
+        private void StartFocusTweenSpeedBased(float speed)
+        {
+            KillReturnTween();
+            _state = CameraState.Returning;
+
+            if (speed <= 0f || Anchor.localPosition == _followLocalPosition)
+            {
+                Anchor.localPosition = _followLocalPosition;
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+                return;
+            }
+
+            _returnTween = Anchor
+                .DOLocalMove(_followLocalPosition, speed)
+                .SetSpeedBased()
+                .SetEase(focusEase)
+                .OnComplete(() =>
+                {
+                    _returnTween = null;
+                    _state = CameraState.Following;
+                    InvalidateVirtualCamera();
+                });
+        }
+
         private void StartFocusTween(float duration)
         {
             KillReturnTween();
@@ -316,7 +342,6 @@ namespace HeroTower.Camera
             _returnTween = Anchor
                 .DOLocalMove(_followLocalPosition, duration)
                 .SetEase(focusEase)
-                .OnUpdate(InvalidateVirtualCamera)
                 .OnComplete(() =>
                 {
                     _returnTween = null;
@@ -540,7 +565,7 @@ namespace HeroTower.Camera
         {
             KillReturnTween();
             _activeFinger = null;
-            StartFocusTween(focusDuration);
+            StartFocusTweenSpeedBased(focusMoveSpeed);
         }
 
         [Button("Reset Camera")]

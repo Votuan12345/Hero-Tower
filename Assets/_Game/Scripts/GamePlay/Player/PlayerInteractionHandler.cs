@@ -55,6 +55,7 @@ namespace HeroTower.Player
                     _player.SpineAnimator?.PlayIdle();
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                     _player.RefreshReachableGroundRings();
+                    _player.SetInputEnabled(true);
                     break;
 
                 case InteractionResultType.CombatWin:
@@ -208,7 +209,10 @@ namespace HeroTower.Player
                     }
 
                     if (item is TrapEntity trap)
+                    {
+                        AudioManager.Instance?.PlayPlayerHurt();
                         await UniTask.WhenAll(trap.PlayInteractVisualAsync(ct), _player.PlayHurtAsync(ct));
+                    }
                     else if (item.ItemType == ItemType.DeBuff)
                         await item.PlayInteractVisualAsync(ct);
 
@@ -696,6 +700,8 @@ namespace HeroTower.Player
             CancellationToken ct)
         {
             var hitEvents = BuildAmbushEnemyHitEvents(enemy);
+            var finalPower = Mathf.Max(0, startPower - damage);
+            var playerWillDie = finalPower <= 0;
 
             var elapsed = 0f;
             for (var i = 0; i < hitEvents.Count; i++)
@@ -709,6 +715,10 @@ namespace HeroTower.Player
                 elapsed = delay;
         
                 var isFinalHit = i == hitEvents.Count - 1;
+                var isKillingHit = isFinalHit && playerWillDie;
+
+                if (!isKillingHit)
+                    AudioManager.Instance?.PlayPlayerHurt();
 
                 var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
                 var preset = GameManager.Instance?.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalHit);
@@ -734,7 +744,6 @@ namespace HeroTower.Player
                     continue;
                 }
 
-                var finalPower = Mathf.Max(0, startPower - damage);
                 _player.SetPower(finalPower, false, false);
 
                 if (finalPower <= 0)

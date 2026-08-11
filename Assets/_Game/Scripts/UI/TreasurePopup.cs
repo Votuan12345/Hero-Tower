@@ -21,39 +21,37 @@ namespace HeroTower.UI
 
         [Header("Buttons")]
         [SerializeField] private Button continueButton;
-        
+
         [Header("Reward Fly")]
-        [SerializeField] private RewardCollector rewardCollector;
         [SerializeField] private RewardValue coinRewardPrefab;
         [SerializeField] private CanvasGroup interactionDimGroup;
         [SerializeField, Range(0f, 1f)] private float interactionDimAlpha = 0.5f;
         [SerializeField] private float interactionDimDuration = 0.15f;
         [SerializeField] private Transform coinSpawnPoint;
-        
+
         private Action _onClosed;
         private CancellationTokenSource _cts;
         private List<TreasurePrize> _prizes;
-        
+
         private const int KeyGrantAmount = 3;
-        
-        private int  _revealedCount;
+
+        private int _revealedCount;
         private bool _isRevealing;
 
         private bool _isInit;
         private int _startCoinValue;
-        
+
         // ─────────────────────────────────────────────────
-        private new void Start()
+        private void Start()
         {
-            base.Start();
             continueButton.onClick.AddListener(OnClickContinue);
         }
-        
+
         public void Init()
         {
             if (_isInit) return;
             _isInit = true;
-            
+
             if (treasurePool == null)
             {
                 GameLogger.LogError("[TreasurePopup] treasurePool is null");
@@ -68,15 +66,15 @@ namespace HeroTower.UI
 
         public void Setup(Action onClosed = null)
         {
-            if(!_isInit) Init();
-            
-            _onClosed     = onClosed;
-            _prizes       = treasurePool.PickRandom9();
+            if (!_isInit) Init();
+
+            _onClosed = onClosed;
+            _prizes = treasurePool.PickRandom9();
             _revealedCount = 0;
-            _isRevealing   = false;
-            
+            _isRevealing = false;
+
             continueButton.gameObject.SetActive(false);
-            
+
             for (int i = 0; i < slots.Count; i++)
             {
                 var prize = i < _prizes.Count ? _prizes[i] : new TreasurePrize();
@@ -92,10 +90,10 @@ namespace HeroTower.UI
             Time.timeScale = 0f;
             if (interactionDimGroup != null)
                 interactionDimGroup.alpha = 1f;
-            
+
             UIManager.Instance.CurrencyDisplay?.BeginManualUpdate();
             _startCoinValue = DataManager.Instance.PlayerData.Currency;
-            
+
             _cts = new CancellationTokenSource();
             base.Show(callback);
         }
@@ -104,7 +102,7 @@ namespace HeroTower.UI
         {
             StopAll();
             UIManager.Instance.CurrencyDisplay?.EndManualUpdate();
-            
+
             base.Hide(callback);
             Time.timeScale = 1;
         }
@@ -112,7 +110,7 @@ namespace HeroTower.UI
         // ─────────────────────────────────────────────────
         private void OnSlotTapped(TreasureSlot slot)
         {
-            if (_isRevealing || slot.IsRevealed || !canClick) return;
+            if (_isRevealing || slot.IsRevealed || !_canClick) return;
             RevealSlotAsync(slot, _cts.Token).Forget();
         }
 
@@ -142,9 +140,9 @@ namespace HeroTower.UI
                         return;
                     }
                 }
-                
+
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxOpenChest);
-                
+
                 await slot.RevealAsync(ct);
                 GrantPrize(slot.GetPrize());
 
@@ -158,12 +156,12 @@ namespace HeroTower.UI
                 _isRevealing = false;
             }
         }
-        
+
 
         private void OnClickContinue()
         {
-            if (_isRevealing || !canClick) return;
-            canClick = false;
+            if (_isRevealing || !_canClick) return;
+            _canClick = false;
             PlayCoinFlyThenCloseAsync().Forget();
         }
 
@@ -171,9 +169,13 @@ namespace HeroTower.UI
         {
             var ct = _cts?.Token ?? CancellationToken.None;
             var currencyDisplay = UIManager.Instance.CurrencyDisplay;
-            
+
+            var rewardCollector = UIManager.Instance.RewardCollector;
+
+            if (rewardCollector == null) return;
+
             SetInteractionDim(true);
-            
+
             var totalCoinValue = GetTotalRevealedCoinValue();
             var runningTotal = _startCoinValue;
 
@@ -183,15 +185,15 @@ namespace HeroTower.UI
                 runningTotal += value;
                 currencyDisplay.ApplyManualValue(runningTotal, animate: false);
             }
-            
+
             rewardCollector.OnRewardCollected += OnCoinLanded;
-            
+
             if (totalCoinValue > 0 && rewardCollector != null && currencyDisplay != null && coinRewardPrefab != null)
             {
                 try
                 {
                     AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxCoinAppear);
-                    
+
                     await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, totalCoinValue,
                         coinRewardPrefab, coinSpawnPoint, ct);
                 }
@@ -268,7 +270,7 @@ namespace HeroTower.UI
             foreach (var s in slots)
                 if (!s.IsRevealed) s.SetAdsVisible(value);
         }
-        
+
         private void RefreshButtonState()
         {
             bool allRevealed = _revealedCount >= slots.Count;
@@ -282,7 +284,7 @@ namespace HeroTower.UI
             }
 
             bool hasKeys = DataManager.Instance?.HasAnyKey() ?? false;
-            
+
             if (hasKeys)
             {
                 continueButton.gameObject.SetActive(false);
@@ -311,7 +313,11 @@ namespace HeroTower.UI
             _cts = null;
         }
 
-        private void OnDisable() => StopAll();
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            StopAll();
+        }
 
         protected override void OnDestroy()
         {
@@ -319,22 +325,22 @@ namespace HeroTower.UI
             StopAll();
             continueButton.onClick.RemoveListener(OnClickContinue);
         }
-        
-        #if UNITY_EDITOR
+
+#if UNITY_EDITOR
         [Button]
         private void FindSlotItem()
         {
-            slots = new  List<TreasureSlot>();
+            slots = new List<TreasureSlot>();
             slots.AddRange(GetComponentsInChildren<TreasureSlot>());
 
             int i = 1;
-            
+
             foreach (var slot in slots)
             {
                 slot.name = "SlotItem_" + (i++);
                 UnityEditor.EditorUtility.SetDirty(slot);
             }
         }
-        #endif
+#endif
     }
 }

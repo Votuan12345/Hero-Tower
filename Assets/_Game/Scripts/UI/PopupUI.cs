@@ -1,21 +1,28 @@
 using DG.Tweening;
+using Sirenix.OdinInspector;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class PopupUI : MonoBehaviour
 {
-    [SerializeField] protected GameObject panel;
-    [SerializeField] protected RectTransform main;
+    [SerializeField, Required] protected GameObject panel;
+    [SerializeField, Required] protected RectTransform main;
     [SerializeField] protected float showDuration = 0.35f;
     [SerializeField] protected float hideDuration = 0.25f;
+    [SerializeField] protected Ease showEase = Ease.OutBack;
+    [SerializeField] protected Ease hideEase = Ease.InSine;
     [SerializeField] protected bool animateOnHide;
     [SerializeField] protected Button exitButton;
     
-    protected bool canClick;
+    protected bool _canClick;
+    protected Tween _mainTween;
+    protected Vector3 _originScale;
 
-    protected virtual void Start()
+    protected virtual void Awake()
     {
+        _originScale = main.localScale;
+
         if (exitButton != null)
         {
             exitButton.onClick.AddListener(OnClickExitButton);
@@ -24,17 +31,24 @@ public class PopupUI : MonoBehaviour
 
     protected virtual void OnClickExitButton()
     {
-        
+        if (!_canClick) return;
+        _canClick = false;
+
+        Hide();
     }
     
     protected virtual void AnimateShow(Action callback = null)
     {
+        StopAnimation();
+
         main.localScale = Vector3.zero;
-        main.DOScale(Vector3.one, showDuration)
-            .SetEase(Ease.OutBack)
+
+        _mainTween = main.DOScale(_originScale, showDuration)
+            .SetEase(showEase)
             .SetUpdate(true)
             .OnComplete(() =>
             {
+                _mainTween = null;
                 OnShowComplete();
                 callback?.Invoke();
             });
@@ -42,22 +56,31 @@ public class PopupUI : MonoBehaviour
 
     protected virtual void AnimateHide(Action callback = null)
     {
-        canClick = false;
+        StopAnimation();
+        _canClick = false;
 
-        main.localScale = Vector3.one;
-        main.DOScale(Vector3.zero, hideDuration)
-            .SetEase(Ease.Linear)
+        main.localScale = _originScale;
+
+        _mainTween = main.DOScale(Vector3.zero, hideDuration)
+            .SetEase(hideEase)
             .SetUpdate(true)
             .OnComplete(() =>
             {
+                _mainTween = null;
                 OnHideComplete();
                 callback?.Invoke();
             });
     }
 
+    protected virtual void StopAnimation()
+    {
+        _mainTween?.Kill();
+        _mainTween = null;
+    }
+
     protected virtual void OnShowComplete()
     {
-        canClick = true;
+        _canClick = true;
     }
 
     protected virtual void OnHideComplete()
@@ -67,7 +90,7 @@ public class PopupUI : MonoBehaviour
 
     public virtual void Show(Action callback = null)
     {
-        panel?.SetActive(true);
+        panel.SetActive(true);
         AnimateShow(callback);
     }
 
@@ -79,14 +102,23 @@ public class PopupUI : MonoBehaviour
         }
         else
         {
-            canClick = false;
+            StopAnimation();
+            _canClick = false;
+
             OnHideComplete();
             callback?.Invoke();
         }
     }
 
+    protected virtual void OnDisable()
+    {
+        StopAnimation();
+        _canClick = false;
+    }
+
     protected virtual void OnDestroy()
     {
-        main.DOKill();
+        if (exitButton != null)
+            exitButton.onClick.RemoveListener(OnClickExitButton);
     }
 }

@@ -12,14 +12,11 @@ public class SettingPopup : PopupUI
 
     private PlayerData PlayerData => DataManager.Instance.PlayerData;
 
-    protected override void Start()
+    protected void Start()
     {
-        base.Start();
-        
         RegisterEvents();
 
         versionTxt.SetText("Version " + Application.version);
-        exitButton.onClick.AddListener(OnClickExit);
     }
     
     protected override void OnDestroy()
@@ -46,7 +43,7 @@ public class SettingPopup : PopupUI
         slider.maxValue = 1f;
         slider.wholeNumbers = false;
     }
-
+     
     private void UnregisterEvents()
     {
         if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundChanged);
@@ -54,10 +51,12 @@ public class SettingPopup : PopupUI
         if (vibrateButton != null) vibrateButton.OnValueChanged -= OnVibrateChanged;
     }
 
-    private void OnClickExit()
+    protected override void OnClickExitButton()
     {
+        if(!_canClick) return;
+
         ButtonSfx();
-        Hide();
+        base.OnClickExitButton();
     }
 
     private void ButtonSfx()
@@ -81,21 +80,17 @@ public class SettingPopup : PopupUI
     private void OnSoundChanged(float volume)
     {
         AudioManager.Instance.SetSound(volume);
-        DataManager.Instance.SavePlayerData();
     }
 
     private void OnMusicChanged(float volume)
     {
         AudioManager.Instance.SetMusic(volume);
-        DataManager.Instance.SavePlayerData();
     }
 
     private void OnVibrateChanged(bool isOn)
     {
         ButtonSfx();
-        PlayerData.IsVibrateOn = isOn;
-        DataManager.Instance.SavePlayerData();
-        //GameManager.Instance.VibrationManager.VibateChanged(isOn);
+        PlayerData.IsVibrateOn = isOn;    
     }
 
     #endregion

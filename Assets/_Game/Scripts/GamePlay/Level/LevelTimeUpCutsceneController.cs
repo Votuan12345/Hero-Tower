@@ -77,7 +77,8 @@ namespace HeroTower.Level
                 _timeUpPrincessEntity = null;
             }
 
-            _player?.PlayIdleVisualOnly();
+            if (_player != null && !_player.StateMachine.IsState<PlayerDeadState>())
+                _player.PlayIdleVisualOnly();
         }
 
         // ─── Normal ──────────────────────────────────────────────────────────

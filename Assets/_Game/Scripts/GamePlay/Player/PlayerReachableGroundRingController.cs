@@ -82,7 +82,7 @@ namespace HeroTower.Player
         {
             foreach (var entity in node.BaseEntities)
             {
-                if (entity == null || !entity.IsActive || entity is not EnemyEntity) continue;
+                if (entity == null || !entity.IsActive) continue;
                 entity.ShowGroundRing();
                 entity.SetReachableOutline(true);
             }
@@ -92,7 +92,7 @@ namespace HeroTower.Player
         {
             foreach (var entity in node.BaseEntities)
             {
-                if (entity == null || entity is not EnemyEntity) continue;
+                if (entity == null) continue;
                 entity.HideGroundRingAnimated();
                 entity.SetReachableOutline(false);
             }
@@ -102,7 +102,7 @@ namespace HeroTower.Player
         {
             foreach (var entity in node.BaseEntities)
             {
-                if (entity == null || entity is not EnemyEntity) continue;
+                if (entity == null) continue;
                 entity.HideGroundRingImmediate();
                 entity.SetReachableOutline(false);
             }

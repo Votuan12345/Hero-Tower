@@ -223,6 +223,7 @@ namespace HeroTower.Player
             _lockedForTimeUp = false;
 
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
+            spineAnimator?.ResetForReuse();
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
@@ -548,6 +549,7 @@ namespace HeroTower.Player
 
             SetPower(revivePower, false, false);
             StateMachine.DeadState.OnRevived();
+            spineAnimator.ResetForReuse();
             spineAnimator.PlayIdle();
         }
 
@@ -854,8 +856,11 @@ namespace HeroTower.Player
             var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
-
-            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+            
+            if(hitEvent?.hitSfxOverride != null)
+                AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
+            else
+                AudioManager.Instance?.PlayPlayerAttack(weaponType);
 
             ct.ThrowIfCancellationRequested();
 
@@ -878,7 +883,11 @@ namespace HeroTower.Player
                 await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
             ct.ThrowIfCancellationRequested();
-            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+
+            if(hitEvent?.hitSfxOverride != null)
+                AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
+            else
+                AudioManager.Instance?.PlayPlayerAttack(weaponType);
 
             if (onHit != null)
                 await onHit(hitEvent ?? new AttackHitEvent(), ct);
@@ -893,8 +902,6 @@ namespace HeroTower.Player
             {
                 Type = VibrationType.Medium
             });
-
-            AudioManager.Instance.PlayPlayerHurt();
 
             var reactionToken = BeginHurtReaction(ct, out var version);
 

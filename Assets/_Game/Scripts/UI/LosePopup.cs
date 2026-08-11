@@ -17,11 +17,10 @@ namespace HeroTower.UI
         private Action _onRevive;
         private Action _onClosed;
 
-        private Tween _scaleTween;
+        private Tween _scaleLoopTween;
         
-        private new void Start()
+        private void Start()
         {
-            base.Start();
             restartButton.onClick.AddListener(OnClickRestart);
             reviveButton.onClick.AddListener(OnClickRevive);
             outOfReviveButton.onClick.AddListener(OnClickRestart);
@@ -50,19 +49,19 @@ namespace HeroTower.UI
 
         private void OnClickRestart()
         {
-            if (!canClick) return;
-            canClick = false;
+            if (!_canClick) return;
+            _canClick = false;
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
             Hide(() => _onRestart?.Invoke());
         }
 
         private void OnClickRevive()
         {
-            if (!canClick) return;
+            if (!_canClick) return;
 
             if (ManagerAds.ins == null)
             {
-                canClick = false;
+                _canClick = false;
 
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
                 Hide(() => _onRevive?.Invoke());
@@ -73,12 +72,12 @@ namespace HeroTower.UI
                 {
                     if (!success)
                     {
-                        canClick = true;
+                        _canClick = true;
                         GameLogger.Log("Ads Revive Failed");
                         return;
                     }
                 
-                    canClick = false;
+                    _canClick = false;
 
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
                     Hide(() => _onRevive?.Invoke());
@@ -122,7 +121,7 @@ namespace HeroTower.UI
         {
             StopTween();
             
-            _scaleTween = target.DOScale(Vector3.one * 0.85f, 0.8f)
+            _scaleLoopTween = target.DOScale(Vector3.one * 0.85f, 0.8f)
                 .SetEase(Ease.OutSine)
                 .SetUpdate(true)
                 .SetLoops(-1, LoopType.Yoyo);
@@ -130,12 +129,13 @@ namespace HeroTower.UI
         
         protected void StopTween()
         {
-            _scaleTween?.Kill();
-            _scaleTween = null;
+            _scaleLoopTween?.Kill();
+            _scaleLoopTween = null;
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
+            base.OnDisable();
             StopTween();
         }
 

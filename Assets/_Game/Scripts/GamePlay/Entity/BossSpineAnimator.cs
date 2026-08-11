@@ -1,5 +1,6 @@
 ﻿using System.Threading;
 using Cysharp.Threading.Tasks;
+using Game.Core;
 using Sirenix.OdinInspector;
 using Spine;
 using Spine.Unity;
@@ -40,7 +41,7 @@ namespace HeroTower.Entities
                 
                 try
                 {
-                    await PlayOneShotAsync(roarSkeleton, AnimRoar, ct, false);
+                    await SpineAnimationUtility.PlayOneShotAsync(roarSkeleton, AnimRoar, ct);
                 }
                 finally
                 {
@@ -48,7 +49,7 @@ namespace HeroTower.Entities
                     roarSkeleton.gameObject.SetActive(false);
                     mainSkeleton.gameObject.SetActive(true);
                     
-                    mainSkeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+                    PlayIdle();
                 }
             }
             else
@@ -57,7 +58,7 @@ namespace HeroTower.Entities
 
                 try
                 {
-                    await PlayOneShotAsync(mainSkeleton, AnimRoar, ct);
+                    await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimRoar, ct, AnimIdle);
                 }
                 finally
                 {

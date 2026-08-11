@@ -1,15 +1,13 @@
-using System.Collections.Generic;
-using System.Threading;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
+using System.Threading;
 using UnityEngine;
-using EPOOutline;
-using Sirenix.OdinInspector;
-using UnityEngine.Serialization;
+using UnityEngine.UIElements;
 
 namespace HeroTower.Entities
 {
@@ -18,6 +16,13 @@ namespace HeroTower.Entities
         [SerializeField] protected GameObject adsObject;
         [SerializeField] protected SpriteRenderer adsSpriteRenderer;
 
+        [Header("Idle Bob")]
+        [SerializeField] protected bool enableIdleBob = false;
+        [SerializeField, Min(0f)] protected float idleBobOffsetY = 0.5f;
+        [SerializeField, Min(0.01f)] protected float idleBobDuration = 0.6f;
+        [SerializeField] protected Ease idleBobEase = Ease.InOutSine;
+
+        protected Tween _idleBobTween;
         protected int _value;
         protected ItemType _type;
 
@@ -56,6 +61,8 @@ namespace HeroTower.Entities
                 adsSpriteRenderer.sortingOrder = powerDisplay.TextOrderSorting + 1;
                 adsSpriteRenderer.sortingLayerName = GameConst.TextSortingLayer;
             }
+
+            StartIdleBob();
 
             UpdateCurrentPowerText();
             MapController.Current?.RegisterEntity(node, this);
@@ -116,6 +123,32 @@ namespace HeroTower.Entities
         protected virtual void PlayCollectEffect()
         {
             RequestDespawn();
+        }
+
+        protected virtual void StartIdleBob()
+        {
+            if (!enableIdleBob || model == null) return;
+
+            StopIdleBob();
+
+            _idleBobTween = model
+                .DOLocalMoveY(_initialModelLocalPosition.y + idleBobOffsetY, idleBobDuration)
+                .SetEase(idleBobEase)
+                .SetLoops(-1, LoopType.Yoyo);
+        }
+
+        protected virtual void StopIdleBob()
+        {
+            if (_idleBobTween == null) return;
+            _idleBobTween.Kill();
+            _idleBobTween = null;
+        }
+
+        protected override void KillTween()
+        {
+            StopIdleBob();
+
+            base.KillTween();
         }
 
 #if UNITY_EDITOR

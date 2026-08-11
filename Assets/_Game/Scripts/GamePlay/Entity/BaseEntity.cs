@@ -163,17 +163,7 @@ namespace HeroTower.Entities
             HideGroundRingImmediate();
             ResetOutlineState();
 
-            if (_knockbackTween != null)
-            {
-                _knockbackTween.Kill();
-                _knockbackTween = null;
-            }
-            
-            if(_groundRingTween != null)
-            {
-                _groundRingTween.Kill();
-                _groundRingTween = null;
-            }
+            KillTween();
 
             if (_isCachedModelLocalPostion)
             {

@@ -13,6 +13,7 @@ public class PlayerData
     [SerializeField] private int currentLevelId;
     [SerializeField] private int currency;
     [SerializeField] private bool isTutorialDone;
+    [SerializeField] private bool isTeleportTutorialDone;
     [SerializeField] private List<BoosterInventoryEntry> boosterInventory;
     [SerializeField] private int keyCollected;
     
@@ -65,7 +66,13 @@ public class PlayerData
         get => isTutorialDone;
         set => isTutorialDone = value;
     }
-    
+
+    public bool IsTeleportTutorialDone
+    {
+        get => isTeleportTutorialDone;
+        set => isTeleportTutorialDone = value;
+    }
+
     public PlayerData()
     {
         isSoundOn = true;
@@ -76,6 +83,7 @@ public class PlayerData
         currentLevelId = 0;
         currency = 0;
         isTutorialDone = false;
+        isTeleportTutorialDone = false;
         boosterInventory = new List<BoosterInventoryEntry>();
         keyCollected = 0;
     }
@@ -84,7 +92,7 @@ public class PlayerData
     {
         currentLevelId = Mathf.Max(0, levelId);
     }
-    
+
     public void AddCurrency(int amount)
     {
         currency = Mathf.Max(0, currency + amount);
@@ -92,11 +100,21 @@ public class PlayerData
 
     public bool SpendCurrency(int amount)
     {
-        if (currency < amount) return false;
+        if (amount <= 0)
+            return false;
+
+        if (currency < amount)
+            return false;
+
         currency -= amount;
         return true;
     }
-    
+
+    public void SetCurrency(int amount)
+    {
+        currency = Mathf.Max(0, amount);
+    }
+
     // ─── Booster Inventory ───────────────────────────────────────────────────
     public int GetBoosterCount(string boosterId)
     {
@@ -127,7 +145,12 @@ public class PlayerData
     {
         keyCollected = Mathf.Max(0, keyCollected + amount);
     }
-    
+
+    public void SetKeyCollected(int amount)
+    {
+        keyCollected = Mathf.Max(0, amount);
+    }
+
     public bool UseKeyCollected()
     {
         return UseKeyCollected(3);

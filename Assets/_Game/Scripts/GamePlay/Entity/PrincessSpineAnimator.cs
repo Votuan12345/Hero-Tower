@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using HeroTower.Core;
+using Game.Core;
 using Spine.Unity;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -24,7 +24,7 @@ namespace HeroTower.Entities
 
         public void Init()
         {
-            ResetSkeletonForReuse(mainSkeleton);
+            ResetMainSkeleton();
             ShowScaredModel();
             PlayScaredLoop();
         }
@@ -32,37 +32,45 @@ namespace HeroTower.Entities
         public void PlayScaredIdle()
         {
             ShowScaredModel();
-            PlayLoop(scaredSkeleton, AnimIdle);
+            SpineAnimationUtility.TryPlayLoop(scaredSkeleton, AnimIdle);
         }
 
         public void PlayScaredLoop()
         {
             ShowScaredModel();
-            PlayLoop(scaredSkeleton, AnimScared);
+            SpineAnimationUtility.TryPlayLoop(scaredSkeleton, AnimScared);
         }
 
         public UniTask PlayScaredAsync(CancellationToken ct)
         {
             ShowScaredModel();
-            return PlayOneShotAsync(scaredSkeleton, AnimScared, true, ct);
+            return SpineAnimationUtility.PlayOneShotAsync(
+                scaredSkeleton,
+                AnimScared,
+                ct,
+                nextAnimation: AnimIdle);
         }
 
         public void PlayWinIdle()
         {
             ShowMainModel();
-            PlayLoop(mainSkeleton, AnimIdle);
+            SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimIdle);
         }
 
         public void PlayDanceLoop()
         {
             ShowMainModel();
-            PlayLoop(mainSkeleton, AnimDance);
+            SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimDance);
         }
 
         public UniTask PlayDie(CancellationToken ct)
         {
             ShowMainModel();
-            return PlayOneShotAsync(mainSkeleton, AnimDie, false, ct);
+
+            return SpineAnimationUtility.PlayOneShotAsync(
+                mainSkeleton,
+                AnimDie,
+                ct);
         }
 
         public void SetOrderSorting(int orderInLayer)
@@ -95,57 +103,6 @@ namespace HeroTower.Entities
                 mainSkeleton.gameObject.SetActive(true);
         }
 
-        private static void PlayLoop(SkeletonAnimation skeleton, string animName)
-        {
-            if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
-                return;
-
-            if (skeleton.Skeleton.Data.FindAnimation(animName) == null)
-            {
-                GameLogger.LogWarning($"[PrincessSpineAnimator] Animation not found: {animName}");
-                return;
-            }
-
-            skeleton.AnimationState.SetAnimation(0, animName, loop: true);
-        }
-
-        private static async UniTask PlayOneShotAsync(
-            SkeletonAnimation skeleton,
-            string animName,
-            bool returnToIdle,
-            CancellationToken ct)
-        {
-            if (skeleton == null || skeleton.AnimationState == null || skeleton.Skeleton?.Data == null)
-                return;
-
-            var anim = skeleton.Skeleton.Data.FindAnimation(animName);
-            if (anim == null)
-            {
-                GameLogger.LogWarning($"[PrincessSpineAnimator] Animation not found: {animName}");
-                return;
-            }
-
-            var tcs = new UniTaskCompletionSource();
-            var trackEntry = skeleton.AnimationState.SetAnimation(0, animName, loop: false);
-            trackEntry.Complete += _ => tcs.TrySetResult();
-            trackEntry.Interrupt += _ => tcs.TrySetResult();
-            trackEntry.End += _ => tcs.TrySetResult();
-
-            var timeoutSec = Mathf.Max(0.1f, anim.Duration + 0.35f);
-            var timeoutTask = UniTask.Delay(
-                System.TimeSpan.FromSeconds(timeoutSec),
-                cancellationToken: ct);
-
-            var completed = await UniTask.WhenAny(
-                tcs.Task.AttachExternalCancellation(ct),
-                timeoutTask);
-
-            if (completed != 0)
-                GameLogger.LogWarning($"[PrincessSpineAnimator] Timeout waiting '{animName}' on {skeleton.name}");
-
-            if(returnToIdle) skeleton.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
-        }
-
         private void CacheRenderers()
         {
             if (_renderers.Count > 0) return;
@@ -156,25 +113,10 @@ namespace HeroTower.Entities
             if (scaredRenderer != null) _renderers.Add(scaredRenderer);
             if (winRenderer != null) _renderers.Add(winRenderer);
         }
-        
-        private static void ResetSkeletonForReuse(SkeletonAnimation skeletonAnimation)
-        {
-            if (skeletonAnimation == null)
-                return;
-
-            skeletonAnimation.AnimationState?.ClearTracks();
-
-            if (skeletonAnimation.Skeleton != null)
-            {
-                skeletonAnimation.Skeleton.SetToSetupPose();
-            }
-            
-            skeletonAnimation.Update(0f);
-        }
 
         public void ResetMainSkeleton()
         {
-            ResetSkeletonForReuse(mainSkeleton);
+            SpineAnimationUtility.ResetForReuse(mainSkeleton);
         }
     }
 }
