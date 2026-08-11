@@ -1,88 +1,150 @@
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
+/// <summary>
+/// Selectable button with scale-based hover/press feedback via DOTween.
+/// Generic and project-agnostic — has no external dependencies beyond DOTween.
+/// </summary>
 public class UIButton : Button
 {
+    private const float HoverScaleDuration = 0.2f;
+    private const float HoverShrinkDuration = 0.05f;
+    private const float PressScaleDuration = 0.1f;
+    private const float ReleaseScaleDuration = 0.1f;
+
+    private const float HoverScaleMultiplier = 1.05f;
+    private const float PressScaleMultiplier = 0.95f;
+
     [SerializeField]
-    public bool isScale = true;
+    private bool isScale = true;
 
     [SerializeField]
     private Image hover;
 
-    private Vector3 vec3Default;
+    /// <summary>Whether pointer enter/exit/down/up trigger scale feedback.</summary>
+    public bool IsScale
+    {
+        get => isScale;
+        set => isScale = value;
+    }
+
+    [SerializeField]
+    [Tooltip("Image dimmed by SetInteractable(). Must be assigned explicitly — " +
+             "auto-searching children is ambiguous when a button has more than one Image.")]
+    private Image buttonImage;
+
+    private Vector3 _defaultScale;
+    private Vector3 _hoverDefaultScale;
 
     protected override void Awake()
     {
-        vec3Default = Vector3.one;
+        base.Awake();
+        _defaultScale = transform.localScale;
+
+        if (hover != null)
+            _hoverDefaultScale = hover.transform.localScale;
     }
 
     protected override void OnEnable()
     {
         base.OnEnable();
+
+        transform.localScale = _defaultScale;
+
+        if (hover != null)
+        {
+            hover.transform.localScale = _hoverDefaultScale;
+            hover.gameObject.SetActive(false);
+        }
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+
+        transform.DOKill();
+        if (hover != null)
+            hover.transform.DOKill();
     }
 
     public override void OnPointerEnter(PointerEventData eventData)
     {
         base.OnPointerEnter(eventData);
-        if (isScale && this.interactable)
+
+        if (!isScale || !interactable)
+            return;
+
+        if (hover != null)
         {
-            if (hover != null)
-            {
-                hover.gameObject.SetActive(true);
-                hover.transform.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutBack).SetUpdate(true);
-            }
-            else
-                transform.DOScale(new Vector3(1.05f, 1.05f, 1), 0.1f).SetUpdate(true);
+            hover.gameObject.SetActive(true);
+            hover.transform.DOKill();
+            hover.transform.DOScale(Vector3.one, HoverScaleDuration).SetEase(Ease.OutBack).SetUpdate(true);
+        }
+        else
+        {
+            transform.DOKill();
+            transform.DOScale(_defaultScale * HoverScaleMultiplier, PressScaleDuration).SetUpdate(true);
         }
     }
 
     public override void OnPointerExit(PointerEventData eventData)
     {
         base.OnPointerExit(eventData);
-        if (isScale && this.interactable)
+
+        if (!isScale)
+            return;
+
+        if (hover != null)
         {
-            transform.DOScale(vec3Default, 0.1f).SetUpdate(true);
-            if (hover != null)
-            {
-                hover.transform.DOScale(vec3Default, 0.05f).SetUpdate(true).OnComplete(() =>
-                {
-                    hover.gameObject.SetActive(false);
-                });
-            }
+            hover.transform.DOKill();
+            hover.transform.DOScale(_hoverDefaultScale, HoverShrinkDuration)
+                .SetUpdate(true)
+                .OnComplete(() => hover.gameObject.SetActive(false));
+        }
+        else
+        {
+            transform.DOKill();
+            transform.DOScale(_defaultScale, ReleaseScaleDuration).SetUpdate(true);
         }
     }
 
     public override void OnPointerDown(PointerEventData eventData)
     {
         base.OnPointerDown(eventData);
-        //
-        if (isScale && this.interactable)
-        {
-            transform.DOScale(new Vector3(0.95f, 0.95f, 1), 0.1f).SetUpdate(true);
-        }
+
+        if (!isScale || !interactable)
+            return;
+
+        transform.DOKill();
+        transform.DOScale(_defaultScale * PressScaleMultiplier, PressScaleDuration).SetUpdate(true);
     }
 
     public override void OnPointerUp(PointerEventData eventData)
     {
         base.OnPointerUp(eventData);
-        if (isScale && this.interactable)
-            transform.DOScale(vec3Default, 0.1f).SetUpdate(true);
+
+        if (!isScale)
+            return;
+
+        transform.DOKill();
+        transform.DOScale(_defaultScale, ReleaseScaleDuration).SetUpdate(true);
     }
 
-    public override void OnPointerClick(PointerEventData eventData)
+    /// <summary>
+    /// Sets the button's interactable state and dims <see cref="buttonImage"/> accordingly.
+    /// </summary>
+    public void SetInteractable(bool isInteractable)
     {
-        base.OnPointerClick(eventData);
-        System.Random rd = new System.Random();
-        int random = rd.Next(1, 100);
+        if (buttonImage != null)
+        {
+            Color color = buttonImage.color;
+            color.a = isInteractable ? 1f : 0.5f;
+            buttonImage.color = color;
+        }
 
-    }
-
-    public void OnSetButtonColor(bool isInteractable)
-    {
-        Image image = GetComponentInChildren<Image>();
-        image.color = new Color(image.color.r, image.color.g, image.color.b, isInteractable ? 1f : 0.5f);
         interactable = isInteractable;
     }
 }

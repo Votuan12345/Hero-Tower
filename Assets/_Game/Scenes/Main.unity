@@ -2684,6 +2684,7 @@ MonoBehaviour:
       m_Calls: []
   isScale: 1
   hover: {fileID: 0}
+  buttonImage: {fileID: 0}
 --- !u!114 &128550694
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4654,11 +4655,6 @@ PrefabInstance:
       propertyPath: m_AnchorMin.x
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 3359509601891516549, guid: 8afafe104d5bdbb488798b4c6c767eaf,
-        type: 3}
-      propertyPath: m_Name
-      value: BgPopup
-      objectReference: {fileID: 0}
     - target: {fileID: 4363995089510764813, guid: 8afafe104d5bdbb488798b4c6c767eaf,
         type: 3}
       propertyPath: m_AnchorMax.x
@@ -4668,11 +4664,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_AnchorMax.y
       value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4938747014281969827, guid: 8afafe104d5bdbb488798b4c6c767eaf,
-        type: 3}
-      propertyPath: m_ConstrainProportionsScale
-      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9348,6 +9339,8 @@ MonoBehaviour:
   main: {fileID: 1460788736}
   showDuration: 0.35
   hideDuration: 0.25
+  showEase: 27
+  hideEase: 2
   animateOnHide: 0
   exitButton: {fileID: 1145223847}
   currencyAmountInput: {fileID: 285405999}
@@ -11229,7 +11222,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 19918548, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19918548, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -11241,7 +11234,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 4d3868fcc8af4884fb5f1f5d993bc69c, type: 2}
     - target: {fileID: 19978748, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19978748, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -11253,7 +11246,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: deb7dfb44f4f5c840b63911aefb51dc0, type: 2}
     - target: {fileID: 19999264, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19999264, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -14062,6 +14055,7 @@ MonoBehaviour:
       m_Calls: []
   isScale: 1
   hover: {fileID: 0}
+  buttonImage: {fileID: 0}
 --- !u!114 &815079361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15536,6 +15530,7 @@ MonoBehaviour:
       m_Calls: []
   isScale: 1
   hover: {fileID: 0}
+  buttonImage: {fileID: 0}
 --- !u!114 &948003954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17623,6 +17618,8 @@ MonoBehaviour:
   main: {fileID: 232111502}
   showDuration: 0.35
   hideDuration: 0.25
+  showEase: 27
+  hideEase: 2
   animateOnHide: 0
   exitButton: {fileID: 0}
   coinText: {fileID: 590146577}
@@ -20224,7 +20221,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 19918548, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19918548, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -20236,7 +20233,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 4d3868fcc8af4884fb5f1f5d993bc69c, type: 2}
     - target: {fileID: 19978748, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19978748, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -20248,7 +20245,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: deb7dfb44f4f5c840b63911aefb51dc0, type: 2}
     - target: {fileID: 19999264, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 19999264, guid: 4de72d65c2293424cbe6461a89fe2997, type: 3}
       propertyPath: m_Materials.Array.size
@@ -21488,6 +21485,7 @@ MonoBehaviour:
       m_Calls: []
   isScale: 1
   hover: {fileID: 0}
+  buttonImage: {fileID: 0}
 --- !u!1 &1303878943
 GameObject:
   m_ObjectHideFlags: 0
@@ -21685,6 +21683,7 @@ MonoBehaviour:
       m_Calls: []
   isScale: 1
   hover: {fileID: 0}
+  buttonImage: {fileID: 0}
 --- !u!1 &1328473853
 GameObject:
   m_ObjectHideFlags: 0
@@ -24736,7 +24735,7 @@ PrefabInstance:
     - target: {fileID: 4897051822161596670, guid: 434146fbf1cff1840963809fac51680e,
         type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4897051822161596670, guid: 434146fbf1cff1840963809fac51680e,
         type: 3}
@@ -31306,6 +31305,8 @@ MonoBehaviour:
   main: {fileID: 1946089924}
   showDuration: 0.35
   hideDuration: 0.25
+  showEase: 27
+  hideEase: 2
   animateOnHide: 0
   exitButton: {fileID: 0}
   slots:
@@ -32419,6 +32420,8 @@ MonoBehaviour:
   main: {fileID: 202819122}
   showDuration: 0.35
   hideDuration: 0.25
+  showEase: 27
+  hideEase: 2
   animateOnHide: 0
   exitButton: {fileID: 0}
   restartButton: {fileID: 1399268019}

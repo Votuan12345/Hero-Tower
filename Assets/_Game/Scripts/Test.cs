@@ -35,7 +35,7 @@ public class Test : MonoBehaviour
     private Vector3 _originPosition;
     private bool _isCachePosition = false;
 
-    private WorldCounter _worldCounter;
+    private WorldCounter _worldCounter; 
     private void Awake()
     {
         CachePosition();

@@ -43,7 +43,7 @@ public class SettingPopup : PopupUI
         slider.maxValue = 1f;
         slider.wholeNumbers = false;
     }
-
+     
     private void UnregisterEvents()
     {
         if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundChanged);
