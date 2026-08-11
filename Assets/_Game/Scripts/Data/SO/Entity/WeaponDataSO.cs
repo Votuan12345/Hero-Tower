@@ -309,6 +309,9 @@ namespace HeroTower.Entities
         [Tooltip("Khoảng lệch ngang (world units) giữa các mũi tên trong 1 loạt, tính vuông góc với hướng bắn ban đầu. Dùng để tránh mũi tên chồng khít lên nhau khi bay thẳng cùng 1 hướng (ignoreTargetHeightOnStraightFlight).")]
         public float multiShotLateralSpacing = 0.35f;
 
+        [Tooltip("Override hit sfx, nếu null dùng mặc định")]
+        public AudioClip hitSfxOverride;
+
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
 

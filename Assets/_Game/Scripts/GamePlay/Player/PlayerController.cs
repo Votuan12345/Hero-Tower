@@ -856,8 +856,11 @@ namespace HeroTower.Player
             var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
-
-            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+            
+            if(hitEvent?.hitSfxOverride != null)
+                AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
+            else
+                AudioManager.Instance?.PlayPlayerAttack(weaponType);
 
             ct.ThrowIfCancellationRequested();
 
@@ -880,7 +883,11 @@ namespace HeroTower.Player
                 await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
             ct.ThrowIfCancellationRequested();
-            AudioManager.Instance?.PlayPlayerAttack(weaponType);
+
+            if(hitEvent?.hitSfxOverride != null)
+                AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
+            else
+                AudioManager.Instance?.PlayPlayerAttack(weaponType);
 
             if (onHit != null)
                 await onHit(hitEvent ?? new AttackHitEvent(), ct);
