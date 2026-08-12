@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -704,39 +704,29 @@ namespace HeroTower.Player
         {
             if (destination == null || worldPath == null || worldPath.Length < 2) return;
 
-            float entityOffset = destination.GetStopOffset();
-            float bowBonus = destination.HasCombatEntity() ? player.GetBowStopOffsetBonus() : 0;
-
-            float totalLength = 0f;
-            for (int i = 1; i < worldPath.Length; i++)
-                totalLength += Vector3.Distance(worldPath[i - 1], worldPath[i]);
-
-            float offset = Mathf.Min(entityOffset + bowBonus, totalLength * 0.8f);
+            float offset = GetDestinationStopOffset(destination);
             if (offset <= 0f) return;
 
-            float targetLength = totalLength - offset;
-            if (targetLength <= 0f)
+            int lastIndex = worldPath.Length - 1;
+            float lastSegLen = Vector3.Distance(worldPath[lastIndex - 1], worldPath[lastIndex]);
+            if (lastSegLen <= PathPointEpsilon) return;
+
+            // offset > đoạn cuối → dừng tại waypoint trước đó, không lan ngược vào các đoạn trước
+            if (offset >= lastSegLen)
             {
-                TrimWorldPath(ref worldPath, 1);
+                TrimWorldPath(ref worldPath, lastIndex - 1);
                 return;
             }
 
-            float accumulated = 0f;
-            for (int i = 1; i < worldPath.Length; i++)
-            {
-                float segLen = Vector3.Distance(worldPath[i - 1], worldPath[i]);
-                if (segLen <= PathPointEpsilon)
-                    continue;
+            float t = 1f - (offset / lastSegLen);
+            worldPath[lastIndex] = Vector3.Lerp(worldPath[lastIndex - 1], worldPath[lastIndex], t);
+        }
 
-                if (accumulated + segLen >= targetLength)
-                {
-                    float t = (targetLength - accumulated) / segLen;
-                    worldPath[i] = Vector3.Lerp(worldPath[i - 1], worldPath[i], t);
-                    TrimWorldPath(ref worldPath, i);
-                    return;
-                }
-                accumulated += segLen;
-            }
+        private float GetDestinationStopOffset(MapNode destination)
+        {
+            float entityOffset = destination.GetStopOffset();
+            float bowBonus = destination.HasCombatEntity() ? player.GetBowStopOffsetBonus() : 0f;
+            return entityOffset + bowBonus;
         }
 
         private static void AlignFinalPointYToDestination(MapNode destination, ref Vector3[] worldPath)
@@ -765,7 +755,7 @@ namespace HeroTower.Player
 
             var side = GetDestinationCenterPushSide(destination, worldPath);
 
-            finalPos.x = nodeCenter.x + side * destination.GetStopOffset();
+            finalPos.x = nodeCenter.x + side * GetDestinationStopOffset(destination);
             worldPath[lastIndex] = finalPos;
         }
 

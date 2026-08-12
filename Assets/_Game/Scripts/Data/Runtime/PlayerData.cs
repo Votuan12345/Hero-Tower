@@ -14,6 +14,8 @@ public class PlayerData
     [SerializeField] private int currency;
     [SerializeField] private bool isTutorialDone;
     [SerializeField] private bool isTeleportTutorialDone;
+    [SerializeField] private bool isWeaponTrapTutorialDone;
+    [SerializeField] private bool isAmbushTutorialDone;
     [SerializeField] private List<BoosterInventoryEntry> boosterInventory;
     [SerializeField] private int keyCollected;
     
@@ -72,6 +74,16 @@ public class PlayerData
         get => isTeleportTutorialDone;
         set => isTeleportTutorialDone = value;
     }
+    public bool IsWeaponTrapTutorialDone 
+    { 
+        get => isWeaponTrapTutorialDone; 
+        set => isWeaponTrapTutorialDone = value; 
+    }
+    public bool IsAmbushTutorialDone 
+    { 
+        get => isAmbushTutorialDone; 
+        set => isAmbushTutorialDone = value; 
+    }
 
     public PlayerData()
     {
@@ -84,6 +96,8 @@ public class PlayerData
         currency = 0;
         isTutorialDone = false;
         isTeleportTutorialDone = false;
+        isWeaponTrapTutorialDone = false;
+        isAmbushTutorialDone = false;
         boosterInventory = new List<BoosterInventoryEntry>();
         keyCollected = 0;
     }

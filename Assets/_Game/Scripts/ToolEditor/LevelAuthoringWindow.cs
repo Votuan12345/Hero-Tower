@@ -53,7 +53,9 @@ namespace HeroTower.Editor
         }
 
         [SerializeField] private LevelConfigSO _levelConfig;
-        [SerializeField] private ThemeBlockPaletteSO _themePalette;
+        [SerializeField] private ThemeBlockPaletteSO _themePalette; 
+        [SerializeField] private ThemeConversionMapSO _conversionMap;
+        [SerializeField] private ThemeBlockPaletteSO _targetThemePalette;
         [SerializeField] private MapLayoutSO _mapLayout;
         [SerializeField] private Transform _terrainRoot;
         [SerializeField] private AuthoringTab _tab;
@@ -114,6 +116,12 @@ namespace HeroTower.Editor
         private const string PrefCustomCellWidth = PrefPrefix + "CustomCellWidth";
         private const string PrefCustomCellHeight = PrefPrefix + "CustomCellHeight";
 
+        private Dictionary<MapBlockDataSO, BlockConversionGroup> _cachedLookup;
+        private ThemeConversionMapSO _cachedLookupSource;
+
+        private Dictionary<Sprite, MapBlockDataSO> _cachedSpriteLookup;
+        private ThemeBlockPaletteSO _cachedSpriteLookupSource;
+
         private static readonly List<LevelAuthoringWindow> _openWindows = new();
         
         [MenuItem("HeroTower/Level Authoring Tool")]
@@ -129,6 +137,7 @@ namespace HeroTower.Editor
             SceneView.duringSceneGui += OnSceneGUI;
             RebuildTerrainCache();
             EditorApplication.hierarchyChanged += HandleHierarchyChanged;
+            EditorApplication.hierarchyWindowItemOnGUI += HandleHierarchyItemGUI;
             _openWindows.Add(this);
         }
 
@@ -137,6 +146,7 @@ namespace HeroTower.Editor
             SaveEditorPrefs();
             SceneView.duringSceneGui -= OnSceneGUI;
             EditorApplication.hierarchyChanged -= HandleHierarchyChanged;
+            EditorApplication.hierarchyWindowItemOnGUI -= HandleHierarchyItemGUI;
             _openWindows.Remove(this);
         }
         
@@ -320,6 +330,16 @@ namespace HeroTower.Editor
             if (GUILayout.Button("Clear Layout Placements"))
                 ClearLayoutPlacements();
             EditorGUILayout.EndHorizontal();
+
+            GUILayout.Space(8);
+            EditorGUILayout.LabelField("Theme Conversion", EditorStyles.boldLabel);
+            _conversionMap = (ThemeConversionMapSO)EditorGUILayout.ObjectField("Conversion Map", _conversionMap, typeof(ThemeConversionMapSO), false);
+            _targetThemePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Target Theme", _targetThemePalette, typeof(ThemeBlockPaletteSO), false);
+            EditorGUI.BeginDisabledGroup(_conversionMap == null || _targetThemePalette == null);
+            if (GUILayout.Button("Convert To Target Theme"))
+                ConvertThemeBlocks();
+            EditorGUI.EndDisabledGroup();
+            EditorApplication.RepaintHierarchyWindow();
         }
 
         private void DrawEntitiesTab()
@@ -524,7 +544,66 @@ namespace HeroTower.Editor
             idx = EditorGUILayout.Popup(label, idx, names);
             selected = _entityCatalog[Mathf.Clamp(idx, 0, _entityCatalog.Count - 1)];
         }
-        
+
+        private void HandleHierarchyItemGUI(int instanceID, Rect selectionRect)
+        {
+            if (_conversionMap == null || _targetThemePalette == null) return;
+
+            var obj = EditorUtility.InstanceIDToObject(instanceID) as GameObject;
+            if (obj == null) return;
+
+            if (NeedsConversionHighlight(obj))
+                EditorGUI.DrawRect(selectionRect, new Color(1f, 0.2f, 0.2f, 0.3f));
+        }
+
+        private bool NeedsConversionHighlight(GameObject go)
+        {
+            var sr = go.GetComponent<SpriteRenderer>();
+            if (sr == null) return false;
+
+            var marker = go.GetComponent<TerrainCellMarker>();
+            var sourceBlock = marker != null ? marker.blockData : null;
+
+            if (sourceBlock == null && sr.sprite != null)
+            {
+                EnsureSpriteLookupCache();
+                _cachedSpriteLookup.TryGetValue(sr.sprite, out sourceBlock);
+            }
+
+            if (sourceBlock == null)
+                return true; // case 1
+
+            if (sourceBlock.isSharedAcrossThemes)
+                return false; // case 2 — không phải lỗi
+
+            EnsureGroupLookupCache();
+            return ResolveConversionTarget(sourceBlock, _cachedLookup, _targetThemePalette) == null; // case 3/4
+        }
+
+        private void EnsureGroupLookupCache()
+        {
+            if (_cachedLookup != null && _cachedLookupSource == _conversionMap) return;
+            _cachedLookup = BuildBlockToGroupLookup(_conversionMap);
+            _cachedLookupSource = _conversionMap;
+        }
+
+        private void EnsureSpriteLookupCache()
+        {
+            if (_cachedSpriteLookup != null && _cachedSpriteLookupSource == _themePalette) return;
+            _cachedSpriteLookup = BuildSpriteLookup(_themePalette); // đã có sẵn, tự null-safe nếu _themePalette null
+            _cachedSpriteLookupSource = _themePalette;
+        }
+
+        private static MapBlockDataSO ResolveConversionTarget(
+            MapBlockDataSO sourceBlock,
+            Dictionary<MapBlockDataSO, BlockConversionGroup> lookup,
+            ThemeBlockPaletteSO targetTheme)
+        {
+            if (sourceBlock == null || sourceBlock.isSharedAcrossThemes) return null;
+            if (!lookup.TryGetValue(sourceBlock, out var group)) return null;
+            return FindFirstVariantForTheme(group, targetTheme);
+        }
+
         private static string GetEntityCategory(EntityDataSO data)
         {
             if (data == null) return "Other";
@@ -696,7 +775,7 @@ namespace HeroTower.Editor
             DrawGridOverlay();
             DrawHoverOutline();
             DrawSceneNodeOverlays();
-            DrawPlayerSpawnOverlay();
+            DrawPlayerSpawnOverlay();;
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
@@ -1056,6 +1135,153 @@ namespace HeroTower.Editor
             EditorUtility.SetDirty(_mapLayout);
             RebuildTerrainCache();
             Debug.Log($"[LevelAuthoring] Synced {_mapLayout.placements.Count} placements from scene root.");
+        }
+
+        private void ConvertThemeBlocks()
+        {
+            if (_conversionMap == null || _targetThemePalette == null) return;
+
+            EnsureTerrainRoot();
+            if (_terrainRoot == null)
+            {
+                Debug.LogWarning("[LevelAuthoring] Missing Terrain Root.");
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog(
+                "Convert Theme",
+                $"Đổi sprite toàn bộ terrain trong '{_terrainRoot.name}' sang theme '{_targetThemePalette.themeId}'?",
+                "Convert", "Cancel"))
+                return;
+
+            var lookup = BuildBlockToGroupLookup(_conversionMap);
+            var spriteLookup = BuildSpriteLookup(_themePalette); // NEW — fallback khi marker thiếu/hỏng
+
+            Undo.IncrementCurrentGroup();
+            var undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Convert theme sprites");
+
+            var converted = 0;
+            var sharedKept = 0;
+            var skippedNoMarker = 0;
+            var skippedNoMapping = 0;
+            var repairedMarkers = 0;
+
+            for (var i = 0; i < _terrainRoot.childCount; i++)
+            {
+                var child = _terrainRoot.GetChild(i);
+                var sr = child.GetComponent<SpriteRenderer>();
+                if (sr == null) continue;
+
+                var marker = child.GetComponent<TerrainCellMarker>();
+                var sourceBlock = marker != null ? marker.blockData : null;
+
+                if (sourceBlock == null && sr.sprite != null)
+                    spriteLookup.TryGetValue(sr.sprite, out sourceBlock);
+
+                if (sourceBlock == null)
+                {
+                    skippedNoMarker++;
+                    continue;
+                }
+
+                if (sourceBlock.isSharedAcrossThemes)
+                {
+                    if (marker == null)
+                    {
+                        marker = Undo.AddComponent<TerrainCellMarker>(child.gameObject);
+                        marker.cell = WorldToCell(child.position); 
+                        marker.layerSlot = (int)_terrainLayerSlot; 
+                        repairedMarkers++;
+                    }
+                    if (marker.blockData != sourceBlock)
+                    {
+                        Undo.RecordObject(marker, "Repair terrain marker");
+                        marker.blockData = sourceBlock;
+                        EditorUtility.SetDirty(marker);
+                    }
+                    sharedKept++;
+                    continue;
+                }
+
+                var target = ResolveConversionTarget(sourceBlock, lookup, _targetThemePalette);
+                if (target == null || target.sprite == null)
+                {
+                    skippedNoMapping++;
+                    continue;
+                }
+
+                Undo.RecordObject(sr, "Convert theme sprite");
+                sr.sprite = target.sprite;
+                EditorUtility.SetDirty(sr);
+
+                if (marker == null)
+                {
+                    marker = Undo.AddComponent<TerrainCellMarker>(child.gameObject);
+                    marker.cell = WorldToCell(child.position);
+                    marker.layerSlot = (int)_terrainLayerSlot;
+                }
+                Undo.RecordObject(marker, "Update terrain marker");
+                marker.blockData = target;
+                EditorUtility.SetDirty(marker);
+                converted++;
+            }
+
+            if (_mapLayout != null)
+                SyncLayoutFromSceneRoot(); 
+
+            Undo.CollapseUndoOperations(undoGroup);
+
+            Debug.Log($"[LevelAuthoring] Theme convert done. Converted={converted}, SharedKept={sharedKept}, RepairedMarkers={repairedMarkers}, SkippedNoMarker={skippedNoMarker}, SkippedNoMapping={skippedNoMapping}.");
+        }
+
+        private static Dictionary<Sprite, MapBlockDataSO> BuildSpriteLookup(ThemeBlockPaletteSO theme)
+        {
+            var map = new Dictionary<Sprite, MapBlockDataSO>();
+            if (theme == null) return map;
+
+            foreach (var block in theme.GetAll())
+            {
+                if (block?.sprite == null) continue;
+                if (!map.ContainsKey(block.sprite))
+                    map[block.sprite] = block;
+            }
+            return map;
+        }
+
+        private static Dictionary<MapBlockDataSO, BlockConversionGroup> BuildBlockToGroupLookup(ThemeConversionMapSO map)
+        {
+            var lookup = new Dictionary<MapBlockDataSO, BlockConversionGroup>();
+
+            foreach (var group in map.groups)
+            {
+                if (group?.variants == null) continue;
+
+                foreach (var variant in group.variants)
+                {
+                    if (variant?.block == null) continue;
+
+                    if (lookup.TryGetValue(variant.block, out var existingGroup) && existingGroup != group)
+                    {
+                        Debug.LogWarning($"[LevelAuthoring] Block '{variant.block.name}' xuất hiện ở nhiều group ('{existingGroup.label}' và '{group.label}'). Dùng group đầu tiên tìm được.");
+                        continue;
+                    }
+
+                    lookup[variant.block] = group;
+                }
+            }
+
+            return lookup;
+        }
+
+        private static MapBlockDataSO FindFirstVariantForTheme(BlockConversionGroup group, ThemeBlockPaletteSO theme)
+        {
+            foreach (var variant in group.variants)
+            {
+                if (variant?.theme == theme && variant.block != null)
+                    return variant.block;
+            }
+            return null;
         }
 
         private void ClearLayoutPlacements()
