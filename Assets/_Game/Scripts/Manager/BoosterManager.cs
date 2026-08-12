@@ -202,12 +202,12 @@ public class BoosterManager : Singleton<BoosterManager>
             GameLogger.LogError("[BoosterManager] GodGuides: MapController not ready.");
             return;
         }
-
+        
         bool isMoving = player.StateMachine.IsState<PlayerMovingState>();
         MapNode startNode = isMoving
             ? player.StateMachine.MovingState.Destination
             : player.CurrentNode;
-
+        
         var hintNodes = GodGuidesPathfinder.FindHintPath(
             startNode,
             player.GodGuidesPower,
@@ -215,13 +215,13 @@ public class BoosterManager : Singleton<BoosterManager>
             IsGodBlessingActive,
             _currentConfig.levelType,
             MapController.Current);
-
+        
         if (hintNodes.Count == 0)
         {
             GameLogger.LogWarning("[BoosterManager] GodGuides: no path found.");
             return;
         }
-
+        
         // Convert node path → world path
         var worldSegments = BuildHintWorldPathSegments(startNode, hintNodes);
         if (worldSegments == null || worldSegments.Count == 0) return;

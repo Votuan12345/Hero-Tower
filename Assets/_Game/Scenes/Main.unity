@@ -4279,6 +4279,8 @@ GameObject:
   - component: {fileID: 271106764}
   - component: {fileID: 271106765}
   - component: {fileID: 271106767}
+  - component: {fileID: 271106769}
+  - component: {fileID: 271106768}
   m_Layer: 0
   m_Name: Tutorial
   m_TagString: Untagged
@@ -4362,6 +4364,46 @@ MonoBehaviour:
   player: {fileID: 402507594}
   tapTeleportFocusDuration: 0.25
   tapTeleportHighlightPadding: {x: 70, y: 70}
+--- !u!114 &271106768
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271106763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b02289679ccda8c4c9b42ef13d2c6bca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  tutorialLevelId: 5
+  overlay: {fileID: 969192539}
+  worldCamera: {fileID: 1498962341}
+  cameraController: {fileID: 1596468835}
+  player: {fileID: 402507594}
+  weaponFocusDuration: 0.25
+  weaponHighlightPadding: {x: 70, y: 70}
+  trapFocusDuration: 0.25
+  trapHighlightPadding: {x: 70, y: 70}
+--- !u!114 &271106769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271106763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de3456547c5c91645bf7906812ec64df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  tutorialLevelId: 14
+  overlay: {fileID: 969192539}
+  worldCamera: {fileID: 1498962341}
+  cameraController: {fileID: 1596468835}
+  player: {fileID: 402507594}
+  focusDuration: 0.25
+  highlightPadding: {x: 70, y: 70}
 --- !u!1 &274609484
 GameObject:
   m_ObjectHideFlags: 0
@@ -34220,6 +34262,11 @@ PrefabInstance:
       propertyPath: levelBackgroundController
       value: 
       objectReference: {fileID: 1350414008}
+    - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
+        type: 3}
+      propertyPath: weaponTrapTutorialManager
+      value: 
+      objectReference: {fileID: 271106768}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

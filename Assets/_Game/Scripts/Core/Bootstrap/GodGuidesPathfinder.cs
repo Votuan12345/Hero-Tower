@@ -28,6 +28,73 @@ namespace HeroTower.Booster
             };
         }
 
+        //private static List<MapNode> FindTargetPath(
+        //    MapNode startNode,
+        //    int startPower,
+        //    WeaponType startWeapon,
+        //    bool isWeaponLocked,
+        //    EntityType targetType,
+        //    MapController mapController)
+        //{
+        //    var teleportPartners = BuildTeleportPartnerLookup(mapController);
+
+        //    var queue = new Queue<PathState>();
+        //    var bestScoreAtNode = new Dictionary<(string NodeId, WeaponType Weapon), NodeScore>();
+        //    var startVisited = new HashSet<string> { startNode.NodeId };
+        //    List<MapNode> bestTargetPath = null;
+        //    var bestTargetScore = new NodeScore(int.MinValue, int.MaxValue);
+
+        //    queue.Enqueue(new PathState(startNode, startPower, startWeapon, new List<MapNode>(), startVisited));
+        //    bestScoreAtNode[(startNode.NodeId, startWeapon)] = new NodeScore(startPower, 0);
+
+        //    while (queue.Count > 0)
+        //    {
+        //        var state = queue.Dequeue();
+
+        //        foreach (var neighbor in GetNeighbors(state.Node, mapController, teleportPartners))
+        //        {
+        //            if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
+        //            if (state.Visited.Contains(neighbor.NodeId)) continue;
+        //            if (!CanEnterNode(neighbor, state.Power, state.Weapon)) continue;
+
+        //            var newPower = SimulatePowerChange(state.Power, neighbor, state.Weapon);
+        //            var newWeapon = SimulateWeaponChange(state.Weapon, neighbor, isWeaponLocked);
+        //            var newPath = new List<MapNode>(state.Path) { neighbor };
+        //            var newScore = new NodeScore(newPower, newPath.Count);
+
+        //            if (HasEntityType(neighbor, targetType))
+        //            {
+        //                if (IsBetterTargetPath(newScore, bestTargetScore))
+        //                {
+        //                    bestTargetScore = newScore;
+        //                    bestTargetPath = newPath;
+        //                }
+
+        //                continue;
+        //            }
+
+        //            var key = (neighbor.NodeId, newWeapon);
+        //            if (bestScoreAtNode.TryGetValue(key, out var bestScore) &&
+        //                bestScore.Power >= newScore.Power &&
+        //                bestScore.Length <= newScore.Length)
+        //            {
+        //                continue;
+        //            }
+
+        //            bestScoreAtNode[key] = newScore;
+        //            var newVisited = new HashSet<string>(state.Visited) { neighbor.NodeId };
+
+        //            queue.Enqueue(new PathState(neighbor, newPower, newWeapon, newPath, newVisited));
+        //        }
+        //    }
+
+        //    if (bestTargetPath != null)
+        //        return bestTargetPath;
+
+        //    GameLogger.LogWarning($"[GodGuides] Could not find path to {targetType}. Showing empty hint.");
+        //    return new List<MapNode>();
+        //}
+
         private static List<MapNode> FindTargetPath(
             MapNode startNode,
             int startPower,
@@ -37,62 +104,73 @@ namespace HeroTower.Booster
             MapController mapController)
         {
             var teleportPartners = BuildTeleportPartnerLookup(mapController);
+            var visited = new HashSet<string> { startNode.NodeId };
+            var path = new List<MapNode>();
+            List<MapNode> bestPath = null;
+            var bestScore = new NodeScore(int.MinValue, int.MaxValue);
 
-            var queue = new Queue<PathState>();
-            var bestScoreAtNode = new Dictionary<(string NodeId, WeaponType Weapon), NodeScore>();
-            var startVisited = new HashSet<string> { startNode.NodeId };
-            List<MapNode> bestTargetPath = null;
-            var bestTargetScore = new NodeScore(int.MinValue, int.MaxValue);
+            SearchPath(
+                startNode, startPower, startWeapon, isWeaponLocked, targetType,
+                mapController, teleportPartners, visited, path,
+                ref bestPath, ref bestScore);
 
-            queue.Enqueue(new PathState(startNode, startPower, startWeapon, new List<MapNode>(), startVisited));
-            bestScoreAtNode[(startNode.NodeId, startWeapon)] = new NodeScore(startPower, 0);
-
-            while (queue.Count > 0)
-            {
-                var state = queue.Dequeue();
-
-                foreach (var neighbor in GetNeighbors(state.Node, mapController, teleportPartners))
-                {
-                    if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
-                    if (state.Visited.Contains(neighbor.NodeId)) continue;
-                    if (!CanEnterNode(neighbor, state.Power, state.Weapon)) continue;
-
-                    var newPower = SimulatePowerChange(state.Power, neighbor, state.Weapon);
-                    var newWeapon = SimulateWeaponChange(state.Weapon, neighbor, isWeaponLocked);
-                    var newPath = new List<MapNode>(state.Path) { neighbor };
-                    var newScore = new NodeScore(newPower, newPath.Count);
-
-                    if (HasEntityType(neighbor, targetType))
-                    {
-                        if (IsBetterTargetPath(newScore, bestTargetScore))
-                        {
-                            bestTargetScore = newScore;
-                            bestTargetPath = newPath;
-                        }
-
-                        continue;
-                    }
-
-                    var key = (neighbor.NodeId, newWeapon);
-                    if (bestScoreAtNode.TryGetValue(key, out var bestScore) &&
-                        bestScore.Power >= newScore.Power &&
-                        bestScore.Length <= newScore.Length)
-                    {
-                        continue;
-                    }
-
-                    bestScoreAtNode[key] = newScore;
-                    var newVisited = new HashSet<string>(state.Visited) { neighbor.NodeId };
-
-                    queue.Enqueue(new PathState(neighbor, newPower, newWeapon, newPath, newVisited));
-                }
-            }
-
-            if (bestTargetPath != null)
-                return bestTargetPath;
+            if (bestPath != null)
+                return bestPath;
 
             GameLogger.LogWarning($"[GodGuides] Could not find path to {targetType}. Showing empty hint.");
             return new List<MapNode>();
+        }
+
+        // Exhaustive DFS backtracking — only Visited-set prevents revisiting a node
+        // within the same simulated path (no power/length domination pruning, since
+        // two paths with the same (node, power, length) can still lead to different
+        // future outcomes depending on which nodes remain unvisited along each).
+        // Safe for ~30-node maps; revisit if map size grows significantly.
+        private static void SearchPath(
+            MapNode node,
+            int power,
+            WeaponType weapon,
+            bool isWeaponLocked,
+            EntityType targetType,
+            MapController mapController,
+            Dictionary<string, MapNode> teleportPartners,
+            HashSet<string> visited,
+            List<MapNode> path,
+            ref List<MapNode> bestPath,
+            ref NodeScore bestScore)
+        {
+            foreach (var neighbor in GetNeighbors(node, mapController, teleportPartners))
+            {
+                if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
+                if (visited.Contains(neighbor.NodeId)) continue;
+                if (!CanEnterNode(neighbor, power, weapon)) continue;
+
+                var newPower = SimulatePowerChange(power, neighbor, weapon);
+                var newWeapon = SimulateWeaponChange(weapon, neighbor, isWeaponLocked);
+
+                path.Add(neighbor);
+                visited.Add(neighbor.NodeId);
+
+                if (HasEntityType(neighbor, targetType))
+                {
+                    var candidateScore = new NodeScore(newPower, path.Count);
+                    if (IsBetterTargetPath(candidateScore, bestScore))
+                    {
+                        bestScore = candidateScore;
+                        bestPath = new List<MapNode>(path);
+                    }
+                }
+                else
+                {
+                    SearchPath(
+                        neighbor, newPower, newWeapon, isWeaponLocked, targetType,
+                        mapController, teleportPartners, visited, path,
+                        ref bestPath, ref bestScore);
+                }
+
+                path.RemoveAt(path.Count - 1);
+                visited.Remove(neighbor.NodeId);
+            }
         }
 
         private static List<MapNode> GetNeighbors(
@@ -345,29 +423,29 @@ namespace HeroTower.Booster
 
         private static bool IsBetterTargetPath(NodeScore candidate, NodeScore currentBest)
         {
-            if (candidate.Power != currentBest.Power)
-                return candidate.Power > currentBest.Power;
+            if (candidate.Length != currentBest.Length)
+                return candidate.Length < currentBest.Length;   
 
-            return candidate.Length < currentBest.Length;
+            return candidate.Power > currentBest.Power;           
         }
 
-        private readonly struct PathState
-        {
-            public readonly MapNode Node;
-            public readonly int Power;
-            public readonly WeaponType Weapon;
-            public readonly List<MapNode> Path;
-            public readonly HashSet<string> Visited;
+        //private readonly struct PathState
+        //{
+        //    public readonly MapNode Node;
+        //    public readonly int Power;
+        //    public readonly WeaponType Weapon;
+        //    public readonly List<MapNode> Path;
+        //    public readonly HashSet<string> Visited;
 
-            public PathState(MapNode node, int power, WeaponType weapon, List<MapNode> path, HashSet<string> visited)
-            {
-                Node = node;
-                Power = power;
-                Weapon = weapon;
-                Path = path;
-                Visited = visited;
-            }
-        }
+        //    public PathState(MapNode node, int power, WeaponType weapon, List<MapNode> path, HashSet<string> visited)
+        //    {
+        //        Node = node;
+        //        Power = power;
+        //        Weapon = weapon;
+        //        Path = path;
+        //        Visited = visited;
+        //    }
+        //}
 
         private readonly struct NodeScore
         {

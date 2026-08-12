@@ -119,6 +119,8 @@ namespace HeroTower.Level
             var gameplayTutorialManager = GameManager.Instance.GameplayTutorialManager;
             var boosterTutorialManager = GameManager.Instance.BoosterTutorialManager;
             var teleportTutorialManager = GameManager.Instance.TeleportTutorialManager;
+            var weaponTrapTutorialManager = GameManager.Instance.WeaponTrapTutorialManager;
+
             var levelId = GameManager.Instance.CurrentProgressLevelId;
             var hasGameplayTutorial = gameplayTutorialManager != null
                                       && gameplayTutorialManager.HasPendingTutorial(levelId);
@@ -126,18 +128,21 @@ namespace HeroTower.Level
                                      && boosterTutorialManager.HasPendingUnlockTutorial(levelId);
             var hasTeleportTutorial = teleportTutorialManager != null
                                       && teleportTutorialManager.HasPendingTutorial(levelId);
+            var hasWeaponTrapTutorial = weaponTrapTutorialManager != null                     
+                            && weaponTrapTutorialManager.HasPendingTutorial(levelId);
 
-            if (hasGameplayTutorial || hasBoosterTutorial || hasTeleportTutorial)
+            if (hasGameplayTutorial || hasBoosterTutorial || hasTeleportTutorial || hasWeaponTrapTutorial)
             {
                 CompleteIntroWithTutorialsAsync(
                     playEnterTween,
                     gameplayTutorialManager,
                     boosterTutorialManager,
                     teleportTutorialManager,
+                    weaponTrapTutorialManager,
                     onGameplayReady).Forget();
                 return;
             }
-
+ 
             EnableGameplayInputAfterIntroAsync(playEnterTween, onGameplayReady).Forget();
         }
 
@@ -146,6 +151,7 @@ namespace HeroTower.Level
             GameplayTutorialManager gameplayTutorialManager,
             BoosterTutorialManager boosterTutorialManager,
             TeleportTutorialManager teleportTutorialManager,
+            WeaponTrapTutorialManager weaponTrapTutorialManager,
             Action onGameplayReady)
         {
             var token = GameManager.Instance.CurrentFlowToken;
@@ -173,6 +179,12 @@ namespace HeroTower.Level
                     && gameplayTutorialManager.HasPendingTutorial(levelId))
                 {
                     await gameplayTutorialManager.TryPlayTutorialAsync(levelId, token);
+                }
+
+                if (weaponTrapTutorialManager != null                                     
+                    && weaponTrapTutorialManager.HasPendingTutorial(levelId))              
+                {
+                    await weaponTrapTutorialManager.TryPlayTutorialAsync(levelId, token);  
                 }
 
                 if (teleportTutorialManager != null
