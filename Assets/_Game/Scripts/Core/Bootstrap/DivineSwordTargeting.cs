@@ -31,14 +31,14 @@ namespace HeroTower.Booster
         
         public void Show(Vector3 playerPos)
         {
+            StopTween();
+
             transform.position = playerPos;
             transform.localScale = Vector3.one;
 
             if (swordModel != null)
             {
-                swordModel.gameObject.SetActive(true);
-                swordModel.localPosition = new Vector3(0f, swordModelY, 0f);
-                ResetColorModel();
+                ShowDivineSwordTween();
             }
             
             gameObject.SetActive(true);
@@ -48,8 +48,7 @@ namespace HeroTower.Booster
 
         public void Hide()
         {
-            _moveTween?.Kill();
-            _swordTween?.Kill();
+            StopTween();
             
             gameObject.SetActive(false);
             if(vfxSword != null && vfxSword.gameObject.activeSelf) vfxSword.SetActive(false);
@@ -100,6 +99,17 @@ namespace HeroTower.Booster
             }
         }
         
+        private void ShowDivineSwordTween()
+        {
+            swordModel.gameObject.SetActive(true);
+            swordModel.localPosition = new Vector3(0f, swordModelY, 0f);
+            ResetColorModel();
+
+            _swordTween = swordModel.DOLocalMoveY(swordModelY + 1f, 0.8f)
+                                    .SetEase(Ease.InOutSine)
+                                    .SetLoops(-1, LoopType.Yoyo);                  
+        }
+
         public async UniTask PlayDivineSwordAsync(MapNode targetNode, CancellationToken token)
         {
             if(swordModel == null) return;
@@ -170,10 +180,18 @@ namespace HeroTower.Booster
             swordSpriteRenderer.color = a;
         }
         
-        private void OnDestroy()
+        private void StopTween()
         {
             _moveTween?.Kill();
+            _moveTween = null;
+
             _swordTween?.Kill();
+            _swordTween = null;
+        }
+
+        private void OnDisable()
+        {
+            StopTween();
         }
     }
 }
