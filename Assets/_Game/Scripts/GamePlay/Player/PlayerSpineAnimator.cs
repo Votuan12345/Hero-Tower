@@ -21,8 +21,6 @@ namespace HeroTower.Player
         [Header("Arrow")] [SerializeField] private GameObject idleArrow;
         [SerializeField] private GameObject moveArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
-        [SerializeField] private int extraArrowPoolMaxSize = 2;
-        [SerializeField] private int extraArrowPoolPrewarm = 2;
 
         [Header("Teleport VFX")] [SerializeField, Min(0f)]
         private float teleportOutDuration = 0.15f;
@@ -488,7 +486,7 @@ namespace HeroTower.Player
                     var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
 
                     FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, plan.FlyArrowTransform,
-                        (duration, token) => onArrowReleased?.Invoke(stepIndex, duration, token), ct).Forget();
+                        (duration, token) => onArrowReleased?.Invoke(stepIndex, duration, token), ct);
                 }
             }
 
@@ -510,7 +508,7 @@ namespace HeroTower.Player
             }
         }
 
-        private async UniTaskVoid FireArrowVolleyAsync(
+        private void FireArrowVolleyAsync(
             ObjectPool<ArrowProjectile> pool,
             ArrowProjectile firstArrow,
             IReadOnlyList<ArrowShotTarget> shots,

@@ -133,7 +133,6 @@ GameObject:
   - component: {fileID: 467795477}
   - component: {fileID: 467795476}
   - component: {fileID: 467795475}
-  - component: {fileID: 467795474}
   m_Layer: 0
   m_Name: ManagerAds
   m_TagString: Untagged
@@ -141,18 +140,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &467795474
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 467795473}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f3f18562758d0d49baa7140cdab6dbf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &467795475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184,11 +171,14 @@ MonoBehaviour:
   colorBanner: {r: 0.74901974, g: 0.74901974, b: 0.74901974, a: 0}
   interstitialAdUnitId: 2c3bd3c14f2f9325
   rewardedAdsAdUnitId: 9da9364f912dccb0
-  firstOpenTime: 45
-  timeShowAds: 45
-  isMarketing: 1
+  firstOpenTime: 60
+  timeShowAds: 60
+  isMarketing: 0
+  _adUnitId: ca-app-pub-6336405384015455/9778098884
   AppOpenAdUnitId: 6bc21b7dcf7dfb36
   mrecAdUnitId: 6bc21b7dcf7dfb36
+  _bannerAdUnitId: ca-app-pub-6336405384015455/5838853878
+  _adUnitIdInterstitialAd: ca-app-pub-6336405384015455/6077728261
 --- !u!4 &467795477
 Transform:
   m_ObjectHideFlags: 0

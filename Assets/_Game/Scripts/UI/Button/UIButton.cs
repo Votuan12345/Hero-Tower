@@ -36,13 +36,13 @@ public class UIButton : Button
              "auto-searching children is ambiguous when a button has more than one Image.")]
     private Image buttonImage;
 
-    private Vector3 _defaultScale;
-    private Vector3 _hoverDefaultScale;
+    private Vector3 _defaultScale = Vector3.one;
+    private Vector3 _hoverDefaultScale = Vector3.one;
 
     protected override void Awake()
     {
         base.Awake();
-        _defaultScale = transform.localScale;
+        _defaultScale = Vector3.one;
 
         if (hover != null)
             _hoverDefaultScale = hover.transform.localScale;

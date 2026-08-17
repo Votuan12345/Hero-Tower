@@ -66,7 +66,7 @@ namespace HeroTower.Camera
         [Header("Focus")]
         [SerializeField] private CameraMoveFocusMode moveFocusMode = CameraMoveFocusMode.KeepOffset;
         [SerializeField] private float focusMoveSpeed = 20f; 
-        [SerializeField] private float focusDuration = 0.25f;
+        //[SerializeField] private float focusDuration = 0.25f;
         [SerializeField] private Ease focusEase = Ease.OutCubic;
 
         [Header("Intro")]
