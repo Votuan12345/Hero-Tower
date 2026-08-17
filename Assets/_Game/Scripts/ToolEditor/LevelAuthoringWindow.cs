@@ -1029,12 +1029,11 @@ namespace HeroTower.Editor
         {
             _terrainInstances.Clear();
             if (_terrainRoot == null) return;
-            for (var i = 0; i < _terrainRoot.childCount; i++)
+            var markers = _terrainRoot.GetComponentsInChildren<TerrainCellMarker>(true);
+            foreach (var marker in markers)
             {
-                var child = _terrainRoot.GetChild(i);
-                var marker = child.GetComponent<TerrainCellMarker>();
                 if (marker == null) continue;
-                _terrainInstances[BuildTerrainKey(marker.cell, marker.layerSlot)] = child.gameObject;
+                _terrainInstances[BuildTerrainKey(marker.cell, marker.layerSlot)] = marker.gameObject;
             }
         }
 
@@ -1114,12 +1113,12 @@ namespace HeroTower.Editor
             Undo.RecordObject(_mapLayout, "Sync layout from scene");
             _mapLayout.placements.Clear();
 
-            for (var i = 0; i < _terrainRoot.childCount; i++)
+            var markers = _terrainRoot.GetComponentsInChildren<TerrainCellMarker>(true);
+            foreach (var marker in markers)
             {
-                var child = _terrainRoot.GetChild(i);
-                var marker = child.GetComponent<TerrainCellMarker>();
-                var sr = child.GetComponent<SpriteRenderer>();
-                if (marker == null || marker.blockData == null || sr == null) continue;
+                if (marker == null || marker.blockData == null) continue;
+                var sr = marker.GetComponent<SpriteRenderer>();
+                if (sr == null) continue;
 
                 var p = new MapBlockPlacement
                 {
@@ -1131,7 +1130,7 @@ namespace HeroTower.Editor
                     extraOffset = Vector2.zero,
                     flipX = sr.flipX,
                     flipY = sr.flipY,
-                    rotationZ = child.eulerAngles.z
+                    rotationZ = marker.transform.eulerAngles.z
                 };
 
                 _mapLayout.SetPlacement(p);
@@ -1172,13 +1171,12 @@ namespace HeroTower.Editor
             var skippedNoMapping = 0;
             var repairedMarkers = 0;
 
-            for (var i = 0; i < _terrainRoot.childCount; i++)
+            var allSprites = _terrainRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            foreach (var sr in allSprites)
             {
-                var child = _terrainRoot.GetChild(i);
-                var sr = child.GetComponent<SpriteRenderer>();
                 if (sr == null) continue;
 
-                var marker = child.GetComponent<TerrainCellMarker>();
+                var marker = sr.GetComponent<TerrainCellMarker>();
                 var sourceBlock = marker != null ? marker.blockData : null;
 
                 if (sourceBlock == null && sr.sprite != null)
@@ -1194,9 +1192,9 @@ namespace HeroTower.Editor
                 {
                     if (marker == null)
                     {
-                        marker = Undo.AddComponent<TerrainCellMarker>(child.gameObject);
-                        marker.cell = WorldToCell(child.position); 
-                        marker.layerSlot = (int)_terrainLayerSlot; 
+                        marker = Undo.AddComponent<TerrainCellMarker>(sr.gameObject);
+                        marker.cell = WorldToCell(sr.transform.position);
+                        marker.layerSlot = (int)_terrainLayerSlot;
                         repairedMarkers++;
                     }
                     if (marker.blockData != sourceBlock)
@@ -1222,8 +1220,8 @@ namespace HeroTower.Editor
 
                 if (marker == null)
                 {
-                    marker = Undo.AddComponent<TerrainCellMarker>(child.gameObject);
-                    marker.cell = WorldToCell(child.position);
+                    marker = Undo.AddComponent<TerrainCellMarker>(sr.gameObject);
+                    marker.cell = WorldToCell(sr.transform.position);
                     marker.layerSlot = (int)_terrainLayerSlot;
                 }
                 Undo.RecordObject(marker, "Update terrain marker");
