@@ -176,12 +176,18 @@ MonoBehaviour:
   indicatorRoot: {fileID: 8545146}
   indicatorPrefab: {fileID: 2186578385726378160, guid: 6c6b676983b30f64da57847b8e8d0413,
     type: 3}
-  fallbackIcon: {fileID: 21300000, guid: a64a466afe9ec1e4bb1843adf214a2dc, type: 3}
   showVerticalIndicators: 0
   refreshInterval: 0.15
   screenPadding: {x: 50, y: 96}
   visibleViewportPadding: 0.04
-  teleportIcon: {fileID: 21300000, guid: 049334be050e95e4d86a80226cf06f8b, type: 3}
+  showEnemyIndicators: 0
+  fallbackIcon: {fileID: 0}
+  showTeleportIndicators: 0
+  teleportIcon: {fileID: 0}
+  showEndPointIndicators: 1
+  endRoomIcon: {fileID: 21300000, guid: 2a9f0e2d549a0c84c93a6bb6d1a388f3, type: 3}
+  bossIcon: {fileID: 21300000, guid: 9184caff53860654783eb329edeca601, type: 3}
+  princessIcon: {fileID: 21300000, guid: 9184caff53860654783eb329edeca601, type: 3}
 --- !u!1 &9997659
 GameObject:
   m_ObjectHideFlags: 0
@@ -34006,6 +34012,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 404412358282781640, guid: 7599100f91f5b6d45aa808c505172d32,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1209804356594996205, guid: 7599100f91f5b6d45aa808c505172d32,
         type: 3}
       propertyPath: orbParent
@@ -34143,6 +34154,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: AudioManager
       objectReference: {fileID: 0}
+    - target: {fileID: 8119547547412217561, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -34210,6 +34226,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: GameManager
+      objectReference: {fileID: 0}
+    - target: {fileID: 6786301026194311830, guid: fe2c30c3b5f08df40872692f7005641e,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
         type: 3}

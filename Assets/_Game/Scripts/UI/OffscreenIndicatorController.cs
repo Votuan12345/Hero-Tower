@@ -1,34 +1,52 @@
-using System.Collections.Generic;
+using HeroTower.Core;
 using HeroTower.Entities;
+using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Player;
+using Sirenix.OdinInspector;
+using System.Collections.Generic;
 using UnityEngine;
-using HeroTower.Core;
-using HeroTower.Events;
 
 namespace HeroTower.UI
 {
     public class OffscreenIndicatorController : MonoBehaviour
     {
-        [Header("References")] [SerializeField]
+        [Header("References")]
+        [SerializeField]
         private PlayerController player;
 
         [SerializeField] private UnityEngine.Camera worldCamera;
         [SerializeField] private Canvas canvas;
         [SerializeField] private RectTransform indicatorRoot;
         [SerializeField] private OffscreenIndicatorItem indicatorPrefab;
-        [SerializeField] private Sprite fallbackIcon;
 
-        [Header("Rules")] [SerializeField] private bool showVerticalIndicators = false;
+        [Header("Rules")][SerializeField] private bool showVerticalIndicators = false;
         [SerializeField] private float refreshInterval = 0.15f;
 
-        [Header("Screen Clamp")] [SerializeField]
+        [Header("Screen Clamp")]
+        [SerializeField]
         private Vector2 screenPadding = new Vector2(64f, 96f);
 
         [SerializeField] private float visibleViewportPadding = 0.04f;
 
-        [Header("Teleport Gate")] [SerializeField]
-        private Sprite teleportIcon;
+        [Header("Enemy")]
+        [SerializeField] private bool showEnemyIndicators = true;
+        [ShowIf(nameof(showEnemyIndicators))]
+        [SerializeField] private Sprite fallbackIcon;
+
+        [Header("Teleport Gate")]
+        [SerializeField] private bool showTeleportIndicators = true;
+        [ShowIf(nameof(showTeleportIndicators))]
+        [SerializeField] private Sprite teleportIcon;
+
+        [Header("End Point")]
+        [SerializeField] private bool showEndPointIndicators = true;
+        [ShowIf(nameof(showEndPointIndicators))]
+        [SerializeField] private Sprite endRoomIcon;
+        [ShowIf(nameof(showEndPointIndicators))]
+        [SerializeField] private Sprite bossIcon;
+        [ShowIf(nameof(showEndPointIndicators))]
+        [SerializeField] private Sprite princessIcon;
 
         private const int DirectionCount = 4;
         private readonly List<IndicatorTarget> _targets = new();
@@ -55,6 +73,11 @@ namespace HeroTower.UI
         private MapNode _lastPlayerNode;
         private MapController _lastMap;
 
+        private EndPointIndicatorTarget _endPointTarget;
+        private bool _hasEndPointTarget;
+        private bool _endPointCacheDirty = true;
+        private OffscreenIndicatorItem _endPointItem;
+
         private RectTransform Root => indicatorRoot != null ? indicatorRoot : transform as RectTransform;
 
         private void Awake()
@@ -64,27 +87,42 @@ namespace HeroTower.UI
 
         private void OnEnable()
         {
-            EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
-            EventBus<EnemyDefeatedEvent>.Subscribe(OnEnemyDefeated);
-            EventBus<BossDefeatedEvent>.Subscribe(OnBossDefeated);
+            if (showEnemyIndicators || showTeleportIndicators || showEndPointIndicators)
+                EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
 
-            MarkEnemyCacheDirty();
-            MarkTeleportCacheDirty();
+            if (showEnemyIndicators)
+            {
+                EventBus<EnemyDefeatedEvent>.Subscribe(OnEnemyDefeated);
+                EventBus<BossDefeatedEvent>.Subscribe(OnBossDefeated);
+                MarkEnemyCacheDirty();
+            }
+
+            if (showTeleportIndicators)
+                MarkTeleportCacheDirty();
+
+            if (showEndPointIndicators)
+                _endPointCacheDirty = true;
         }
 
         private void OnDisable()
         {
-            EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
-            EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
-            EventBus<BossDefeatedEvent>.Unsubscribe(OnBossDefeated);
+            if (showEnemyIndicators || showTeleportIndicators || showEndPointIndicators)
+                EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+
+            if (showEnemyIndicators)
+            {
+                EventBus<EnemyDefeatedEvent>.Unsubscribe(OnEnemyDefeated);
+                EventBus<BossDefeatedEvent>.Unsubscribe(OnBossDefeated);
+            }
 
             ClearRuntimeCache();
         }
 
         private void OnLevelStarted(LevelStartedEvent evt)
         {
-            MarkEnemyCacheDirty();
-            MarkTeleportCacheDirty();
+            if (showEnemyIndicators) MarkEnemyCacheDirty();
+            if (showTeleportIndicators) MarkTeleportCacheDirty();
+            if (showEndPointIndicators) _endPointCacheDirty = true;
         }
 
         private void OnEnemyDefeated(EnemyDefeatedEvent evt) => MarkEnemyCacheDirty();
@@ -105,35 +143,43 @@ namespace HeroTower.UI
             if (_lastMap != MapController.Current)
             {
                 _lastMap = MapController.Current;
-                MarkEnemyCacheDirty();
-                MarkTeleportCacheDirty();
+                if (showEnemyIndicators) MarkEnemyCacheDirty();
+                if (showTeleportIndicators) MarkTeleportCacheDirty();
+                if (showEndPointIndicators) _endPointCacheDirty = true;
             }
 
-            var currentNode = player != null ? player.CurrentNode : null;
-            if (_lastPlayerNode != currentNode)
+            if (showEnemyIndicators)
             {
-                _lastPlayerNode = currentNode;
-                _reachableCacheDirty = true;
+                var currentNode = player != null ? player.CurrentNode : null;
+                if (_lastPlayerNode != currentNode)
+                {
+                    _lastPlayerNode = currentNode;
+                    _reachableCacheDirty = true;
+                }
+
+                if (_enemyCacheDirty)
+                    RebuildEnemyCache();
+
+                if (_reachableCacheDirty)
+                    RebuildReachableCache();
             }
 
-            if (_enemyCacheDirty)
-                RebuildEnemyCache();
-
-            if (_reachableCacheDirty)
-                RebuildReachableCache();
-
-            if (_teleportCacheDirty)
+            if (showTeleportIndicators && _teleportCacheDirty)
                 RebuildTeleportCache();
+
+            if (showEndPointIndicators && _endPointCacheDirty)
+                RebuildEndPointCache();
 
             if (Time.time >= _nextRefreshTime)
             {
-                RefreshTargets();
-                RefreshTeleportTargets();
+                if (showEnemyIndicators) RefreshTargets();
+                if (showTeleportIndicators) RefreshTeleportTargets();
                 _nextRefreshTime = Time.time + Mathf.Max(0.02f, refreshInterval);
             }
-            
-            UpdateIndicators();
-            UpdateTeleportIndicators();
+
+            if (showEnemyIndicators) UpdateIndicators();
+            if (showTeleportIndicators) UpdateTeleportIndicators();
+            if (showEndPointIndicators) UpdateEndPointIndicator();
         }
 
         public void RefreshTargets()
@@ -265,6 +311,77 @@ namespace HeroTower.UI
 
             EnsureTeleportItemCount(_teleportTargets.Count);
         }
+
+        private void RebuildEndPointCache()
+        {
+            _endPointCacheDirty = false;
+            _hasEndPointTarget = false;
+
+            if (MapController.Current == null)
+                return;
+
+            foreach (var node in MapController.Current.GetAllNodes())
+            {
+                if (node?.Entities == null) continue;
+
+                foreach (var entity in node.Entities)
+                {
+                    if (entity == null || !IsEndPointType(entity.EntityType))
+                        continue;
+
+                    _endPointTarget = new EndPointIndicatorTarget
+                    {
+                        WorldPosition = node.transform.position,
+                        Icon = GetEndPointIcon(entity.EntityType)
+                    };
+                    _hasEndPointTarget = true;
+                    return;
+                }
+            }
+        }
+
+        private void UpdateEndPointIndicator()
+        {
+            if (!_hasEndPointTarget || !CanShowIndicators())
+            {
+                if (_endPointItem != null)
+                    _endPointItem.gameObject.SetActive(false);
+                return;
+            }
+
+            var viewport = worldCamera.WorldToViewportPoint(_endPointTarget.WorldPosition);
+            if (IsVisible(viewport) || !TryGetDirection(viewport, out _))
+            {
+                if (_endPointItem != null)
+                    _endPointItem.gameObject.SetActive(false);
+                return;
+            }
+
+            EnsureEndPointItem();
+            _endPointItem.gameObject.SetActive(true);
+            _endPointItem.Setup(_endPointTarget.Icon, _endPointTarget.Icon, 0);
+            _endPointItem.SetAnchoredPosition(GetClampedCanvasPosition(viewport));
+        }
+
+        private void EnsureEndPointItem()
+        {
+            if (_endPointItem != null)
+                return;
+
+            _endPointItem = Instantiate(indicatorPrefab, Root);
+            _endPointItem.gameObject.SetActive(false);
+        }
+
+        private static bool IsEndPointType(EntityType type) =>
+            type is EntityType.EndRoom or EntityType.Boss or EntityType.Princess;
+
+        private Sprite GetEndPointIcon(EntityType type) => type switch
+        {
+            EntityType.EndRoom => endRoomIcon,
+            EntityType.Boss => bossIcon,
+            EntityType.Princess => princessIcon,
+            _ => null
+        };
 
         private void TrySetTeleportDirectionTarget(TeleportIndicatorTarget candidate)
         {
@@ -601,6 +718,10 @@ namespace HeroTower.UI
             _teleportTargets.Clear();
             ClearTeleportDirectionTargets();
             HideAllTeleportItems();
+
+            _hasEndPointTarget = false;                        
+            if (_endPointItem != null)                           
+                _endPointItem.gameObject.SetActive(false);        
         }
 
         private struct CachedEnemyTarget
@@ -640,6 +761,12 @@ namespace HeroTower.UI
             public Vector3 WorldPosition;
             public IndicatorDirection Direction;
             public float SqrDistanceToPlayer;
+        }
+
+        private struct EndPointIndicatorTarget
+        {
+            public Vector3 WorldPosition;
+            public Sprite Icon;
         }
 
         private enum IndicatorDirection
