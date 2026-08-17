@@ -1236,7 +1236,7 @@ namespace HeroTower.Editor
                 SyncLayoutFromSceneRoot(); 
 
             Undo.CollapseUndoOperations(undoGroup);
-
+            _themePalette = _targetThemePalette;
             Debug.Log($"[LevelAuthoring] Theme convert done. Converted={converted}, SharedKept={sharedKept}, RepairedMarkers={repairedMarkers}, SkippedNoMarker={skippedNoMarker}, SkippedNoMapping={skippedNoMapping}.");
             EditorApplication.RepaintHierarchyWindow();
         }
@@ -1282,8 +1282,8 @@ namespace HeroTower.Editor
                 }
             }
 
-            EditorUtility.SetDirty(_levelConfig);
             _levelConfig.enemyTheme = _targetEnemyTheme;
+            EditorUtility.SetDirty(_levelConfig);
             Debug.Log($"[LevelAuthoring] Enemy theme convert done. Converted={converted}, Skipped={skipped}.");
         }
 
