@@ -32,10 +32,10 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     private void ForceCanShow()
     {
         Stop();
-        canShowAds          = true;
-        _debugStatus        = "Forced Ready";
+        canShowAds = true;
+        _debugStatus = "Forced Ready";
         _debugTimeRemaining = 0f;
-        _debugProgress      = 1f;
+        _debugProgress = 1f;
     }
 
     [BoxGroup("Debug")]
@@ -60,31 +60,43 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         base.Awake();
         DontDestroyOnLoad(gameObject);
     }
-    
+
     private void Start()
     {
         if (_isStarted) return;
         _isStarted = true;
-        
+
         canShowAds = false;
         StartCooldown(hasFirstOpenTime).Forget();
     }
 
     public void ShowInterAds(string placement)
     {
-        if (!canShowAds)                           return;
-        if (ManagerAds.ins == null)                return;
-        if (!ManagerAds.ins.CanShowInterstitial()) return;
+        if (!canShowAds) return;
+        if (ManagerAds.ins == null) return;
+        if (ManagerAds.ins.isMarketing) return;
+
+        if (ManagerAds.ins.IsInterstitialAdmobReady())
+        {
+            ManagerAds.ins.ShowInterstitialAdmob();
+        }
+        else if (ManagerAds.ins.CanShowInterstitialMax())
+        {
+            ManagerAds.ins.ShowInterstitialMax(placement);
+        }
+        else
+        {
+            return;
+        }
 
         canShowAds = false;
-        ManagerAds.ins.ShowInterstitial(placement);
         StartCooldown().Forget();
     }
 
     private async UniTaskVoid StartCooldown(bool isFirstOpenTime = false)
     {
         if (ManagerAds.ins == null) return;
-        
+
         Stop();
         _cts = new CancellationTokenSource();
 
@@ -93,10 +105,10 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
             : ManagerAds.ins.timeShowAds;
 
 #if UNITY_EDITOR
-        _debugTotalTime     = timer;
+        _debugTotalTime = timer;
         _debugTimeRemaining = timer;
-        _debugProgress      = 0f;
-        _debugStatus        = isFirstOpenTime ? "First Cooldown" : "Normal Cooldown";
+        _debugProgress = 0f;
+        _debugStatus = isFirstOpenTime ? "First Cooldown" : "Normal Cooldown";
 
         float startTime = Time.realtimeSinceStartup;
         UpdateDebugLoop(timer, startTime, _cts.Token).Forget();
@@ -114,8 +126,8 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
 #if UNITY_EDITOR
             _debugTimeRemaining = 0f;
-            _debugProgress      = 1f;
-            _debugStatus        = "Ready!";
+            _debugProgress = 1f;
+            _debugStatus = "Ready!";
             UnityEditor.EditorUtility.SetDirty(this);
 #endif
         }
@@ -138,18 +150,18 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
 #if UNITY_EDITOR
     private async UniTaskVoid UpdateDebugLoop(
-        float             timer,
-        float             startTime,
+        float timer,
+        float startTime,
         CancellationToken token)
     {
         try
         {
             while (true)
             {
-                float elapsed       = Time.realtimeSinceStartup - startTime;
+                float elapsed = Time.realtimeSinceStartup - startTime;
                 _debugTimeRemaining = Mathf.Max(0f, timer - elapsed);
-                _debugProgress      = Mathf.Clamp01(elapsed / timer);
-                _debugStatus        = $"Counting... {_debugTimeRemaining:F0}s / {timer:F0}s";
+                _debugProgress = Mathf.Clamp01(elapsed / timer);
+                _debugStatus = $"Counting... {_debugTimeRemaining:F0}s / {timer:F0}s";
 
                 UnityEditor.EditorUtility.SetDirty(this);
 

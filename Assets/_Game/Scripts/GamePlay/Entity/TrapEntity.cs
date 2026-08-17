@@ -19,7 +19,6 @@ namespace HeroTower.Entities
         [Header("Trap Feedback")]
         [SerializeField] private AudioClip triggerSfx;
         [SerializeField] private bool shakeCamera;
-        [SerializeField, HideIf(nameof(HideShakeForce))] private float shakeForce = 1f;
         
         private bool isInitInteractVisuals;
         private bool HideShakeForce => !shakeCamera;

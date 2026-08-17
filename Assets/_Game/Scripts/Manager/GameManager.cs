@@ -157,6 +157,14 @@ public sealed class GameManager : Singleton<GameManager>
 
     #endregion
 
+    private void Start()
+    {
+        if(ManagerAds.ins != null)
+        {
+            ManagerAds.ins.ShowBanner();
+        }
+    }
+
     // ─── Level Loading ──────────────────────────────────────────────────────
     public void LoadLevel(int levelId, bool playIntro = true)
     {

@@ -12,7 +12,7 @@ public class LoadingScene : MonoBehaviour
     [SerializeField] private Image loadingBar;
 
     [Header("Timing")]
-    [SerializeField] private float minLoadTime  = 8f;  
+    [SerializeField] private float minLoadTime = 8f;
 
     private CancellationTokenSource _cts;
 
@@ -58,8 +58,8 @@ public class LoadingScene : MonoBehaviour
             TimeSpan.FromSeconds(minLoadTime - 0.15f),
             cancellationToken: token
         );
-        
-         ManagerAds.ins.ShowAppOpenAd("Loading");
+
+        ManagerAds.ins.ShowAppOpenAdAdMob();
     }
 
     // =============================================

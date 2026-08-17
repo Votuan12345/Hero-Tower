@@ -17,7 +17,7 @@ namespace HeroTower.Editor
             Terrain,
             Entities,
             Player,
-            IntroCamera,
+            ThemeSwap,
             Validate
         }
 
@@ -54,7 +54,6 @@ namespace HeroTower.Editor
 
         [SerializeField] private LevelConfigSO _levelConfig;
         [SerializeField] private ThemeBlockPaletteSO _themePalette; 
-        [SerializeField] private ThemeConversionMapSO _conversionMap;
         [SerializeField] private ThemeBlockPaletteSO _targetThemePalette;
         [SerializeField] private MapLayoutSO _mapLayout;
         [SerializeField] private Transform _terrainRoot;
@@ -91,11 +90,17 @@ namespace HeroTower.Editor
         [SerializeField] private string _selectedNodeId;
         [SerializeField] private bool _showSceneNodeLabels = true;
 
+        [SerializeField] private EnemyThemeConversionMapSO _enemyConversionMap;
+        [SerializeField] private EnemyTheme _targetEnemyTheme;
+
+        [SerializeField] private ThemeConversionMapSO _conversionMap;
+        private readonly List<ThemeBlockPaletteSO> _themePaletteCatalog = new();
+        private bool _themePaletteCatalogLoaded;
+
         private int _playerStartPower = 2;
         private bool _setPlayerStartMode;
         private string _playerStartNodeIdDraft;
         private bool _isPlayerFaceRight = true;
-        [SerializeField] private string _selectedIntroCameraNodeId;
 
         private Vector2 _scroll;
         private Vector2 _entityCatalogScroll;
@@ -153,6 +158,7 @@ namespace HeroTower.Editor
         private void OnFocus()
         {
             _entityCatalogLoaded = false;
+            _themePaletteCatalogLoaded = false;
             RebuildTerrainCache();
             Repaint();
         }
@@ -171,6 +177,7 @@ namespace HeroTower.Editor
             {
                 if (w == null) continue;
                 w._entityCatalogLoaded = false;
+                w._themePaletteCatalogLoaded = false;
                 w.Repaint();
             }
         }
@@ -209,8 +216,8 @@ namespace HeroTower.Editor
                 case AuthoringTab.Player:
                     DrawPlayerTabV2();
                     break;
-                case AuthoringTab.IntroCamera:
-                    DrawIntroCameraTab();
+                case AuthoringTab.ThemeSwap:
+                    DrawThemeSwapTab();
                     break;
                 case AuthoringTab.Validate:
                     DrawValidateTab();
@@ -220,6 +227,7 @@ namespace HeroTower.Editor
             if (GUILayout.Button("Refresh", GUILayout.Width(70)))
             {
                 _entityCatalogLoaded = false;
+                _themePaletteCatalogLoaded = false;
                 RebuildTerrainCache();
                 Repaint();
             }
@@ -261,7 +269,7 @@ namespace HeroTower.Editor
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
             _terrainRoot = (Transform)EditorGUILayout.ObjectField("Terrain Root", _terrainRoot, typeof(Transform), true);
             _enableSceneTool = EditorGUILayout.Toggle("Enable Scene Tool", _enableSceneTool);
-            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Intro Cam", "Validate" });
+            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Theme Swap", "Validate" });
             GUILayout.Space(8);
         }
 
@@ -330,16 +338,6 @@ namespace HeroTower.Editor
             if (GUILayout.Button("Clear Layout Placements"))
                 ClearLayoutPlacements();
             EditorGUILayout.EndHorizontal();
-
-            GUILayout.Space(8);
-            EditorGUILayout.LabelField("Theme Conversion", EditorStyles.boldLabel);
-            _conversionMap = (ThemeConversionMapSO)EditorGUILayout.ObjectField("Conversion Map", _conversionMap, typeof(ThemeConversionMapSO), false);
-            _targetThemePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Target Theme", _targetThemePalette, typeof(ThemeBlockPaletteSO), false);
-            EditorGUI.BeginDisabledGroup(_conversionMap == null || _targetThemePalette == null);
-            if (GUILayout.Button("Convert To Target Theme"))
-                ConvertThemeBlocks();
-            EditorGUI.EndDisabledGroup();
-            EditorApplication.RepaintHierarchyWindow();
         }
 
         private void DrawEntitiesTab()
@@ -698,6 +696,30 @@ namespace HeroTower.Editor
             }
         }
 
+        private void DrawThemeSwapTab()
+        {
+            EditorGUILayout.LabelField("Map Theme", EditorStyles.boldLabel);
+            _conversionMap = (ThemeConversionMapSO)EditorGUILayout.ObjectField("Conversion Map", _conversionMap, typeof(ThemeConversionMapSO), false);
+            DrawThemePaletteMenu("Target Theme", _targetThemePalette, picked =>
+            {
+                _targetThemePalette = picked;
+                Repaint();
+            });
+            EditorGUI.BeginDisabledGroup(_conversionMap == null || _targetThemePalette == null);
+            if (GUILayout.Button("Convert Map To Target Theme"))
+                ConvertThemeBlocks();
+            EditorGUI.EndDisabledGroup();
+
+            GUILayout.Space(12);
+            EditorGUILayout.LabelField("Enemy Theme", EditorStyles.boldLabel);
+            _enemyConversionMap = (EnemyThemeConversionMapSO)EditorGUILayout.ObjectField("Conversion Enemy Theme", _enemyConversionMap, typeof(EnemyThemeConversionMapSO), false);
+            _targetEnemyTheme = (EnemyTheme)EditorGUILayout.EnumPopup("Target Enemy Theme", _targetEnemyTheme);
+            EditorGUI.BeginDisabledGroup(_enemyConversionMap == null || _levelConfig == null);
+            if (GUILayout.Button("Convert Enemies To Target Theme"))
+                ConvertEnemyTheme();
+            EditorGUI.EndDisabledGroup();
+        }
+
         private void DrawPlayerTab()
         {
             EditorGUILayout.HelpBox("GD: bật Set Start Mode rồi click node để đặt vị trí spawn player.", MessageType.Info);
@@ -731,23 +753,6 @@ namespace HeroTower.Editor
             }
         }
 
-        private void DrawIntroCameraTab()
-        {
-            if (_levelConfig == null)
-            {
-                EditorGUILayout.HelpBox("Assign LevelConfig first.", MessageType.Warning);
-                return;
-            }
-
-            EditorGUILayout.HelpBox(
-                "Intro camera path is generated automatically at runtime:\n" +
-                "- Normal: player start -> EndRoom node\n" +
-                "- SaveTheGirl: player start -> Princess node\n" +
-                "- Boss: player start -> Boss node\n\n" +
-                "The camera moves directly toward the objective instead of following the full map route.",
-                MessageType.Info);
-        }
-
         private void DrawValidateTab()
         {
             if (_levelConfig == null)
@@ -775,7 +780,7 @@ namespace HeroTower.Editor
             DrawGridOverlay();
             DrawHoverOutline();
             DrawSceneNodeOverlays();
-            DrawPlayerSpawnOverlay();;
+            DrawPlayerSpawnOverlay();
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
@@ -1233,6 +1238,94 @@ namespace HeroTower.Editor
             Undo.CollapseUndoOperations(undoGroup);
 
             Debug.Log($"[LevelAuthoring] Theme convert done. Converted={converted}, SharedKept={sharedKept}, RepairedMarkers={repairedMarkers}, SkippedNoMarker={skippedNoMarker}, SkippedNoMapping={skippedNoMapping}.");
+            EditorApplication.RepaintHierarchyWindow();
+        }
+
+        private void ConvertEnemyTheme()
+        {
+            if (_enemyConversionMap == null || _levelConfig == null) return;
+
+            if (!EditorUtility.DisplayDialog(
+                "Convert Enemy Theme",
+                $"Đổi toàn bộ Enemy/Boss trong LevelConfig sang theme '{_targetEnemyTheme}'?",
+                "Convert", "Cancel"))
+                return;
+
+            var lookup = BuildEnemyGroupLookup(_enemyConversionMap);
+
+            Undo.RecordObject(_levelConfig, "Convert enemy theme");
+
+            var converted = 0;
+            var skipped = 0;
+
+            if (_levelConfig.spawnConfigs != null)
+            {
+                foreach (var cfg in _levelConfig.spawnConfigs)
+                {
+                    if (cfg?.entities == null) continue;
+
+                    foreach (var entry in cfg.entities)
+                    {
+                        if (entry?.data is not EnemyDataSO sourceEnemy) continue;
+
+                        var target = ResolveEnemyConversionTarget(sourceEnemy, lookup, _targetEnemyTheme);
+                        if (target == null)
+                        {
+                            Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho '{sourceEnemy.name}' sang theme {_targetEnemyTheme}.");
+                            skipped++;
+                            continue;
+                        }
+
+                        entry.data = target;
+                        converted++;
+                    }
+                }
+            }
+
+            EditorUtility.SetDirty(_levelConfig);
+            _levelConfig.enemyTheme = _targetEnemyTheme;
+            Debug.Log($"[LevelAuthoring] Enemy theme convert done. Converted={converted}, Skipped={skipped}.");
+        }
+
+        private static Dictionary<EnemyDataSO, EnemyConversionGroup> BuildEnemyGroupLookup(EnemyThemeConversionMapSO map)
+        {
+            var lookup = new Dictionary<EnemyDataSO, EnemyConversionGroup>();
+
+            foreach (var group in map.groups)
+            {
+                if (group?.variants == null) continue;
+
+                foreach (var variant in group.variants)
+                {
+                    if (variant?.data == null) continue;
+
+                    if (lookup.TryGetValue(variant.data, out var existingGroup) && existingGroup != group)
+                    {
+                        Debug.LogWarning($"[LevelAuthoring] Enemy '{variant.data.name}' xuất hiện ở nhiều group ('{existingGroup.label}' và '{group.label}'). Dùng group đầu tiên tìm được.");
+                        continue;
+                    }
+
+                    lookup[variant.data] = group;
+                }
+            }
+
+            return lookup;
+        }
+
+        private static EnemyDataSO ResolveEnemyConversionTarget(
+            EnemyDataSO sourceEnemy,
+            Dictionary<EnemyDataSO, EnemyConversionGroup> lookup,
+            EnemyTheme targetTheme)
+        {
+            if (sourceEnemy == null) return null;
+            if (!lookup.TryGetValue(sourceEnemy, out var group)) return null;
+
+            foreach (var variant in group.variants)
+            {
+                if (variant?.theme == targetTheme && variant.data != null)
+                    return variant.data;
+            }
+            return null;
         }
 
         private static Dictionary<Sprite, MapBlockDataSO> BuildSpriteLookup(ThemeBlockPaletteSO theme)
@@ -2002,6 +2095,50 @@ namespace HeroTower.Editor
             Handles.color = new Color(0.2f, 1f, 0.2f, 0.9f);
             Handles.DrawWireDisc(node.transform.position, Vector3.forward, 0.24f);
             Handles.Label(node.transform.position + Vector3.up * 0.48f, $"PLAYER START\nP:{_levelConfig.playerStartPower}");
+        }
+
+        private void EnsureThemePaletteCatalog()
+        {
+            if (_themePaletteCatalogLoaded) return;
+            _themePaletteCatalogLoaded = true;
+            _themePaletteCatalog.Clear();
+
+            var guids = AssetDatabase.FindAssets("t:ThemeBlockPaletteSO");
+            foreach (var guid in guids)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var theme = AssetDatabase.LoadAssetAtPath<ThemeBlockPaletteSO>(path);
+                if (theme == null || _themePaletteCatalog.Contains(theme)) continue;
+                _themePaletteCatalog.Add(theme);
+            }
+            _themePaletteCatalog.Sort((a, b) => string.CompareOrdinal(a.themeId, b.themeId));
+        }
+
+        private void DrawThemePaletteMenu(string label, ThemeBlockPaletteSO current, System.Action<ThemeBlockPaletteSO> onSelected)
+        {
+            EnsureThemePaletteCatalog();
+
+            if (_themePaletteCatalog.Count == 0)
+            {
+                EditorGUILayout.Popup(label, 0, new[] { "No ThemeBlockPaletteSO found" });
+                return;
+            }
+
+            var rect = EditorGUILayout.GetControlRect();
+            var fieldRect = EditorGUI.PrefixLabel(rect, new GUIContent(label));
+            var buttonLabel = current != null ? current.themeId : "(None)";
+
+            if (GUI.Button(fieldRect, buttonLabel, EditorStyles.popup))
+            {
+                var menu = new GenericMenu();
+                foreach (var theme in _themePaletteCatalog)
+                {
+                    if (theme == null) continue;
+                    var target = theme;
+                    menu.AddItem(new GUIContent(theme.themeId), theme == current, () => onSelected(target));
+                }
+                menu.ShowAsContext();
+            }
         }
 
         private static MapNode FindNodeById(string nodeId)
