@@ -317,6 +317,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowBannerMax()
     {
+        if (isMarketing) return;
         if (!maxReady)
             return;
 
@@ -1030,6 +1031,7 @@ public class ManagerAds : MonoBehaviour
     }
     public void ShowBannerAd()
     {
+        if (isMarketing) return;
         if (!admobReady) return;
         if (bannerViewAdmob != null)
         {

@@ -314,7 +314,6 @@ namespace HeroTower.Level
             {
                 foreach (var boss in bossEntities)
                 {
-                    Debug.Log("Check");
                     await boss.PlayRoarAsync(token);
                     return;
                 }
