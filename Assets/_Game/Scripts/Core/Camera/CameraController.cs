@@ -42,7 +42,7 @@ namespace HeroTower.Camera
         [SerializeField] private CinemachineImpulseSource impulseSource;
         [SerializeField] private CameraShakeProfileDatabaseSO shakeProfileDatabase;
         [SerializeField] private PlayerController player;
-        
+
         [Header("Pan")]
         [SerializeField] private float panSensitivity = 0.01f;
         [SerializeField] private float returnDuration = 0.2f;
@@ -50,11 +50,11 @@ namespace HeroTower.Camera
         [SerializeField] private float dragThreshold = 10f;
         [SerializeField] private bool invertPan = true;
         [SerializeField] private bool blockPanOverGui;
-        
-        [Header("Pan Bounds")] 
+
+        [Header("Pan Bounds")]
         [SerializeField] private float limitX = 100f;
         [SerializeField] private float limitY = 80f;
-        
+
         [Header("Zoom")]
         [SerializeField] private bool enablePinchZoom = true;
         [SerializeField] private float minOrthographicSize = 4f;
@@ -65,7 +65,7 @@ namespace HeroTower.Camera
 
         [Header("Focus")]
         [SerializeField] private CameraMoveFocusMode moveFocusMode = CameraMoveFocusMode.KeepOffset;
-        [SerializeField] private float focusMoveSpeed = 20f; 
+        [SerializeField] private float focusMoveSpeed = 20f;
         //[SerializeField] private float focusDuration = 0.25f;
         [SerializeField] private Ease focusEase = Ease.OutCubic;
 
@@ -74,12 +74,12 @@ namespace HeroTower.Camera
         [SerializeField] private PathType introPathType = PathType.CatmullRom;
         [SerializeField] private Ease introEase = Ease.InOutCubic;
 
-        [Header("VFX")] 
+        [Header("VFX")]
         [SerializeField] private ParticleSystem touchVFX;
 
         public event System.Action<float> PanApplied;
         public event System.Action<float> ZoomApplied;
-        
+
         private CameraState _state = CameraState.Following;
         private LeanFinger _activeFinger;
         private float _accumulatedDrag;
@@ -91,20 +91,22 @@ namespace HeroTower.Camera
         private float _halfScreenWidth;
         private float _anchorLimtX = 0f;
         private float _anchorLimitY = 0f;
-        private CinemachineFramingTransposer  _framingTransposer;
+        private CinemachineFramingTransposer _framingTransposer;
         private Vector3 _originalTrackedObjectOffset;
-        
+
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
         private bool CanPan => _inputMode is CameraInputMode.PanOnly or CameraInputMode.PanAndZoom;
         private bool CanZoom => _inputMode is CameraInputMode.ZoomOnly or CameraInputMode.PanAndZoom;
+        private bool IsUserControllingCamera =>
+            _activeFinger != null || GetActiveTouchFingerCount() >= 2;
 
         private void Awake()
         {
             _mainCamera = UnityEngine.Camera.main;
 
             UpdateAnchorLimits(_mainCamera?.orthographicSize ?? 60);
-            
+
             if (cameraAnchor == null)
             {
                 var childAnchor = transform.Find("CameraAnchor");
@@ -122,10 +124,10 @@ namespace HeroTower.Camera
             _framingTransposer = virtualCamera.GetCinemachineComponent<CinemachineFramingTransposer>();
 
             _originalTrackedObjectOffset = _framingTransposer.m_TrackedObjectOffset;
-            
+
             NormalizeZoomLimits();
-            
-            if(touchVFX != null && touchVFX.isPlaying) touchVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            if (touchVFX != null && touchVFX.isPlaying) touchVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         private void OnEnable()
@@ -178,15 +180,15 @@ namespace HeroTower.Camera
             Vector3 wp = finger.GetWorldPosition(10f, _mainCamera);
             if (touchVFX != null)
             {
-                if(touchVFX.isPlaying) touchVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                
+                if (touchVFX.isPlaying) touchVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
                 touchVFX.transform.position = wp;
                 touchVFX.Play(true);
             }
-            
+
             _activeFinger = finger;
             _accumulatedDrag = 0f;
-            
+
             if (_state == CameraState.Returning)
             {
                 KillReturnTween();
@@ -215,7 +217,7 @@ namespace HeroTower.Camera
                 KillReturnTween();
                 _state = CameraState.Panning;
             }
-            
+
             var direction = invertPan ? -1f : 1f;
             if (_mainCamera == null)
                 _mainCamera = UnityEngine.Camera.main;
@@ -249,7 +251,7 @@ namespace HeroTower.Camera
 
             StartFocusTween(returnDuration);
         }
-        
+
         public void PanAnchor()
         {
             var offset = _framingTransposer != null ? _framingTransposer.m_TrackedObjectOffset : Vector3.zero;
@@ -260,7 +262,7 @@ namespace HeroTower.Camera
 
             Anchor.position = framedPos - offset;
         }
-        
+
         private void HandleZoom()
         {
             if (!CanZoom) return;
@@ -287,11 +289,12 @@ namespace HeroTower.Camera
             virtualCamera.m_Lens.OrthographicSize = newSize;
             virtualCamera.PreviousStateIsValid = false;
             ZoomApplied?.Invoke(Mathf.Abs(newSize - oldSize));
-            
+
             UpdateAnchorLimits(newSize);
-            PanAnchor();
+            if (_state != CameraState.Returning)
+                PanAnchor();
         }
-        
+
         private void UpdateAnchorLimits(float orthographicSize)
         {
             _halfScreenHeight = orthographicSize;
@@ -311,6 +314,7 @@ namespace HeroTower.Camera
                 Anchor.localPosition = _followLocalPosition;
                 _state = CameraState.Following;
                 InvalidateVirtualCamera();
+                PanAnchor();
                 return;
             }
 
@@ -323,6 +327,7 @@ namespace HeroTower.Camera
                     _returnTween = null;
                     _state = CameraState.Following;
                     InvalidateVirtualCamera();
+                    PanAnchor();
                 });
         }
 
@@ -336,6 +341,7 @@ namespace HeroTower.Camera
                 Anchor.localPosition = _followLocalPosition;
                 _state = CameraState.Following;
                 InvalidateVirtualCamera();
+                PanAnchor();
                 return;
             }
 
@@ -347,6 +353,7 @@ namespace HeroTower.Camera
                     _returnTween = null;
                     _state = CameraState.Following;
                     InvalidateVirtualCamera();
+                    PanAnchor();
                 });
         }
 
@@ -600,13 +607,20 @@ namespace HeroTower.Camera
         public void NotifyPlayerMoveStarted()
         {
             if (moveFocusMode == CameraMoveFocusMode.FocusOnMoveStart)
-                FocusPlayer();
+                TryAutoFocusPlayer();
         }
 
         public void NotifyPlayerMoveCompleted()
         {
             if (moveFocusMode == CameraMoveFocusMode.FocusOnMoveEnd)
-                FocusPlayer();
+                TryAutoFocusPlayer();
+        }
+
+        private void TryAutoFocusPlayer()
+        {
+            if (IsUserControllingCamera) return;
+
+            StartFocusTweenSpeedBased(focusMoveSpeed);
         }
 
         [Button]

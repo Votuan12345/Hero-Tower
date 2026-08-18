@@ -1126,7 +1126,7 @@ public class ManagerAds : MonoBehaviour
     }
     #endregion
     #region InterstitialAd Admob
-    [Header("AdMob Interstitial")]
+    [Header("Interstitial - Admob")]
     public string _adUnitIdInterstitialAd = "ca-app-pub-3940256099942544/1033173712";
 
     private InterstitialAd _interstitialAd;
@@ -1258,6 +1258,7 @@ public class ManagerAds : MonoBehaviour
         DestroyInterstitialAd();
         // Load next ad.
         LoadInterstitialAdAmob();
+        ShowBanner();
     }
     private void OnInterstitialAdFullScreenContentFailed(AdError error)
     {
@@ -1265,6 +1266,7 @@ public class ManagerAds : MonoBehaviour
         DestroyInterstitialAd();
         // Load another ad.
         LoadInterstitialAdAmob();
+        ShowBanner();
     }
 
     public void ShowInterstitialAdmob()

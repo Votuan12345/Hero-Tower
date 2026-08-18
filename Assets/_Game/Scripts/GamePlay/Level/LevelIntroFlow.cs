@@ -21,6 +21,8 @@ namespace HeroTower.Level
         private CancellationTokenSource _introCts;
         private bool _introRunning;
         private bool _introCompletionHandled;
+        private List<BossEntity> _activeIntroBossEntities;
+        private List<EndRoomEntity> _activeIntroEndRoomEntities;
 
         public void Initialize(CameraController cameraController, PlayerController player)
         {
@@ -40,6 +42,8 @@ namespace HeroTower.Level
 
             _introRunning = true;
             _introCompletionHandled = false;
+            _activeIntroBossEntities = null;
+            _activeIntroEndRoomEntities = null;
             _player.SetInputEnabled(false);
             _cameraController.SetInputEnabled(false);
 
@@ -64,6 +68,8 @@ namespace HeroTower.Level
             {
                 _introCts?.Dispose();
                 _introCts = null;
+                ResetIntroBossVisualState();
+                ResetIntroEndRoomVisualState();
 
                 if (flowToken.IsCancellationRequested)
                 {
@@ -253,13 +259,32 @@ namespace HeroTower.Level
                 if (node == null) continue;
 
                 segment.Add(node.transform);
-                if (!node.IsBoss)
-                    continue;
+
+                _activeIntroBossEntities = new List<BossEntity>();
+
+                foreach (var entity in node.BaseEntities)
+                {
+                    if (entity is EndRoomEntity endRoom)
+                    {
+                        endRoom.ShowLocationTag(true);
+                        _activeIntroEndRoomEntities ??= new List<EndRoomEntity>();
+                        _activeIntroEndRoomEntities.Add(endRoom);
+                    }
+                    else if (entity is BossEntity boss)
+                    {
+                        boss.ShowLocationTag(true);
+                        boss.SetPowerTextVisible(false);
+
+                        _activeIntroBossEntities.Add(boss);
+                    }
+                }
+
+                if (_activeIntroBossEntities.Count == 0) continue;
 
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
 
-                await PlayIntroBossRoarAsync(node, token);
+                await PlayIntroBossRoarAsync(node, _activeIntroBossEntities, token);
             }
 
             if (segment.Count > 0)
@@ -280,36 +305,60 @@ namespace HeroTower.Level
             }
         }
 
-        private static async UniTask PlayIntroBossRoarAsync(MapNode node, CancellationToken token)
+        private static async UniTask PlayIntroBossRoarAsync(MapNode node, List<BossEntity> bossEntities, CancellationToken token)
         {
             if (node == null || !node.IsBoss)
                 return;
 
             try
             {
-                foreach (var entity in node.BaseEntities)
+                foreach (var boss in bossEntities)
                 {
-                    if (entity is BossEntity boss)
-                    {
-                        await boss.PlayRoarAsync(token);
-                        return;
-                    }
+                    Debug.Log("Check");
+                    await boss.PlayRoarAsync(token);
+                    return;
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
-                foreach (var entity in node.BaseEntities)
+                foreach (var boss in bossEntities)
                 {
-                    if (entity is BossEntity boss)
-                    {
-                        boss.PlayIdle();
-                        boss.StopRoarVFXObj();
-                    }
+                    boss.PlayIdle();
+                    boss.StopRoarVFXObj();
                 }
 
                 GameLogger.Log("Skip!!!");
                 throw;
             }
+        }
+
+        private void ResetIntroBossVisualState()
+        {
+            if (_activeIntroBossEntities == null)
+                return;
+
+            foreach (var boss in _activeIntroBossEntities)
+            {
+                if (boss == null) continue;
+                boss.ShowLocationTag(false);
+                boss.SetPowerTextVisible(true);
+            }
+
+            _activeIntroBossEntities = null;
+        }
+
+        private void ResetIntroEndRoomVisualState()
+        {
+            if (_activeIntroEndRoomEntities == null)
+                return;
+
+            foreach (var endRoom in _activeIntroEndRoomEntities)
+            {
+                if (endRoom == null) continue;
+                endRoom.ShowLocationTag(false);
+            }
+
+            _activeIntroEndRoomEntities = null;
         }
 
         // ─── Target resolution ───────────────────────────────────────────────

@@ -598,7 +598,8 @@ namespace HeroTower.Player
             return SpineAnimationUtility.PlayOneShotAsync(
                 skeletonAnimation,
                 AnimDanceReward,
-                ct);
+                ct,
+                AnimIdle);
         }
 
         private void PlayLoop(string animName)
