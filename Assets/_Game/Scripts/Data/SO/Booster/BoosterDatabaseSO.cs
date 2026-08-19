@@ -56,6 +56,7 @@ namespace HeroTower.Booster
         }
 
 #if UNITY_EDITOR
+        [ButtonGroup]
         [Button("Validate")]
         private void Validate()
         {
@@ -72,6 +73,19 @@ namespace HeroTower.Booster
             }
             if (errors == 0)
                 Debug.Log($"[BoosterDatabase] ✓ {boosters.Count} boosters.");
+        }
+
+        [ButtonGroup]
+        [Button("Sort By UnlockAtLevel")]
+        private void SortByUnlockAtLevel()
+        {
+            if(boosters.Count == 0) return;
+
+            boosters.Sort((a, b) => a.unlockAtLevel.CompareTo(b.unlockAtLevel));
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+
+            Debug.Log("Sort By UnlockAtLevel");
         }
 #endif
     }
