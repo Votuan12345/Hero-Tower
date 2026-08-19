@@ -12,7 +12,8 @@ namespace HeroTower.Entities
     public class BossEntity : EnemyEntity
     {
         [SerializeField] private BossSpineAnimator _bossSpineAnimator;
-        
+        [SerializeField] private Transform locationTag;
+
         public override EntityType EntityType => EntityType.Boss;
 
         [SerializeField] private float roarDuration = 1f;
@@ -23,6 +24,7 @@ namespace HeroTower.Entities
         {
             base.Initialize(data, node, overridePower, orderIndex, stopOffsetOverride);
             _bossData = data;
+            ShowLocationTag(false);
         }
         
         public override void OnDefeated(bool raiseEvent = true)
@@ -80,6 +82,14 @@ namespace HeroTower.Entities
             _bossSpineAnimator.ResetToIdle();
             
             TestRoarAnim(CancellationToken.None).Forget();
+        }
+
+        public void ShowLocationTag(bool isShow)
+        {
+            if(locationTag != null)
+            {
+                locationTag.gameObject.SetActive(isShow);
+            }
         }
     }
 }

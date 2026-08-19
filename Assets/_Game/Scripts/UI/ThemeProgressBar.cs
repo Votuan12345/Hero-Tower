@@ -97,7 +97,7 @@ public class ThemeProgressBar : MonoBehaviour
                     int displayValue = Mathf.RoundToInt(x * segmentLength);
                     progressTxt.SetText(ZString.Concat(displayValue, "/", segmentLength));
                 }, targetFill, 0.3f)
-                .SetDelay(0.25f)
+                .SetDelay(0.1f)
                 .SetTarget(fillImage)
                 .SetEase(Ease.OutQuad);
         }

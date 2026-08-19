@@ -57,11 +57,15 @@ namespace HeroTower.UI
 
         private void UpdateText(int value, bool animate)
         {
-            using (var sb = MoneyFormatter.Format(value))
+            if (value >= 100000)
             {
-                currencyText.SetText(sb);
-            };
-            
+                using (var sb = MoneyFormatter.Format(value))
+                {
+                    currencyText.SetText(sb);
+                };
+            }
+            else currencyText.SetText(value);
+
             if (animate)
             {
                 currencyText.transform.DOKill(true);

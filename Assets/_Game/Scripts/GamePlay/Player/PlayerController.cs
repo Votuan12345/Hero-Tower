@@ -276,7 +276,8 @@ namespace HeroTower.Player
 
             // Normal mode
             var normalNode = GetNodeAtScreenPos(finger.ScreenPosition);
-            if (normalNode == null || normalNode == CurrentNode) return;
+            if (normalNode == null) return;
+            if (normalNode == CurrentNode && !CanRetapCurrentNode(normalNode)) return;
             if (!normalNode.IsInteractable)
             {
                 normalNode.DisableCollider();
@@ -314,6 +315,18 @@ namespace HeroTower.Player
                 return;
             }
 
+            if (hoveredNode == CurrentNode)
+            {
+                ConfirmTapAndClearHover(hoveredNode);
+
+                if (transform.position != CurrentNode.transform.position)
+                    MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveCurrentNode).Forget();
+                else
+                    ResolveCurrentNode();
+
+                return;
+            }
+
             var path = MapController.Current.FindPath(CurrentNode, hoveredNode);
             if (path == null)
             {
@@ -322,13 +335,7 @@ namespace HeroTower.Player
                 return;
             }
 
-            NodeEffectController?.ShowTapConfirmEffect(hoveredNode);
-            EventBus<PlayerTargetSelectedEvent>.Raise(new PlayerTargetSelectedEvent
-            {
-                NodeId = hoveredNode.NodeId,
-                HasCombatEntity = hoveredNode.HasCombatEntity()
-            });
-            ClearHover();
+            ConfirmTapAndClearHover(hoveredNode);
 
             // Trap + Bow
             if (_interactionHandler.TryBuildBowTrapApproach(path, out var approachPath, out var trap, out var trapNode))
@@ -497,6 +504,20 @@ namespace HeroTower.Player
         public void PlayKnockback(Vector3 awayFromWorldPosition) => MovementModule?.PlayKnockback(awayFromWorldPosition);
         public void PlayKnockback(Vector3 awayFromWorldPosition, float distanceOverride, float durationOverride)
             => MovementModule?.PlayKnockback(awayFromWorldPosition, distanceOverride, durationOverride);
+
+        private static bool CanRetapCurrentNode(MapNode node) =>
+            node != null && node.HasEntityOfType(EntityType.TeleportGate);
+
+        private void ConfirmTapAndClearHover(MapNode node)
+        {
+            NodeEffectController?.ShowTapConfirmEffect(node);
+            EventBus<PlayerTargetSelectedEvent>.Raise(new PlayerTargetSelectedEvent
+            {
+                NodeId = node.NodeId,
+                HasCombatEntity = node.HasCombatEntity()
+            });
+            ClearHover();
+        }
 
         #region Power
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)
@@ -1043,7 +1064,9 @@ namespace HeroTower.Player
             ClearHover();
 
             _hoveredNode = node;
-            _hoveredPathIsValid = MapController.Current != null && MapController.Current.HasValidPath(CurrentNode, node);
+            _hoveredPathIsValid = node == CurrentNode
+                ? CanRetapCurrentNode(node)
+                : MapController.Current != null && MapController.Current.HasValidPath(CurrentNode, node);
             NodeEffectController?.ShowHoverEffect(node, _hoveredPathIsValid);
         }
 

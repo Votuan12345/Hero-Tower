@@ -290,7 +290,10 @@ public class ManagerAds : MonoBehaviour
         MaxSdkCallbacks.Interstitial.OnAdRevenuePaidEvent += OnRevenueMAXPaidEvent;
         // Banners are automatically sized to 320×50 on phones and 728×90 on tablets
         // You may call the utility method MaxSdkUtils.isTablet() to help with view sizing adjustments
-        MaxSdk.CreateBanner(bannerAdUnitId, MaxSdkBase.BannerPosition.BottomCenter);
+        var adViewConfiguration = new MaxSdk.AdViewConfiguration(MaxSdk.AdViewPosition.BottomCenter);
+        MaxSdk.CreateBanner(bannerAdUnitId, adViewConfiguration);
+        // Adaptive banner: chiều rộng theo màn hình
+        MaxSdk.SetBannerExtraParameter(bannerAdUnitId, "adaptive_banner", "true");
 
         // Set background or background color for banners to be fully functional
         MaxSdk.SetBannerBackgroundColor(bannerAdUnitId, colorBanner);
@@ -317,6 +320,7 @@ public class ManagerAds : MonoBehaviour
 
     public void ShowBannerMax()
     {
+        if (isMarketing) return;
         if (!maxReady)
             return;
 
@@ -1030,6 +1034,7 @@ public class ManagerAds : MonoBehaviour
     }
     public void ShowBannerAd()
     {
+        if (isMarketing) return;
         if (!admobReady) return;
         if (bannerViewAdmob != null)
         {
@@ -1126,7 +1131,7 @@ public class ManagerAds : MonoBehaviour
     }
     #endregion
     #region InterstitialAd Admob
-    [Header("AdMob Interstitial")]
+    [Header("Interstitial - Admob")]
     public string _adUnitIdInterstitialAd = "ca-app-pub-3940256099942544/1033173712";
 
     private InterstitialAd _interstitialAd;
@@ -1258,6 +1263,7 @@ public class ManagerAds : MonoBehaviour
         DestroyInterstitialAd();
         // Load next ad.
         LoadInterstitialAdAmob();
+        ShowBanner();
     }
     private void OnInterstitialAdFullScreenContentFailed(AdError error)
     {
@@ -1265,6 +1271,7 @@ public class ManagerAds : MonoBehaviour
         DestroyInterstitialAd();
         // Load another ad.
         LoadInterstitialAdAmob();
+        ShowBanner();
     }
 
     public void ShowInterstitialAdmob()

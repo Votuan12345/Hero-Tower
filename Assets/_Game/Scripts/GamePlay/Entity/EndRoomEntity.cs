@@ -19,7 +19,8 @@ namespace HeroTower.Entities
         [SerializeField] private float ambushSpawnEnemyDelayVFX = 0.2f;
         [SerializeField] private float ambushVfxDelayDisable = 0.25f;
         [SerializeField] private Vector3 ambushVfxOffset = new Vector3(0f, 1.74f, 0f);
-        
+        [SerializeField] private Transform locationTag;
+
         [Header("Coin Fly")]
         [SerializeField] private Transform coinFlySpawnPoint;
         
@@ -57,6 +58,7 @@ namespace HeroTower.Entities
         public async UniTask PlayOpenAsync(CancellationToken ct)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+            ShowLocationTag(false);
 
             if (chestAnimator != null)
             {
@@ -116,6 +118,14 @@ namespace HeroTower.Entities
             if (ambushVfxObject == null) return;
             
             ambushVfxObject.SetActive(false);
+        }
+
+        public void ShowLocationTag(bool isShow)
+        {
+            if(locationTag != null)
+            {
+                locationTag.gameObject.SetActive(isShow);
+            }
         }
     }
 }

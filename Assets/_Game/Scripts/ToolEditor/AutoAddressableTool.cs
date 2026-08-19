@@ -7,8 +7,12 @@ using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using System.Collections.Generic;
 using System.Linq;
 
-public class AutoAddressableToolV2 : EditorWindow
+public class AutoAddressableTool : EditorWindow
 {
+    private const string ToolVersionLabel = "2.2";
+    private const string WindowTitle = "Auto Addressables " + ToolVersionLabel;
+    private const string HeaderLabel = "Auto Addressables Tool " + ToolVersionLabel;
+
     private int selectedGroupIndex = 0;
     private string newGroupName = "";
     private bool addLabel = false;
@@ -17,16 +21,41 @@ public class AutoAddressableToolV2 : EditorWindow
     private AddressMode addressMode = AddressMode.FileName;
 
     private AddressableAssetSettings settings;
+    private List<AddressableAssetGroup> _cachedGroups = new List<AddressableAssetGroup>();
 
-    [MenuItem("Tools/Addressables/Auto Addressable Tool 2.1")]
+    private struct PlannedChange
+    {
+        public Object Asset;
+        public string Guid;
+        public string Address;
+        public AddressableAssetGroup FromGroup;
+    }
+
+    [MenuItem("Tools/Addressables/Auto Addressable Tool")]
     public static void ShowWindow()
     {
-        GetWindow<AutoAddressableToolV2>("Auto Addressables 2.1");
+        GetWindow<AutoAddressableTool>(WindowTitle);
     }
 
     private void OnEnable()
     {
         settings = AddressableAssetSettingsDefaultObject.Settings;
+        RefreshGroupsCache();
+    }
+
+    private void OnFocus()
+    {
+        // Re-fetch in case Addressables was initialized (or groups changed
+        // elsewhere) while this window was unfocused.
+        settings = AddressableAssetSettingsDefaultObject.Settings;
+        RefreshGroupsCache();
+    }
+
+    private void RefreshGroupsCache()
+    {
+        _cachedGroups = settings != null
+            ? settings.groups.Where(g => g != null).ToList()
+            : new List<AddressableAssetGroup>();
     }
 
     private void OnGUI()
@@ -38,7 +67,7 @@ public class AutoAddressableToolV2 : EditorWindow
         }
 
         GUILayout.Space(5);
-        GUILayout.Label("Auto Addressables Tool 2.1", EditorStyles.boldLabel);
+        GUILayout.Label(HeaderLabel, EditorStyles.boldLabel);
 
         DrawGroupSelectionSection();
 
@@ -53,6 +82,9 @@ public class AutoAddressableToolV2 : EditorWindow
 
         GUILayout.Space(10);
         DrawApplyButton();
+
+        GUILayout.Space(15);
+        DrawDuplicateCheckSection();
     }
 
 
@@ -63,8 +95,7 @@ public class AutoAddressableToolV2 : EditorWindow
     {
         GUILayout.Label("1. Select Target Group", EditorStyles.boldLabel);
 
-        var groups = settings.groups.Where(g => g != null).ToList();
-        int groupCount = groups.Count;
+        int groupCount = _cachedGroups.Count;
 
         // SAFE SELECTED INDEX
         if (groupCount == 0)
@@ -75,7 +106,7 @@ public class AutoAddressableToolV2 : EditorWindow
         else
         {
             selectedGroupIndex = Mathf.Clamp(selectedGroupIndex, 0, groupCount - 1);
-            string[] groupNames = groups.Select(g => g.Name).ToArray();
+            string[] groupNames = _cachedGroups.Select(g => g.Name).ToArray();
             selectedGroupIndex = EditorGUILayout.Popup("Target Group:", selectedGroupIndex, groupNames);
         }
 
@@ -94,8 +125,8 @@ public class AutoAddressableToolV2 : EditorWindow
 
                 Debug.Log($"Created Group: {newGroupName}");
 
-                groups = settings.groups.Where(g => g != null).ToList();
-                selectedGroupIndex = Mathf.Clamp(groups.IndexOf(group), 0, groups.Count - 1);
+                RefreshGroupsCache();
+                selectedGroupIndex = Mathf.Clamp(_cachedGroups.IndexOf(group), 0, _cachedGroups.Count - 1);
 
                 newGroupName = "";
                 Repaint();
@@ -106,13 +137,12 @@ public class AutoAddressableToolV2 : EditorWindow
         // DELETE GROUP UI
         if (GUILayout.Button("Delete Selected Group (if empty)", GUILayout.Height(24)))
         {
-            groups = settings.groups.Where(g => g != null).ToList();
-            groupCount = groups.Count;
+            groupCount = _cachedGroups.Count;
 
             if (groupCount == 0) return;
 
             selectedGroupIndex = Mathf.Clamp(selectedGroupIndex, 0, groupCount - 1);
-            var group = groups[selectedGroupIndex];
+            var group = _cachedGroups[selectedGroupIndex];
 
             if (group.entries.Count == 0)
             {
@@ -123,8 +153,8 @@ public class AutoAddressableToolV2 : EditorWindow
 
                 Debug.Log($"Deleted empty group: {name}");
 
-                groups = settings.groups.Where(g => g != null).ToList();
-                groupCount = groups.Count;
+                RefreshGroupsCache();
+                groupCount = _cachedGroups.Count;
 
                 if (groupCount == 0)
                 {
@@ -139,6 +169,11 @@ public class AutoAddressableToolV2 : EditorWindow
                 Debug.LogWarning("Cannot delete group because it is not empty.");
             }
         }
+    }
+
+    private void OnSelectionChange()
+    {
+        Repaint();
     }
 
     // -------------------------
@@ -193,7 +228,10 @@ public class AutoAddressableToolV2 : EditorWindow
     // -------------------------
     private void DrawApplyButton()
     {
-        GUI.enabled = Selection.objects.Length > 0;
+        bool hasSelection = Selection.objects.Length > 0;
+        bool hasGroups = _cachedGroups.Count > 0;
+
+        GUI.enabled = hasSelection && hasGroups;
 
         if (GUILayout.Button("Apply to Selected Assets", GUILayout.Height(28)))
         {
@@ -201,6 +239,25 @@ public class AutoAddressableToolV2 : EditorWindow
         }
 
         GUI.enabled = true;
+
+        if (hasSelection && !hasGroups)
+        {
+            EditorGUILayout.HelpBox("Create or select a target group before applying.", MessageType.Info);
+        }
+    }
+
+
+    // -------------------------
+    // DUPLICATE CHECK UI
+    // -------------------------
+    private void DrawDuplicateCheckSection()
+    {
+        GUILayout.Label("Diagnostics", EditorStyles.boldLabel);
+
+        if (GUILayout.Button("Check Duplicate Addresses", GUILayout.Height(24)))
+        {
+            CheckDuplicateAddresses();
+        }
     }
 
 
@@ -209,15 +266,128 @@ public class AutoAddressableToolV2 : EditorWindow
     // -------------------------
     private void ProcessSelectedAssets()
     {
-        var groups = settings.groups.Where(g => g != null).ToList();
-        if (groups.Count == 0) return;
+        if (_cachedGroups.Count == 0) return;
 
-        selectedGroupIndex = Mathf.Clamp(selectedGroupIndex, 0, groups.Count - 1);
-        var targetGroup = groups[selectedGroupIndex];
-
+        selectedGroupIndex = Mathf.Clamp(selectedGroupIndex, 0, _cachedGroups.Count - 1);
+        var targetGroup = _cachedGroups[selectedGroupIndex];
         string labelName = targetGroup.Name;
 
-        // Auto add label if needed
+        if (!TryBuildPlannedChanges(targetGroup, out var plannedChanges, out string errorMessage))
+        {
+            EditorUtility.DisplayDialog("Validation Error", errorMessage, "OK");
+            Debug.LogError(errorMessage);
+            return;
+        }
+
+        if (plannedChanges.Count == 0)
+        {
+            Debug.LogWarning("No valid assets to process — all selected assets were skipped.");
+            return;
+        }
+
+        if (!ConfirmCrossGroupMoves(plannedChanges, targetGroup))
+        {
+            Debug.Log("Apply cancelled by user.");
+            return;
+        }
+
+        ApplyPlannedChanges(plannedChanges, targetGroup, labelName);
+    }
+
+    /// <summary>
+    /// Validates the current selection and builds the full list of changes to apply.
+    /// Nothing is mutated here — this is a dry-run pass so the whole batch can be
+    /// rejected atomically (e.g. on a duplicate address) before anything changes.
+    /// </summary>
+    private bool TryBuildPlannedChanges(AddressableAssetGroup targetGroup, out List<PlannedChange> plannedChanges, out string errorMessage)
+    {
+        plannedChanges = new List<PlannedChange>();
+        errorMessage = null;
+
+        // First pass: resolve path/guid for each selected asset, skipping invalid
+        // ones. This also gives us the set of GUIDs being processed, so their own
+        // existing addresses aren't counted as "already in use" below — otherwise
+        // re-applying an asset to itself (same address) would be flagged as a
+        // false duplicate against its own current entry.
+        var candidates = new List<(Object asset, string path, string guid)>();
+        var selectedGuids = new HashSet<string>();
+
+        foreach (var obj in Selection.objects)
+        {
+            string path = AssetDatabase.GetAssetPath(obj);
+            if (string.IsNullOrEmpty(path)) continue;
+
+            if (IsScriptAsset(path))
+            {
+                Debug.LogWarning($"Skipped '{obj.name}': script assets cannot be made Addressable.");
+                continue;
+            }
+
+            if (IsInSpecialFolder(path))
+            {
+                Debug.LogWarning($"'{obj.name}' is inside a Resources/ or Editor/ folder — this can cause issues with Addressables. Proceeding anyway.");
+            }
+
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(guid)) continue;
+
+            candidates.Add((obj, path, guid));
+            selectedGuids.Add(guid);
+        }
+
+        var addressesInUse = new HashSet<string>(
+            settings.groups
+                .Where(g => g != null)
+                .SelectMany(g => g.entries)
+                .Where(e => !selectedGuids.Contains(e.guid))
+                .Select(e => e.address));
+
+        foreach (var (obj, path, guid) in candidates)
+        {
+            string address = GenerateAddress(addressMode, path, obj.name);
+
+            if (!addressesInUse.Add(address))
+            {
+                errorMessage = $"Address '{address}' (asset '{obj.name}') is already in use by another entry. Apply cancelled — no changes were made.";
+                plannedChanges = null;
+                return false;
+            }
+
+            var existingEntry = settings.FindAssetEntry(guid);
+            AddressableAssetGroup fromGroup = existingEntry != null && existingEntry.parentGroup != targetGroup
+                ? existingEntry.parentGroup
+                : null;
+
+            plannedChanges.Add(new PlannedChange
+            {
+                Asset = obj,
+                Guid = guid,
+                Address = address,
+                FromGroup = fromGroup
+            });
+        }
+
+        return true;
+    }
+
+    private bool ConfirmCrossGroupMoves(List<PlannedChange> plannedChanges, AddressableAssetGroup targetGroup)
+    {
+        var crossGroupMoves = plannedChanges.Where(c => c.FromGroup != null).ToList();
+        if (crossGroupMoves.Count == 0)
+            return true;
+
+        var message = new System.Text.StringBuilder();
+        message.AppendLine($"{crossGroupMoves.Count} asset(s) will be moved to '{targetGroup.Name}':");
+        foreach (var change in crossGroupMoves)
+        {
+            message.AppendLine($"- {change.Asset.name} (from '{change.FromGroup.Name}')");
+        }
+
+        return EditorUtility.DisplayDialog("Confirm Group Move", message.ToString(), "Continue", "Cancel");
+    }
+
+    private void ApplyPlannedChanges(List<PlannedChange> plannedChanges, AddressableAssetGroup targetGroup, string labelName)
+    {
         if (addLabel)
         {
             var labels = settings.GetLabels();
@@ -228,54 +398,104 @@ public class AutoAddressableToolV2 : EditorWindow
             }
         }
 
-        int count = 0;
-
-        foreach (var obj in Selection.objects)
+        foreach (var change in plannedChanges)
         {
-            string path = AssetDatabase.GetAssetPath(obj);
-            if (string.IsNullOrEmpty(path)) continue;
-
-            string guid = AssetDatabase.AssetPathToGUID(path);
-            if (string.IsNullOrEmpty(guid)) continue;
-
-            var entry = settings.CreateOrMoveEntry(guid, targetGroup);
-
-            // Generate final address
-            string address = entry.address;
-
-            switch (addressMode)
-            {
-                case AddressMode.FileName:
-                    address = obj.name;
-                    break;
-                case AddressMode.FullPath:
-                    address = path;
-                    break;
-                case AddressMode.RelativePath:
-                    address = RemoveRootPath(path);
-                    break;
-            }
-
-            entry.SetAddress(address);
+            var entry = settings.CreateOrMoveEntry(change.Guid, targetGroup);
+            entry.SetAddress(change.Address);
 
             if (addLabel)
             {
                 entry.SetLabel(labelName, true);
             }
 
-            count++;
+            settings.SetDirty(AddressableAssetSettings.ModificationEvent.EntryMoved, entry, true);
         }
 
-        settings.SetDirty(AddressableAssetSettings.ModificationEvent.EntryMoved, null, true);
         AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
 
-        Debug.Log($"Processed {count} assets → Group: {targetGroup.Name}");
+        Debug.Log($"Processed {plannedChanges.Count} asset(s) → Group: {targetGroup.Name}");
     }
 
-    private string RemoveRootPath(string fullPath)
+
+    // -------------------------
+    // DUPLICATE CHECK LOGIC
+    // -------------------------
+    /// <summary>
+    /// Read-only scan across every group/entry in the project. Never mutates
+    /// Address, Group, or Entry data — purely reports what it finds. Independent
+    /// of the Collect → Validate → Plan → Confirm → Apply flow above.
+    /// </summary>
+    private void CheckDuplicateAddresses()
+    {
+        var duplicateGroups = settings.groups
+            .Where(g => g != null)
+            .SelectMany(g => g.entries.Select(e => (entry: e, group: g)))
+            .Where(x => !string.IsNullOrEmpty(x.entry.address))
+            .GroupBy(x => x.entry.address)
+            .Where(g => g.Count() > 1)
+            .OrderBy(g => g.Key)
+            .ToList();
+
+        if (duplicateGroups.Count == 0)
+        {
+            Debug.Log("No duplicate addresses found.");
+            EditorUtility.DisplayDialog("Check Duplicate Addresses", "No duplicate addresses found.", "OK");
+            return;
+        }
+
+        var report = new System.Text.StringBuilder();
+        report.AppendLine($"Found {duplicateGroups.Count} duplicate address(es):");
+        report.AppendLine();
+
+        foreach (var duplicateGroup in duplicateGroups)
+        {
+            report.AppendLine($"Duplicate Address: \"{duplicateGroup.Key}\"");
+
+            foreach (var (entry, owningGroup) in duplicateGroup)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(entry.guid);
+                string assetName = string.IsNullOrEmpty(assetPath)
+                    ? entry.guid
+                    : System.IO.Path.GetFileNameWithoutExtension(assetPath);
+
+                report.AppendLine($"  - {assetName} | Group: {owningGroup.Name} | Path: {assetPath}");
+            }
+
+            report.AppendLine();
+        }
+
+        string reportText = report.ToString();
+        Debug.LogWarning(reportText);
+        EditorUtility.DisplayDialog("Check Duplicate Addresses", reportText, "OK");
+    }
+
+    private static string GenerateAddress(AddressMode mode, string assetPath, string assetName)
+    {
+        switch (mode)
+        {
+            case AddressMode.FullPath:
+                return assetPath;
+            case AddressMode.RelativePath:
+                return RemoveRootPath(assetPath);
+            case AddressMode.FileName:
+            default:
+                return assetName;
+        }
+    }
+
+    private static string RemoveRootPath(string fullPath)
     {
         return fullPath.StartsWith("Assets/") ? fullPath.Substring(7) : fullPath;
+    }
+
+    private static bool IsScriptAsset(string assetPath)
+    {
+        return assetPath.EndsWith(".cs", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsInSpecialFolder(string assetPath)
+    {
+        return assetPath.Contains("/Resources/") || assetPath.Contains("/Editor/");
     }
 }
 #endif

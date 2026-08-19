@@ -73,6 +73,16 @@ namespace HeroTower.Level
             int errors = 0;
             bool changed = false;
 
+            var seenNodeIds = new HashSet<string>();
+            foreach (var cfg in spawnConfigs)
+            {
+                if (!string.IsNullOrEmpty(cfg.nodeId) && !seenNodeIds.Add(cfg.nodeId))
+                {
+                    Debug.LogWarning($"[LevelConfig] Level {levelId + 1}: Duplicate nodeId '{cfg.nodeId}'!");
+                    errors++;
+                }
+            }
+
             foreach (var cfg in spawnConfigs)
             {
                 if (string.IsNullOrEmpty(cfg.nodeId))
@@ -87,13 +97,6 @@ namespace HeroTower.Level
                     errors++;
                     continue;
                 }
-
-                // Non-enemy multi warning
-                bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
-                                        cfg.entities.Exists(e => e?.data is not EnemyDataSO);
-                if (hasMultiNonEnemy)
-                    Debug.LogWarning(
-                        $"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
             }
 
             if (levelType == LevelType.Normal)
@@ -257,6 +260,70 @@ namespace HeroTower.Level
             }
         }
 
+        [BoxGroup("Trap Override")]
+        [ShowInInspector, LabelText("Target Trap")]
+        [Tooltip("ItemDataSO đích (phải có itemType = DeBuff) — mọi trap trong level sẽ đổi data sang item này.")]
+        private ItemDataSO _trapOverrideTarget;
+
+        [BoxGroup("Trap Override")]
+        [Button("Override All Traps To Target")]
+        private void OverrideAllTraps()
+        {
+            if (_trapOverrideTarget == null)
+            {
+                Debug.LogWarning("[LevelConfig] Chưa chọn Target Trap.");
+                return;
+            }
+
+            if (_trapOverrideTarget.itemType != ItemType.DeBuff)
+            {
+                Debug.LogWarning($"[LevelConfig] Target Trap '{_trapOverrideTarget.name}' không phải itemType DeBuff — hủy.");
+                return;
+            }
+
+            var matches = CollectTrapEntries();
+            if (matches.Count == 0)
+            {
+                Debug.Log("[LevelConfig] Không có trap nào trong level để override.");
+                return;
+            }
+
+            if (!UnityEditor.EditorUtility.DisplayDialog(
+                "Override All Traps",
+                $"Đổi {matches.Count} trap trong level sang '{_trapOverrideTarget.name}'?",
+                "Override", "Cancel"))
+                return;
+
+            foreach (var entry in matches)
+                entry.data = _trapOverrideTarget;
+
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+            Debug.Log($"[LevelConfig] Đã override {matches.Count} trap sang '{_trapOverrideTarget.name}'.");
+        }
+
+        private List<EntityEntry> CollectTrapEntries()
+        {
+            var result = new List<EntityEntry>();
+            if (spawnConfigs == null) return result;
+
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg?.entities == null) continue;
+
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not ItemDataSO item) continue;
+
+                    var effectiveType = entry.useItemTypeOverride ? entry.itemTypeOverride : item.itemType;
+                    if (effectiveType == ItemType.DeBuff)
+                        result.Add(entry);
+                }
+            }
+
+            return result;
+        }
+
         [OnInspectorGUI]
         private void OnEditorGUI()
         {
@@ -268,17 +335,28 @@ namespace HeroTower.Level
             var errors = new System.Collections.Generic.List<string>();
             var warnings = new System.Collections.Generic.List<string>();
 
-            // ── Check duplicate nodeId ────────────────────────────────────────────
+            // ── Check nodeId rỗng / trùng / node không có entity ───────────────────
             var seen = new System.Collections.Generic.HashSet<string>();
             foreach (var cfg in spawnConfigs)
             {
-                if (string.IsNullOrEmpty(cfg.nodeId)) continue;
-                if (!seen.Add(cfg.nodeId))
+                if (string.IsNullOrEmpty(cfg.nodeId))
+                    errors.Add("NodeSpawnConfig có nodeId rỗng!");
+                else if (!seen.Add(cfg.nodeId))
                     warnings.Add($"Duplicate nodeId: '{cfg.nodeId}'");
+
+                if (cfg.entities == null || cfg.entities.Count == 0)
+                    warnings.Add($"Node '{cfg.nodeId}' không có entity nào.");
             }
 
             // Check Level Type
-            if (levelType == LevelType.Boss)
+            if (levelType == LevelType.Normal)
+            {
+                bool hasEndRoom = spawnConfigs.Exists(c =>
+                    c.entities.Exists(e => e?.data is EndRoomDataSO));
+                if (!hasEndRoom)
+                    warnings.Add("Level type là Normal nhưng không có EndRoomDataSO nào!");
+            }
+            else if (levelType == LevelType.Boss)
             {
                 bool hasBoss = spawnConfigs.Exists(c =>
                     c.entities.Exists(e => e?.data is BossEntityDataSO));
@@ -307,11 +385,27 @@ namespace HeroTower.Level
                         var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
                         if (unlockLevel < 0 && (itemData.itemType == ItemType.Buff ||
                                                 itemData.itemType == ItemType.Multiplier))
-                            errors.Add(
+                            warnings.Add(
                                 $"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
-                        else if (unlockLevel > levelId + 1)
-                            errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
+                        else if (unlockLevel > levelId + 1 && !entry.requireRewardedAd)
+                            warnings.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
                                        $"cần level {unlockLevel}, level này chỉ là {levelId + 1}!");
+                    }
+                }
+            }
+
+            // ── Check offset trùng nhau ─────────────────────────────────────────
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.offsets.Count <= 1) continue;
+
+                var checkedOffsets = new HashSet<Vector2>();
+                foreach (var offset in cfg.offsets)
+                {
+                    if (!checkedOffsets.Add(offset))
+                    {
+                        errors.Add($"Node '{cfg.nodeId}': có offset bị trùng {offset}!");
+                        break;
                     }
                 }
             }
@@ -329,7 +423,7 @@ namespace HeroTower.Level
                     var effectivePairId = entry.GetEffectiveTeleportPairId();
                     if (effectivePairId < 0)
                     {
-                        errors.Add($"Node '{cfg.nodeId}': Teleport Gate '{gate.name}' không có Pair Id hợp lệ!");
+                        warnings.Add($"Node '{cfg.nodeId}': Teleport Gate '{gate.name}' không có Pair Id hợp lệ!");
                         continue;
                     }
 
@@ -349,9 +443,9 @@ namespace HeroTower.Level
             foreach (var kvp in gatePairCounts)
             {
                 if (kvp.Value < 2)
-                    errors.Add($"Teleport Pair Id {kvp.Key} chỉ có {kvp.Value} cổng, không đủ 1 cặp!");
+                    warnings.Add($"Teleport Pair Id {kvp.Key} chỉ có {kvp.Value} cổng, không đủ 1 cặp!");
                 else if (kvp.Value > 2)
-                    errors.Add($"Teleport Pair Id {kvp.Key} có {kvp.Value} cổng, nhiều hơn 1 cặp!");
+                    warnings.Add($"Teleport Pair Id {kvp.Key} có {kvp.Value} cổng, nhiều hơn 1 cặp!");
             }
 
             foreach (var kvp in gatePairTypes)
