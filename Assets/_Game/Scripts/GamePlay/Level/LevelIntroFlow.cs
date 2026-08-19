@@ -257,11 +257,9 @@ namespace HeroTower.Level
             foreach (var node in targets)
             {
                 if (node == null) continue;
-
                 segment.Add(node.transform);
 
-                _activeIntroBossEntities = new List<BossEntity>();
-
+                List<BossEntity> bossEntities = null;
                 foreach (var entity in node.BaseEntities)
                 {
                     if (entity is EndRoomEntity endRoom)
@@ -274,16 +272,16 @@ namespace HeroTower.Level
                     {
                         boss.ShowLocationTag(true);
                         boss.SetPowerTextVisible(false);
-
-                        _activeIntroBossEntities.Add(boss);
+                        bossEntities ??= new List<BossEntity>();
+                        bossEntities.Add(boss);
                     }
                 }
 
-                if (_activeIntroBossEntities.Count == 0) continue;
+                if (bossEntities == null) continue;
 
+                _activeIntroBossEntities = bossEntities; // node.IsBoss = true
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
-
                 await PlayIntroBossRoarAsync(node, _activeIntroBossEntities, token);
             }
 
@@ -351,11 +349,12 @@ namespace HeroTower.Level
             if (_activeIntroEndRoomEntities == null)
                 return;
 
-            foreach (var endRoom in _activeIntroEndRoomEntities)
-            {
-                if (endRoom == null) continue;
-                endRoom.ShowLocationTag(false);
-            }
+            // no disable
+            //foreach (var endRoom in _activeIntroEndRoomEntities)
+            //{
+            //    if (endRoom == null) continue;
+            //    endRoom.ShowLocationTag(false);
+            //}
 
             _activeIntroEndRoomEntities = null;
         }

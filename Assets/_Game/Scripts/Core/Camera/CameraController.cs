@@ -491,21 +491,21 @@ namespace HeroTower.Camera
                 return;
             }
 
+            InvalidateVirtualCamera();
+
             if (path.Count == 1)
             {
                 _returnTween = Anchor
                     .DOLocalMove(path[0], introMoveSpeed)
                     .SetSpeedBased()
-                    .SetEase(introEase)
-                    .OnUpdate(InvalidateVirtualCamera);
+                    .SetEase(introEase);
             }
             else
             {
                 _returnTween = Anchor
                     .DOLocalPath(path.ToArray(), introMoveSpeed, introPathType)
                     .SetSpeedBased()
-                    .SetEase(introEase)
-                    .OnUpdate(InvalidateVirtualCamera);
+                    .SetEase(introEase);
             }
 
             await _returnTween.ToUniTask(
@@ -523,11 +523,12 @@ namespace HeroTower.Camera
             KillReturnTween();
             _state = CameraState.Returning;
 
+            InvalidateVirtualCamera();
+
             _returnTween = Anchor
                 .DOLocalMove(_followLocalPosition, introMoveSpeed)
                 .SetSpeedBased()
-                .SetEase(introEase)
-                .OnUpdate(InvalidateVirtualCamera);
+                .SetEase(introEase);
 
             await _returnTween.ToUniTask(
                 TweenCancelBehaviour.CancelAwait,
@@ -553,10 +554,11 @@ namespace HeroTower.Camera
                 return;
             }
 
+            InvalidateVirtualCamera();
+
             _returnTween = Anchor
                 .DOLocalMove(targetLocalPosition, duration)
-                .SetEase(focusEase)
-                .OnUpdate(InvalidateVirtualCamera);
+                .SetEase(focusEase);
 
             await _returnTween.ToUniTask(
                 TweenCancelBehaviour.CancelAwait,

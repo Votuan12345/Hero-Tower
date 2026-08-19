@@ -290,7 +290,10 @@ public class ManagerAds : MonoBehaviour
         MaxSdkCallbacks.Interstitial.OnAdRevenuePaidEvent += OnRevenueMAXPaidEvent;
         // Banners are automatically sized to 320×50 on phones and 728×90 on tablets
         // You may call the utility method MaxSdkUtils.isTablet() to help with view sizing adjustments
-        MaxSdk.CreateBanner(bannerAdUnitId, MaxSdkBase.BannerPosition.BottomCenter);
+        var adViewConfiguration = new MaxSdk.AdViewConfiguration(MaxSdk.AdViewPosition.BottomCenter);
+        MaxSdk.CreateBanner(bannerAdUnitId, adViewConfiguration);
+        // Adaptive banner: chiều rộng theo màn hình
+        MaxSdk.SetBannerExtraParameter(bannerAdUnitId, "adaptive_banner", "true");
 
         // Set background or background color for banners to be fully functional
         MaxSdk.SetBannerBackgroundColor(bannerAdUnitId, colorBanner);

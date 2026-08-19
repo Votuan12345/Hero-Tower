@@ -257,6 +257,70 @@ namespace HeroTower.Level
             }
         }
 
+        [BoxGroup("Trap Override")]
+        [ShowInInspector, LabelText("Target Trap")]
+        [Tooltip("ItemDataSO đích (phải có itemType = DeBuff) — mọi trap trong level sẽ đổi data sang item này.")]
+        private ItemDataSO _trapOverrideTarget;
+
+        [BoxGroup("Trap Override")]
+        [Button("Override All Traps To Target")]
+        private void OverrideAllTraps()
+        {
+            if (_trapOverrideTarget == null)
+            {
+                Debug.LogWarning("[LevelConfig] Chưa chọn Target Trap.");
+                return;
+            }
+
+            if (_trapOverrideTarget.itemType != ItemType.DeBuff)
+            {
+                Debug.LogWarning($"[LevelConfig] Target Trap '{_trapOverrideTarget.name}' không phải itemType DeBuff — hủy.");
+                return;
+            }
+
+            var matches = CollectTrapEntries();
+            if (matches.Count == 0)
+            {
+                Debug.Log("[LevelConfig] Không có trap nào trong level để override.");
+                return;
+            }
+
+            if (!UnityEditor.EditorUtility.DisplayDialog(
+                "Override All Traps",
+                $"Đổi {matches.Count} trap trong level sang '{_trapOverrideTarget.name}'?",
+                "Override", "Cancel"))
+                return;
+
+            foreach (var entry in matches)
+                entry.data = _trapOverrideTarget;
+
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssets();
+            Debug.Log($"[LevelConfig] Đã override {matches.Count} trap sang '{_trapOverrideTarget.name}'.");
+        }
+
+        private List<EntityEntry> CollectTrapEntries()
+        {
+            var result = new List<EntityEntry>();
+            if (spawnConfigs == null) return result;
+
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg?.entities == null) continue;
+
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not ItemDataSO item) continue;
+
+                    var effectiveType = entry.useItemTypeOverride ? entry.itemTypeOverride : item.itemType;
+                    if (effectiveType == ItemType.DeBuff)
+                        result.Add(entry);
+                }
+            }
+
+            return result;
+        }
+
         [OnInspectorGUI]
         private void OnEditorGUI()
         {

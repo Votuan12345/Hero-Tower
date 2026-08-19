@@ -28,7 +28,6 @@ namespace HeroTower.UI
         private Vector3 _baseScale;
         private bool _hasCachedBaseScale;
 
-        private Tween _blinkTween;
         public enum IndicatorEffectMode { Blink, Scale }
 
         public RectTransform RectTransform

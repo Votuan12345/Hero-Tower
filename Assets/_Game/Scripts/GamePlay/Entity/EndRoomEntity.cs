@@ -58,6 +58,7 @@ namespace HeroTower.Entities
         public async UniTask PlayOpenAsync(CancellationToken ct)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+            ShowLocationTag(false);
 
             if (chestAnimator != null)
             {
