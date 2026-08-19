@@ -73,6 +73,16 @@ namespace HeroTower.Level
             int errors = 0;
             bool changed = false;
 
+            var seenNodeIds = new HashSet<string>();
+            foreach (var cfg in spawnConfigs)
+            {
+                if (!string.IsNullOrEmpty(cfg.nodeId) && !seenNodeIds.Add(cfg.nodeId))
+                {
+                    Debug.LogWarning($"[LevelConfig] Level {levelId + 1}: Duplicate nodeId '{cfg.nodeId}'!");
+                    errors++;
+                }
+            }
+
             foreach (var cfg in spawnConfigs)
             {
                 if (string.IsNullOrEmpty(cfg.nodeId))
@@ -87,12 +97,6 @@ namespace HeroTower.Level
                     errors++;
                     continue;
                 }
-                //// Non-enemy multi warning
-                //bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
-                //                        cfg.entities.Exists(e => e?.data is not EnemyDataSO);
-                //if (hasMultiNonEnemy)
-                //    Debug.LogWarning(
-                //        $"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
             }
 
             if (levelType == LevelType.Normal)
@@ -331,17 +335,28 @@ namespace HeroTower.Level
             var errors = new System.Collections.Generic.List<string>();
             var warnings = new System.Collections.Generic.List<string>();
 
-            // ── Check duplicate nodeId ────────────────────────────────────────────
+            // ── Check nodeId rỗng / trùng / node không có entity ───────────────────
             var seen = new System.Collections.Generic.HashSet<string>();
             foreach (var cfg in spawnConfigs)
             {
-                if (string.IsNullOrEmpty(cfg.nodeId)) continue;
-                if (!seen.Add(cfg.nodeId))
+                if (string.IsNullOrEmpty(cfg.nodeId))
+                    errors.Add("NodeSpawnConfig có nodeId rỗng!");
+                else if (!seen.Add(cfg.nodeId))
                     warnings.Add($"Duplicate nodeId: '{cfg.nodeId}'");
+
+                if (cfg.entities == null || cfg.entities.Count == 0)
+                    warnings.Add($"Node '{cfg.nodeId}' không có entity nào.");
             }
 
             // Check Level Type
-            if (levelType == LevelType.Boss)
+            if (levelType == LevelType.Normal)
+            {
+                bool hasEndRoom = spawnConfigs.Exists(c =>
+                    c.entities.Exists(e => e?.data is EndRoomDataSO));
+                if (!hasEndRoom)
+                    warnings.Add("Level type là Normal nhưng không có EndRoomDataSO nào!");
+            }
+            else if (levelType == LevelType.Boss)
             {
                 bool hasBoss = spawnConfigs.Exists(c =>
                     c.entities.Exists(e => e?.data is BossEntityDataSO));
@@ -370,11 +385,27 @@ namespace HeroTower.Level
                         var unlockLevel = unlockDb.GetUnlockLevel(itemData.entityId);
                         if (unlockLevel < 0 && (itemData.itemType == ItemType.Buff ||
                                                 itemData.itemType == ItemType.Multiplier))
-                            errors.Add(
+                            warnings.Add(
                                 $"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
                         else if (unlockLevel > levelId + 1 && !entry.requireRewardedAd)
-                            errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
+                            warnings.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
                                        $"cần level {unlockLevel}, level này chỉ là {levelId + 1}!");
+                    }
+                }
+            }
+
+            // ── Check offset trùng nhau ─────────────────────────────────────────
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.offsets.Count <= 1) continue;
+
+                var checkedOffsets = new HashSet<Vector2>();
+                foreach (var offset in cfg.offsets)
+                {
+                    if (!checkedOffsets.Add(offset))
+                    {
+                        errors.Add($"Node '{cfg.nodeId}': có offset bị trùng {offset}!");
+                        break;
                     }
                 }
             }
@@ -392,7 +423,7 @@ namespace HeroTower.Level
                     var effectivePairId = entry.GetEffectiveTeleportPairId();
                     if (effectivePairId < 0)
                     {
-                        errors.Add($"Node '{cfg.nodeId}': Teleport Gate '{gate.name}' không có Pair Id hợp lệ!");
+                        warnings.Add($"Node '{cfg.nodeId}': Teleport Gate '{gate.name}' không có Pair Id hợp lệ!");
                         continue;
                     }
 
@@ -412,9 +443,9 @@ namespace HeroTower.Level
             foreach (var kvp in gatePairCounts)
             {
                 if (kvp.Value < 2)
-                    errors.Add($"Teleport Pair Id {kvp.Key} chỉ có {kvp.Value} cổng, không đủ 1 cặp!");
+                    warnings.Add($"Teleport Pair Id {kvp.Key} chỉ có {kvp.Value} cổng, không đủ 1 cặp!");
                 else if (kvp.Value > 2)
-                    errors.Add($"Teleport Pair Id {kvp.Key} có {kvp.Value} cổng, nhiều hơn 1 cặp!");
+                    warnings.Add($"Teleport Pair Id {kvp.Key} có {kvp.Value} cổng, nhiều hơn 1 cặp!");
             }
 
             foreach (var kvp in gatePairTypes)
