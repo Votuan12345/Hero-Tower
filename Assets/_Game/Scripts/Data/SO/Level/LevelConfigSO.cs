@@ -87,13 +87,12 @@ namespace HeroTower.Level
                     errors++;
                     continue;
                 }
-
-                // Non-enemy multi warning
-                bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
-                                        cfg.entities.Exists(e => e?.data is not EnemyDataSO);
-                if (hasMultiNonEnemy)
-                    Debug.LogWarning(
-                        $"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
+                //// Non-enemy multi warning
+                //bool hasMultiNonEnemy = cfg.entities.Count > 1 &&
+                //                        cfg.entities.Exists(e => e?.data is not EnemyDataSO);
+                //if (hasMultiNonEnemy)
+                //    Debug.LogWarning(
+                //        $"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có non-enemy với số lượng > 1!");
             }
 
             if (levelType == LevelType.Normal)
@@ -373,7 +372,7 @@ namespace HeroTower.Level
                                                 itemData.itemType == ItemType.Multiplier))
                             errors.Add(
                                 $"Node '{cfg.nodeId}': '{itemData.entityId}' không có trong ItemUnlockDatabase!");
-                        else if (unlockLevel > levelId + 1)
+                        else if (unlockLevel > levelId + 1 && !entry.requireRewardedAd)
                             errors.Add($"Node '{cfg.nodeId}': '{itemData.displayName}' " +
                                        $"cần level {unlockLevel}, level này chỉ là {levelId + 1}!");
                     }
