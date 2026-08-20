@@ -1,9 +1,9 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 
 public class RemoveMissingScripts : MonoBehaviour
 {
-#if UNITY_EDITOR
     [ContextMenu("Remove Missing Scripts in Children (Editor Only)")]
     private void RemoveAllMissingScriptsInEditor()
     {
