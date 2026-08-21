@@ -97,7 +97,7 @@ namespace HeroTower.Entities
             {
                 if (!IsEnemyAmbush) chestAnimator.ShowVfxOpenChest(true);
 
-                await chestAnimator.PlayClickOpenAsync(ct);
+                await chestAnimator.PlayOpenAsync(ct);
             }
 
             if (visual != null)

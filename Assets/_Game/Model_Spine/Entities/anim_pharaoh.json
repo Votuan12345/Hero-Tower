@@ -1,0 +1,67 @@
+{
+"skeleton": {
+	"hash": "terQ1vW7UfM",
+	"spine": "4.2.43",
+	"x": -145.16,
+	"y": -72.28,
+	"width": 270.06,
+	"height": 211.33,
+	"images": "./png/",
+	"audio": ""
+},
+"bones": [
+	{ "name": "root", "scaleX": -1 },
+	{ "name": "cha", "parent": "root", "x": 29.32, "y": 14.19 },
+	{ "name": "bone2", "parent": "cha", "x": -37.15, "y": 48.76 }
+],
+"slots": [
+	{ "name": "Pharaoh_chest", "bone": "cha", "attachment": "Pharaoh_chest" },
+	{ "name": "Pharaoh_chest1", "bone": "bone2", "attachment": "Pharaoh_chest1" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"Pharaoh_chest": {
+				"Pharaoh_chest": { "x": -44.22, "y": -2.46, "width": 220, "height": 168 }
+			},
+			"Pharaoh_chest1": {
+				"Pharaoh_chest1": { "x": -4.83, "y": -13.11, "width": 224, "height": 124 }
+			}
+		}
+	}
+],
+"events": {
+	"FX": {}
+},
+"animations": {
+	"idle": {
+		"bones": {
+			"bone2": {
+				"rotate": [
+					{ "value": 1.22 },
+					{ "time": 0.2, "value": 2.72 },
+					{ "time": 0.4, "value": 1.22 }
+				],
+				"translate": [
+					{},
+					{ "time": 0.2, "x": -0.04, "y": 1.02 },
+					{ "time": 0.4 }
+				]
+			}
+		}
+	},
+	"open": {
+		"bones": {
+			"bone2": {
+				"translate": [
+					{ "x": -1.57, "y": -1.57 },
+					{ "time": 0.0667, "x": 9.07, "y": 4.5 },
+					{ "time": 0.2667, "x": 45.82, "y": 27.22, "curve": "stepped" },
+					{ "time": 0.4, "x": 45.82, "y": 27.22 }
+				]
+			}
+		}
+	}
+}
+}
