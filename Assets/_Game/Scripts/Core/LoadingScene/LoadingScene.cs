@@ -59,7 +59,7 @@ public class LoadingScene : MonoBehaviour
             cancellationToken: token
         );
 
-        ManagerAds.ins.ShowAppOpenAdAdMob();
+        ManagerAds.ins.ShowAppOpen();
     }
 
     // =============================================

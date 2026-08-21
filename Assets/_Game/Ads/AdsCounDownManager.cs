@@ -76,21 +76,12 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         if (ManagerAds.ins == null) return;
         if (ManagerAds.ins.isMarketing) return;
 
-        if (ManagerAds.ins.IsInterstitialAdmobReady())
+        if (ManagerAds.ins.CanShowInter())
         {
-            ManagerAds.ins.ShowInterstitialAdmob();
+            ManagerAds.ins.ShowInterside(placement);
+            canShowAds = false;
+            StartCooldown().Forget();
         }
-        else if (ManagerAds.ins.CanShowInterstitialMax())
-        {
-            ManagerAds.ins.ShowInterstitialMax(placement);
-        }
-        else
-        {
-            return;
-        }
-
-        canShowAds = false;
-        StartCooldown().Forget();
     }
 
     private async UniTaskVoid StartCooldown(bool isFirstOpenTime = false)
