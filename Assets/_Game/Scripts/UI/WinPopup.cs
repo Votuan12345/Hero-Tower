@@ -169,11 +169,10 @@ namespace HeroTower.UI
         private void OnClickMultiply()
         {
             if (!_canClick) return;
-            _canClick = false;
 
             if (ManagerAds.ins == null)
             {
-                _canClick = true;
+                _canClick = false;
                 GameLogger.Log("Ads Manager Is Missing");
                 return;
             }
@@ -187,6 +186,7 @@ namespace HeroTower.UI
                     return;
                 }
 
+                _canClick = false;
                 multiplierSlider?.Stop();
                 _scaleAdsButtonTween?.Kill();
                 _scaleAdsButtonTween = null;

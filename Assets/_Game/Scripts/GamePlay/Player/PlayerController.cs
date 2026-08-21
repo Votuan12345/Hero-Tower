@@ -559,6 +559,8 @@ namespace HeroTower.Player
             SetInputEnabled(false);
 
             PlayDanceWinLoop();
+
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_playerDance);
         }
 
         public void Revive(int revivePower)
