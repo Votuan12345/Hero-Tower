@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 using Firebase.Analytics;
 using HeroTower.Camera;
 using HeroTower.Core;
@@ -280,7 +279,7 @@ public sealed class GameManager : Singleton<GameManager>
         
         if (_currentConfig == null)
         {
-            Debug.LogError("[GameManager] StartLevel failed: config is null.");
+            GameLogger.LogError("[GameManager] StartLevel failed: config is null.");
             return;
         }
 
@@ -808,7 +807,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (levelDatabase == null)
         {
-            Debug.LogError("[GameManager] Cannot resolve level config: LevelDatabaseSO is null.");
+            GameLogger.LogError("[GameManager] Cannot resolve level config: LevelDatabaseSO is null.");
             return -1;
         }
 

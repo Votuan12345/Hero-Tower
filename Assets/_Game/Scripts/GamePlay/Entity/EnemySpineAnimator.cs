@@ -1,8 +1,6 @@
 ﻿using Cysharp.Threading.Tasks;
 using Game.Core;
-using Spine;
 using Spine.Unity;
-using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
 

@@ -73,7 +73,6 @@ namespace HeroTower.UI
 
         public TreasurePrize GetPrize() => _prize;
 
-        // ─────────────────────────────────────────────────
         public async UniTask RevealAsync(CancellationToken ct)
         {
             button.interactable = false;
@@ -100,7 +99,6 @@ namespace HeroTower.UI
             IsRevealed = true;
         }
 
-        // ─────────────────────────────────────────────────
         private void SetupPrizeDisplay()
         {
             if (_prize.IsBooster)

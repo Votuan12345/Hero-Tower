@@ -148,5 +148,12 @@ public class Test : MonoBehaviour
         if (textMesh == null || _worldCounter == null) return;
         _worldCounter.Stop();
     }
+
+    [Button("CheckTimer")]
+    private void CheckTimer()
+    {
+        DateTime time = DateTime.Now;
+        Debug.Log($"HH:{time.Hour} MM:{time.Minute} SS:{time.Second}");
+    }
 }
 

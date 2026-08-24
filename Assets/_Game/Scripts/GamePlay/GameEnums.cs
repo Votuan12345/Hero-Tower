@@ -76,4 +76,11 @@ namespace HeroTower.Shared
         TakeDamage,
         Earthquake
     }
+
+    public enum VibrationType
+    {
+        Light,
+        Medium,
+        Heavy
+    }
 }

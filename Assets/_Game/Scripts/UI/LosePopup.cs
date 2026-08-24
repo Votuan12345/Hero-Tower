@@ -1,7 +1,5 @@
 ﻿using System;
 using DG.Tweening;
-using HeroTower.Core;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 

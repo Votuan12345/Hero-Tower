@@ -1,7 +1,7 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 using HeroTower.Core;
 using HeroTower.Events;
+using HeroTower.Shared;
 
 public class VibrationManager : MonoBehaviour
 {

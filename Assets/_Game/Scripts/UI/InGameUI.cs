@@ -269,17 +269,6 @@ namespace HeroTower.UI
             _layoutCached = true;
         }
 
-        private static CanvasGroup GetOrAddCanvasGroup(Button button)
-        {
-            if (button == null) return null;
-
-            var group = button.GetComponent<CanvasGroup>();
-            if (group == null)
-                group = button.gameObject.AddComponent<CanvasGroup>();
-
-            return group;
-        }
-
         private void SetGameplayControlsImmediate(bool visible)
         {
             CacheLayout();
