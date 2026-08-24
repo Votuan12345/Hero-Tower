@@ -2220,13 +2220,17 @@ namespace HeroTower.Editor
 
         private int ComputeTerrainSortingOrder(Vector2Int cell)
         {
-            var layerBase = ((int)_terrainLayerSlot + 1) * 1000;
+            // Row+col tie-break để tránh 2 cell khác nhau nhưng cùng (x+y) bị trùng sortingOrder
+            // (bug cũ). Layer base giãn rộng (6000) để chứa đủ range tie-break kể cả map lớn nhất.
+            const int layerBaseStart = 1000;
+            const int layerBaseStep = 6000;
+            var layerBase = layerBaseStart + (int)_terrainLayerSlot * layerBaseStep;
+            var combined = (cell.x + cell.y) * 10 + (cell.x - cell.y) * 2;
+
             return _terrainSortMode switch
             {
-                TerrainSortMode.TopLeft => layerBase + _terrainSortingOrder - (cell.x + cell.y) * 10,
-                TerrainSortMode.BottomRight => layerBase + _terrainSortingOrder + (cell.x + cell.y) * 10,
-                TerrainSortMode.ChunkLike => layerBase + _terrainSortingOrder,
-                _ => layerBase + _terrainSortingOrder
+                TerrainSortMode.TopLeft => layerBase + _terrainSortingOrder - combined,
+                _ => layerBase + _terrainSortingOrder + combined // BottomRight, ChunkLike, Manual
             };
         }
 
