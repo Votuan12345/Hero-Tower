@@ -2309,12 +2309,12 @@ namespace HeroTower.Editor
                 new Vector3(rect.xMin, rect.yMin));
         }
     }
+}
 
-    public class TerrainCellMarker : MonoBehaviour
-    {
-        public Vector2Int cell;
-        public int layerSlot;
-        public MapBlockDataSO blockData;
-    }
+public class TerrainCellMarker : MonoBehaviour
+{
+    public Vector2Int cell;
+    public int layerSlot;
+    public MapBlockDataSO blockData;
 }
 #endif
