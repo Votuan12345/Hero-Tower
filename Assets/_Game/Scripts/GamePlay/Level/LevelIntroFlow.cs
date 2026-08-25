@@ -260,6 +260,8 @@ namespace HeroTower.Level
                 segment.Add(node.transform);
 
                 List<BossEntity> bossEntities = null;
+                PrincessEntity princessEntity = null;
+
                 foreach (var entity in node.BaseEntities)
                 {
                     if (entity is EndRoomEntity endRoom)
@@ -275,6 +277,10 @@ namespace HeroTower.Level
                         bossEntities ??= new List<BossEntity>();
                         bossEntities.Add(boss);
                     }
+                    else if (entity is PrincessEntity princess)
+                    {
+                        princessEntity = princess;
+                    }
                 }
 
                 if (bossEntities == null) continue;
@@ -282,6 +288,8 @@ namespace HeroTower.Level
                 _activeIntroBossEntities = bossEntities; // node.IsBoss = true
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
+
+                PlayPrincessCry(princessEntity);
                 await PlayIntroBossRoarAsync(node, _activeIntroBossEntities, token);
             }
 
@@ -300,6 +308,14 @@ namespace HeroTower.Level
                     TimeSpan.FromSeconds(ObjectiveHoldDelay),
                     ignoreTimeScale: true,
                     cancellationToken: token);
+            }
+        }
+
+        private static void PlayPrincessCry(PrincessEntity princess)
+        {
+            if(princess != null)
+            {
+                princess.PlayCrySfx();
             }
         }
 

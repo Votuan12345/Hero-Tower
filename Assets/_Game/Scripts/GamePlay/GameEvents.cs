@@ -76,13 +76,6 @@ namespace HeroTower.Events
     }
     
     // ─── Vibration Events ────────────────────────────────────────────────────────────
-    public enum VibrationType
-    {
-        Light,
-        Medium,
-        Heavy
-    }
-
     public struct VibrationRequestedEvent
     {
         public VibrationType Type;

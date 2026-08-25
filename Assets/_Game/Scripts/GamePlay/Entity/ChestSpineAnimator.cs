@@ -13,8 +13,6 @@ namespace HeroTower.Entities
         
         protected const string AnimIdle = "idle";
         protected const string AnimOpen = "open";
-        protected const string AnimClickOpen = "click_open";
-        protected const string AnimIdleClick = "idle_click";
 
         public virtual void Init()
         {
@@ -23,34 +21,13 @@ namespace HeroTower.Entities
 
         protected virtual void ResetToIdle()
         {
-            PlayIdleClick();
+            PlayIdle();
             if(vfxOpenChest != null) vfxOpenChest.SetActive(false);
         }
 
         public virtual void PlayIdle()
         {
             SpineAnimationUtility.TryPlayLoop(skeletonAnimation, AnimIdle);
-        }
-
-        public virtual void PlayIdleClick()
-        {
-            PlayIdleClickOneShotAsync(CancellationToken.None).Forget();
-        }
-
-        public UniTask PlayIdleClickOneShotAsync(CancellationToken ct)
-        {
-            return SpineAnimationUtility.PlayOneShotAsync(
-                skeletonAnimation,
-                AnimIdleClick,
-                ct);
-        }
-
-        public UniTask PlayClickOpenAsync(CancellationToken ct)
-        {
-            return SpineAnimationUtility.PlayOneShotAsync(
-                skeletonAnimation,
-                AnimClickOpen,
-                ct);
         }
 
         public UniTask PlayOpenAsync(CancellationToken ct)

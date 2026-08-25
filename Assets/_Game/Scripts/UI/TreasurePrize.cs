@@ -1,7 +1,6 @@
 ﻿using System;
 using HeroTower.Booster;
 using Sirenix.OdinInspector;
-using UnityEngine;
 
 namespace HeroTower.UI
 {

@@ -5,7 +5,6 @@ using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
-using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Shared;

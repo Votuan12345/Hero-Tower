@@ -6,6 +6,7 @@ using HeroTower.Events;
 using HeroTower.Map;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using HeroTower.Shared;
 
 namespace HeroTower.Entities
 {

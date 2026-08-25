@@ -50,10 +50,16 @@ namespace HeroTower.Entities
             _spineAnimator?.PlayScaredLoop();
         }
 
+        public void PlayCrySfx()
+        {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_princess_cry);
+        }
+
         public void PlayDanceLoop()
         {
             StopHelpBoxCycle();
 
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_princess_happy);
             _spineAnimator?.ResetMainSkeleton();
             _spineAnimator?.PlayDanceLoop();
         }

@@ -63,7 +63,7 @@ namespace HeroTower.Entities
             if (chestAnimator != null)
             {
                 chestAnimator.ShowVfxOpenChest(true);
-                await chestAnimator.PlayClickOpenAsync(ct);
+                await chestAnimator.PlayOpenAsync(ct);
             }
             
             if (visual != null)
