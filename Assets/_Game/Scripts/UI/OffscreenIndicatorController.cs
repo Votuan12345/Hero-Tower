@@ -24,10 +24,15 @@ namespace HeroTower.UI
         [SerializeField] private float refreshInterval = 0.15f;
 
         [Header("Screen Clamp")]
-        [SerializeField]
-        private Vector2 screenPadding = new Vector2(64f, 96f);
+        [SerializeField] private float horizontalScreenPadding = 64f;
+        [SerializeField] private float topScreenPadding = 300f;
+        [SerializeField] private float bottomScreenPadding = 650f;
 
         [SerializeField] private float visibleViewportPadding = 0.04f;
+
+        [SerializeField] private RectTransform topBoundaryRect;   
+        [SerializeField] private RectTransform bottomBoundaryRect; 
+        [SerializeField] private float boundaryExtraPadding = 16f;
 
         [Header("Enemy")]
         [SerializeField] private bool showEnemyIndicators = true;
@@ -78,6 +83,13 @@ namespace HeroTower.UI
         private bool _endPointCacheDirty = true;
         private OffscreenIndicatorItem _endPointItem;
 
+        private float _topBoundaryScreenY;
+        private float _bottomBoundaryScreenY;
+        private bool _hasTopBoundary;
+        private bool _hasBottomBoundary;
+        private bool _boundaryCacheDirty = true;
+        private static readonly Vector3[] BoundaryCorners = new Vector3[4];
+
         private RectTransform Root => indicatorRoot != null ? indicatorRoot : transform as RectTransform;
 
         private void Awake()
@@ -123,6 +135,8 @@ namespace HeroTower.UI
             if (showEnemyIndicators) MarkEnemyCacheDirty();
             if (showTeleportIndicators) MarkTeleportCacheDirty();
             if (showEndPointIndicators) _endPointCacheDirty = true;
+
+            _boundaryCacheDirty = true;
         }
 
         private void OnEnemyDefeated(EnemyDefeatedEvent evt) => MarkEnemyCacheDirty();
@@ -169,6 +183,9 @@ namespace HeroTower.UI
 
             if (showEndPointIndicators && _endPointCacheDirty)
                 RebuildEndPointCache();
+
+            if (_boundaryCacheDirty)
+                RebuildBoundaryCache();
 
             if (Time.time >= _nextRefreshTime)
             {
@@ -374,6 +391,9 @@ namespace HeroTower.UI
 
         private static bool IsEndPointType(EntityType type) =>
             type is EntityType.EndRoom or EntityType.Boss or EntityType.Princess;
+
+        private UnityEngine.Camera UiCamera =>
+            canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
 
         private Sprite GetEndPointIcon(EntityType type) => type switch
         {
@@ -657,13 +677,14 @@ namespace HeroTower.UI
                 viewport.y = 1f - viewport.y;
             }
 
-            var screenPosition = new Vector2(
-                Mathf.Clamp(viewport.x * Screen.width, screenPadding.x, Screen.width - screenPadding.x),
-                Mathf.Clamp(viewport.y * Screen.height, screenPadding.y, Screen.height - screenPadding.y));
+            var minY = _hasBottomBoundary ? _bottomBoundaryScreenY : bottomScreenPadding;
+            var maxY = _hasTopBoundary ? _topBoundaryScreenY : Screen.height - topScreenPadding;
 
-            var uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
-                ? canvas.worldCamera
-                : null;
+            var screenPosition = new Vector2(
+                Mathf.Clamp(viewport.x * Screen.width, horizontalScreenPadding, Screen.width - horizontalScreenPadding),
+                Mathf.Clamp(viewport.y * Screen.height, minY, maxY));
+
+            var uiCamera = UiCamera;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 Root,
                 screenPosition,
@@ -681,6 +702,43 @@ namespace HeroTower.UI
                 item.gameObject.SetActive(false);
                 _items.Add(item);
             }
+        }
+
+        private void RebuildBoundaryCache()
+        {
+            _boundaryCacheDirty = false;
+
+            _hasTopBoundary = topBoundaryRect != null;
+            if (_hasTopBoundary)
+                _topBoundaryScreenY = GetBottomScreenY(topBoundaryRect) - boundaryExtraPadding;
+
+            _hasBottomBoundary = bottomBoundaryRect != null;
+            if (_hasBottomBoundary)
+                _bottomBoundaryScreenY = GetTopScreenY(bottomBoundaryRect) + boundaryExtraPadding;
+        }
+
+        private float GetTopScreenY(RectTransform rect)
+        {
+            rect.GetWorldCorners(BoundaryCorners);
+            var maxY = float.MinValue;
+            for (var i = 0; i < 4; i++)
+            {
+                var y = RectTransformUtility.WorldToScreenPoint(UiCamera, BoundaryCorners[i]).y;
+                if (y > maxY) maxY = y;
+            }
+            return maxY;
+        }
+
+        private float GetBottomScreenY(RectTransform rect)
+        {
+            rect.GetWorldCorners(BoundaryCorners);
+            var minY = float.MaxValue;
+            for (var i = 0; i < 4; i++)
+            {
+                var y = RectTransformUtility.WorldToScreenPoint(UiCamera, BoundaryCorners[i]).y;
+                if (y < minY) minY = y;
+            }
+            return minY;
         }
 
         private void HideAll()
