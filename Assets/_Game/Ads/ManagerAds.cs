@@ -27,7 +27,7 @@ public class ManagerAds : MonoBehaviour
     //ID Interstitial
     [Header("Interstitial Options - Max")] public string interstitialAdUnitId = "YOUR_ANDROID_INTERSTITIAL_AD_UNIT_ID";
 
-    //ID Interstitial
+    //ID Rewarded
     [Header("RewardedAds Options - Max")] public string rewardedAdsAdUnitId = "YOUR_ANDROID_REWARDEDADS_AD_UNIT_ID";
 
     [Header("Other")] private bool receivedRewardComplete = false;

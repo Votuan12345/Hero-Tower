@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: MiniBoss_Skeleton_2
   m_EditorClassIdentifier: 
   entityId: MiniBoss_Skeleton_2
-  audioProfileId: skeleton
   displayName: MiniBoss Skeleton 2
+  audioProfileId: skeleton
   prefab: {fileID: 0}
   editorPrefab: {fileID: 2104183760218894574, guid: f3a00e6f55d47bf4d8e043104b1b7b52,
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 5
+  interactionRadius: 6.5
+  interactionCenterOffsetY: 3.96
   powerTextOffsetY: 11.45
   divineSwordOffsetY: 18
   power: 1
@@ -32,8 +34,13 @@ MonoBehaviour:
   attackHitEvents:
   - delay: 0.28
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 6790627642240297124, guid: 2a01690f6ba8ef84b80b13484d521f3e,
       type: 3}

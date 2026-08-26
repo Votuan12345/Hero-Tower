@@ -29,6 +29,8 @@ namespace HeroTower.Entities
         public bool isBlocked = true;
 
         [Header("Interaction")] public float stopOffset = 0.4f;
+        public float interactionRadius = 0.4f;
+        public float interactionCenterOffsetY = 0f;
 
         [ShowIf(nameof(ShowPowerText))]
         [Header("Display")]

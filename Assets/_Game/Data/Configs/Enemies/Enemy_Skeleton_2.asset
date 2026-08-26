@@ -21,6 +21,8 @@ MonoBehaviour:
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 4
+  interactionRadius: 4.5
+  interactionCenterOffsetY: 2.1
   powerTextOffsetY: 6.85
   divineSwordOffsetY: 9
   power: 1
@@ -37,6 +39,7 @@ MonoBehaviour:
     multiShotCount: 3
     multiShotDurationSpread: 0.3
     multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
     hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 6790627642240297124, guid: 2a01690f6ba8ef84b80b13484d521f3e,

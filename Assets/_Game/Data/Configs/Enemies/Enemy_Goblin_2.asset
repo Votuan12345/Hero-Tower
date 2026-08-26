@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: Enemy_Goblin_2
   m_EditorClassIdentifier: 
   entityId: Goblin_2
-  audioProfileId: goblin
   displayName: Goblin
+  audioProfileId: goblin
   prefab: {fileID: 0}
   editorPrefab: {fileID: 4239019670357859694, guid: 402072e87c55d844eb4e57ad97bef381,
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 5
+  interactionRadius: 4.5
+  interactionCenterOffsetY: 2.1
   powerTextOffsetY: 7
   divineSwordOffsetY: 9
   power: 1
@@ -32,16 +34,31 @@ MonoBehaviour:
   attackHitEvents:
   - delay: 0.1
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   - delay: 0.28
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   - delay: 0.535
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 6790627642240297124, guid: c2db7f94af71c824cb43d5bb3768d239,
       type: 3}
