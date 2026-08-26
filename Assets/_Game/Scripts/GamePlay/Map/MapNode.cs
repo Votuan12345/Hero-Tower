@@ -23,7 +23,8 @@ namespace HeroTower.Map
         private const int SortingYMultiplier = 100;
         private const int SortingEntityStep = 1;
         private const int SortingPlayerOffset = 10;
-        
+        private const float MaxColliderRadius = 10f;
+
         [ShowInInspector, ReadOnly]
         public bool IsVisited { get; private set; }
 
@@ -183,8 +184,8 @@ namespace HeroTower.Map
 
             foreach (var entity in baseEntities)
             {
-                if (entity == null) continue;
-                centerLocal += GetEntityLocalCenter(entity); // đổi chỗ này
+                if (entity == null || entity.InteractionRadius <= 0f) continue; 
+                centerLocal += GetEntityLocalCenter(entity);
                 count++;
             }
 
@@ -194,15 +195,15 @@ namespace HeroTower.Map
             var radius = 0f;
             foreach (var entity in baseEntities)
             {
-                if (entity == null) continue;
+                if (entity == null || entity.InteractionRadius <= 0f) continue; 
 
-                var entityLocal = GetEntityLocalCenter(entity); // đổi chỗ này
+                var entityLocal = GetEntityLocalCenter(entity);
                 var reach = Vector2.Distance(centerLocal, entityLocal) + entity.InteractionRadius;
                 if (reach > radius) radius = reach;
             }
 
             _circleCollider.offset = centerLocal;
-            _circleCollider.radius = radius;
+            _circleCollider.radius = Mathf.Min(radius, MaxColliderRadius);
         }
 
         public void ResetRuntimeState()
