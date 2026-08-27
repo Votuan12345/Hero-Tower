@@ -16,26 +16,26 @@ public class Test : MonoBehaviour
     [SerializeField] private SkeletonAnimation skeletonAnimation;
     [SerializeField] private TextMeshPro textMesh;
     Skin _runtimeSkin;
-    
+
     private const string SkinClothesOriginal = "clothes/original";
-    private const string SkinClothesArmor    = "clothes/armor";
-    private const string SkinWeaponUnarmed   = "weapon/unarmed";
-    private const string SkinWeaponSword     = "weapon/sword";
-    private const string SkinWeaponBow       = "weapon/bow";
-    
-    
-    private const string AnimIdle  = "idle";
-    private const string AnimMove  = "move";
-    private const string AnimHurt  = "hurt";
-    private const string AnimDie   = "die";
-    private const string AnimDanceWin    = "dance_win";
+    private const string SkinClothesArmor = "clothes/armor";
+    private const string SkinWeaponUnarmed = "weapon/unarmed";
+    private const string SkinWeaponSword = "weapon/sword";
+    private const string SkinWeaponBow = "weapon/bow";
+
+
+    private const string AnimIdle = "idle";
+    private const string AnimMove = "move";
+    private const string AnimHurt = "hurt";
+    private const string AnimDie = "die";
+    private const string AnimDanceWin = "dance_win";
     private const string AnimDanceReward = "dance_reward";
     private const string AnimAttack = "bow-attacks_1";
-    
+
     private Vector3 _originPosition;
     private bool _isCachePosition = false;
 
-    private WorldCounter _worldCounter; 
+    private WorldCounter _worldCounter;
     private void Awake()
     {
         CachePosition();
@@ -46,31 +46,31 @@ public class Test : MonoBehaviour
         _worldCounter = new WorldCounter(textMesh);
         _runtimeSkin = new Skin("runtime_combo");
     }
-    
+
     [Button]
     public void SetBowSkin()
     {
         var skeleton = skeletonAnimation.Skeleton;
         _runtimeSkin.Clear();
-        
+
         TryAddSkin(skeleton, SkinClothesOriginal);
         TryAddSkin(skeleton, SkinWeaponBow);
         skeleton.SetSkin(_runtimeSkin);
-        skeleton.SetSlotsToSetupPose();
+        skeleton.SetToSetupPose();
     }
-    
+
     [Button]
     public void SetSwordSkin()
     {
         var skeleton = skeletonAnimation.Skeleton;
         _runtimeSkin.Clear();
-        
+
         TryAddSkin(skeleton, SkinClothesOriginal);
         TryAddSkin(skeleton, SkinWeaponSword);
         skeleton.SetSkin(_runtimeSkin);
         skeleton.SetSlotsToSetupPose();
     }
-    
+
     private void TryAddSkin(Skeleton skeleton, string skinName)
     {
         var skin = skeleton.Data.FindSkin(skinName);
@@ -85,21 +85,15 @@ public class Test : MonoBehaviour
     {
         skeletonAnimation.AnimationState.SetAnimation(0, AnimAttack, loop: false);
     }
-    
+
     [Button]
     private void ResetAnimation()
     {
         skeletonAnimation.AnimationState.SetAnimation(0, AnimMove, loop: true);
     }
-    
-    [Button("Check Time")]
-    private void CheckTimeNow()
-    {
-        Debug.Log(DateTime.Now.Minute);
-    }
 
     private List<UniTask> listTasks = new List<UniTask>();
-    
+
     [Button("Test Task")]
     private void TestTask()
     {
@@ -131,7 +125,7 @@ public class Test : MonoBehaviour
     {
         if (_isCachePosition) return;
         _isCachePosition = true;
-        
+
         _originPosition = transform.position;
     }
 
@@ -139,7 +133,7 @@ public class Test : MonoBehaviour
     private void TestTimer(float startValue, float endValue, CounterMode mode = CounterMode.CountDown)
     {
         if (textMesh == null || _worldCounter == null) return;
-        _worldCounter.Start(startValue, endValue, mode);
+        _worldCounter.Start(startValue, endValue, mode, CounterUnit.TimeMMSS);
     }
 
     [Button("Stop Timer")]
@@ -154,6 +148,57 @@ public class Test : MonoBehaviour
     {
         DateTime time = DateTime.Now;
         Debug.Log($"HH:{time.Hour} MM:{time.Minute} SS:{time.Second}");
+    }
+
+    [Button]
+    private void CheckDomain()
+    {
+        Debug.Log(System.AppDomain.CurrentDomain);
+    }
+
+    [Button]
+    private void Pitago(float a, float b)
+    {
+        Debug.Log(Mathf.Sqrt(a * a + b * b));
+    }
+
+    [Button]
+    private void HeavyCalculation(long a = 10000000)
+    {
+        double result = 0;
+
+        double realTime = Time.realtimeSinceStartup;
+
+        for (var i = 0; i < a; i++)
+        {
+            result += Math.Sqrt(i)
+                    * Math.Sin(i)
+                    * Math.Cos(i)
+                    / (Math.Abs(Math.Tan(i)) + 0.0001);
+        }
+
+        Debug.Log($"Result: {result}");
+
+        double endTime = Time.realtimeSinceStartup;
+        Debug.Log($"Await: {endTime - realTime}");
+    }
+
+    [Button]
+    private void TestCalculationDistance(long a = 10000000)
+    {
+        double result = 0f;
+
+        double realTime = Time.realtimeSinceStartup;
+
+        for (var i = 0; i < a; i++)
+        {
+            result += Math.Sqrt(i);
+        }
+
+        Debug.Log("Result: " + result);
+        double endTime = Time.realtimeSinceStartup;
+
+        Debug.Log($"Await: {endTime - realTime}");
     }
 }
 

@@ -1,6 +1,8 @@
 ﻿using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using Game.Core;
+using HeroTower.Core;
+using HeroTower.Events;
 using Spine;
 using Spine.Unity;
 using System;
@@ -61,7 +63,8 @@ namespace HeroTower.UI
         private void OnEnable()
         {
             StartAnimation();
-            
+            EventBus<HackChangeLevel>.Subscribe(OnHackChangeLevel);
+
             if (!_isSetupDemo)
             {
                 _isSetupDemo = true;
@@ -82,6 +85,8 @@ namespace HeroTower.UI
         {
             StopAnimation();
             StopTask();
+
+            EventBus<HackChangeLevel>.Unsubscribe(OnHackChangeLevel);
         }
 
         private void OnClickStart()
@@ -206,6 +211,14 @@ namespace HeroTower.UI
             }
         }
         
+        private void OnHackChangeLevel(HackChangeLevel evt)
+        {
+            if (!HackDebugController.IsEnabled) return;
+
+            themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
+            themeProgressBar.EnterProgressTween();
+        }
+
         private void StopAnimation()
         {
             if (_sequence != null)

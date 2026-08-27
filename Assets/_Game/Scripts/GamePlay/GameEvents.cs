@@ -132,4 +132,9 @@ namespace HeroTower.Events
     {
         public bool Active;
     }
+
+    public struct HackChangeLevel
+    {
+        public int LevelId;
+    }
 }
