@@ -5,6 +5,8 @@ using HeroTower.Events;
 using HeroTower.Level;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using System.Collections.Generic;
+using AppsFlyerSDK;
 
 public class DataManager : Singleton<DataManager>
 {
@@ -109,7 +111,10 @@ public class DataManager : Singleton<DataManager>
     public int GetBoosterCount(string boosterId) => PlayerData.GetBoosterCount(boosterId);
 
     public const int MaxReceivableKeyCount = 3;
-    
+    public bool HasRemoveAds => PlayerData.HasRemoveAds;
+    public double VideoMeterSecondsRemaining => PlayerData.VideoMeterSecondsRemaining;
+    public bool IsAdsRemoved => HasRemoveAds || VideoMeterSecondsRemaining > 0;
+
     public void AddKeyCollected(int amount = 1)
     {
         var old = PlayerData.KeyCollected;
@@ -159,7 +164,53 @@ public class DataManager : Singleton<DataManager>
     public bool HasEnoughKeys() => PlayerData.HasEnoughKeys();
     public bool HasAnyKey() => PlayerData.HasAnyKey();
     public int GetKeyCollected() => PlayerData.KeyCollected;
-    
+    public void SetFirstTreasurePopupDone()
+    {
+        if (PlayerData.IsFirstTreasurePopupDone) return;
+        PlayerData.IsFirstTreasurePopupDone = true;
+    }
+
+    // ─── Helpers: Ads Offer (Remove Ads / Video Meter) ──────────────────────
+    public void CompleteRemoveAdsPurchase(int bonusCoin)
+    {
+        if (PlayerData.HasRemoveAds) return;
+
+        PlayerData.SetRemoveAdsPurchased();
+        if (bonusCoin > 0)
+            AddCurrency(bonusCoin);        
+
+        SavePlayerData();
+
+        ManagerAds.ins?.HideBanner();
+
+        AppsFlyer.sendEvent("af_purchase", new Dictionary<string, string>
+    {
+        { "af_revenue", "2.99" },
+        { "af_currency", "USD" },
+        { "af_content_id", "remove_ads" }
+    });
+
+        EventBus<RemoveAdsPurchasedEvent>.Raise(new RemoveAdsPurchasedEvent());
+    }
+
+    public int RegisterInterstitialShownToday() => PlayerData.RegisterInterstitialShown();
+
+    public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
+
+    public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
+
+    public void RegisterVideoMeterAdWatched()
+    {
+        var extendedTime = PlayerData.RegisterVideoMeterAdWatched();
+        if (extendedTime)
+        {
+            EventBus<VideoMeterTimeChangedEvent>.Raise(new VideoMeterTimeChangedEvent
+            {
+                SecondsRemaining = PlayerData.VideoMeterSecondsRemaining
+            });
+        }
+    }
+
 #if UNITY_EDITOR
     [FoldoutGroup("Debug")]
     [Button("Open Save Folder")]

@@ -18,8 +18,6 @@ public class ManagerAds : MonoBehaviour
 {
     public static ManagerAds ins;
 
-    [Header("Advertisement Key")] public string SDK_KEY;
-
     //ID Banner
     [Header("Banner Options - Max")] public string bannerAdUnitId = "YOUR_ANDROID_BANNER_AD_UNIT_ID";
     public Color colorBanner = new Color(255, 255, 255);
@@ -56,6 +54,8 @@ public class ManagerAds : MonoBehaviour
     private bool _maxEventsInitialized;
     private bool _firebaseInitStarted;
     private const string NativeConfigKey = "rocket_native_config";
+
+    private bool IsRemoveAds => DataManager.Instance?.IsAdsRemoved == true;
 
     private void Awake()
     {
@@ -132,8 +132,6 @@ catch (Exception e)
     //
     void InitializeMAX()
     {
-        MaxSdk.SetSdkKey(SDK_KEY);
-
         MaxSdkCallbacks.OnSdkInitializedEvent += (MaxSdkBase.SdkConfiguration sdkConfiguration) =>
         {
             // AppLovin SDK is initialized, start loading ads
@@ -399,6 +397,7 @@ catch (Exception e)
 
     public void ShowBanner()
     {
+        if (IsRemoveAds) return;
         if (isMarketing || isAdsShowing)
             return;
 
@@ -429,9 +428,6 @@ catch (Exception e)
 
     public void ShowInterstitialMax(string placement)
     {
-        if (isMarketing || isAdsShowing)
-            return;
-
         if (!MaxSdk.IsInterstitialReady(interstitialAdUnitId))
         {
             LoadInterstitialMax();
@@ -440,6 +436,7 @@ catch (Exception e)
 
         isAdsShowing = true;
         HideBanner();
+
         MaxSdk.ShowInterstitial(interstitialAdUnitId, placement);
         FirebaseAnalytics.LogEvent("SHOW_INTER");
     }
@@ -451,9 +448,9 @@ catch (Exception e)
         callback?.Invoke();
     }
 
-    // Chỉ dùng hàm này để gọi interstitial: ưu tiên Native, fallback MAX.
     public void ShowInterside(string placement)
     {
+        if (IsRemoveAds) return;
         if (isMarketing || isAdsShowing)
             return;
 
@@ -668,6 +665,7 @@ catch (Exception e)
 
     public void ShowAppOpen()
     {
+        if (IsRemoveAds) return;
         if (isMarketing || isAdsShowing)
             return;
 

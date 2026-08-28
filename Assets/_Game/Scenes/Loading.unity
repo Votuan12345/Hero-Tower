@@ -166,14 +166,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8880f9e3a28361d40810c84ad2a263c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  SDK_KEY: 7PspscCcbGd6ohttmPcZTwGmZCihCW-Jwr7nSJN2a_9Mg0ERPs0tmGdKTK1gs__nr6XHQvK0vTNaTb1uR1mCIN
   bannerAdUnitId: cb81de3c6700d4e1
   colorBanner: {r: 0.74901974, g: 0.74901974, b: 0.74901974, a: 0}
   interstitialAdUnitId: 2c3bd3c14f2f9325
   rewardedAdsAdUnitId: 9da9364f912dccb0
   firstOpenTime: 60
   timeShowAds: 60
-  isMarketing: 1
+  isMarketing: 0
   nativeBanner: {fileID: 1480845272}
   nativeBannerAdUnitId: ca-app-pub-6336405384015455/5838853878
   _refreshInterval: 30
@@ -324,6 +323,95 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 850971257}
   m_CullTransparentMesh: 1
+--- !u!1 &1057300581
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1057300583}
+  - component: {fileID: 1057300582}
+  m_Layer: 0
+  m_Name: AdsOfferManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1057300582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1057300581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc48d3a84d5c8b1468b06ebe57b28968, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &1057300583
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1057300581}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1288720161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1288720163}
+  - component: {fileID: 1288720162}
+  m_Layer: 0
+  m_Name: IAPManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1288720162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288720161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b560301092893845a604a62a29bb569, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  removeAdsBundleCoinReward: 2000
+--- !u!4 &1288720163
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1288720161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1331470271
 GameObject:
   m_ObjectHideFlags: 0
@@ -1115,3 +1203,5 @@ SceneRoots:
   - {fileID: 1405831414}
   - {fileID: 1833553326}
   - {fileID: 467795477}
+  - {fileID: 1288720163}
+  - {fileID: 1057300583}

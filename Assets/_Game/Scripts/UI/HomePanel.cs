@@ -25,7 +25,11 @@ namespace HeroTower.UI
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
         [SerializeField] private ThemeProgressBar themeProgressBar;
-        
+
+        [Header("Ads Offer Buttons")]
+        [SerializeField] private Button removeAdsButton;
+        [SerializeField] private Button videoMeterButton;
+
         [Header("Tweening")] 
         [SerializeField] private bool isSantoAnim;
         [SerializeField] private float delaySantoAnim = 10f;
@@ -58,12 +62,17 @@ namespace HeroTower.UI
                 hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
                 hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
             }
+
+            removeAdsButton?.onClick.AddListener(OnClickRemoveAdsOffer);
+            videoMeterButton?.onClick.AddListener(OnClickVideoMeterOffer);
+            RefreshAdsOfferButtons();
         }
 
         private void OnEnable()
         {
             StartAnimation();
             EventBus<HackChangeLevel>.Subscribe(OnHackChangeLevel);
+            EventBus<RemoveAdsPurchasedEvent>.Subscribe(HandleRemoveAdsPurchased);
 
             if (!_isSetupDemo)
             {
@@ -87,6 +96,7 @@ namespace HeroTower.UI
             StopTask();
 
             EventBus<HackChangeLevel>.Unsubscribe(OnHackChangeLevel);
+            EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
         }
 
         private void OnClickStart()
@@ -217,6 +227,27 @@ namespace HeroTower.UI
 
             themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
             themeProgressBar.EnterProgressTween();
+        }
+
+        private void OnClickRemoveAdsOffer()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowAdsOfferPopup(AdsOfferType.RemoveAds);
+        }
+
+        private void OnClickVideoMeterOffer()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowAdsOfferPopup(AdsOfferType.VideoMeter);
+        }
+
+        private void HandleRemoveAdsPurchased(RemoveAdsPurchasedEvent evt) => RefreshAdsOfferButtons();
+
+        private void RefreshAdsOfferButtons()
+        {
+            var hasRemoveAds = DataManager.Instance?.PlayerData.HasRemoveAds == true;
+            if (removeAdsButton != null) removeAdsButton.gameObject.SetActive(!hasRemoveAds);
+            if (videoMeterButton != null) videoMeterButton.gameObject.SetActive(!hasRemoveAds);
         }
 
         private void StopAnimation()

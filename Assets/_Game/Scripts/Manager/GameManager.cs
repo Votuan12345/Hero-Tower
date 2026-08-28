@@ -31,7 +31,8 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private int maxRevivesPerLevel = 10;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
-    
+    [SerializeField] private float offerPopupDelayAfterWinShown = 1.5f;
+
     [Header("Coin Reward Fly")]
     [SerializeField] private RewardCollector rewardCollector;
     [SerializeField] private RewardValue coinRewardPrefab;
@@ -383,7 +384,8 @@ public sealed class GameManager : Singleton<GameManager>
                 LevelId = nextLevel,
                 CoinEarned = CoinEarned
             },
-            onClosed: HandleWinPopupClosed
+            onClosed: HandleWinPopupClosed,
+            onShown: HandleWinPopupShown
         );
     }
 
@@ -458,7 +460,7 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
         UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
         EnsureReviveCountdown();
-        
+
         await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
         if (_movementWasPausedForTimeout)
@@ -796,7 +798,30 @@ public sealed class GameManager : Singleton<GameManager>
 
         NextLevel();
     }
-    
+
+    private void HandleWinPopupShown()
+    {
+        ShowPendingOfferAfterWinAsync(CurrentFlowToken).Forget();
+    }
+
+    private async UniTaskVoid ShowPendingOfferAfterWinAsync(CancellationToken token)
+    {
+        if (AdsOfferManager.Instance == null || !AdsOfferManager.Instance.HasPendingOffer)
+            return;
+
+        try
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(offerPopupDelayAfterWinShown), ignoreTimeScale: true, cancellationToken: token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (AdsOfferManager.Instance.TryConsumePendingOffer(out var offerType))
+            UIManager.Instance?.ShowAdsOfferPopup(offerType);
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────
     private void SaveNextLevelProgress()
     {
