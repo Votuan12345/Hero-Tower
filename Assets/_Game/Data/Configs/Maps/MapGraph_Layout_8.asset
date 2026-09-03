@@ -13,181 +13,82 @@ MonoBehaviour:
   m_Name: MapGraph_Layout_8
   m_EditorClassIdentifier: 
   mapPrefabReference:
-    m_AssetGUID: 6f14902ccda9cf74a9781387e4d80ced
+    m_AssetGUID: 528a346bd8cea9d45a5c5c3e55c5fbb9
     m_SubObjectName: 
     m_SubObjectType: 
     m_EditorAssetChanged: 1
-  mapPrefabEditor: {fileID: 190410606707946832, guid: 6f14902ccda9cf74a9781387e4d80ced,
+  mapPrefabEditor: {fileID: 7561948572495554207, guid: 528a346bd8cea9d45a5c5c3e55c5fbb9,
     type: 3}
   nodes:
   - id: Node_1
-    localPosition: {x: 2.33, y: -22.91, z: 0}
+    localPosition: {x: -1.96, y: -13.92, z: 0}
     neighborIds:
-    - Node_3
     - Node_2
-    - Node_7
   - id: Node_7
-    localPosition: {x: 35.24, y: 7.54, z: 0}
-    neighborIds:
-    - Node_1
-    - Node_8
-  - id: Node_13
-    localPosition: {x: -3.71, y: 2.19, z: 0}
-    neighborIds:
-    - Node_2
-    - Node_5
-  - id: Node_6
-    localPosition: {x: 44.02, y: 0.03, z: 0}
-    neighborIds:
-    - Node_5
-    - Node_9
-  - id: Node_9
-    localPosition: {x: -6.06, y: -19.26, z: 0}
+    localPosition: {x: -2, y: 10.27, z: 0}
     neighborIds:
     - Node_6
-    - Node_12
-  - id: Node_5
-    localPosition: {x: 30.8, y: -8.58, z: 0}
+    - Node_8
+  - id: Node_6
+    localPosition: {x: 5.92, y: 6.3, z: 0}
     neighborIds:
-    - Node_2
+    - Node_5
+    - Node_7
+  - id: Node_9
+    localPosition: {x: -0.10000038, y: 7.65, z: 0}
+    neighborIds: []
+  - id: Node_5
+    localPosition: {x: -1.97, y: 2.38, z: 0}
+    neighborIds:
     - Node_4
-    - Node_13
     - Node_6
   - id: Node_2
-    localPosition: {x: 9.8, y: -19.34, z: 0}
+    localPosition: {x: 5.78, y: -9.85, z: 0}
     neighborIds:
-    - Node_3
     - Node_1
-    - Node_13
-    - Node_5
+    - Node_3
   - id: Node_4
-    localPosition: {x: 22.01, y: -12.88, z: 0}
+    localPosition: {x: 5.94, y: -1.58, z: 0}
     neighborIds:
     - Node_3
     - Node_5
-  - id: Node_12
-    localPosition: {x: -18, y: 1.03, z: 0}
-    neighborIds:
-    - Node_10
-    - Node_9
   - id: Node_8
-    localPosition: {x: -3.512, y: -6.556, z: 0}
+    localPosition: {x: 7.51, y: 18.33, z: 0}
     neighborIds:
     - Node_7
-    - Node_11
-    - Node_10
   - id: Node_3
-    localPosition: {x: 11.22, y: -10.5, z: 0}
+    localPosition: {x: -1.63, y: -5.41, z: 0}
     neighborIds:
-    - Node_1
     - Node_2
     - Node_4
-  - id: Node_17
-    localPosition: {x: 1.99, y: 25.61, z: 0}
-    neighborIds: []
-  - id: Node_11
-    localPosition: {x: -24.85, y: -6.14, z: 0}
-    neighborIds:
-    - Node_8
-  - id: Node_10
-    localPosition: {x: -14, y: -15.04, z: 0}
-    neighborIds:
-    - Node_8
-    - Node_12
-  - id: Node_16
-    localPosition: {x: 7.88, y: 15.98, z: 0}
-    neighborIds: []
-  - id: Node_14
-    localPosition: {x: 24.44, y: 2.21, z: 0}
-    neighborIds: []
-  - id: Node_15
-    localPosition: {x: 9.78, y: 7.24, z: 0}
-    neighborIds: []
-  - id: Node_20
-    localPosition: {x: 49.71, y: 8.34, z: 0}
-    neighborIds: []
-  - id: Node_18
-    localPosition: {x: -7.66, y: 33.4, z: 0}
-    neighborIds: []
-  - id: Node_19
-    localPosition: {x: 8.36, y: 33.08, z: 0}
-    neighborIds: []
   connections:
   - fromId: Node_1
-    toId: Node_3
+    toId: Node_2
     waypoints:
-    - {x: 7.5552645, y: -8.649534, z: 0}
+    - {x: -1.7415617, y: -9.639462, z: 0}
   - fromId: Node_2
     toId: Node_3
     waypoints:
-    - {x: 6.1434875, y: -4.3129396, z: 0}
-    - {x: 7.686466, y: -8.67717, z: 0}
-  - fromId: Node_2
-    toId: Node_1
-    waypoints:
-    - {x: 6.4811754, y: -4.443887, z: 0}
-  - fromId: Node_7
-    toId: Node_1
-    waypoints:
-    - {x: -7.860274, y: 0.24787492, z: 0}
-    - {x: -1.5097482, y: -10.767516, z: 0}
-  - fromId: Node_8
-    toId: Node_7
-    waypoints:
-    - {x: -18.430494, y: 5.240842, z: 0}
-    - {x: -14.721731, y: 0.31298637, z: 0}
-  - fromId: Node_11
-    toId: Node_8
-    waypoints:
-    - {x: -25.44769, y: 5.1840315, z: 0}
-  - fromId: Node_10
-    toId: Node_8
-    waypoints:
-    - {x: -25.028278, y: 8.515928, z: 0}
-    - {x: -25.514618, y: 5.238278, z: 0}
+    - {x: -1.754019, y: -9.501432, z: 0}
   - fromId: Node_3
     toId: Node_4
-    waypoints:
-    - {x: 14.792422, y: -8.278205, z: 0}
-    - {x: 20.803265, y: 1.8416891, z: 0}
-  - fromId: Node_2
-    toId: Node_13
-    waypoints:
-    - {x: -0.23844004, y: -0.051559925, z: 0}
-  - fromId: Node_2
+    waypoints: []
+  - fromId: Node_4
     toId: Node_5
     waypoints:
-    - {x: 6.322996, y: -4.1544347, z: 0}
-    - {x: 6.3292375, y: 0.33132982, z: 0}
+    - {x: -0.85026646, y: 2.6455379, z: 0}
   - fromId: Node_5
-    toId: Node_4
-    waypoints:
-    - {x: 18.830135, y: 8.201978, z: 0}
-    - {x: 22.997738, y: 3.1033225, z: 0}
-    - {x: 20.717834, y: 1.5962243, z: 0}
-  - fromId: Node_13
-    toId: Node_5
-    waypoints:
-    - {x: 0.41699558, y: -1.6786084, z: 0}
-    - {x: 3.838508, y: -2.1954713, z: 0}
-    - {x: 8.947617, y: 6.0285745, z: 0}
-  - fromId: Node_6
-    toId: Node_5
-    waypoints:
-    - {x: 5.50185, y: 15.082338, z: 0}
-  - fromId: Node_9
     toId: Node_6
     waypoints:
-    - {x: -7.0785403, y: 12.47535, z: 0}
-    - {x: -4.463329, y: 14.80304, z: 0}
-  - fromId: Node_10
-    toId: Node_12
+    - {x: -0.93124676, y: 2.7879887, z: 0}
+  - fromId: Node_6
+    toId: Node_7
     waypoints:
-    - {x: -24.869852, y: 8.6872, z: 0}
-    - {x: -26.427704, y: 11.376299, z: 0}
-    - {x: -23.022392, y: 14.160237, z: 0}
-  - fromId: Node_9
-    toId: Node_12
+    - {x: -1.08986, y: 10.709139, z: 0}
+  - fromId: Node_7
+    toId: Node_8
     waypoints:
-    - {x: -8.106233, y: 12.435882, z: 0}
+    - {x: -0.52677536, y: 10.7013445, z: 0}
+    - {x: 1.0410681, y: 14.254689, z: 0}
+    - {x: -4.556536, y: 18.496243, z: 0}
   enemyPool: []
