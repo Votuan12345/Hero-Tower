@@ -1,4 +1,6 @@
+using AppsFlyerSDK;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class NativeInterstitialObject : MonoBehaviour
@@ -20,17 +22,13 @@ public class NativeInterstitialObject : MonoBehaviour
     #region Init
 
     public void Init(string adId)
-
     {
-
         if (_isInitialized)
-
             return;
 
         if (string.IsNullOrWhiteSpace(adId))
 
         {
-
             Debug.LogWarning(
 
                 "[NativeInterstitial] Ad Unit ID is empty."
@@ -44,7 +42,6 @@ public class NativeInterstitialObject : MonoBehaviour
         _adId = adId;
 
         _bridge =
-
             new NativeInterstitialBridge(gameObject);
 
         RegisterCallbacks();
@@ -64,7 +61,6 @@ public class NativeInterstitialObject : MonoBehaviour
         }
 
         LoadAd();
-
     }
 
     private void RegisterCallbacks()
@@ -272,12 +268,26 @@ public class NativeInterstitialObject : MonoBehaviour
 
     public void OnNativeInterstitialPaid(string message)
     {
-        Debug.Log(
-            $"[NativeInterstitial] [{_adId}] Paid: {message}"
+        Debug.Log($"[NativeInterstitial] [{_adId}] Paid: {message}");
+
+        var data = JsonUtility.FromJson<ImpressionData>(message);
+
+        if (data == null || data.Revenue < 0 || data.Revenue >= 1)
+            return;
+
+        var additionalParams = new Dictionary<string, string>
+    {
+        { AdRevenueScheme.AD_TYPE, "Interstitial" }
+    };
+
+        var revenueData = new AFAdRevenueData(
+            "admob",
+            MediationNetwork.GoogleAdMob,
+            data.CountryCode,
+            data.Revenue
         );
 
-        // TODO:
-        // Parse impression/revenue data here if needed.
+        AppsFlyer.logAdRevenue(revenueData, additionalParams);
     }
 
     public void OnNativeInterstitialClick(string message)

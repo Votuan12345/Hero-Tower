@@ -167,3 +167,15 @@ public class IAPManager : Singleton<IAPManager>
         return product.metadata.localizedPriceString;
     }
 }
+
+
+[Serializable]
+public class ImpressionData
+{
+    public string AdFormat;
+    public string AdUnitIdentifier;
+    public string CountryCode;
+    public string NetworkName;
+    public string Placement;
+    public double Revenue;
+}

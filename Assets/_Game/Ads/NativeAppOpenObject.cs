@@ -1,4 +1,6 @@
+using AppsFlyerSDK;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class NativeAppOpenObject : MonoBehaviour
@@ -121,7 +123,30 @@ public sealed class NativeAppOpenObject : MonoBehaviour
         DelayLoadAd();
     }
 
-    public void OnNativeAppOpenPaid(string message) => Debug.Log($"[NativeAppOpen] [{_adId}] Paid: {message}");
+    public void OnNativeAppOpenPaid(string message)
+    {
+        Debug.Log($"[NativeAppOpen] [{_adId}] Paid: {message}");
+
+        var data = JsonUtility.FromJson<ImpressionData>(message);
+
+        if (data == null || data.Revenue < 0 || data.Revenue >= 1)
+            return;
+
+        var additionalParams = new Dictionary<string, string>
+    {
+        { AdRevenueScheme.AD_TYPE, "AppOpen" }
+    };
+
+        var revenueData = new AFAdRevenueData(
+            "admob",
+            MediationNetwork.GoogleAdMob,
+            data.CountryCode,
+            data.Revenue
+        );
+
+        AppsFlyer.logAdRevenue(revenueData, additionalParams);
+    }
+
     public void OnNativeAppOpenClick(string message) => Debug.Log($"[NativeAppOpen] [{_adId}] Clicked: {message}");
 
     private void RegisterCallbacks()
