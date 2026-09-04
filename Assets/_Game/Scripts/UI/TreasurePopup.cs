@@ -31,7 +31,11 @@ namespace HeroTower.UI
 
         private Action _onClosed;
         private CancellationTokenSource _cts;
-        private List<TreasurePrize> _prizes;
+
+        private TreasureDrawPool _drawPool;
+        private bool _isRvTierActive;
+        private bool _isFirstTimeScenario;
+        private bool _firstTimeBoosterGranted;
 
         private const int KeyGrantAmount = 3;
 
@@ -69,17 +73,18 @@ namespace HeroTower.UI
             if (!_isInit) Init();
 
             _onClosed = onClosed;
-            _prizes = treasurePool.PickRandom9();
+            _drawPool = treasurePool.BuildDrawPool();
+            _isRvTierActive = false;
+            _firstTimeBoosterGranted = false;
+            _isFirstTimeScenario = !(DataManager.Instance?.PlayerData.IsFirstTreasurePopupDone ?? true)
+                                   && _drawPool.HasAnyBooster;
             _revealedCount = 0;
             _isRevealing = false;
 
             continueButton.gameObject.SetActive(false);
 
-            for (int i = 0; i < slots.Count; i++)
-            {
-                var prize = i < _prizes.Count ? _prizes[i] : new TreasurePrize();
-                slots[i].Setup(prize, OnSlotTapped);
-            }
+            foreach (var s in slots)
+                s.Setup(OnSlotTapped);
 
             RefreshButtonState();
         }
@@ -122,10 +127,14 @@ namespace HeroTower.UI
 
             try
             {
+                bool isFreeTier = !_isRvTierActive;
+
                 if (!TrySpendTreasureKey())
                 {
-                    bool success = await RewardedAdsAwaiter.ShowAsync("REWARD_TREASURE_KEY", ct);
+                    isFreeTier = false;
+                    _isRvTierActive = true;
 
+                    bool success = await RewardedAdsAwaiter.ShowAsync("REWARD_TREASURE_KEY", ct);
                     if (!success)
                     {
                         RefreshButtonState();
@@ -141,10 +150,28 @@ namespace HeroTower.UI
                     }
                 }
 
+                var directive = TreasureDrawDirective.Normal;
+                if (_isFirstTimeScenario && isFreeTier)
+                {
+                    if (_firstTimeBoosterGranted)
+                        directive = TreasureDrawDirective.ForceCoin;
+                    else if (!(DataManager.Instance?.HasAnyKey() ?? false))
+                        directive = TreasureDrawDirective.ForceBooster; // last free-tier open, not granted yet
+                }
+
+                var tier = isFreeTier ? TreasureDrawTier.Free : TreasureDrawTier.RewardedAd;
+                var prize = treasurePool.DrawPrize(_drawPool, tier, directive);
+
+                if (_isFirstTimeScenario && isFreeTier && prize.IsBooster)
+                {
+                    _firstTimeBoosterGranted = true;
+                    DataManager.Instance?.SetFirstTreasurePopupDone();
+                }
+
                 AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxOpenChest);
 
-                await slot.RevealAsync(ct);
-                GrantPrize(slot.GetPrize());
+                await slot.RevealAsync(prize, ct);
+                GrantPrize(prize);
 
                 _revealedCount++;
 

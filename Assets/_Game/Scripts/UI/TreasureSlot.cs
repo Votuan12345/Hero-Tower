@@ -38,17 +38,15 @@ namespace HeroTower.UI
         {
             this.coinIcon = coinIcon;
         }
-        
-        public void Setup(TreasurePrize prize, Action<TreasureSlot> onTapped)
-        {
-            _prize      = prize;
-            IsRevealed  = false;
 
+        public void Setup(Action<TreasureSlot> onTapped)
+        {
+            _prize = null;
+            IsRevealed = false;
             chestIcon.transform.localScale = Vector3.one;
             chestObject.gameObject.SetActive(true);
             prizeRoot.SetActive(false);
             SetAdsVisible(false);
-
             button.interactable = true;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onTapped?.Invoke(this));
@@ -73,8 +71,9 @@ namespace HeroTower.UI
 
         public TreasurePrize GetPrize() => _prize;
 
-        public async UniTask RevealAsync(CancellationToken ct)
+        public async UniTask RevealAsync(TreasurePrize prize, CancellationToken ct)
         {
+            _prize = prize;
             button.interactable = false;
             SetAdsVisible(false);
             

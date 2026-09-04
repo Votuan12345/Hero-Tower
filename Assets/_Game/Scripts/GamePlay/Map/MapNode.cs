@@ -17,12 +17,14 @@ namespace HeroTower.Map
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
         private Collider2D _collider2D;
+        private CircleCollider2D _circleCollider;
         private bool _initialColliderEnabled;
         private const int SortingBaseOrder = 3000;
         private const int SortingYMultiplier = 100;
         private const int SortingEntityStep = 1;
         private const int SortingPlayerOffset = 10;
-        
+        private const float MaxColliderRadius = 10f;
+
         [ShowInInspector, ReadOnly]
         public bool IsVisited { get; private set; }
 
@@ -52,6 +54,7 @@ namespace HeroTower.Map
         private void Awake()
         {
             _collider2D = GetComponent<Collider2D>();
+            _circleCollider = _collider2D as CircleCollider2D;
             _initialColliderEnabled = _collider2D == null || _collider2D.enabled;
         }
 
@@ -130,6 +133,7 @@ namespace HeroTower.Map
             if(_entities.Count > 0)
                 EnableCollider();
 
+            RefreshColliderFit();
             RefreshPowerDisplay();
         }
 
@@ -139,6 +143,8 @@ namespace HeroTower.Map
             baseEntities.Remove(entity as BaseEntity);
             if (_entities.Count == 0)
                 DisableCollider();
+            else
+                RefreshColliderFit(); 
             RefreshPowerDisplay();
         }
 
@@ -160,6 +166,44 @@ namespace HeroTower.Map
         {
             if (_collider2D != null && _collider2D.enabled)
                 _collider2D.enabled = false;
+        }
+
+        private Vector2 GetEntityLocalCenter(BaseEntity entity)
+        {
+            var worldCenter = entity.transform.position + Vector3.up * entity.InteractionCenterOffsetY;
+            return (Vector2)transform.InverseTransformPoint(worldCenter);
+        }
+
+        private void RefreshColliderFit()
+        {
+            if (_circleCollider == null || baseEntities.Count == 0)
+                return;
+
+            var centerLocal = Vector2.zero;
+            var count = 0;
+
+            foreach (var entity in baseEntities)
+            {
+                if (entity == null || entity.InteractionRadius <= 0f) continue; 
+                centerLocal += GetEntityLocalCenter(entity);
+                count++;
+            }
+
+            if (count == 0) return;
+            centerLocal /= count;
+
+            var radius = 0f;
+            foreach (var entity in baseEntities)
+            {
+                if (entity == null || entity.InteractionRadius <= 0f) continue; 
+
+                var entityLocal = GetEntityLocalCenter(entity);
+                var reach = Vector2.Distance(centerLocal, entityLocal) + entity.InteractionRadius;
+                if (reach > radius) radius = reach;
+            }
+
+            _circleCollider.offset = centerLocal;
+            _circleCollider.radius = Mathf.Min(radius, MaxColliderRadius);
         }
 
         public void ResetRuntimeState()

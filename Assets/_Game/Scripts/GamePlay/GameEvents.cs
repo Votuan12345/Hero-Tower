@@ -132,4 +132,21 @@ namespace HeroTower.Events
     {
         public bool Active;
     }
+
+    public struct HackChangeLevel
+    {
+        public int LevelId;
+    }
+
+    public struct RemoveAdsPurchasedEvent { }
+
+    public struct VideoMeterTimeChangedEvent
+    {
+        public double SecondsRemaining;
+    }
+
+    public struct IAPPurchaseFailedEvent
+    {
+        public string ProductId;
+    }
 }

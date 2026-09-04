@@ -28,6 +28,10 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private HackPanel hackPanel;
     [SerializeField] private Button hackReentryButton;
 
+    [Header("Ads Offer")]
+    [SerializeField] private RemoveAdsOfferPopup removeAdsOfferPopup;
+    [SerializeField] private VideoMeterOfferPopup videoMeterOfferPopup;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
@@ -95,13 +99,13 @@ public class UIManager : Singleton<UIManager>
     }
 
     // ─── Popups ──────────────────────────────────────────────────────────────
-    public void ShowWinPopup(WinData data, Action onClosed = null)
+    public void ShowWinPopup(WinData data, Action onClosed = null, Action onShown = null)
     {
         winPopup.Setup(data, () =>
         {
             onClosed?.Invoke();
         });
-        winPopup.Show();
+        winPopup.Show(onShown);
     }
 
     public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
@@ -175,4 +179,19 @@ public class UIManager : Singleton<UIManager>
     }
 
     private void OnClickHackReentry() => ShowHackPanel();
+
+    public void ShowAdsOfferPopup(AdsOfferType type, Action onClosed = null)
+    {
+        switch (type)
+        {
+            case AdsOfferType.RemoveAds:
+                removeAdsOfferPopup?.Setup(onClosed);
+                removeAdsOfferPopup?.Show();
+                break;
+            case AdsOfferType.VideoMeter:
+                videoMeterOfferPopup?.Setup(onClosed);
+                videoMeterOfferPopup?.Show();
+                break;
+        }
+    }
 }

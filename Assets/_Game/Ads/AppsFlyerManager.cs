@@ -17,17 +17,10 @@ public class AppsFlyerManager : MonoBehaviour, IAppsFlyerConversionData
     }
     public void InitAppFlyer()
     {
-        Debug.LogError("InitAppFlyer Start");
         AppsFlyer.initSDK(_DevKey, _AppID, this);
-        Debug.LogError("initSDK done");
         AppsFlyer.setIsDebug(false);
-        Debug.LogError("setDebug done");
         //InitAppsFlyerPurchaseConnector();
-        //Debug.LogError("purchaseConnector done");
         AppsFlyer.startSDK();
-        Debug.LogError("startSDK done");
-
-        Debug.LogError("AppsFlye Initialized");
     }
     public void InitAppsFlyerPurchaseConnector()
     {

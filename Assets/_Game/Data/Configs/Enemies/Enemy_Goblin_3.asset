@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: Enemy_Goblin_3
   m_EditorClassIdentifier: 
   entityId: Goblin_3
-  audioProfileId: goblin
   displayName: Goblin
+  audioProfileId: goblin
   prefab: {fileID: 0}
   editorPrefab: {fileID: 302820790479220631, guid: 048f0c5535a7a57499360f78d1f1f9be,
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 6.5
+  interactionRadius: 5
+  interactionCenterOffsetY: 3
   powerTextOffsetY: 9
   divineSwordOffsetY: 9
   power: 1
@@ -32,8 +34,13 @@ MonoBehaviour:
   attackHitEvents:
   - delay: 0.33
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 8774136165687804946, guid: cfc1da5c208201c45ae34aae47061ffd,
       type: 3}

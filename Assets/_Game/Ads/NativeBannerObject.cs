@@ -1,4 +1,6 @@
+using AppsFlyerSDK;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class NativeBannerObject : MonoBehaviour
@@ -137,7 +139,30 @@ public sealed class NativeBannerObject : MonoBehaviour
         DelayLoadAd();
     }
 
-    public void OnNativeBannerPaid(string message) => Debug.Log($"[NativeBanner] [{_adId}] Paid: {message}");
+    public void OnNativeBannerPaid(string message)
+    {
+        Debug.Log($"[NativeBanner] Paid: {message}");
+
+        var data = JsonUtility.FromJson<ImpressionData>(message);
+
+        if (data == null || data.Revenue < 0 || data.Revenue >= 1)
+            return;
+
+        var additionalParams = new Dictionary<string, string>
+    {
+        { AdRevenueScheme.AD_TYPE, "Banner" }
+    };
+
+        var revenueData = new AFAdRevenueData(
+            "admob",
+            MediationNetwork.GoogleAdMob,
+            data.CountryCode,
+            data.Revenue
+        );
+
+        AppsFlyer.logAdRevenue(revenueData, additionalParams);
+    }
+
     public void OnNativeBannerClick(string message) => Debug.Log($"[NativeBanner] [{_adId}] Clicked: {message}");
 
     private void RegisterCallbacks()

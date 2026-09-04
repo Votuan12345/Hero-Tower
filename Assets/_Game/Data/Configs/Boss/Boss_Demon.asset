@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: Boss_Demon
   m_EditorClassIdentifier: 
   entityId: Boss_Demon
-  audioProfileId: default_enemy
   displayName: Boss Demon
+  audioProfileId: default_enemy
   prefab: {fileID: 0}
   editorPrefab: {fileID: 6025377995949624768, guid: 1431227934bb4e1438b848dd97c535df,
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 7.5
+  interactionRadius: 7
+  interactionCenterOffsetY: 7.98
   powerTextOffsetY: 19.29
   divineSwordOffsetY: 18
   power: 1
@@ -32,8 +34,13 @@ MonoBehaviour:
   attackHitEvents:
   - delay: 0.4
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 9151063567694104573, guid: 1b13a73b02ce5d541beaf7a77af9a500,
       type: 3}

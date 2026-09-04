@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: Enemy_Demon_Weakened Boss
   m_EditorClassIdentifier: 
   entityId: Demon_Weakened Boss
-  audioProfileId: default_enemy
   displayName: Demon Weakened Boss
+  audioProfileId: default_enemy
   prefab: {fileID: 0}
   editorPrefab: {fileID: 6016362130413392261, guid: 78437a85e9308be4698bc34b2943bbe0,
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 4.7
+  interactionRadius: 4.5
+  interactionCenterOffsetY: 3.54
   powerTextOffsetY: 9.59
   divineSwordOffsetY: 10
   power: 1
@@ -32,8 +34,13 @@ MonoBehaviour:
   attackHitEvents:
   - delay: 0.3
     playTargetHurt: 1
-    shakeCamera: 0
-    shakeForce: 0.35
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
   attackVFXs:
   - vfxPrefab: {fileID: 9151063567694104573, guid: 1b13a73b02ce5d541beaf7a77af9a500,
       type: 3}

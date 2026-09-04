@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Cysharp.Threading.Tasks;
 using HeroTower.Shared;
+using Cysharp.Text;
 
 namespace HeroTower.UI
 {
@@ -367,16 +368,27 @@ namespace HeroTower.UI
                 return;
 
             if (progressInfo.CurrentConfig != null)
-                UpdateObjective(progressInfo.CurrentConfig.levelType);
+                UpdateObjective(progressInfo.CurrentConfig.levelType, levelId);
         }
         
-        private void UpdateObjective(LevelType levelType)
+        private void UpdateObjective(LevelType levelType, int levelId)
         {
             if (objectiveViews == null)
                 return;
 
             foreach (var view in objectiveViews)
-                view?.SetVisible(view.LevelType == levelType);
+            {
+                if (view == null) continue;
+                if(view.LevelType == levelType)
+                {
+                    view.SetVisible(true);
+                    view.SetContentTxt(ZString.Concat("Level ", levelId + 1, ": ", view.ContentLevel));
+                }
+                else 
+                {
+                    view.SetVisible(false);
+                }
+            }    
         }
         
         private void SetObjectViewImmediate(RectTransform rect, Vector3 baseScale, bool visible)
@@ -523,13 +535,22 @@ namespace HeroTower.UI
         {
             [SerializeField] private LevelType levelType;
             [SerializeField] private GameObject root;
+            [SerializeField] private string contentLevel;
+            [SerializeField] private TextMeshProUGUI contentTxt;
 
             public LevelType LevelType => levelType;
+            public string ContentLevel => contentLevel;
 
             public void SetVisible(bool visible)
             {
                 if (root != null)
                     root.SetActive(visible);
+            }
+
+            public void SetContentTxt(string text)
+            {
+                if (contentTxt != null)
+                    contentTxt.SetText(text);
             }
         }
     }

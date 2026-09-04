@@ -18,7 +18,16 @@ public class PlayerData
     [SerializeField] private bool isAmbushTutorialDone;
     [SerializeField] private List<BoosterInventoryEntry> boosterInventory;
     [SerializeField] private int keyCollected;
-    
+    [SerializeField] private bool isFirstTreasurePopupDone;
+
+    [SerializeField] private bool hasRemoveAds;
+    [SerializeField] private string dailyAdsCounterDate;
+    [SerializeField] private int dailyInterstitialShownCount;
+    [SerializeField] private bool hasShownRemoveAdsOfferToday;
+    [SerializeField] private bool hasShownVideoMeterOfferToday;
+    [SerializeField] private int videoMeterAdsWatchedTowardBatch;
+    [SerializeField] private long videoMeterExpiryUtcTicks;
+
     public bool IsSoundOn
     {
         get => SoundVolume > 0f;
@@ -85,6 +94,28 @@ public class PlayerData
         set => isAmbushTutorialDone = value; 
     }
 
+    public bool IsFirstTreasurePopupDone
+    {
+        get => isFirstTreasurePopupDone;
+        set => isFirstTreasurePopupDone = value;
+    }
+
+    public bool HasRemoveAds => hasRemoveAds;
+    public int DailyInterstitialShownCount => dailyInterstitialShownCount;
+    public bool HasShownRemoveAdsOfferToday => hasShownRemoveAdsOfferToday;
+    public bool HasShownVideoMeterOfferToday => hasShownVideoMeterOfferToday;
+    public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
+
+    public double VideoMeterSecondsRemaining
+    {
+        get
+        {
+            if (videoMeterExpiryUtcTicks <= 0) return 0;
+            var remaining = new System.DateTime(videoMeterExpiryUtcTicks, System.DateTimeKind.Utc) - System.DateTime.UtcNow;
+            return remaining.TotalSeconds > 0 ? remaining.TotalSeconds : 0;
+        }
+    }
+
     public PlayerData()
     {
         isSoundOn = true;
@@ -100,6 +131,13 @@ public class PlayerData
         isAmbushTutorialDone = false;
         boosterInventory = new List<BoosterInventoryEntry>();
         keyCollected = 0;
+        hasRemoveAds = false;
+        dailyAdsCounterDate = string.Empty;
+        dailyInterstitialShownCount = 0;
+        hasShownRemoveAdsOfferToday = false;
+        hasShownVideoMeterOfferToday = false;
+        videoMeterAdsWatchedTowardBatch = 0;
+        videoMeterExpiryUtcTicks = 0;
     }
     
     public void SetCurrentLevel(int levelId)
@@ -176,5 +214,73 @@ public class PlayerData
         if (keyCollected < amount) return false;
         keyCollected -= amount;
         return true;
+    }
+
+    // ─── Ads Offer (Remove Ads / Video Meter) ───────────────────────────────
+    private const int VideoMeterAdsPerBatch = 3;
+    private const int VideoMeterMinutesPerBatch = 3;
+    private const int VideoMeterMaxMinutes = 12;
+
+    private void EnsureDailyAdsCounterIsCurrent()
+    {
+        var today = System.DateTime.Now.ToString("yyyy-MM-dd");
+        if (dailyAdsCounterDate == today) return;
+
+        dailyAdsCounterDate = today;
+        dailyInterstitialShownCount = 0;
+        hasShownRemoveAdsOfferToday = false;
+        hasShownVideoMeterOfferToday = false;
+        // videoMeterAdsWatchedTowardBatch is intentionally NOT reset here — persists across days.
+    }
+
+    public void SetRemoveAdsPurchased()
+    {
+        hasRemoveAds = true;
+    }
+
+    public int RegisterInterstitialShown()
+    {
+        EnsureDailyAdsCounterIsCurrent();
+        dailyInterstitialShownCount++;
+        return dailyInterstitialShownCount;
+    }
+
+    public void MarkRemoveAdsOfferShownToday()
+    {
+        EnsureDailyAdsCounterIsCurrent();
+        hasShownRemoveAdsOfferToday = true;
+    }
+
+    public void MarkVideoMeterOfferShownToday()
+    {
+        EnsureDailyAdsCounterIsCurrent();
+        hasShownVideoMeterOfferToday = true;
+    }
+
+    // Returns true if this watch just completed a batch of 3 and added time.
+    public bool RegisterVideoMeterAdWatched()
+    {
+        videoMeterAdsWatchedTowardBatch++;
+        if (videoMeterAdsWatchedTowardBatch < VideoMeterAdsPerBatch)
+            return false;
+
+        videoMeterAdsWatchedTowardBatch = 0;
+        ExtendVideoMeterMinutes(VideoMeterMinutesPerBatch);
+        return true;
+    }
+
+    private void ExtendVideoMeterMinutes(int minutes)
+    {
+        var now = System.DateTime.UtcNow;
+        var currentExpiry = videoMeterExpiryUtcTicks > 0
+            ? new System.DateTime(videoMeterExpiryUtcTicks, System.DateTimeKind.Utc)
+            : now;
+        var baseTime = currentExpiry > now ? currentExpiry : now;
+
+        var currentRemainingMinutes = (baseTime - now).TotalMinutes;
+        var allowedAddMinutes = Mathf.Max(0f, VideoMeterMaxMinutes - (float)currentRemainingMinutes);
+        var actualAddMinutes = Mathf.Min(minutes, allowedAddMinutes);
+
+        videoMeterExpiryUtcTicks = baseTime.AddMinutes(actualAddMinutes).Ticks;
     }
 }

@@ -79,6 +79,10 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         if (ManagerAds.ins.CanShowInter())
         {
             ManagerAds.ins.ShowInterside(placement);
+
+            var shownCount = DataManager.Instance?.RegisterInterstitialShownToday() ?? 0;
+            AdsOfferManager.Instance?.NotifyInterstitialShownCount(shownCount);
+
             canShowAds = false;
             StartCooldown().Forget();
         }

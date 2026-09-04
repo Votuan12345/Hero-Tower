@@ -1,4 +1,6 @@
-﻿using HeroTower.UI;
+﻿using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -118,6 +120,11 @@ public class HackPanel : PopupUI
         DataManager.Instance?.SetCurrentLevel(levelId);
         homePanelRef?.SetLevelTxt(levelId);
         RefreshHomeLevelInputValue();
+
+        EventBus<HackChangeLevel>.Raise(new HackChangeLevel
+        {
+            LevelId = levelId
+        });
     }
 
     // ─── Level: Game (đang chơi, nhảy/skip ngay lập tức) ──────────────────────

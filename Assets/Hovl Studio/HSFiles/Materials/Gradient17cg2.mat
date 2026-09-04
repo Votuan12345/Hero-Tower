@@ -38,6 +38,7 @@ Material:
   disabledShaderPasses:
   - DepthOnly
   - SHADOWCASTER
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -141,6 +142,7 @@ Material:
     - _DetailNormalMapScale: 1
     - _Distortionpower: 0.05
     - _DstBlend: 1
+    - _DstBlendAlpha: 1
     - _DstMode: 10
     - _Emission: 4
     - _Fresnelpower: 3
@@ -159,6 +161,7 @@ Material:
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 5
+    - _SrcBlendAlpha: 1
     - _SrcMode: 5
     - _Surface: 1
     - _Textureopacity: 0
@@ -181,6 +184,7 @@ Material:
     - _SpeedMainTexUVNoiseZW: {r: 0, g: 0, b: 0, a: 1.5}
     - _TintColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1
 --- !u!114 &1273074657984631138
 MonoBehaviour:
   m_ObjectHideFlags: 11
@@ -193,4 +197,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  version: 7
+  version: 10
