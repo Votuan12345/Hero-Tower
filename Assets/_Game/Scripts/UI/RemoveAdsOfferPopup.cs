@@ -40,7 +40,7 @@ namespace HeroTower.UI
             _onClosed = onClosed;
 
             var coinReward = IAPManager.Instance != null ? IAPManager.Instance.RemoveAdsBundleCoinReward : 0;
-            coinRewardText?.SetText(ZString.Concat("+", coinReward, "COINS"));
+            coinRewardText?.SetText(ZString.Concat("+", coinReward, " COINS"));
 
             var localizedPrice = IAPManager.Instance?.GetLocalizedPrice(IAPManager.RemoveAdsBundleProductId);
             priceText?.SetText(string.IsNullOrEmpty(localizedPrice) ? fallbackPriceText : localizedPrice);

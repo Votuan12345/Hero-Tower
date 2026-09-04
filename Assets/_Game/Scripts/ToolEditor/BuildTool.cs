@@ -46,6 +46,10 @@ public class BuildTool : EditorWindow
     private VerifyState managerAdsVerifyState  = VerifyState.None;
     private VerifyState gameManagerVerifyState = VerifyState.None;
 
+    // ─── Dirty-scene guard ────────────────────────────────────
+    private bool managerAdsSceneDirty = false;
+    private bool gameManagerSceneDirty = false;
+
     // Guard flag – prevents verify re-entry caused by CloseScene triggering a GUI repaint
     private bool isVerifying = false;
 
@@ -354,6 +358,8 @@ public class BuildTool : EditorWindow
         isVerifying = true;
         try
         {
+            managerAdsSceneDirty = false;
+
             if (!File.Exists(Path.Combine(Directory.GetCurrentDirectory(),
                              managerAdsScenePath.Replace('/', Path.DirectorySeparatorChar))))
             {
@@ -379,8 +385,9 @@ public class BuildTool : EditorWindow
                 found = go.GetComponentInChildren<ManagerAds>(true);
                 if (found != null) break;
             }
-            
-            bool isFound = (found != null); 
+
+            bool isFound = (found != null);
+            managerAdsSceneDirty = wasAlreadyOpen && scene.isDirty;
             if (!wasAlreadyOpen) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
             managerAdsVerifyState = isFound ? VerifyState.OK : VerifyState.Fail;
         }
@@ -393,6 +400,8 @@ public class BuildTool : EditorWindow
         isVerifying = true;
         try
         {
+            gameManagerSceneDirty = false;
+
             if (!File.Exists(Path.Combine(Directory.GetCurrentDirectory(),
                              gameManagerScenePath.Replace('/', Path.DirectorySeparatorChar))))
             {
@@ -420,7 +429,8 @@ public class BuildTool : EditorWindow
                 if (found != null) break;
             }
             
-            bool isFound = (found != null); 
+            bool isFound = (found != null);
+            gameManagerSceneDirty = wasAlreadyOpen && scene.isDirty;
             if (!wasAlreadyOpen) UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
             gameManagerVerifyState = isFound ? VerifyState.OK : VerifyState.Fail;
         }
@@ -583,58 +593,78 @@ public class BuildTool : EditorWindow
 
     private void BuildAPKRelease()
     {
+        var scenes = GetEnabledScenes();
+        if (scenes.Length == 0) { ShowError("No enabled scenes found in Build Settings.\nBuild cancelled."); return; }
+
+        if (!CheckPathsBeforeBuild(srNeeded: apk_debugEnabled)) return;
+        if (!ValidateKeystoreConfig()) return;
+
+        string path = PickSavePath(BuildFileName(false), "apk");
+        if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
+
         try
         {
-            if (!CheckPathsBeforeBuild(srNeeded: apk_debugEnabled)) return;
-
-            ApplyKeystorePasswords();
+            ApplyKeystoreConfig();
             ConfigureSRDebugger(apk_debugEnabled);
             SetManagerAdsIsMarketing(apk_isMarketing);
             SetGameManagerEnableLog(apk_debugEnabled);
 
-            EditorUserBuildSettings.development     = false;
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = path,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+
+            EditorUserBuildSettings.development = false;
             EditorUserBuildSettings.connectProfiler = false;
-            EditorUserBuildSettings.allowDebugging  = false;
-            EditorUserBuildSettings.buildAppBundle  = false;
+            EditorUserBuildSettings.allowDebugging = false;
+            EditorUserBuildSettings.buildAppBundle = false;
 
-            string path = PickSavePath(BuildFileName(false), "apk");
-            if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
-
-            HandleBuildReport(BuildPipeline.BuildPlayer(
-                GetEnabledScenes(), path, BuildTarget.Android, BuildOptions.None), path);
+            var report = BuildPipeline.BuildPlayer(options);
+            HandleBuildReport(report, path);
         }
         catch (System.Exception ex) { ShowError($"APK Release build failed:\n{ex.Message}"); }
+        finally
+        {
+            EditorUserBuildSettings.development = false;
+            EditorUserBuildSettings.connectProfiler = false;
+            EditorUserBuildSettings.allowDebugging = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+        }
     }
 
     private void BuildAABRelease()
     {
+        var scenes = GetEnabledScenes();
+        if (scenes.Length == 0) { ShowError("No enabled scenes found in Build Settings.\nBuild cancelled."); return; }
+
+        if (!CheckPathsBeforeBuild(srNeeded: false)) return;
+        if (!ValidateKeystoreConfig()) return;
+
+        string previewVersion = abb_bumpVersion
+            ? BumpPatchVersion(PlayerSettings.bundleVersion)
+            : PlayerSettings.bundleVersion;
+
+        string path = PickSavePath(BuildFileName(false, previewVersion), "aab");
+        if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
+
+        string oldVersion = PlayerSettings.bundleVersion;
+        int oldCode = PlayerSettings.Android.bundleVersionCode;
+        bool versionBumped = false;
+
         try
         {
-            if (!CheckPathsBeforeBuild(srNeeded: false)) return;
-
-            ApplyKeystorePasswords();
-
-            // Pick output path – dialog opens at buildOutputDir by default
-            string previewVersion = abb_bumpVersion 
-                ? BumpPatchVersion(PlayerSettings.bundleVersion) 
-                : PlayerSettings.bundleVersion;
-
-            string path = PickSavePath(BuildFileName(false, previewVersion), "aab");
-            
-            if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
-
-            // ── FIX 2: Save old version for rollback ──────────────────
-            string oldVersion  = PlayerSettings.bundleVersion;
-            int    oldCode     = PlayerSettings.Android.bundleVersionCode;
+            ApplyKeystoreConfig();
 
             if (abb_bumpVersion)
             {
-                string next = BumpPatchVersion(PlayerSettings.bundleVersion);
-                PlayerSettings.bundleVersion             = next;
+                string next = BumpPatchVersion(oldVersion);
+                PlayerSettings.bundleVersion = next;
                 PlayerSettings.Android.bundleVersionCode = oldCode + 1;
+                versionBumped = true;
                 LoadCurrentPlayerSettings();
-                // NOTE: abb_bumpVersion is intentionally NOT reset to false here.
-                // The toggle stays as-is so the user controls it explicitly.
                 Debug.Log($"[BuildTool] Version bumped → {next} / code {currentVersionCode}");
             }
 
@@ -642,63 +672,81 @@ public class BuildTool : EditorWindow
             SetManagerAdsIsMarketing(false);
             SetGameManagerEnableLog(false);
 
-            EditorUserBuildSettings.development     = false;
-            EditorUserBuildSettings.connectProfiler = false;
-            EditorUserBuildSettings.allowDebugging  = false;
-            EditorUserBuildSettings.buildAppBundle  = true;
-
-            var report = BuildPipeline.BuildPlayer(
-                GetEnabledScenes(), path, BuildTarget.Android, BuildOptions.None);
-
-            EditorUserBuildSettings.buildAppBundle = false;
-
-            // ── FIX 3: Rollback version if build failed ───────────────
-            if (report.summary.result != BuildResult.Succeeded)
+            var options = new BuildPlayerOptions
             {
-                PlayerSettings.bundleVersion             = oldVersion;
-                PlayerSettings.Android.bundleVersionCode = oldCode;
-                LoadCurrentPlayerSettings();
-                Debug.LogWarning($"[BuildTool] Build failed – version rolled back to {oldVersion} / code {oldCode}");
-            }
+                scenes = scenes,
+                locationPathName = path,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+
+            EditorUserBuildSettings.development = false;
+            EditorUserBuildSettings.connectProfiler = false;
+            EditorUserBuildSettings.allowDebugging = false;
+            EditorUserBuildSettings.buildAppBundle = true;
+
+            var report = BuildPipeline.BuildPlayer(options);
+
+            if (report.summary.result != BuildResult.Succeeded && versionBumped)
+                RollbackVersion(oldVersion, oldCode);
 
             HandleBuildReport(report, path);
         }
         catch (System.Exception ex)
         {
-            EditorUserBuildSettings.buildAppBundle = false;
+            if (versionBumped) RollbackVersion(oldVersion, oldCode);
             ShowError($"AAB Release build failed:\n{ex.Message}");
+        }
+        finally
+        {
+            EditorUserBuildSettings.development = false;
+            EditorUserBuildSettings.connectProfiler = false;
+            EditorUserBuildSettings.allowDebugging = false;
+            EditorUserBuildSettings.buildAppBundle = false;
         }
     }
 
     private void BuildAPKDev()
     {
+        var scenes = GetEnabledScenes();
+        if (scenes.Length == 0) { ShowError("No enabled scenes found in Build Settings.\nBuild cancelled."); return; }
+
+        if (!CheckPathsBeforeBuild(srNeeded: false)) return;
+
+        string path = PickSavePath(BuildFileName(true), "apk");
+        if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
+
         try
         {
-            if (!CheckPathsBeforeBuild(srNeeded: false)) return;
-
-            ApplyKeystorePasswords();
+            ApplyKeystorePasswords(); 
             ConfigureSRDebugger(false);
             SetManagerAdsIsMarketing(dev_isMarketing);
             SetGameManagerEnableLog(dev_enableLog);
 
-            EditorUserBuildSettings.development     = true;
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = path,
+                target = BuildTarget.Android,
+                options = BuildOptions.Development | BuildOptions.ConnectWithProfiler | BuildOptions.AllowDebugging
+            };
+
+            EditorUserBuildSettings.development = true;
             EditorUserBuildSettings.connectProfiler = true;
-            EditorUserBuildSettings.allowDebugging  = true;
-            EditorUserBuildSettings.buildAppBundle  = false;
+            EditorUserBuildSettings.allowDebugging = true;
+            EditorUserBuildSettings.buildAppBundle = false;
 
-            string path = PickSavePath(BuildFileName(true), "apk");
-            if (string.IsNullOrEmpty(path)) { ShowInfo("Build cancelled."); return; }
-
-            var report = BuildPipeline.BuildPlayer(GetEnabledScenes(), path, BuildTarget.Android,
-                BuildOptions.Development | BuildOptions.ConnectWithProfiler | BuildOptions.AllowDebugging);
-
-            EditorUserBuildSettings.development     = false;
-            EditorUserBuildSettings.connectProfiler = false;
-            EditorUserBuildSettings.allowDebugging  = false;
-
+            var report = BuildPipeline.BuildPlayer(options);
             HandleBuildReport(report, path);
         }
         catch (System.Exception ex) { ShowError($"APK Dev build failed:\n{ex.Message}"); }
+        finally
+        {
+            EditorUserBuildSettings.development = false;
+            EditorUserBuildSettings.connectProfiler = false;
+            EditorUserBuildSettings.allowDebugging = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+        }
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -710,6 +758,17 @@ public class BuildTool : EditorWindow
         VerifySRDebugger();
         VerifyManagerAds();
         VerifyGameManager();
+
+        if (managerAdsSceneDirty || gameManagerSceneDirty)
+        {
+            string dirtyMsg = "The following scene(s) have UNSAVED CHANGES:\n" +
+                (managerAdsSceneDirty ? $"• {managerAdsScenePath}\n" : "") +
+                (gameManagerSceneDirty ? $"• {gameManagerScenePath}\n" : "") +
+                "\nPlease save the scene(s) and try building again.";
+
+            EditorUtility.DisplayDialog("Build Tool – Unsaved Changes", dirtyMsg, "OK");
+            return false;
+        }
 
         var problems = new System.Text.StringBuilder();
 
@@ -753,6 +812,36 @@ public class BuildTool : EditorWindow
     }
 
     /// <summary>
+    /// Strict validation for Release/AAB builds. Automatically enables
+    /// useCustomKeystore if keystoreName/keyaliasName are valid.
+    /// Returns false and aborts the build with a dialog if any required value is missing.
+    /// </summary>
+    private bool ValidateKeystoreConfig()
+    {
+        if (string.IsNullOrEmpty(PlayerSettings.Android.keystoreName) ||
+            string.IsNullOrEmpty(PlayerSettings.Android.keyaliasName))
+        {
+            ShowError("Keystore is not fully configured (keystoreName/keystoreAliasName is empty).\n" +
+                      "Go to Player Settings > Android > Publishing Settings to configure it.");
+            return false;
+        }
+        if (string.IsNullOrEmpty(keystorePass) || string.IsNullOrEmpty(keyaliasPass))
+        {
+            ShowError("Keystore Password hoặc Key Alias Password đang để trống.");
+            return false;
+        }
+        return true;
+    }
+
+    private void ApplyKeystoreConfig()
+    {
+        PlayerSettings.Android.useCustomKeystore = true;
+        PlayerSettings.Android.keystorePass = keystorePass;
+        PlayerSettings.Android.keyaliasPass = keyaliasPass;
+        Debug.Log("[BuildTool] Keystore applied (useCustomKeystore = true).");
+    }
+
+    /// <summary>
     /// Configure SRDebugger settings via SerializedObject.
     /// SRDebugger v2.x: LoadingMode (0=Disabled,1=Automatic), DefaultTriggerMode (0=Off,1=Standard)
     /// SRDebugger v1.x: TriggerMode (0=Standard,1=Off), EnableTrigger (bool)
@@ -784,25 +873,40 @@ public class BuildTool : EditorWindow
         //                    false = Disabled
         // _triggerEnableMode (TriggerEnableModes enum):
         //   0 = Enabled  |  2 = Off
-        TrySetBool(so, "_isEnabled",          enable);
-        TrySetEnum(so, "_triggerEnableMode",  enable ? 0 : 2);
+        bool okBool = TrySetBool(so, "_isEnabled", enable);
+        bool okEnum = TrySetEnum(so, "_triggerEnableMode", enable ? 0 : 2);
 
         so.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
 
-        Debug.Log($"[BuildTool] SRDebugger → {(enable ? "Automatic / Enabled" : "Disabled / Off")}");
+        if (okBool || okEnum)
+            Debug.Log($"[BuildTool] SRDebugger → {(enable ? "Automatic / Enabled" : "Disabled / Off")}");
+        else
+            Debug.LogWarning("[BuildTool] SRDebugger: no known property found — nothing was applied.");
     }
 
-    private void TrySetEnum(SerializedObject so, string propName, int value)
+    private bool TrySetEnum(SerializedObject so, string propName, int value)
     {
         var prop = so.FindProperty(propName);
-        if (prop != null) prop.enumValueIndex = value;
-    }
+        if (prop == null)
+        {
+            Debug.LogWarning($"[BuildTool] SRDebugger property '{propName}' not found – skipping.");
+            return false;
+        }
+        prop.enumValueIndex = value;
+        return true;
+    }                                                       
 
-    private void TrySetBool(SerializedObject so, string propName, bool value)
+    private bool TrySetBool(SerializedObject so, string propName, bool value)
     {
         var prop = so.FindProperty(propName);
-        if (prop != null) prop.boolValue = value;
+        if (prop == null)
+        {
+            Debug.LogWarning($"[BuildTool] SRDebugger property '{propName}' not found – skipping.");
+            return false;
+        }
+        prop.boolValue = value;
+        return true;
     }
 
     /// <summary>Open managerAdsScenePath additively, set isMarketing, save and close.</summary>
@@ -993,6 +1097,14 @@ public class BuildTool : EditorWindow
         if (int.TryParse(parts[parts.Length - 1], out int patch))
             parts[parts.Length - 1] = (patch + 1).ToString();
         return string.Join(".", parts);
+    }
+
+    private void RollbackVersion(string oldVersion, int oldCode)
+    {
+        PlayerSettings.bundleVersion = oldVersion;
+        PlayerSettings.Android.bundleVersionCode = oldCode;
+        LoadCurrentPlayerSettings();
+        Debug.LogWarning($"[BuildTool] Version rolled back to {oldVersion} / code {oldCode}");
     }
 
     private static void ShowError(string message)
