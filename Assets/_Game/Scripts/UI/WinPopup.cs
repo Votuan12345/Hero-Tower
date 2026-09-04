@@ -172,7 +172,6 @@ namespace HeroTower.UI
 
             if (ManagerAds.ins == null)
             {
-                _canClick = false;
                 GameLogger.Log("Ads Manager Is Missing");
                 return;
             }
