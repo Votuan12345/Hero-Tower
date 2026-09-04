@@ -2859,15 +2859,15 @@ RectTransform:
   m_GameObject: {fileID: 104062270}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 239176447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -77.7, y: -4.1}
-  m_SizeDelta: {x: 60.185, y: -17.9724}
+  m_AnchoredPosition: {x: -70, y: -2.3}
+  m_SizeDelta: {x: 60, y: -4.6}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &104062272
 MonoBehaviour:
@@ -12386,10 +12386,16 @@ MonoBehaviour:
   objectiveViews:
   - levelType: 0
     root: {fileID: 797347622}
+    contentLevel: Find the treasure
+    contentTxt: {fileID: 1888879181}
   - levelType: 2
     root: {fileID: 1945902562}
+    contentLevel: Kill the boss
+    contentTxt: {fileID: 890924949}
   - levelType: 1
     root: {fileID: 239176446}
+    contentLevel: Save the priness
+    contentTxt: {fileID: 1098966024}
   countdownText: {fileID: 600473054}
   countdownRoot: {fileID: 2131418356}
   countdownTickInterval: 1
@@ -13270,7 +13276,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -16254,8 +16260,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -110.5, y: -2.300025}
-  m_SizeDelta: {x: 60, y: -4.60005}
+  m_AnchoredPosition: {x: -126, y: -2.2999992}
+  m_SizeDelta: {x: 60, y: -4.6}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &760778029
 MonoBehaviour:
@@ -18226,10 +18232,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1945902563}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -77.1, y: 0}
-  m_SizeDelta: {x: 330.8232, y: 74}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 284, y: 0}
+  m_SizeDelta: {x: 405.7331, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &890924949
 MonoBehaviour:
@@ -18251,7 +18257,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Kill the boss
+  m_text: 'Level 1: Kill the boss'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c2826c3635c9d41428344486c6833490, type: 2}
   m_sharedMaterial: {fileID: -4867530295369039637, guid: c2826c3635c9d41428344486c6833490,
@@ -18282,11 +18288,11 @@ MonoBehaviour:
   m_fontSize: 40
   m_fontSizeBase: 40
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 40
   m_fontStyle: 0
-  m_HorizontalAlignment: 4
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -18302,7 +18308,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -22110,10 +22116,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 239176447}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -58.9, y: 0}
-  m_SizeDelta: {x: 354.95, y: 74}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 286.35776, y: 0}
+  m_SizeDelta: {x: 484.9178, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1098966024
 MonoBehaviour:
@@ -22135,7 +22141,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Save the priness
+  m_text: 'Level 1: Save the priness'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c2826c3635c9d41428344486c6833490, type: 2}
   m_sharedMaterial: {fileID: -4867530295369039637, guid: c2826c3635c9d41428344486c6833490,
@@ -22166,11 +22172,11 @@ MonoBehaviour:
   m_fontSize: 40
   m_fontSizeBase: 40
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 40
   m_fontStyle: 0
-  m_HorizontalAlignment: 4
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -22186,7 +22192,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -28164,7 +28170,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: -249}
-  m_SizeDelta: {x: 480, y: 148}
+  m_SizeDelta: {x: 650, y: 148}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1446178121
 MonoBehaviour:
@@ -28187,7 +28193,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 21300000, guid: 3b9fe6b62738c584bb29c9a3292e4af1, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -31551,7 +31557,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -73.2, y: -2.3}
+  m_AnchoredPosition: {x: -70, y: -2.3}
   m_SizeDelta: {x: 60, y: -4.6}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1651847314
@@ -35180,10 +35186,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 797347623}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -55.2, y: 0}
-  m_SizeDelta: {x: 361.9812, y: 74}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 286.35776, y: 0}
+  m_SizeDelta: {x: 484.9178, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1888879181
 MonoBehaviour:
@@ -35205,7 +35211,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Find the treasure
+  m_text: 'Level 1: Find the treasure'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c2826c3635c9d41428344486c6833490, type: 2}
   m_sharedMaterial: {fileID: -4867530295369039637, guid: c2826c3635c9d41428344486c6833490,
@@ -35236,11 +35242,11 @@ MonoBehaviour:
   m_fontSize: 40
   m_fontSizeBase: 40
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 40
   m_fontStyle: 0
-  m_HorizontalAlignment: 4
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -35256,7 +35262,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -40045,7 +40051,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
