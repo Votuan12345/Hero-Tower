@@ -7,6 +7,7 @@ using HeroTower.Map;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using HeroTower.Shared;
+using Cysharp.Text;
 
 namespace HeroTower.Entities
 {
@@ -76,7 +77,19 @@ namespace HeroTower.Entities
             }
             else await UniTask.Delay(TimeSpan.FromSeconds(roarDuration), cancellationToken: ct);
         }
-        
+
+        protected override void UpdateCurrentPowerText()
+        {
+            if (powerDisplay == null) return;
+
+            if (Power <= 0) powerDisplay.Show(string.Empty);
+            else if (Power < 10) powerDisplay.Show(ZString.Concat(" ", Power));
+            else
+            {
+                powerDisplay.Show(Power.ToString());
+            }
+        }
+
         [Button("Test Play Roar")]
         private void TestPlayRoar()
         {

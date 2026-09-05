@@ -49,6 +49,9 @@ SpriteRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 0
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -137,6 +140,11 @@ PrefabInstance:
       propertyPath: m_HorizontalAlignment
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 961200606754025136, guid: 4b6691a565b07784099046d9bdcb0a4b,
+        type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 1026250492564660066, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_Sprite
@@ -221,12 +229,12 @@ PrefabInstance:
     - target: {fileID: 5695633657655012332, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_SizeDelta.x
-      value: 5
+      value: 5.0764
       objectReference: {fileID: 0}
     - target: {fileID: 5695633657655012332, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 1.4
+      value: 1.3618
       objectReference: {fileID: 0}
     - target: {fileID: 8452278742099510567, guid: 4b6691a565b07784099046d9bdcb0a4b,
         type: 3}
