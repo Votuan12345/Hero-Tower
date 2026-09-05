@@ -1877,8 +1877,8 @@ namespace HeroTower.Editor
                     EditorUtility.SetDirty(_levelConfig);
                     Repaint();
                 });
-                
-                if (nextData is not TeleportGateDataSO)  
+
+                if (nextData is not TeleportGateDataSO and not EndRoomDataSO)
                 {
                     nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 }
@@ -1913,8 +1913,7 @@ namespace HeroTower.Editor
                 nextOffset = EditorGUILayout.Vector2Field("Offset", nextOffset);
                 if (nextData is EndRoomDataSO endRoomData)
                 {
-                    var coinReward = nextPowerOverride >= 0 ? nextPowerOverride : endRoomData.coinReward;
-                    EditorGUILayout.LabelField("Coin Reward", coinReward.ToString(), EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField("Coin Reward", endRoomData.GetTotalCoinReward().ToString(), EditorStyles.miniLabel);
                 }
                 else if (nextData is TeleportGateDataSO gateDataForLabel) 
                 {

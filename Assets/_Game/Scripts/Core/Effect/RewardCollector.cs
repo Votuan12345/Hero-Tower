@@ -116,6 +116,7 @@ public class RewardCollector : MonoBehaviour
         {
             CleanupActiveRewards();
             Debug.Log("CollectRewards cancelled");
+            throw;
         }
         catch (Exception ex)
         {

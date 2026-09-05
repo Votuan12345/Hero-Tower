@@ -23,39 +23,38 @@ namespace HeroTower.Entities
 
         [Header("Coin Fly")]
         [SerializeField] private Transform coinFlySpawnPoint;
-        
-        private readonly List<RewardRoomRewardEntry> _coinRewardViewData = new()
-        {
-            new RewardRoomRewardEntry
-            {
-                rewardType = RewardRoomRewardType.Coin,
-                value = 0
-            }
-        };
 
-        private int _coinReward;
+        private EndRoomDataSO _endRoomData;
 
         public override EntityType EntityType => EntityType.EndRoom;
         public override int Power => 0;
-        public int CoinReward => _coinReward;
+        public IReadOnlyList<RewardRoomRewardEntry> Rewards =>
+            _endRoomData != null && _endRoomData.rewards != null
+            ? _endRoomData.rewards
+            : System.Array.Empty<RewardRoomRewardEntry>();
         public Vector3 AmbushSpawnOffset => ambushSpawnOffset;
         
         public bool IsFaceRight => model != null && model.localScale.x < 0;
         public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
-        
-        public void Initialize(EndRoomDataSO data, MapNode node, int coinRewardOverride = -1, float stopOffsetOverride = -1f)
+
+        public void Initialize(EndRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
             base.Initialize(data, stopOffsetOverride);
-            _coinReward = coinRewardOverride >= 10 ? coinRewardOverride : data.coinReward;
-            
-            _coinRewardViewData[0].value = _coinReward;
+            _endRoomData = data;
+
             visual?.ResetVisual();
             MapController.Current?.RegisterEntity(node, this);
             chestAnimator?.Init();
             HideAmbushVfx();
         }
 
-        public async UniTask PlayOpenAsync(CancellationToken ct)
+        public UniTask PlayOpenAsync(CancellationToken ct) => PlayOpenAsync(Rewards, ct);
+
+        public async UniTask PlayOpenAsync(
+            IReadOnlyList<RewardRoomRewardEntry> rewards,
+            CancellationToken ct,
+            System.Action<RewardRoomRewardEntry> onRewardShown = null,
+            System.Action<RewardRoomRewardEntry> onRewardHidden = null)
         {
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
             ShowLocationTag(false);
@@ -65,10 +64,10 @@ namespace HeroTower.Entities
                 chestAnimator.ShowVfxOpenChest(true);
                 await chestAnimator.PlayOpenAsync(ct);
             }
-            
+
             if (visual != null)
             {
-                await visual.PlayOpenAsync(_coinRewardViewData, ct);
+                await visual.PlayOpenAsync(rewards, ct, onRewardShown, onRewardHidden);
                 chestAnimator.ShowVfxOpenChest(false);
                 return;
             }
@@ -76,7 +75,7 @@ namespace HeroTower.Entities
             if (openDelay > 0f)
                 await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
         }
-        
+
         public void ResetCutsceneVisual()
         {
             chestAnimator?.Init();   

@@ -525,9 +525,6 @@ public sealed class GameManager : Singleton<GameManager>
             var uiPosition = WorldToUiPosition(worldSpawnPosition);
             await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, amount, coinRewardPrefab, uiPosition, ct);
         }
-        catch (OperationCanceledException)
-        {
-        }
         finally
         {
             rewardCollector.OnRewardCollected -= OnCoinLanded;

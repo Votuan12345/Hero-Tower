@@ -75,8 +75,8 @@ namespace HeroTower.Map
             {
                 if (entity == null) continue;
 
-                var entityBaseOrder = GetWorldSortingOrder(entity.transform.position);
-                if (entityBaseOrder == playerBaseOrder)
+                var entityCenterY = entity.transform.position.y + entity.InteractionCenterOffsetY;
+                if (Mathf.Abs(playerPosition.y - entityCenterY) <= entity.SortingOverlapRangeY)
                     playerOrder = Mathf.Max(playerOrder, entity.CurrentSortingOrder + SortingPlayerOffset);
             }
 

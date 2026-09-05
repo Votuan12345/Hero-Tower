@@ -72,10 +72,10 @@ namespace HeroTower.Level
         }
         
         public EndRoomEntity SpawnEndRoom(EndRoomDataSO data, MapNode node, Vector3 spawnPos,
-            bool faceRight, int coinRewardOverride = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
+            bool faceRight, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
             var entity = GetEntity<EndRoomEntity>(data, spawnPos, faceRight);
-            entity?.Initialize(data, node, coinRewardOverride, stopOffsetOverride);
+            entity?.Initialize(data, node, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity));
             return entity;
         }
