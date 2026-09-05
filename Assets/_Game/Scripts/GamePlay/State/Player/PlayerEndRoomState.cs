@@ -38,6 +38,9 @@ namespace HeroTower.Player
 
                 if (endRoom != null)
                 {
+                    var openDirection = GetOppositeOpenDirection(
+                        endRoom.transform.position, player.transform.position, endRoom.IsFaceRight);
+
                     var visibleRewards = BuildVisibleRewards(endRoom.Rewards);
                     var coinAmount = 0;
                     var nodeId = _targetNode.NodeId;
@@ -68,15 +71,15 @@ namespace HeroTower.Player
                     }
 
                     await endRoom.PlayOpenAsync(
-                        visibleRewards,
-                        ct,
-                        onRewardShown: _ => AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxGetPoint),
-                        onRewardHidden: _ =>
-                        {
-                            if (applyIndex < visibleRewards.Count)
-                                ApplyRevealedReward(visibleRewards[applyIndex++]);
-                        });
-
+                           openDirection,
+                           visibleRewards,
+                           ct,
+                           onRewardShown: _ => AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxGetPoint),
+                           onRewardHidden: _ =>
+                           {
+                               if (applyIndex < visibleRewards.Count)
+                                   ApplyRevealedReward(visibleRewards[applyIndex++]);
+                           });
                     while (applyIndex < visibleRewards.Count)
                         ApplyRevealedReward(visibleRewards[applyIndex++]);
 
@@ -120,6 +123,25 @@ namespace HeroTower.Player
             }
 
             return result;
+        }
+
+        private static ChestOpenDirection GetOppositeOpenDirection(
+            Vector3 chestPosition, Vector3 playerPosition, bool isModelMirrored)
+        {
+            var delta = playerPosition - chestPosition;
+
+            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y))
+            {
+                var direction = delta.x >= 0f ? ChestOpenDirection.Left : ChestOpenDirection.Right;
+                return isModelMirrored ? Flip(direction) : direction;
+            }
+
+            return delta.y >= 0f ? ChestOpenDirection.Down : ChestOpenDirection.Up;
+        }
+
+        private static ChestOpenDirection Flip(ChestOpenDirection direction)
+        {
+            return direction == ChestOpenDirection.Left ? ChestOpenDirection.Right : ChestOpenDirection.Left;
         }
     }
 }

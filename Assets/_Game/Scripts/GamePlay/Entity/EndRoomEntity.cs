@@ -48,9 +48,11 @@ namespace HeroTower.Entities
             HideAmbushVfx();
         }
 
-        public UniTask PlayOpenAsync(CancellationToken ct) => PlayOpenAsync(Rewards, ct);
+        public UniTask PlayOpenAsync(ChestOpenDirection direction, CancellationToken ct)
+            => PlayOpenAsync(direction, Rewards, ct);
 
         public async UniTask PlayOpenAsync(
+            ChestOpenDirection direction,
             IReadOnlyList<RewardRoomRewardEntry> rewards,
             CancellationToken ct,
             System.Action<RewardRoomRewardEntry> onRewardShown = null,
@@ -62,7 +64,7 @@ namespace HeroTower.Entities
             if (chestAnimator != null)
             {
                 chestAnimator.ShowVfxOpenChest(true);
-                await chestAnimator.PlayOpenAsync(ct);
+                await chestAnimator.PlayOpenAsync(direction, ct);
             }
 
             if (visual != null)
