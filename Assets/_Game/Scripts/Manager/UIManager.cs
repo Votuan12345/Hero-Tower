@@ -23,6 +23,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private CurrencyDisplay currencyDisplay;
     [SerializeField] private KeyDisplay keyDisplay;
     [SerializeField] private RewardCollector rewardCollector;
+    [SerializeField] private ThemeProgressBar loadingThemeProgressBar;
 
     [Header("Hack Panel")]
     [SerializeField] private HackPanel hackPanel;
@@ -136,11 +137,17 @@ public class UIManager : Singleton<UIManager>
         settingPopup.Show();
     }
 
-    public void ShowLoadingLevel()
+    public void ShowLoadingLevel(int levelId)
     {
-        if(loadingLevel == null) return;
-        
+        if (loadingLevel == null) return;
+
         loadingLevel.SetActive(true);
+
+        if (loadingThemeProgressBar != null)
+        {
+            loadingThemeProgressBar.Refresh(levelId);
+            loadingThemeProgressBar.EnterProgressTween();
+        }
     }
 
     public void HideLoadingLevel()

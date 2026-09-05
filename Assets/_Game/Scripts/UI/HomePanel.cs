@@ -21,7 +21,9 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform avatar;
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
+        [SerializeField] private RectTransform parentButton;
         [SerializeField] private RectTransform setting;
+        [SerializeField] private RectTransform removeAdsRect;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
         [SerializeField] private ThemeProgressBar themeProgressBar;
@@ -39,6 +41,8 @@ namespace HeroTower.UI
         [SerializeField] private float endXPosAvatar = 108f;
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
+        [SerializeField] private float startXPosRemoveAds = 110f;
+        [SerializeField] private float endXPosRemoveAds = -74f;
 
         [Header("Marketing Hack")]
         [SerializeField] private Button hiddenUIButton;
@@ -185,14 +189,17 @@ namespace HeroTower.UI
             canvasGroup.interactable = false;
             avatar.anchoredPosition = new Vector2(startXPosAvatar, avatar.anchoredPosition.y);
             setting.anchoredPosition = new Vector2(startXPosSetting,  avatar.anchoredPosition.y);
-            startButton.transform.localScale = Vector3.one * 0.7f;
+            removeAdsRect.anchoredPosition = new Vector2(startXPosRemoveAds, removeAdsRect.anchoredPosition.y);
+
+            parentButton.localScale = Vector3.one * 0.7f;
             themeProgressBar.transform.localScale = new Vector3(0.01f, 1f, 1f);
             themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
             
             _sequence.AppendInterval(0.35f)
                 .Append(avatar.DOAnchorPosX(endXPosAvatar, duration).SetEase(Ease.OutSine))
                 .Join(setting.DOAnchorPosX(endXPosSetting, duration).SetEase(Ease.OutSine))
-                .Join(startButton.transform.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
+                .Join(removeAdsRect.DOAnchorPosX(endXPosRemoveAds, duration).SetEase(Ease.OutSine))
+                .Join(parentButton.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
                 .Join(themeProgressBar.transform.DOScaleX(1f, duration).SetEase(Ease.OutBack))
                 .OnComplete(() =>
                 {

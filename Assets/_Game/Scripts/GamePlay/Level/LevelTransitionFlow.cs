@@ -43,7 +43,7 @@ namespace HeroTower.Level
             flowToken.ThrowIfCancellationRequested();
 
             ShowGameplayForLevelLoad();
-            ui.ShowLoadingLevel();
+            ui.ShowLoadingLevel(levelId);
 
             if (fadeUI != null)
                 await fadeUI.FadeOutAsync(duration: LoadingFadeDuration);

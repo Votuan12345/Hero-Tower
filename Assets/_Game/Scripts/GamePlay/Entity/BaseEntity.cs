@@ -71,6 +71,7 @@ namespace HeroTower.Entities
         public virtual Vector3 GetAttackTargetPosition() => transform.position + Vector3.up * ((GetDisplayHeight() / 2f) - 0.25f);
         public float InteractionRadius => _data != null ? _data.interactionRadius : 0f;
         public float InteractionCenterOffsetY => _data != null ? _data.interactionCenterOffsetY : 0f;
+        public float SortingOverlapRangeY => _data != null ? _data.sortingOverlapRangeY : 0.5f;
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
     
         // ─── State ───────────────────────────────────────────────────────────────

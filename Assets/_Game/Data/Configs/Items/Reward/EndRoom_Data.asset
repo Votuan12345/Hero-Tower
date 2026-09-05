@@ -15,13 +15,22 @@ MonoBehaviour:
   entityId: EndRoom
   displayName: EndRoom
   audioProfileId: default_enemy
-  prefab: {fileID: 3371408446730663794, guid: c0e96626739cff14ca4ee110868631cf, type: 3}
+  prefab: {fileID: 7267875359636606090, guid: c0e96626739cff14ca4ee110868631cf, type: 3}
   editorPrefab: {fileID: 0}
   icon: {fileID: 0}
   isBlocked: 1
   stopOffset: 3.5
   interactionRadius: 4
   interactionCenterOffsetY: 2
+  sortingOverlapRangeY: 2
   powerTextOffsetY: 7
   divineSwordOffsetY: 9
-  coinReward: 100
+  rewards:
+  - rewardType: 1
+    itemData: {fileID: 0}
+    powerMode: 0
+    value: 1
+  - rewardType: 0
+    itemData: {fileID: 0}
+    powerMode: 0
+    value: 200

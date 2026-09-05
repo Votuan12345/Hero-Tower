@@ -416,7 +416,7 @@ namespace HeroTower.Level
                                                 entry.GetEffectiveItemType(), spawnIndex, entry.requireRewardedAd),
                 PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex, entry.GetEffectiveStopOffset()),
-                EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, entry.powerOverride, spawnIndex, entry.GetEffectiveStopOffset()),
+                EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 RewardRoomDataSO rewardRoom => _spawner.SpawnRewardRoom(rewardRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), 
                                                 entry.teleportOffset, spawnIndex, entry.GetEffectiveStopOffset()),

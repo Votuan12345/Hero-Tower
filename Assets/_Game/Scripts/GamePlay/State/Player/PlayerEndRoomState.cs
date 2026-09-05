@@ -1,12 +1,14 @@
-﻿using System;
-using System.Linq;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using UnityEngine;
 
 namespace HeroTower.Player
 {
@@ -29,28 +31,95 @@ namespace HeroTower.Player
             try
             {
                 player.SpineAnimator.PlayIdle();
-                
+
                 var endRoom = _targetNode.Entities
                     .OfType<EndRoomEntity>()
                     .FirstOrDefault();
-                
+
                 if (endRoom != null)
                 {
-                    await endRoom.PlayOpenAsync(ct);
+                    var visibleRewards = BuildVisibleRewards(endRoom.Rewards);
+                    var coinAmount = 0;
+                    var nodeId = _targetNode.NodeId;
+                    var applyIndex = 0;
 
-                    if (endRoom.CoinReward > 0)
+                    void ApplyRevealedReward(RewardRoomRewardEntry reward)
                     {
-                        await GameManager.Instance.PlayCoinRewardFlyAsync(
-                            endRoom.CoinReward, endRoom.CoinFlyWorldPosition, ct);
+                        if (reward == null) return;
+
+                        switch (reward.rewardType)
+                        {
+                            case RewardRoomRewardType.Coin:
+                                coinAmount = Mathf.Max(0, reward.value);
+                                break;
+                            case RewardRoomRewardType.Key:
+                                EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
+                                {
+                                    ItemType = ItemType.Key,
+                                    Value = Mathf.Max(0, reward.value),
+                                    NodeId = nodeId
+                                });
+                                break;
+                            default:
+                                GameLogger.LogWarning(
+                                    $"[EndRoom] Reward type '{reward.rewardType}' chưa được hỗ trợ ở EndRoom — bỏ qua.");
+                                break;
+                        }
                     }
+
+                    await endRoom.PlayOpenAsync(
+                        visibleRewards,
+                        ct,
+                        onRewardShown: _ => AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxGetPoint),
+                        onRewardHidden: _ =>
+                        {
+                            if (applyIndex < visibleRewards.Count)
+                                ApplyRevealedReward(visibleRewards[applyIndex++]);
+                        });
+
+                    while (applyIndex < visibleRewards.Count)
+                        ApplyRevealedReward(visibleRewards[applyIndex++]);
+
+                    if (coinAmount > 0)
+                        await GameManager.Instance.PlayCoinRewardFlyAsync(coinAmount, endRoom.CoinFlyWorldPosition, ct);
                 }
-                
+
                 EventBus<EndRoomRescuedEvent>.Raise(new EndRoomRescuedEvent
                 {
                     NodeId = _targetNode.NodeId
                 });
             }
             catch (OperationCanceledException) { }
+        }
+
+        private static List<RewardRoomRewardEntry> BuildVisibleRewards(IReadOnlyList<RewardRoomRewardEntry> rewards)
+        {
+            var result = new List<RewardRoomRewardEntry>();
+            var mergedCoinValue = 0;
+
+            foreach (var reward in rewards)
+            {
+                if (reward == null) continue;
+
+                if (reward.rewardType == RewardRoomRewardType.Coin)
+                {
+                    mergedCoinValue += Mathf.Max(0, reward.value);
+                    continue;
+                }
+
+                result.Add(reward);
+            }
+
+            if (mergedCoinValue > 0)
+            {
+                result.Add(new RewardRoomRewardEntry
+                {
+                    rewardType = RewardRoomRewardType.Coin,
+                    value = mergedCoinValue
+                });
+            }
+
+            return result;
         }
     }
 }
