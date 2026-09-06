@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_13
   m_EditorClassIdentifier: 
   levelId: 40
-  levelType: 2
+  levelType: 1
   enemyTheme: 2
   mapType: 0
   timerSeconds: 90
@@ -119,7 +119,15 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 6f80288304e278548bda6ea215f3a74c, type: 2}
-      powerOverride: 100
+      powerOverride: 149
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+    - data: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
+      powerOverride: 0
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -128,6 +136,7 @@ MonoBehaviour:
       teleportOffset: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
+    - {x: 6.6582804, y: 0.81139374}
   - nodeId: Node_11
     faceRight: 1
     entities:
