@@ -5565,7 +5565,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158c8cfb859e575429984bee285630d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialLevelId: 10
+  tutorialLevelId: -1
   overlay: {fileID: 969192539}
   worldCamera: {fileID: 1498962341}
   cameraController: {fileID: 1596468835}
@@ -5584,7 +5584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b02289679ccda8c4c9b42ef13d2c6bca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialLevelId: 5
+  tutorialLevelId: 8
   overlay: {fileID: 969192539}
   worldCamera: {fileID: 1498962341}
   cameraController: {fileID: 1596468835}
@@ -5605,7 +5605,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de3456547c5c91645bf7906812ec64df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  tutorialLevelId: 14
+  tutorialLevelId: 10
   overlay: {fileID: 969192539}
   worldCamera: {fileID: 1498962341}
   cameraController: {fileID: 1596468835}
@@ -8412,6 +8412,7 @@ MonoBehaviour:
   keyDisplay: {fileID: 1643167166}
   rewardCollector: {fileID: 1034151825}
   loadingThemeProgressBar: {fileID: 1738353608}
+  loadingLevelTxt: {fileID: 1642172998}
   hackPanel: {fileID: 558114792}
   hackReentryButton: {fileID: 1140236987}
   removeAdsOfferPopup: {fileID: 1684225783}
@@ -25609,7 +25610,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -74, y: -283}
-  m_SizeDelta: {x: 128, y: 124}
+  m_SizeDelta: {x: 128, y: 128}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1284920133
 MonoBehaviour:
@@ -25678,7 +25679,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: bf9e042301e625342b57225d298f1ffa, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 4144ef885ce02b14d989053286a9dc6d, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -41494,7 +41495,7 @@ PrefabInstance:
     - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
         type: 3}
       propertyPath: enableLog
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
         type: 3}
