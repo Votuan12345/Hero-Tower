@@ -18,13 +18,20 @@ namespace HeroTower.Editor
 
             public MapGraphSO mapGraph;
             public string graphError;
+            public List<MapGraphSO> graphMatches = new();
+            public Vector2 graphMatchesScroll;
 
             public LevelConfigSO levelConfig;
             public string levelError;
+            public List<LevelConfigSO> levelMatches = new();
+            public Vector2 levelMatchesScroll;
 
             public MapLayoutSO mapLayout;
             public bool mapLayoutAutoMatched;
             public string layoutInfo;
+            public List<MapLayoutSO> layoutMatches = new();
+            public Vector2 layoutMatchesScroll;
+
         }
 
         private readonly List<RenameEntry> _entries = new();
@@ -90,9 +97,11 @@ namespace HeroTower.Editor
             entry.levelError = null;
             entry.mapGraph = null;
             entry.levelConfig = null;
-            entry.mapLayout = null;
-            entry.mapLayoutAutoMatched = false;
             entry.layoutInfo = null;
+
+            entry.graphMatches.Clear();
+            entry.levelMatches.Clear();
+            entry.layoutMatches.Clear();
 
             if (entry.prefab == null) return;
 
@@ -111,8 +120,8 @@ namespace HeroTower.Editor
             }
             else if (graphMatches.Count > 1)
             {
-                entry.graphError = "Nhiều MapGraphSO cùng ref prefab này: " +
-                                    string.Join(", ", graphMatches.Select(g => g.name));
+                entry.graphMatches = graphMatches;
+                entry.graphError = $"Nhiều ({graphMatches.Count}) MapGraphSO cùng ref prefab này.";
             }
             else
             {
@@ -124,8 +133,10 @@ namespace HeroTower.Editor
                 if (levelMatches.Count == 0)
                     entry.levelError = "Không tìm thấy LevelConfigSO nào ref MapGraphSO này.";
                 else if (levelMatches.Count > 1)
-                    entry.levelError = "Nhiều LevelConfigSO cùng ref MapGraphSO này: " +
-                                        string.Join(", ", levelMatches.Select(l => l.name));
+                {
+                    entry.levelMatches = levelMatches;
+                    entry.levelError = $"Nhiều ({levelMatches.Count}) LevelConfigSO cùng ref MapGraphSO này.";
+                }
                 else
                     entry.levelConfig = levelMatches[0];
             }
@@ -133,7 +144,13 @@ namespace HeroTower.Editor
             var layoutMatches = FindAssets<MapLayoutSO>("t:MapLayoutSO",
                 l => TryExtractTrailingNumber(l.name, out var n) && n == entry.levelNumber);
 
-            if (layoutMatches.Count == 1)
+            if (entry.mapLayout != null)
+            {
+                entry.mapLayoutAutoMatched = false;
+                entry.layoutInfo = "(đã chọn tay)";
+                entry.layoutMatches.Clear();
+            }
+            else if (layoutMatches.Count == 1)
             {
                 entry.mapLayout = layoutMatches[0];
                 entry.mapLayoutAutoMatched = true;
@@ -141,7 +158,8 @@ namespace HeroTower.Editor
             }
             else if (layoutMatches.Count > 1)
             {
-                entry.layoutInfo = "Nhiều MapLayoutSO khớp số " + entry.levelNumber + " — chọn tay bên dưới.";
+                entry.layoutMatches = layoutMatches;
+                entry.layoutInfo = $"Nhiều ({layoutMatches.Count}) MapLayoutSO khớp số {entry.levelNumber} — chọn tay bên dưới.";
             }
             else
             {
@@ -167,6 +185,7 @@ namespace HeroTower.Editor
             if (!string.IsNullOrEmpty(entry.graphError))
             {
                 EditorGUILayout.HelpBox(entry.graphError, MessageType.Error);
+                DrawDuplicateList(entry.graphMatches, ref entry.graphMatchesScroll);
             }
             else if (entry.mapGraph != null)
             {
@@ -177,6 +196,7 @@ namespace HeroTower.Editor
             if (!string.IsNullOrEmpty(entry.levelError))
             {
                 EditorGUILayout.HelpBox(entry.levelError, MessageType.Error);
+                DrawDuplicateList(entry.levelMatches, ref entry.levelMatchesScroll);
             }
             else if (entry.levelConfig != null)
             {
@@ -185,7 +205,10 @@ namespace HeroTower.Editor
             }
 
             if (!string.IsNullOrEmpty(entry.layoutInfo))
+            {
                 EditorGUILayout.HelpBox(entry.layoutInfo, MessageType.None);
+                DrawDuplicateList(entry.layoutMatches, ref entry.layoutMatchesScroll);
+            }
 
             entry.mapLayout = (MapLayoutSO)EditorGUILayout.ObjectField(
                 "MapLayout", entry.mapLayout, typeof(MapLayoutSO), false);
@@ -232,6 +255,7 @@ namespace HeroTower.Editor
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[MapAssetRename] Done. Renamed={renamedCount}, Failed={failedCount}.");
+            DetectAll();
         }
 
         private static void RenameOne(Object asset, string newName, ref int renamedCount, ref int failedCount)
@@ -276,6 +300,41 @@ namespace HeroTower.Editor
                     result.Add(asset);
             }
             return result;
+        }
+
+        private static void DrawDuplicateList<T>(List<T> objects, ref Vector2 scroll) where T : Object
+        {
+            if (objects == null || objects.Count < 2) return;
+
+            var useScroll = objects.Count > 4;
+            if (useScroll)
+                scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(110));
+
+            foreach (var obj in objects)
+            {
+                if (obj == null) continue;
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUI.BeginDisabledGroup(true);
+                    EditorGUILayout.ObjectField(obj, typeof(T), false);
+                    EditorGUI.EndDisabledGroup();
+
+                    if (GUILayout.Button("Ping", GUILayout.Width(50)))
+                    {
+                        Selection.activeObject = obj;
+                        EditorGUIUtility.PingObject(obj);
+                    }
+                }
+            }
+
+            if (useScroll)
+                EditorGUILayout.EndScrollView();
+        }
+
+        private void OnFocus()
+        {
+            if (_entries.Count > 0)
+                DetectAll();
         }
     }
 }
