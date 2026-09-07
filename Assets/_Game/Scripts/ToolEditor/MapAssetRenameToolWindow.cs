@@ -111,8 +111,10 @@ namespace HeroTower.Editor
                 return;
             }
 
+            // mới
             var graphMatches = FindAssets<MapGraphSO>("t:MapGraphSO",
-                g => g.MapPrefabEditor != null && g.MapPrefabEditor.gameObject == entry.prefab);
+                g => g.MapPrefabEditor != null && g.MapPrefabEditor.gameObject == entry.prefab
+                     && HasCleanTrailingNumber(g.name));
 
             if (graphMatches.Count == 0)
             {
@@ -128,7 +130,7 @@ namespace HeroTower.Editor
                 entry.mapGraph = graphMatches[0];
 
                 var levelMatches = FindAssets<LevelConfigSO>("t:LevelConfigSO",
-                    l => l.mapGraphSO == entry.mapGraph);
+                    l => l.mapGraphSO == entry.mapGraph && HasCleanTrailingNumber(l.name));
 
                 if (levelMatches.Count == 0)
                     entry.levelError = "Không tìm thấy LevelConfigSO nào ref MapGraphSO này.";
@@ -330,6 +332,8 @@ namespace HeroTower.Editor
             if (useScroll)
                 EditorGUILayout.EndScrollView();
         }
+
+        private static bool HasCleanTrailingNumber(string name) => TryExtractTrailingNumber(name, out _);
 
         private void OnFocus()
         {
