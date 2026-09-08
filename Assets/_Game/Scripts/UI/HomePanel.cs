@@ -42,7 +42,7 @@ namespace HeroTower.UI
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
         [SerializeField] private float startXPosRemoveAds = 110f;
-        [SerializeField] private float endXPosRemoveAds = -74f;
+        [SerializeField] private float endXPosRemoveAds = -82f;
 
         [Header("Marketing Hack")]
         [SerializeField] private Button hiddenUIButton;

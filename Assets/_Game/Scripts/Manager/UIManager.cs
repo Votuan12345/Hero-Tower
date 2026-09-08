@@ -145,7 +145,7 @@ public class UIManager : Singleton<UIManager>
 
         loadingLevel.SetActive(true);
         if(loadingLevelTxt != null)
-            loadingLevelTxt.SetText("Level " + levelId);
+            loadingLevelTxt.SetText("Level " + (levelId+1));
 
         if (loadingThemeProgressBar != null)
         {
