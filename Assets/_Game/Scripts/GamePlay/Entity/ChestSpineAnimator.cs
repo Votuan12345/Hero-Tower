@@ -27,6 +27,7 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation skeletonAnimation;
         [SerializeField] protected GameObject vfxOpenChest;
         [SerializeField] protected List<VfxChestLocalPosition> vfxChestLocalPositions;
+        [SerializeField] protected bool supportsDirectionalOpen;
 
         protected const string AnimIdle = "idle";
         protected const string AnimOpen = "open";
@@ -35,6 +36,8 @@ namespace HeroTower.Entities
         protected const string AnimOpenDown = "open2";
         protected const string AnimOpenLeft = "open3";
         protected const string AnimOpenRight = "open4";
+
+        public bool SupportsDirectionalOpen => supportsDirectionalOpen;
 
         public virtual void Init()
         {
@@ -61,10 +64,10 @@ namespace HeroTower.Entities
         }
 
         public UniTask PlayOpenAsync(ChestOpenDirection direction, CancellationToken ct)
-        {   
+        {
             return SpineAnimationUtility.PlayOneShotAsync(
                 skeletonAnimation,
-                GetOpenAnimName(direction),
+                supportsDirectionalOpen ? GetOpenAnimName(direction) : AnimOpen,
                 ct);
         }
 
@@ -99,6 +102,27 @@ namespace HeroTower.Entities
 
                 vfxOpenChest.transform.localPosition = vfxChestLocalPositions.Find(x => x.Direction == direction).localPos;
             }
+        }
+    }
+
+    public static class ChestOpenDirectionResolver
+    {
+        public static ChestOpenDirection GetOpposite(Vector3 chestPosition, Vector3 playerPosition, bool isModelMirrored)
+        {
+            var delta = playerPosition - chestPosition;
+
+            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y))
+            {
+                var direction = delta.x >= 0f ? ChestOpenDirection.Left : ChestOpenDirection.Right;
+                return isModelMirrored ? Flip(direction) : direction;
+            }
+
+            return delta.y >= 0f ? ChestOpenDirection.Down : ChestOpenDirection.Up;
+        }
+
+        private static ChestOpenDirection Flip(ChestOpenDirection direction)
+        {
+            return direction == ChestOpenDirection.Left ? ChestOpenDirection.Right : ChestOpenDirection.Left;
         }
     }
 }

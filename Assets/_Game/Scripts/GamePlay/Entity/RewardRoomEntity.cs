@@ -63,7 +63,9 @@ namespace HeroTower.Entities
 
         public bool AmbushChestOpened { get; private set; }
         public bool AmbushResolved { get; private set; }
+        public bool IsFaceRight => model != null && model.localScale.x < 0;
         public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
+        public bool SupportsDirectionalOpen => chestAnimator != null  && chestAnimator.SupportsDirectionalOpen;
 
         public virtual void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
@@ -98,6 +100,42 @@ namespace HeroTower.Entities
                 if (!IsEnemyAmbush) chestAnimator.ShowVfxOpenChest(true);
 
                 await chestAnimator.PlayOpenAsync(ct);
+            }
+
+            if (visual != null)
+            {
+                await visual.PlayOpenAsync(rewards, ct, onRewardShown, onRewardHidden);
+                chestAnimator?.ShowVfxOpenChest(false);
+                return;
+            }
+
+            if (openDelay > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
+
+            chestAnimator?.ShowVfxOpenChest(false);
+        }
+
+        public virtual UniTask PlayOpenAsync(ChestOpenDirection direction, CancellationToken ct)
+        {
+            return PlayOpenAsync(direction, Rewards, ct);
+        }
+
+        public virtual async UniTask PlayOpenAsync(
+            ChestOpenDirection direction,
+            IReadOnlyList<RewardRoomRewardEntry> rewards,
+            CancellationToken ct,
+            System.Action<RewardRoomRewardEntry> onRewardShown = null,
+            System.Action<RewardRoomRewardEntry> onRewardHidden = null)
+        {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxOpenChest);
+            SetPowerTextVisible(false);
+            _isSetPowerDisplay = false;
+
+            if (chestAnimator != null)
+            {
+                if (!IsEnemyAmbush) chestAnimator.ShowVfxOpenChest(true);
+
+                await chestAnimator.PlayOpenAsync(direction, ct);
             }
 
             if (visual != null)

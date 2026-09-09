@@ -36,11 +36,11 @@ public sealed class GameManager : Singleton<GameManager>
     [Header("Coin Reward Fly")]
     [SerializeField] private RewardCollector rewardCollector;
     [SerializeField] private RewardValue coinRewardPrefab;
-    
+
     [Header("Combat Feel")]
     [SerializeField] private CombatFeelPresetDatabaseSO playerAttackFeelDatabase;
     [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
-    
+
     private int _reviveCount;
     private const int CoinEarned = 200;
 
@@ -53,11 +53,11 @@ public sealed class GameManager : Singleton<GameManager>
     private bool _levelCompleted;
     private bool _levelFailed;
     private CancellationTokenSource _gameStateFlowCts;
-    
+
     private readonly RewardRoomKeyTracker _rewardRoomKeyTracker = new();
     private readonly LevelIntroFlow _levelIntro = new();
     private readonly LevelTransitionFlow _levelTransition = new();
-    
+
     private const float FadeGoHomeDuration = 0.3f;
     private const float FadeGoHomeDelay = 0.12f;
 
@@ -65,7 +65,7 @@ public sealed class GameManager : Singleton<GameManager>
     private const float FadeReviveDelay = 0.18f;
 
     private UnityEngine.Camera _mainCamera;
-    
+
     private enum LoseReason
     {
         EnemyOrTrap,
@@ -77,7 +77,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     private const float TimeUpIdleFailsafeSeconds = 10f;
     private const float MinReviveCountdownSeconds = 30f;
-    
+
     private enum LevelTransitionMode
     {
         LoadingScreen,
@@ -151,7 +151,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
-        
+
         _levelIntro.Dispose();
     }
 
@@ -159,7 +159,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void Start()
     {
-        if(ManagerAds.ins != null)
+        if (ManagerAds.ins != null)
         {
             ManagerAds.ins.ShowBanner();
         }
@@ -170,7 +170,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         LoadLevelFlowAsync(levelId, playIntro, LevelTransitionMode.LoadingScreen).Forget();
     }
-    
+
     private async UniTaskVoid LoadLevelFlowAsync(int levelId, bool playIntro, LevelTransitionMode transitionMode)
     {
         _gameStateFlowCts?.Cancel();
@@ -188,14 +188,16 @@ public sealed class GameManager : Singleton<GameManager>
                 await _levelTransition.LoadWithLoadingScreenAsync(
                     levelId, playIntro, flowToken,
                     (id, token) => LoadLevelConfigAsync(id, reuseMapInstance, token),
-                    FinishIntroPhaseAsync);
+                    FinishIntroPhaseAsync,
+                    () => _levelIntro.PrepareCameraBeforeReveal(_currentConfig, playIntro));
             }
             else
             {
                 await _levelTransition.LoadWithQuickFadeAsync(
-                    levelId, playIntro, flowToken,
-                    (id, token) => LoadLevelConfigAsync(id, reuseMapInstance, token),
-                    FinishIntroPhaseAsync);
+                        levelId, playIntro, flowToken,
+                        (id, token) => LoadLevelConfigAsync(id, reuseMapInstance, token),
+                        FinishIntroPhaseAsync,
+                        () => _levelIntro.PrepareCameraBeforeReveal(_currentConfig, playIntro));
             }
         }
         catch (System.OperationCanceledException)
@@ -248,7 +250,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         if (levelBackgroundController != null)
             await levelBackgroundController.EnsureBackgroundAsync(config.mapType, flowToken);
-        
+
         StartLevel(config, progressLevelId);
     }
 
@@ -277,7 +279,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         RefreshSwordBoosterInteractable();
         RefreshGodBlessingBooster();
-        
+
         if (_currentConfig == null)
         {
             GameLogger.LogError("[GameManager] StartLevel failed: config is null.");
@@ -338,7 +340,7 @@ public sealed class GameManager : Singleton<GameManager>
             _levelLoader?.UnloadCurrentLevel(clearThemedPools: true);
             _levelLoader?.ReleaseAddressableEntities();
             levelBackgroundController?.ReleaseAll();
-            
+
             _currentConfig = null;
             _enemyRemaining = 0;
             _pendingTreasure = false;
@@ -428,20 +430,20 @@ public sealed class GameManager : Singleton<GameManager>
         _levelFailed = false;
 
         EnsureReviveCountdown();
-        
+
         var deadState = player.StateMachine.DeadState;
         int revivePower = deadState.RevivePower;
 
         player.Revive(revivePower);
         player.SetInputEnabled(false);
         player.ShowRevivePowerVFX();
-        
+
         UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(true);
-        
+
         await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
         await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
-        
+
         player.ResolveCurrentNode();
     }
 
@@ -455,7 +457,7 @@ public sealed class GameManager : Singleton<GameManager>
         timeUpCutscene.Cleanup();
         cameraController?.SnapToFollowTarget();
         cameraController?.SetInputEnabled(true);
-        
+
         player?.SetTimeUpLock(false);
         UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
         UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
@@ -474,11 +476,11 @@ public sealed class GameManager : Singleton<GameManager>
     private void EnsureReviveCountdown()
     {
         if (_currentConfig == null || _currentConfig.timerSeconds <= 0f)
-            return; 
+            return;
 
         UIManager.Instance.InGameUI?.EnsureCountdownAtLeast(MinReviveCountdownSeconds, HandleLevelTimeUp);
     }
-    
+
     public void ShowTreasurePopup()
     {
         var unlockedItems = GetUnlockedItemsAtLevel(_currentLevelId);
@@ -488,7 +490,7 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     public void PlayShake(CameraShakeType shakeType) => cameraController?.PlayShake(shakeType);
-    
+
     public void SnapCameraToPlayer() => cameraController?.SnapToFollowTarget();
 
     public async UniTask PlayCoinRewardFlyAsync(int amount, Vector3 worldSpawnPosition, CancellationToken ct)
@@ -521,7 +523,7 @@ public sealed class GameManager : Singleton<GameManager>
         try
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear);
-            
+
             var uiPosition = WorldToUiPosition(worldSpawnPosition);
             await rewardCollector.CollectRewards(currencyDisplay.CoinFlyTarget, amount, coinRewardPrefab, uiPosition, ct);
         }
@@ -539,7 +541,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         return _mainCamera != null ? _mainCamera.WorldToScreenPoint(worldPosition) : worldPosition;
     }
-    
+
     public bool TryClaimRewardRoomKey(string nodeId, int rewardIndex) =>
         _rewardRoomKeyTracker.TryClaim(_currentLevelId, nodeId, rewardIndex);
 
@@ -553,7 +555,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
     }
-    
+
     // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
     {
@@ -595,9 +597,9 @@ public sealed class GameManager : Singleton<GameManager>
     private void HandleLevelFailed(LevelFailedEvent evt)
     {
         if (_levelCompleted || _levelFailed) return;
-        
+
         UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
-        
+
         _levelFailed = true;
 
         _currentLoseReason = LoseReason.EnemyOrTrap;
@@ -676,7 +678,7 @@ public sealed class GameManager : Singleton<GameManager>
                 await UniTask.WhenAny(idleTask, failsafeTask);
             }
 
-            if (_levelCompleted || _levelFailed 
+            if (_levelCompleted || _levelFailed
                 || (player != null && player.StateMachine.IsState<PlayerDeadState>()))
             {
                 player?.SetTimeUpLock(false);
@@ -684,12 +686,12 @@ public sealed class GameManager : Singleton<GameManager>
                 UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
                 return;
             }
-            
+
             player?.PlayIdleVisualOnly();
 
             await timeUpCutscene.PlayAsync(_currentConfig, token);
             await UniTask.Delay(System.TimeSpan.FromSeconds(0.8f), cancellationToken: token);
-            
+
             _currentLoseReason = LoseReason.Timeout;
             _levelFailed = true;
 
@@ -723,7 +725,7 @@ public sealed class GameManager : Singleton<GameManager>
     private void HandleMovementStarted()
     {
         var ingameUI = UIManager.Instance.InGameUI;
-        
+
         ingameUI.SetInteractableSwordBooster(false);
         ingameUI.SetInteractableGodBlessingBooster(false);
     }
@@ -740,14 +742,14 @@ public sealed class GameManager : Singleton<GameManager>
     {
         UIManager.Instance?.InGameUI?.SetInteractableGodBlessingBooster(true);
     }
-    
+
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)
     {
         if (_levelCompleted || _levelFailed) return;
 
         UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(false);
-        
+
         _levelCompleted = true;
         UIManager.Instance?.InGameUI?.StopCountdown();
         SaveNextLevelProgress();

@@ -1,4 +1,5 @@
-﻿using HeroTower.Core;
+﻿using AppsFlyerSDK;
+using HeroTower.Core;
 using HeroTower.Events;
 using System;
 using System.Collections.Generic;
@@ -89,6 +90,13 @@ public class IAPManager : Singleton<IAPManager>
         if (product.definition.id == RemoveAdsBundleProductId)
         {
             DataManager.Instance?.CompleteRemoveAdsPurchase(removeAdsBundleCoinReward);
+
+            Dictionary<string, string> eventValues = new Dictionary<string, string>();
+            eventValues.Add(AFInAppEvents.CURRENCY, "USD");
+            eventValues.Add(AFInAppEvents.REVENUE, "2.99");
+            eventValues.Add(AFInAppEvents.CONTENT_ID, product.definition.id);
+            eventValues.Add("af_quantity", "1");
+            AppsFlyer.sendEvent(AFInAppEvents.PURCHASE, eventValues);
         }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");

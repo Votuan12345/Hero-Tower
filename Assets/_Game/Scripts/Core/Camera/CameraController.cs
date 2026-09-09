@@ -101,6 +101,8 @@ namespace HeroTower.Camera
         private bool IsUserControllingCamera =>
             _activeFinger != null || GetActiveTouchFingerCount() >= 2;
 
+        private const float IntroSnapDistanceEpsilon = 0.01f;
+
         private void Awake()
         {
             _mainCamera = UnityEngine.Camera.main;
@@ -493,6 +495,14 @@ namespace HeroTower.Camera
 
             InvalidateVirtualCamera();
 
+            if (path.Count == 1 && Vector3.Distance(Anchor.localPosition, path[0]) <= IntroSnapDistanceEpsilon)
+            {
+                Anchor.localPosition = path[0];
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+                return;
+            }
+
             if (path.Count == 1)
             {
                 _returnTween = Anchor
@@ -597,6 +607,13 @@ namespace HeroTower.Camera
             {
                 _framingTransposer.m_TrackedObjectOffset = _originalTrackedObjectOffset;
             }
+        }
+
+        public void ResetCameraToWorldPosition(Vector3 worldPosition)
+        {
+            ResetCamera();
+            Anchor.localPosition = GetAnchorLocalPositionForWorld(worldPosition);
+            InvalidateVirtualCamera();
         }
 
         public void SnapToFollowTarget()

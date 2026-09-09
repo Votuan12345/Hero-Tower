@@ -180,16 +180,7 @@ public class DataManager : Singleton<DataManager>
             AddCurrency(bonusCoin);        
 
         SavePlayerData();
-
         ManagerAds.ins?.HideBanner();
-
-        AppsFlyer.sendEvent("af_purchase", new Dictionary<string, string>
-    {
-        { "af_revenue", "2.99" },
-        { "af_currency", "USD" },
-        { "af_content_id", "remove_ads" }
-    });
-
         EventBus<RemoveAdsPurchasedEvent>.Raise(new RemoveAdsPurchasedEvent());
     }
 

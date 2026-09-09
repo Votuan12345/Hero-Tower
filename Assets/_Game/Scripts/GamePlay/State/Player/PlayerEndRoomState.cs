@@ -38,7 +38,7 @@ namespace HeroTower.Player
 
                 if (endRoom != null)
                 {
-                    var openDirection = GetOppositeOpenDirection(
+                    var openDirection = ChestOpenDirectionResolver.GetOpposite(
                         endRoom.transform.position, player.transform.position, endRoom.IsFaceRight);
 
                     var visibleRewards = BuildVisibleRewards(endRoom.Rewards);
@@ -123,25 +123,6 @@ namespace HeroTower.Player
             }
 
             return result;
-        }
-
-        private static ChestOpenDirection GetOppositeOpenDirection(
-            Vector3 chestPosition, Vector3 playerPosition, bool isModelMirrored)
-        {
-            var delta = playerPosition - chestPosition;
-
-            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y))
-            {
-                var direction = delta.x >= 0f ? ChestOpenDirection.Left : ChestOpenDirection.Right;
-                return isModelMirrored ? Flip(direction) : direction;
-            }
-
-            return delta.y >= 0f ? ChestOpenDirection.Down : ChestOpenDirection.Up;
-        }
-
-        private static ChestOpenDirection Flip(ChestOpenDirection direction)
-        {
-            return direction == ChestOpenDirection.Left ? ChestOpenDirection.Right : ChestOpenDirection.Left;
         }
     }
 }

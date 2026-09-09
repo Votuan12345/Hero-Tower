@@ -36,6 +36,7 @@ namespace HeroTower.Entities
         
         public bool IsFaceRight => model != null && model.localScale.x < 0;
         public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
+        public bool SupportsDirectionalOpen => chestAnimator != null && chestAnimator.SupportsDirectionalOpen;
 
         public void Initialize(EndRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
