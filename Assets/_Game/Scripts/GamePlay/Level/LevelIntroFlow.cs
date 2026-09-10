@@ -440,6 +440,7 @@ namespace HeroTower.Level
             {
                 LevelType.Boss => IntroCameraFlowMode.TargetFirst,
                 LevelType.SaveTheGirl => IntroCameraFlowMode.TargetFirst,
+                LevelType.Normal => IntroCameraFlowMode.PlayerFirst,
                 _ => IntroCameraFlowMode.PlayerFirst
             };
         }
@@ -455,10 +456,26 @@ namespace HeroTower.Level
             var targetNode = FindIntroObjectiveNode(config);
             var startNode = _player != null ? _player.CurrentNode : null;
 
-            if (targetNode != null && targetNode != startNode)
-                _cameraController?.ResetCameraToWorldPosition(targetNode.transform.position);
-            else
+            if (targetNode == null || targetNode == startNode)
+            {
                 _cameraController?.ResetCamera();
+                return;
+            }
+
+            _cameraController?.ResetCameraToWorldPosition(targetNode.transform.position);
+            PrepareBossVisualStateEarly(targetNode);
+        }
+
+        private static void PrepareBossVisualStateEarly(MapNode targetNode)
+        {
+            foreach (var entity in targetNode.BaseEntities)
+            {
+                if (entity is BossEntity boss)
+                {
+                    boss.ShowLocationTag(true);
+                    boss.SetPowerTextVisible(false);
+                }
+            }
         }
     }
 }

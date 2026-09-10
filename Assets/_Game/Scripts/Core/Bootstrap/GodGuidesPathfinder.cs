@@ -141,6 +141,7 @@ namespace HeroTower.Booster
         {
             foreach (var neighbor in GetNeighbors(node, mapController, teleportPartners))
             {
+                if (neighbor.IsHardBlocked) continue;
                 if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
                 if (visited.Contains(neighbor.NodeId)) continue;
                 if (!CanEnterNode(neighbor, power, weapon)) continue;

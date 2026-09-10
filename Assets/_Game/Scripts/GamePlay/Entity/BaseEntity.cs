@@ -60,7 +60,7 @@ namespace HeroTower.Entities
         public string EntityId => _data != null ? _data.entityId : string.Empty;
         public Sprite Icon => _data != null ? _data.icon : null;
         public MapNode OccupiedNode { get; set; }
-        public bool IsBlocked => _data != null && _data.isBlocked;
+        public virtual bool IsBlocked => _data != null && _data.isBlocked;
         public float DivineSwordOffsetY => _data != null ? _data.divineSwordOffsetY : 9f;
         public int CurrentSortingOrder { get; protected set; }
         
@@ -73,7 +73,7 @@ namespace HeroTower.Entities
         public float InteractionCenterOffsetY => _data != null ? _data.interactionCenterOffsetY : 0f;
         public float SortingOverlapRangeY => _data != null ? _data.sortingOverlapRangeY : 0.5f;
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
-    
+
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
@@ -84,6 +84,7 @@ namespace HeroTower.Entities
         protected bool _isSetPowerDisplay;
         
         public virtual bool IsActive { get; private set; }
+        public virtual bool IsHardBlocking => false;
 
         // ─── Init ────────────────────────────────────────────────────────────────
 

@@ -121,6 +121,7 @@ namespace HeroTower.Map
                     if (neighbor == to)
                     {
                         if (!neighbor.CanVisit) continue;
+                        if (neighbor.IsHardBlocked) continue;
                         return ReconstructPath(parent, to);
                     }
 

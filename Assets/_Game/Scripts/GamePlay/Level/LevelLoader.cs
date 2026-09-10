@@ -421,6 +421,10 @@ namespace HeroTower.Level
                 TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), 
                                                 entry.teleportOffset, spawnIndex, entry.GetEffectiveStopOffset()),
                 DecorDataSO decor => _spawner.SpawnDecor(decor, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
+                LeverDataSO lever => _spawner.SpawnLever(lever, node, spawnPos, faceRight,
+                                        entry.GetEffectiveLeverTriggerId(), spawnIndex, entry.GetEffectiveStopOffset()),
+                DoorDataSO door => _spawner.SpawnDoor(door, node, spawnPos, faceRight,
+                    entry.GetEffectiveRequiredTriggerIds(), spawnIndex, entry.GetEffectiveStopOffset()),
                 _                           => null
             };
         }

@@ -1,6 +1,7 @@
 using HeroTower.Entities;
 using HeroTower.Map;
 using HeroTower.Shared;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HeroTower.Level
@@ -104,6 +105,24 @@ namespace HeroTower.Level
         {
             var entity = GetEntity<DecorEntity>(data, spawnPos, faceRight);
             entity?.Initialize(data, node, stopOffsetOverride);
+            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
+            return entity;
+        }
+
+        public LeverEntity SpawnLever(LeverDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, int triggerId, int spawnIndex = 0, float stopOffsetOverride = -1f)
+        {
+            var entity = GetEntity<LeverEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node, triggerId, stopOffsetOverride);
+            entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
+            return entity;
+        }
+
+        public DoorEntity SpawnDoor(DoorDataSO data, MapNode node, Vector3 spawnPos,
+            bool faceRight, List<int> requiredTriggerIds, int spawnIndex = 0, float stopOffsetOverride = -1f)
+        {
+            var entity = GetEntity<DoorEntity>(data, spawnPos, faceRight);
+            entity?.Initialize(data, node, requiredTriggerIds, stopOffsetOverride);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
         }

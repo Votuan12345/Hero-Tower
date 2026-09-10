@@ -1761,7 +1761,10 @@ namespace HeroTower.Editor
                 EditorGUILayout.EndHorizontal();
 
                 entry.data = (EntityDataSO)EditorGUILayout.ObjectField("Data", entry.data, typeof(EntityDataSO), false);
-                entry.powerOverride = EditorGUILayout.IntField("Power Override", entry.powerOverride);
+                
+                if (entry.data is EnemyDataSO or BossEntityDataSO or ItemDataSO or CoinEntityDataSO)
+                    entry.powerOverride = EditorGUILayout.IntField(GetOverrideLabel(entry.data), entry.powerOverride);
+                 
                 entry.useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", entry.useItemTypeOverride);
                 if (entry.useItemTypeOverride)
                     entry.itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType", entry.itemTypeOverride);
@@ -1868,6 +1871,7 @@ namespace HeroTower.Editor
                 var nextOffset = cfg.offsets[i];
                 var nextTeleportPairId = entry.teleportPairId;
                 var nextTeleportOffset = entry.teleportOffset;
+                var nextLeverTriggerId = entry.leverTriggerId;
                 var nextStopOffset = entry.stopOffsetOverride;
                 
                 DrawGroupedEntityMenu("Entity", entry.data, picked =>
@@ -1878,7 +1882,7 @@ namespace HeroTower.Editor
                     Repaint();
                 });
 
-                if (nextData is not TeleportGateDataSO and not EndRoomDataSO)
+                if (nextData is EnemyDataSO or BossEntityDataSO or ItemDataSO or CoinEntityDataSO)
                 {
                     nextPowerOverride = EditorGUILayout.IntField(GetOverrideLabel(nextData), nextPowerOverride);
                 }
@@ -1901,7 +1905,12 @@ namespace HeroTower.Editor
                     nextTeleportPairId = EditorGUILayout.IntField("Pair Id Override (-1 = mặc định SO)", nextTeleportPairId);
                     nextTeleportOffset = EditorGUILayout.Vector2Field("Teleport Offset", nextTeleportOffset);
                 }
-                
+
+                if(nextData is LeverDataSO)
+                {
+                    nextLeverTriggerId = EditorGUILayout.IntField("Lever Trigger Id", nextLeverTriggerId);
+                }
+
                 if (CanRequireRewardedAd(nextData))
                 {
                     nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
@@ -1920,6 +1929,10 @@ namespace HeroTower.Editor
                     var effectivePairId = nextTeleportPairId >= 0 ? nextTeleportPairId : gateDataForLabel.teleportPairId;
                     EditorGUILayout.LabelField("Teleport Pair Id", nextTeleportPairId.ToString(), EditorStyles.miniLabel);
                 }
+                else if (nextData is LeverDataSO leverDataForLabel)
+                {
+                    EditorGUILayout.LabelField("Lever Trigger Id", nextLeverTriggerId.ToString(), EditorStyles.miniLabel);
+                }
                 else
                 {
                     EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
@@ -1933,6 +1946,7 @@ namespace HeroTower.Editor
                     nextRequireRewardedAd != entry.requireRewardedAd ||
                     nextTeleportPairId != entry.teleportPairId ||
                     nextTeleportOffset != entry.teleportOffset ||
+                    nextLeverTriggerId != entry.leverTriggerId ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1944,6 +1958,7 @@ namespace HeroTower.Editor
                     entry.requireRewardedAd = nextRequireRewardedAd;
                     entry.teleportPairId = nextTeleportPairId;
                     entry.teleportOffset = nextTeleportOffset;
+                    entry.leverTriggerId = nextLeverTriggerId;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }

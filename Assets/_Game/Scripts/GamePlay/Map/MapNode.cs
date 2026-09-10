@@ -46,7 +46,7 @@ namespace HeroTower.Map
         public bool IsInteractable => _entities.Count > 0;
         public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
-        
+        public bool IsHardBlocked => _entities.Any(e => e.IsHardBlocking);
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
         public Collider2D Collider => _collider2D;

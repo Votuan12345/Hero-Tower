@@ -10,7 +10,9 @@ namespace HeroTower.Map
         EndRoom,
         RewardRoom,
         TeleportGate,
-        Decor
+        Decor,
+        Lever,
+        Door
     }
     
     public interface IMapEntity
@@ -23,5 +25,6 @@ namespace HeroTower.Map
         bool IsBlocked { get; }
         MapNode OccupiedNode { get; set; }
         void SetOutline(bool enabled);
+        bool IsHardBlocking { get; }
     }
 }

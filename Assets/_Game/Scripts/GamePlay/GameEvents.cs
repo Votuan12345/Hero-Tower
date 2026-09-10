@@ -123,6 +123,14 @@ namespace HeroTower.Events
         public int LevelId;
     }
 
+    // ─── Lever / Trigger Events ───────────────────────────────────────────────────
+    public struct LeverActivatedEvent
+    {
+        public int TriggerId;
+        public string NodeId;
+    }
+
+    // Ads / InApp Purchase Events ───────────────────────────────────────────────────
     public struct MarketingCleanModeChangedEvent
     {
         public bool Hidden;

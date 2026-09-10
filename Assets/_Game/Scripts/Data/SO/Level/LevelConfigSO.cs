@@ -250,6 +250,64 @@ namespace HeroTower.Level
                 }
             }
 
+            var leverTriggerCounts = new Dictionary<int, int>();
+
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not LeverDataSO lever) continue;
+
+                    var effectiveTriggerId = entry.GetEffectiveLeverTriggerId();
+                    if (effectiveTriggerId < 0)
+                    {
+                        Debug.LogError($"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có Lever '{lever.name}' chưa set Trigger Id!");
+                        errors++;
+                        continue;
+                    }
+
+                    leverTriggerCounts.TryGetValue(effectiveTriggerId, out var count);
+                    leverTriggerCounts[effectiveTriggerId] = count + 1;
+                }
+            }
+
+            foreach (var kvp in leverTriggerCounts)
+            {
+                if (kvp.Value > 1)
+                {
+                    Debug.LogError($"[LevelConfig] Level {levelId + 1}: Trigger Id {kvp.Key} bị dùng trùng bởi {kvp.Value} Lever!");
+                    errors++;
+                }
+            }
+
+            // Door
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not DoorDataSO door) continue;
+
+                    var requiredIds = entry.GetEffectiveRequiredTriggerIds();
+                    if (requiredIds == null || requiredIds.Count == 0)
+                    {
+                        Debug.LogError($"[LevelConfig] Level {levelId + 1}: Node '{cfg.nodeId}' có Door '{door.name}' không có Required Trigger Id nào — sẽ không bao giờ mở được!");
+                        errors++;
+                        continue;
+                    }
+
+                    foreach (var requiredId in requiredIds)
+                    {
+                        if (!leverTriggerCounts.ContainsKey(requiredId))
+                        {
+                            Debug.LogError($"[LevelConfig] Level {levelId + 1}: Door '{door.name}' tại node '{cfg.nodeId}' yêu cầu Trigger Id {requiredId} nhưng không Lever nào trong level dùng id này!");
+                            errors++;
+                        }
+                    }
+                }
+            }
+
             if (errors == 0)
                 Debug.Log($"[LevelConfig] Level {levelId + 1}: ✓ Validate passed.");
 
@@ -453,6 +511,56 @@ namespace HeroTower.Level
                 if (kvp.Value.Count > 1)
                     warnings.Add(
                         $"Teleport Pair Id {kvp.Key} dùng {kvp.Value.Count} loại Gate khác nhau — kiểm tra lại nếu không chủ đích.");
+            }
+
+            var leverTriggerCounts = new Dictionary<int, int>();
+
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not LeverDataSO lever) continue;
+
+                    var effectiveTriggerId = entry.GetEffectiveLeverTriggerId();
+                    if (effectiveTriggerId < 0)
+                    {
+                        errors.Add($"Node '{cfg.nodeId}': Lever '{lever.name}' chưa set Trigger Id!");
+                        continue;
+                    }
+
+                    leverTriggerCounts.TryGetValue(effectiveTriggerId, out var count);
+                    leverTriggerCounts[effectiveTriggerId] = count + 1;
+                }
+            }
+
+            foreach (var kvp in leverTriggerCounts)
+            {
+                if (kvp.Value > 1)
+                    errors.Add($"Trigger Id {kvp.Key} bị dùng trùng bởi {kvp.Value} Lever!");
+            }
+
+            // Door
+            foreach (var cfg in spawnConfigs)
+            {
+                if (cfg.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is not DoorDataSO door) continue;
+
+                    var requiredIds = entry.GetEffectiveRequiredTriggerIds();
+                    if (requiredIds == null || requiredIds.Count == 0)
+                    {
+                        errors.Add($"Node '{cfg.nodeId}': Door '{door.name}' không có Required Trigger Id nào — sẽ không bao giờ mở được!");
+                        continue;
+                    }
+
+                    foreach (var requiredId in requiredIds)
+                    {
+                        if (!leverTriggerCounts.ContainsKey(requiredId))
+                            errors.Add($"Door '{door.name}' tại node '{cfg.nodeId}' yêu cầu Trigger Id {requiredId} nhưng không Lever nào dùng id này!");
+                    }
+                }
             }
 
             // ── Draw boxes (vẽ TRƯỚC khi Odin render phần còn lại của SO) ─────────
