@@ -87,11 +87,13 @@ namespace HeroTower.Level
             if (chest == null || chestNode == null) return;
 
             bool faceRightOffset = !chest.IsFaceRight;
+            bool enemyFaceRight = chest.SupportsDirectionalOpen ? chest.IsFaceRight : !chest.IsFaceRight;
+
             Vector3 offset = chest.AmbushSpawnOffset;
 
             if (faceRightOffset) offset = new Vector3(-offset.x, offset.y, offset.z);
             var spawnPosition = chestNode.transform.position + offset;
-            var openDirection = GetOppositeOpenDirection(
+            var openDirection = ChestOpenDirectionResolver.GetOpposite(
                     chest.transform.position, spawnPosition, chest.IsFaceRight);
 
             void SpawnAmbushEnemy()
@@ -100,7 +102,7 @@ namespace HeroTower.Level
                 if (enemyData != null)
                 {
                     _timeUpAmbushEnemy = GameManager.Instance.SpawnRewardRoomAmbushEnemy(
-                        enemyData, chestNode, spawnPosition, faceRight: chest.IsFaceRight);
+                        enemyData, chestNode, spawnPosition, faceRight: enemyFaceRight);
                     _timeUpAmbushEnemy.SetLayerPreview();
                 }
             }
@@ -120,25 +122,6 @@ namespace HeroTower.Level
                 return null;
 
             return timeUpAmbushDatabase.GetTier1Enemy(config.enemyTheme);
-        }
-
-        private static ChestOpenDirection GetOppositeOpenDirection(
-            Vector3 chestPosition, Vector3 playerPosition, bool isModelMirrored)
-        {
-            var delta = playerPosition - chestPosition;
-
-            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y))
-            {
-                var direction = delta.x >= 0f ? ChestOpenDirection.Left : ChestOpenDirection.Right;
-                return isModelMirrored ? Flip(direction) : direction;
-            }
-
-            return delta.y >= 0f ? ChestOpenDirection.Down : ChestOpenDirection.Up;
-        }
-
-        private static ChestOpenDirection Flip(ChestOpenDirection direction)
-        {
-            return direction == ChestOpenDirection.Left ? ChestOpenDirection.Right : ChestOpenDirection.Left;
         }
 
         // ─── Boss ────────────────────────────────────────────────────────────

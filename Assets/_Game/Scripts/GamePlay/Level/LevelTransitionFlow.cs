@@ -26,11 +26,10 @@ namespace HeroTower.Level
         }
 
         public async UniTask LoadWithLoadingScreenAsync(
-            int levelId,
-            bool playIntro,
-            CancellationToken flowToken,
+            int levelId, bool playIntro, CancellationToken flowToken,
             Func<int, CancellationToken, UniTask<bool>> loadLevelConfigAsync,
-            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync)
+            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync,
+            Action prepareCameraForReveal)
         {
             PrepareLevelTransition();
 
@@ -65,15 +64,14 @@ namespace HeroTower.Level
             flowToken.ThrowIfCancellationRequested();
 
             ui.HideLoadingLevel();
-            await FinishTransitionAsync(loaded, playIntro, fadeUI, LoadingFadeDuration, flowToken, finishIntroPhaseAsync);
+            await FinishTransitionAsync(loaded, playIntro, fadeUI, LoadingFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
         public async UniTask LoadWithQuickFadeAsync(
-            int levelId,
-            bool playIntro,
-            CancellationToken flowToken,
+            int levelId, bool playIntro, CancellationToken flowToken,
             Func<int, CancellationToken, UniTask<bool>> loadLevelConfigAsync,
-            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync)
+            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync,
+            Action prepareCameraForReveal)
         {
             PrepareLevelTransition();
 
@@ -97,16 +95,14 @@ namespace HeroTower.Level
             float fadeDelay = Mathf.Max(0f, MinQuickFadeVisibleTime - loadElapsedTime);
             await DelayRealtimeIfNeeded(fadeDelay, flowToken);
 
-            await FinishTransitionAsync(loaded, playIntro, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync);
+            await FinishTransitionAsync(loaded, playIntro, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
         private async UniTask FinishTransitionAsync(
-            bool loaded,
-            bool playIntro,
-            FadeUI fadeUI,
-            float fadeDuration,
+            bool loaded, bool playIntro, FadeUI fadeUI, float fadeDuration,
             CancellationToken flowToken,
-            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync)
+            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync,
+            Action prepareCameraForReveal)
         {
             if (!loaded)
             {
@@ -119,7 +115,7 @@ namespace HeroTower.Level
                 return;
             }
 
-            _cameraController?.ResetCamera();
+            prepareCameraForReveal?.Invoke();
 
             if (fadeUI != null)
                 await fadeUI.FadeOutAsync(duration: fadeDuration);

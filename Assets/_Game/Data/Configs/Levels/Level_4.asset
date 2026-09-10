@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 971ae1f0547a8db4e88e0a4ebd046ed5, type: 3}
   m_Name: Level_4
   m_EditorClassIdentifier: 
-  levelId: 12
+  levelId: 3
   levelType: 2
   enemyTheme: 1
-  mapType: 1
+  mapType: 0
   timerSeconds: 60
   mapGraphSO: {fileID: 11400000, guid: 9f66c1fb2bfe50c48a46d3ac062f97ac, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
   playerStartPower: 5
-  isPlayerFaceRight: 0
+  isPlayerFaceRight: 1
   introCameraNodeIds: []
   spawnConfigs:
   - nodeId: Node_2
@@ -93,7 +93,7 @@ MonoBehaviour:
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: ac0919ee7d3a0ef4abeda74d8d084aaa, type: 2}
-      powerOverride: 0
+      powerOverride: 180
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -119,7 +119,7 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
-      powerOverride: 0
+      powerOverride: 30
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0

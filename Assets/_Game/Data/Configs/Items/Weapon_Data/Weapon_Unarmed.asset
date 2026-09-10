@@ -15,15 +15,18 @@ MonoBehaviour:
   weaponType: 0
   tier: 1
   skinName: weapon/unarmed
-  arrowSprite: {fileID: 0}
   attackA:
     steps:
     - animationName: unarmed_attacks_1/unarmed_attacks_1_1_ForwardDash
       hitEvents:
       - delay: 0.2
         playTargetHurt: 1
-        shakeCamera: 0
-        shakeForce: 0.35
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
@@ -34,6 +37,8 @@ MonoBehaviour:
         localScale: {x: 1.2, y: 1.2, z: 1.2}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -46,13 +51,29 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_1/unarmed_attacks_1_2
       hitEvents:
       - delay: 0.25
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.65
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
@@ -63,6 +84,8 @@ MonoBehaviour:
         localScale: {x: 1.2, y: 1.2, z: 1.2}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -75,13 +98,29 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_1/unarmed_attacks_1_3
       hitEvents:
       - delay: 0.35
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.75
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
@@ -92,6 +131,8 @@ MonoBehaviour:
         localScale: {x: 1.2, y: 1.2, z: 1.2}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -104,15 +145,33 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
   attackB:
     steps:
     - animationName: unarmed_attacks_2/unarmed_attacks_2_1_BackDash
       hitEvents:
       - delay: 0.3
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.65
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
@@ -123,6 +182,8 @@ MonoBehaviour:
         localScale: {x: 1.2, y: 1.2, z: 1.2}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -135,13 +196,29 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_2/unarmed_attacks_2_2_ForwardDash
       hitEvents:
       - delay: 0.3
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.65
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
@@ -152,6 +229,8 @@ MonoBehaviour:
         localScale: {x: 1.2, y: 1.2, z: 1.2}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -164,13 +243,29 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
     - animationName: unarmed_attacks_2/unarmed_attacks_2_3
       hitEvents:
       - delay: 0.2
         playTargetHurt: 1
-        shakeCamera: 1
-        shakeForce: 0.75
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 0}
       vfxEvents:
       - vfxPrefab: {fileID: 5472961092710451687, guid: 849dafb8f0a86ee4081c8769a9b8ec14,
@@ -181,6 +276,8 @@ MonoBehaviour:
         localScale: {x: 1, y: 1, z: 1}
         disableOnStepEnd: 0
         autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
       motion:
         enabled: 0
         mode: 0
@@ -193,12 +290,173 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.2
-  arrowIconInAttackA:
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
+  attackC:
+    steps:
+    - animationName: unarmed_attacks_2/unarmed_attacks_2_1_BackDash
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
+          type: 3}
+        offset: {x: -1.06, y: 1.112, z: 0}
+        delay: 0.3
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.2, y: 1.2, z: 1.2}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      fallbackDuration: 0.2
+    - animationName: unarmed_attacks_2/unarmed_attacks_2_2_ForwardDash
+      hitEvents:
+      - delay: 0.3
+        playTargetHurt: 1
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 2536584852071098909, guid: 025e67893083e3f41b2a26e2f6bedf9a,
+          type: 3}
+        offset: {x: -1.46, y: 1.329, z: 0}
+        delay: 0.3
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.2, y: 1.2, z: 1.2}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      fallbackDuration: 0.2
+    - animationName: unarmed_attacks_2/unarmed_attacks_2_3
+      hitEvents:
+      - delay: 0.2
+        playTargetHurt: 1
+        feelType: 0
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+      vfxEvents:
+      - vfxPrefab: {fileID: 5472961092710451687, guid: 849dafb8f0a86ee4081c8769a9b8ec14,
+          type: 3}
+        offset: {x: 0.07, y: 1.87, z: 0}
+        delay: 0.1
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        hiddenDuration: 0.1
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideProjectileFlightTiming: 0
+      projectileFlightTiming: 0
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      fallbackDuration: 0.2
+    usesProjectileFlightTiming: 1
+    flyArrowPrefabOverride: {fileID: 0}
+  idleArrowPrefab: {fileID: 0}
+  flyArrowPrefab: {fileID: 0}
+  idleArrowTransform:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
-  arrowIconInAttackB:
+  flyArrowTransform:
     localPosition: {x: 0, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}

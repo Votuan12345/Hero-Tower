@@ -1,6 +1,7 @@
 using System;
 using HeroTower.Core;
 using HeroTower.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,6 +25,7 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private KeyDisplay keyDisplay;
     [SerializeField] private RewardCollector rewardCollector;
     [SerializeField] private ThemeProgressBar loadingThemeProgressBar;
+    [SerializeField] private TextMeshProUGUI loadingLevelTxt;
 
     [Header("Hack Panel")]
     [SerializeField] private HackPanel hackPanel;
@@ -142,6 +144,8 @@ public class UIManager : Singleton<UIManager>
         if (loadingLevel == null) return;
 
         loadingLevel.SetActive(true);
+        if(loadingLevelTxt != null)
+            loadingLevelTxt.SetText("Level " + (levelId+1));
 
         if (loadingThemeProgressBar != null)
         {

@@ -402,7 +402,11 @@ namespace HeroTower.Player
                     _player.SetPower(rewardRoomPower, false, false);
                 }
 
+                var openDirection = ChestOpenDirectionResolver.GetOpposite(
+                    rewardRoom.transform.position, _player.transform.position, rewardRoom.IsFaceRight);
+
                 await rewardRoom.PlayOpenAsync(
+                    openDirection,
                     visibleRewardEntries,
                     ct,
                     _ => PlayGetPointSfx(),
@@ -478,18 +482,20 @@ namespace HeroTower.Player
                 }
 
                 var spawnPosition = (Vector3)rewardRoom.AmbushSpawnOffset + node.transform.position;
+                var openDirection = ChestOpenDirectionResolver.GetOpposite(
+                    rewardRoom.transform.position, _player.transform.position, rewardRoom.IsFaceRight);
 
                 if (!rewardRoom.AmbushChestOpened)
                 {
                     if (rewardRoom.ShouldPlayOrbToSpawn(spawnPosition))
                     {
-                        await rewardRoom.PlayOpenAsync(System.Array.Empty<RewardRoomRewardEntry>(), ct);
+                        await rewardRoom.PlayOpenAsync(openDirection, System.Array.Empty<RewardRoomRewardEntry>(), ct);
                         await rewardRoom.PlayOrbToSpawnAsync(spawnPosition, ct);
                         rewardRoom.ShowAmbushVfx(spawnPosition);
                     }
                     else
                     {
-                        await UniTask.WhenAll(rewardRoom.PlayOpenAsync(Array.Empty<RewardRoomRewardEntry>(), ct),
+                        await UniTask.WhenAll(rewardRoom.PlayOpenAsync(openDirection, Array.Empty<RewardRoomRewardEntry>(), ct),
                             rewardRoom.PlayAmbushOpenVFXAsync(spawnPosition, ct));
                     }
 

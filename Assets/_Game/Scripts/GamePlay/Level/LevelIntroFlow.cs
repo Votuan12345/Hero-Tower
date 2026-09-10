@@ -14,6 +14,7 @@ namespace HeroTower.Level
     public sealed class LevelIntroFlow
     {
         private const float ObjectiveHoldDelay = 1f;
+        private const float TargetFirstRevealHoldDelay = 0.4f;
 
         private CameraController _cameraController;
         private PlayerController _player;
@@ -23,6 +24,12 @@ namespace HeroTower.Level
         private bool _introCompletionHandled;
         private List<BossEntity> _activeIntroBossEntities;
         private List<EndRoomEntity> _activeIntroEndRoomEntities;
+
+        private enum IntroCameraFlowMode
+        {
+            PlayerFirst,
+            TargetFirst
+        }
 
         public void Initialize(CameraController cameraController, PlayerController player)
         {
@@ -52,7 +59,8 @@ namespace HeroTower.Level
                 var targets = BuildIntroTargetNodes(config);
                 if (_cameraController != null && targets.Count > 0)
                 {
-                    await PlayIntroSegmentsAsync(targets, introToken);
+                    var flowMode = ResolveFlowMode(config);
+                    await PlayIntroSegmentsAsync(targets, flowMode, introToken);
                     await _cameraController.PlayIntroReturnToFollowTargetAsync(introToken);
                 }
                 else
@@ -248,7 +256,7 @@ namespace HeroTower.Level
         }
 
         // ─── Camera path ─────────────────────────────────────────────────────
-        private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, CancellationToken token)
+        private async UniTask PlayIntroSegmentsAsync(IReadOnlyList<MapNode> targets, IntroCameraFlowMode flowMode, CancellationToken token)
         {
             if (_cameraController == null || targets == null || targets.Count == 0)
                 return;
@@ -289,6 +297,9 @@ namespace HeroTower.Level
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
 
+                if (flowMode == IntroCameraFlowMode.TargetFirst)
+                    await HoldAsync(TargetFirstRevealHoldDelay, token);
+
                 PlayPrincessCry(princessEntity);
                 await PlayIntroBossRoarAsync(node, _activeIntroBossEntities, token);
             }
@@ -296,16 +307,16 @@ namespace HeroTower.Level
             if (segment.Count > 0)
             {
                 await _cameraController.PlayIntroPathAsync(segment, token);
-                await HoldOnObjectiveAsync(token); // ignore delay for boss roar
+                await HoldAsync(ObjectiveHoldDelay, token); // ignore delay for boss roar
             }
         }
 
-        private static async UniTask HoldOnObjectiveAsync(CancellationToken token)
+        private static async UniTask HoldAsync(float delaySeconds, CancellationToken token)
         {
-            if (ObjectiveHoldDelay > 0f)
+            if (delaySeconds > 0f)
             {
                 await UniTask.Delay(
-                    TimeSpan.FromSeconds(ObjectiveHoldDelay),
+                    TimeSpan.FromSeconds(delaySeconds),
                     ignoreTimeScale: true,
                     cancellationToken: token);
             }
@@ -419,6 +430,35 @@ namespace HeroTower.Level
             }
 
             return null;
+        }
+
+        private static IntroCameraFlowMode ResolveFlowMode(LevelConfigSO config)
+        {
+            if (config == null) return IntroCameraFlowMode.PlayerFirst;
+
+            return config.levelType switch
+            {
+                LevelType.Boss => IntroCameraFlowMode.TargetFirst,
+                LevelType.SaveTheGirl => IntroCameraFlowMode.TargetFirst,
+                _ => IntroCameraFlowMode.PlayerFirst
+            };
+        }
+
+        public void PrepareCameraBeforeReveal(LevelConfigSO config, bool playIntro)
+        {
+            if (!playIntro || ResolveFlowMode(config) != IntroCameraFlowMode.TargetFirst)
+            {
+                _cameraController?.ResetCamera();
+                return;
+            }
+
+            var targetNode = FindIntroObjectiveNode(config);
+            var startNode = _player != null ? _player.CurrentNode : null;
+
+            if (targetNode != null && targetNode != startNode)
+                _cameraController?.ResetCameraToWorldPosition(targetNode.transform.position);
+            else
+                _cameraController?.ResetCamera();
         }
     }
 }
