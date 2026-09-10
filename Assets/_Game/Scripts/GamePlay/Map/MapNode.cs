@@ -46,11 +46,26 @@ namespace HeroTower.Map
         public bool IsInteractable => _entities.Count > 0;
         public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
-        public bool IsHardBlocked => _entities.Any(e => e.IsHardBlocking);
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
         public Collider2D Collider => _collider2D;
-        
+
+        public bool IsHardBlocked => IsFogged || _entities.Any(e => e.IsHardBlocking);
+
+        private readonly HashSet<FogArea> _blockingFogAreas = new();
+
+        public IReadOnlyCollection<FogArea> BlockingFogAreas => _blockingFogAreas;
+        public bool IsFogged => _blockingFogAreas.Count > 0;
+
+        public void AddFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Add(fog); }
+        public void RemoveFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Remove(fog); }
+
+        [ShowInInspector, ReadOnly]
+        private string FogDebugInfo => _blockingFogAreas.Count == 0
+            ? "(none)"
+            : string.Join(" | ", _blockingFogAreas.Select(f => $"[{string.Join(",", f.RequiredTriggerIds)}]"));
+
+
         private void Awake()
         {
             _collider2D = GetComponent<Collider2D>();

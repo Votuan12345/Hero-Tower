@@ -98,7 +98,7 @@ public sealed class GameManager : Singleton<GameManager>
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
-
+    public PlayerController Player => player;
     #region Unity Event
 
     protected override void Awake()
