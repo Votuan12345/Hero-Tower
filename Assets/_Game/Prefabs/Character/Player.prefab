@@ -75,6 +75,7 @@ MonoBehaviour:
   vfxKey: {fileID: 1803637590135434675}
   vfxCollectItem: {fileID: 1803637590135434675}
   vfxRevive: {fileID: 7107740225746798987}
+  damagePopupController: {fileID: 0}
   vfxDeath: {fileID: 1408084819234396561}
   vfxSlot: {fileID: 6291690928748880270}
 --- !u!114 &1772935863072484216
@@ -292,6 +293,9 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -444,6 +448,9 @@ SpriteRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 0
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
