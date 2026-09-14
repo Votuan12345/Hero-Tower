@@ -35,10 +35,12 @@ namespace HeroTower.Entities
             PlayOffVisual();
         }
 
-        public void Activate()
+        public async UniTask ActivateAsync(CancellationToken ct)
         {
             if (IsActivated) return;
             IsActivated = true;
+
+            await PlayActivateVisualAsync(ct);
 
             EventBus<LeverActivatedEvent>.Raise(new LeverActivatedEvent
             {

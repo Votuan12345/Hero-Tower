@@ -15,6 +15,10 @@ namespace HeroTower.Entities
         [Header("Range Attack")]
         [SerializeField] private Transform projectileSpawnPoint;
 
+        private bool _justWoke;
+        private CancellationTokenSource _visualCts;
+        private GameObject _worldTargetVfxInstance;
+
         public override EntityType EntityType => EntityType.RangeEnemy;
         public bool IsAwake { get; private set; }
 
@@ -41,6 +45,10 @@ namespace HeroTower.Entities
                 GameLogger.LogError($"RangeEnemyEntity '{data.entityId}' requires a RangeEnemyDataSO (got {data.GetType().Name}).");
 
             IsAwake = false;
+            _justWoke = false;
+            _visualCts?.Cancel();
+            _visualCts?.Dispose();
+            _visualCts = new CancellationTokenSource();
 
             if (!_active.Contains(this))
                 _active.Add(this);
@@ -53,6 +61,13 @@ namespace HeroTower.Entities
             base.OnDisable();
             _active.Remove(this);
             IsAwake = false;
+            _justWoke = false;
+            _visualCts?.Cancel();
+            _visualCts?.Dispose();
+            _visualCts = null;
+
+            if (_worldTargetVfxInstance != null)
+                _worldTargetVfxInstance.SetActive(false);
         }
 
         // ─── Detection (static, called from PlayerMovementController tren moi lan Player den node) ─
@@ -70,7 +85,11 @@ namespace HeroTower.Entities
 
                 if (inRange)
                 {
-                    enemy.IsAwake = true;
+                    if (!enemy.IsAwake)
+                    {
+                        enemy.IsAwake = true;
+                        enemy._justWoke = true;
+                    }
                     attackers ??= new List<RangeEnemyEntity>();
                     attackers.Add(enemy);
                 }
@@ -87,7 +106,23 @@ namespace HeroTower.Entities
         {
             if (!IsAwake) return;
             IsAwake = false;
-            RangeAnimator?.PlaySleep();
+            _justWoke = false;
+            PlayResleepAsync().Forget();
+        }
+
+        private async UniTaskVoid PlayResleepAsync()
+        {
+            var token = _visualCts?.Token ?? CancellationToken.None;
+            try
+            {
+                if (RangeAnimator != null)
+                    await RangeAnimator.PlayResleepAsync(token);
+                else
+                    RangeAnimator?.PlaySleep();
+            }
+            catch (OperationCanceledException)
+            {
+            }
         }
 
         /// <summary>BFS hop-distance thuan tren MapNode.Neighbors, khong quan tam IsBlocked. Tra ve int.MaxValue neu vuot maxDepth.</summary>
@@ -120,7 +155,6 @@ namespace HeroTower.Entities
         }
 
         // ─── Attack ──────────────────────────────────────────────────────────────
-        /// <summary>Chay song song anim attack (tai dung EnemyEntity.PlayAttackAsync) va projectile bay toi targetPosition. onHit duoc goi dung luc projectile den dich.</summary>
         public async UniTask PlayRangeAttackAsync(
             Vector3 targetPosition,
             Func<RangeEnemyEntity, CancellationToken, UniTask> onHit,
@@ -128,12 +162,93 @@ namespace HeroTower.Entities
         {
             FaceTarget(targetPosition);
 
+            if (_justWoke)
+            {
+                _justWoke = false;
+                if (RangeAnimator != null)
+                    await RangeAnimator.PlayWakeupAsync(ct);
+            }
+
             UniTask HandleArrivedAsync(CancellationToken hitCt) =>
                 onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
 
-            await UniTask.WhenAll(
-                PlayAttackAsync(ct),
-                FireProjectileAsync(targetPosition, HandleArrivedAsync, ct));
+            if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
+                await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
+            else
+                await UniTask.WhenAll(
+                    PlayAttackAsync(ct),
+                    FireProjectileAsync(targetPosition, HandleArrivedAsync, ct));
+        }
+
+        // ─── World Target VFX (caster) mode ─────────────────────────────────────
+        private async UniTask PlayCastAttackAsync(
+    Vector3 targetPosition,
+    Func<CancellationToken, UniTask> onArrived,
+    CancellationToken ct)
+        {
+            var animator = RangeAnimator;
+
+            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
+
+            if (animator != null)
+                await animator.PlayCastHoldAsync(ct);
+            else
+                await PlayAttackAsync(ct); // fallback neu khong co RangeEnemySpineAnimator
+
+            await PlayWorldTargetVfxAttackAsync(targetPosition, onArrived, ct);
+
+            if (animator != null)
+                await animator.PlayCastReverseAsync(ct);
+        }
+
+        private async UniTask PlayWorldTargetVfxAttackAsync(
+            Vector3 targetPosition,
+            Func<CancellationToken, UniTask> onArrived,
+            CancellationToken ct)
+        {
+            var config = _rangeData?.worldTargetVfx;
+            var instance = GetOrCreateWorldTargetVfxInstance(config);
+
+            if (instance != null)
+            {
+                var spawnPosition = targetPosition + config.worldOffset;
+                instance.transform.SetPositionAndRotation(spawnPosition, Quaternion.Euler(config.localRotation));
+                instance.transform.localScale = config.localScale;
+
+                instance.SetActive(false);
+                instance.SetActive(true);
+            }
+
+            var impactDelay = ResolveImpactDelay();
+            if (impactDelay > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(impactDelay), cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
+
+            if (onArrived != null)
+                await onArrived(ct);
+        }
+
+        private float ResolveImpactDelay()
+        {
+            var hitEvents = GetAttackHitEvents();
+            return hitEvents != null && hitEvents.Count > 0
+                ? Mathf.Max(0f, hitEvents[0]?.delay ?? AttackHitEvent.DefaultDelay)
+                : AttackHitEvent.DefaultDelay;
+        }
+
+        private GameObject GetOrCreateWorldTargetVfxInstance(RangeEnemyWorldVFXAttack config)
+        {
+            if (config?.vfxPrefab == null)
+                return null;
+
+            if (_worldTargetVfxInstance == null)
+            {
+                _worldTargetVfxInstance = Instantiate(config.vfxPrefab, null);
+                _worldTargetVfxInstance.SetActive(false);
+            }
+
+            return _worldTargetVfxInstance;
         }
 
         private async UniTask FireProjectileAsync(

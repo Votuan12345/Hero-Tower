@@ -193,6 +193,7 @@ namespace HeroTower.Player
             _currentWorldPath = worldPath;
             var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath);
             var nextSortingMarkerIndex = 0;
+            var doorNodesInPath = nodePath.Where(n => n != null && n.HasEntityOfType(EntityType.Door)).ToList();
 
             void ApplySortingMarkersUpTo(int waypointIndex)
             {
@@ -242,6 +243,9 @@ namespace HeroTower.Player
                         SetFacing(delta.x > 0);
 
                     _lastPosition = transform.position;
+
+                    if (doorNodesInPath.Count > 0)
+                        TryApplyDoorCrossoverSorting(doorNodesInPath);
                 })
                 .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
         }
@@ -349,7 +353,30 @@ namespace HeroTower.Player
                 await player.SpineAnimator.PlayTeleportInAsync(ct);
 
             if (!player.StateMachine.IsState<PlayerDeadState>())
-                player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true);
+            {
+                await ResolveArrivalRangeAttackAsync(node,
+                    () => player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true));
+            }
+        }
+
+        private void TryApplyDoorCrossoverSorting(List<MapNode> doorNodesInPath)
+        {
+            foreach (var doorNode in doorNodesInPath)
+            {
+                var door = doorNode.BaseEntities.OfType<DoorEntity>().FirstOrDefault();
+                if (door == null) continue;
+
+                var deltaPos = transform.position - doorNode.transform.position;
+                var radius = door.GateSortingCrossoverRadius;
+
+                if (deltaPos.sqrMagnitude > radius * radius)
+                    continue;
+
+                player.AppearanceController?.SetLayerSorting(
+                    GameConst.EntitySortingLayer,
+                    MapNode.GetWorldSortingOrder(transform.position));
+                return;
+            }
         }
 
         public void RefreshSortingForCurrentNode()
@@ -537,21 +564,7 @@ namespace HeroTower.Player
             if (resolveInteraction)
             {
                 player.HideGroundRingsOnNodeAnimated(destination);
-
-                var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(destination);
-                if (rangeAttackers != null && rangeAttackers.Count > 0)
-                {
-                    player.ResetInteractionCts();
-                    player.StateMachine.RangeAttackState.Setup(
-                        rangeAttackers,
-                        () => player.ResolveDestinationInteractionFromMovement());
-                    player.StateMachine.ChangeState(player.StateMachine.RangeAttackState);
-                }
-                else
-                {
-                    player.ResolveDestinationInteractionFromMovement();
-                }
-
+                ResolveArrivalRangeAttackAsync(destination, () => player.ResolveDestinationInteractionFromMovement()).Forget();
                 onComplete?.Invoke();
                 return;
             }
@@ -856,6 +869,22 @@ namespace HeroTower.Player
 
             _knockbackTween?.Kill();
             _knockbackTween = visualRoot.DOPunchPosition(punch, duration, vibrato: 1, elasticity: 0.3f);
+        }
+
+        private UniTask ResolveArrivalRangeAttackAsync(MapNode destination, Action onResolved)
+        {
+            var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(destination);
+            if (rangeAttackers == null || rangeAttackers.Count == 0)
+            {
+                onResolved?.Invoke();
+                return UniTask.CompletedTask;
+            }
+
+            var completion = new UniTaskCompletionSource();
+            player.ResetInteractionCts();
+            player.StateMachine.RangeAttackState.Setup(rangeAttackers, onResolved, () => completion.TrySetResult());
+            player.StateMachine.ChangeState(player.StateMachine.RangeAttackState);
+            return completion.Task;
         }
     }
 }

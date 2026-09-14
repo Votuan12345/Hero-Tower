@@ -59,6 +59,7 @@ namespace HeroTower.Map
 
         public void AddFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Add(fog); }
         public void RemoveFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Remove(fog); }
+        public bool HasNonSelectableEntity => _entities.Any(e => e.DisablesNodeSelection);
 
         [ShowInInspector, ReadOnly]
         private string FogDebugInfo => _blockingFogAreas.Count == 0
@@ -98,7 +99,7 @@ namespace HeroTower.Map
             return playerOrder;
         }
 
-        private static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
+        public static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
         {
             const float xTieBreakMultiplier = 10f;
 
@@ -145,7 +146,9 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
-            if(_entities.Count > 0)
+            if (HasNonSelectableEntity)
+                DisableCollider();
+            else if (_entities.Count > 0)
                 EnableCollider();
 
             RefreshColliderFit();
@@ -156,10 +159,15 @@ namespace HeroTower.Map
         {
             _entities.Remove(entity);
             baseEntities.Remove(entity as BaseEntity);
-            if (_entities.Count == 0)
+
+            if (_entities.Count == 0 || HasNonSelectableEntity)
                 DisableCollider();
             else
-                RefreshColliderFit(); 
+            {
+                EnableCollider();
+                RefreshColliderFit();
+            }
+
             RefreshPowerDisplay();
         }
 

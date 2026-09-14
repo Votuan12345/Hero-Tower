@@ -317,8 +317,7 @@ namespace HeroTower.Player
 
             try
             {
-                lever.Activate();
-                await lever.PlayActivateVisualAsync(ct);
+                await lever.ActivateAsync(ct);
             }
             catch (OperationCanceledException)
             {
@@ -923,8 +922,11 @@ namespace HeroTower.Player
             }
             finally
             {
-                _player.RefreshReachableGroundRings();
-                _player.SetInputEnabled(true);
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.RefreshReachableGroundRings();
+                    _player.SetInputEnabled(true);
+                }
             }
         }
 

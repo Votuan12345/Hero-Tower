@@ -27,5 +27,6 @@ namespace HeroTower.Map
         MapNode OccupiedNode { get; set; }
         void SetOutline(bool enabled);
         bool IsHardBlocking { get; }
+        bool DisablesNodeSelection { get; }
     }
 }

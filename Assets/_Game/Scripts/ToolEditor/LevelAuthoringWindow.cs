@@ -2540,6 +2540,7 @@ namespace HeroTower.Editor
 
             var go = new GameObject(groupName);
             Undo.RegisterCreatedObjectUndo(go, "Create fog group");
+            go.transform.SetParent(_terrainRoot != null ? _terrainRoot.parent : null, false);
             var fogArea = go.AddComponent<FogArea>();
             fogArea.SetRequiredTriggerIdsEditor(new List<int>(leverIds));
             return fogArea;

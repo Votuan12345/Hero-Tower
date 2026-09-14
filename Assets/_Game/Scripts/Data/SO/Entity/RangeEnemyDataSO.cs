@@ -1,25 +1,54 @@
 using UnityEngine;
 using HeroTower.Player;
 using HeroTower.Shared;
+using Sirenix.OdinInspector;
 
 namespace HeroTower.Entities
 {
+    public enum RangeAttackMode
+    {
+        Projectile,
+        WorldTargetVFX
+    }
+
     [CreateAssetMenu(fileName = "RangeEnemy_", menuName = "HeroTower/Entities/Range Enemy")]
     public class RangeEnemyDataSO : EnemyDataSO
     {
         [Header("Range Attack")]
         [Min(1)]
-        [Tooltip("Pham vi (so Node, tinh theo hop-distance thuan tren graph, khong quan tam IsBlocked) de Range Enemy Awake va tan cong Player.")]
         public int awakeAttackRadius = 2;
 
-        [Tooltip("Projectile bay ve phia Player khi tan cong (mui ten/chuong luc). De trong = khong co visual bay, van tinh sat thuong ngay sau khi anim attack chay xong.")]
+        public RangeAttackMode attackMode = RangeAttackMode.Projectile;
+
+        [Header("Projectile Mode (VD: cung ten)")]
+        [ShowIf(nameof(IsProjectileMode))]
         public ArrowProjectile rangeProjectilePrefab;
-
-        [Tooltip("Kieu quy dao bay cua projectile.")]
+        [ShowIf(nameof(IsProjectileMode))]
         public ProjectileTrajectoryType trajectoryType = ProjectileTrajectoryType.Straight;
-
+        [ShowIf(nameof(IsProjectileMode))]
         [Min(0f)]
-        [Tooltip("0 = tu tinh duration theo flySpeed cua projectile prefab (giong ArrowProjectile.FlyToAsync mac dinh).")]
         public float projectileFlightDurationOverride = 0f;
+
+        [Header("World Target VFX Mode (VD: phap su trieu hoi thien thach)")]
+
+        [ShowIf(nameof(IsWorldTargetMode))]
+        public RangeEnemyWorldVFXAttack worldTargetVfx = new();
+
+        private bool IsProjectileMode => attackMode == RangeAttackMode.Projectile;
+        private bool IsWorldTargetMode => attackMode == RangeAttackMode.WorldTargetVFX;
+    }
+
+    [System.Serializable]
+    public class RangeEnemyWorldVFXAttack
+    {
+        [Tooltip("VFX spawn dung vi tri hien tai cua Player, khong phai offset theo Enemy.")]
+        public GameObject vfxPrefab;
+
+        public Vector3 worldOffset;
+        public Vector3 localRotation;
+        public Vector3 localScale = Vector3.one;
+
+        [Tooltip("0 = khong tu Destroy - VFX tu lo vong doi cua no (Stop Action). > 0 = tu Destroy sau tung nay giay.")]
+        public float autoDestroyAfter = 0f;
     }
 }

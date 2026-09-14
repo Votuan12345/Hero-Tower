@@ -21,6 +21,11 @@ namespace HeroTower.Entities
         
         private readonly SpineHitFlashState _hitFlashState = new();
 
+#if UNITY_EDITOR
+        public event System.Action DebugAttackStarted;
+        public event System.Action DebugAttackEnded;
+#endif
+
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
         {
@@ -33,13 +38,21 @@ namespace HeroTower.Entities
             SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimIdle);
         }
 
-        public UniTask PlayAttackAsync(CancellationToken ct)
+        public async UniTask PlayAttackAsync(CancellationToken ct)
         {
-            return SpineAnimationUtility.PlayOneShotAsync(
-                mainSkeleton,
-                AnimFight,
-                ct,
-                nextAnimation: AnimIdle);
+#if UNITY_EDITOR
+            DebugAttackStarted?.Invoke();
+#endif
+            try
+            {
+                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
+            }
+            finally
+            {
+#if UNITY_EDITOR
+                DebugAttackEnded?.Invoke();
+#endif
+            }
         }
 
         public UniTask PlayHurtAsync(
