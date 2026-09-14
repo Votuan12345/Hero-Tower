@@ -117,6 +117,8 @@ namespace HeroTower.UI
             if (!_canClick) return;
             if (ManagerAds.ins == null) return;
 
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
+
             ManagerAds.ins.ShowRewarded(success =>
             {
                 if (!success) return;

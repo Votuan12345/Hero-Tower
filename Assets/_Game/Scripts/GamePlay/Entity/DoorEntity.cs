@@ -5,9 +5,17 @@ using HeroTower.Events;
 using HeroTower.Map;
 using Cysharp.Threading.Tasks;
 using System.Threading;
+using UnityEngine;
+using Spine.Unity;
+using Game.Core;
 
 public class DoorEntity : BaseEntity, ILeverTriggerable
 {
+    [SerializeField] private SkeletonAnimation skeletonAnimation;
+
+    private const string ANIM_CLOSED = "cua_dong";
+    private const string ANIM_OPENED = "cua_mo";
+
     public override EntityType EntityType => EntityType.Door;
     public override int Power => 0;
 
@@ -32,6 +40,7 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
         }
 
         MapController.Current?.RegisterEntity(node, this);
+        PlayClosedVisual();
     }
 
     protected override void OnDisable()
@@ -60,6 +69,8 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
         IsOpened = true;
     }
 
-    /// <summary>Hook cho animation Closed→Opened. No-op cho tới khi wiring visual thật.</summary>
-    public virtual UniTask PlayOpenVisualAsync(CancellationToken ct) => UniTask.CompletedTask;
+    public virtual UniTask PlayOpenVisualAsync(CancellationToken ct)
+        => SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, ANIM_OPENED, ct);
+
+    public virtual void PlayClosedVisual() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, ANIM_CLOSED);
 }

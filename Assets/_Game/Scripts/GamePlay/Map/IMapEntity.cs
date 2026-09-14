@@ -4,6 +4,7 @@ namespace HeroTower.Map
     {
         Enemy,
         Boss,
+        RangeEnemy,
         Item,
         Princess,
         Coin,

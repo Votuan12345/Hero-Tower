@@ -440,7 +440,7 @@ namespace HeroTower.Level
             {
                 LevelType.Boss => IntroCameraFlowMode.TargetFirst,
                 LevelType.SaveTheGirl => IntroCameraFlowMode.TargetFirst,
-                LevelType.Normal => IntroCameraFlowMode.PlayerFirst,
+                LevelType.Normal => IntroCameraFlowMode.TargetFirst,
                 _ => IntroCameraFlowMode.PlayerFirst
             };
         }

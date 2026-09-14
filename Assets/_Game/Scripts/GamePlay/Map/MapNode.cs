@@ -44,7 +44,7 @@ namespace HeroTower.Map
         public bool IsBlocked => _entities.Any(e => e.IsBlocked);
 
         public bool IsInteractable => _entities.Count > 0;
-        public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
+        public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
@@ -303,7 +303,7 @@ namespace HeroTower.Map
 
             foreach (var entity in Entities)
             {
-                if (entity.EntityType is EntityType.Enemy or EntityType.Boss)
+                if (entity.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy)
                     return true;
             }
 

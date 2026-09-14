@@ -82,7 +82,7 @@ namespace HeroTower.Gameplay
 
         private static bool HasCombatTarget(MapNode node)
         {
-            return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
+            return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         }
 
         private static InteractionResult ResolveCombat(MapNode node, int playerPower)

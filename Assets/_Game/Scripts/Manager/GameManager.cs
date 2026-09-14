@@ -408,8 +408,18 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void ShowAdsInter(string placement)
     {
-        if (_currentLevelId > 0 && AdsCountDownManager.Instance != null)
-            AdsCountDownManager.Instance.ShowInterAds(placement);
+        if (_currentLevelId <= 0)
+            return;
+
+        var adsCountDown = AdsCountDownManager.Instance;
+
+        if (adsCountDown != null &&
+            adsCountDown.ConsumeRewardedEndGameSkip())
+        {
+            return;
+        }
+
+        adsCountDown?.ShowInterAds(placement);
     }
 
     public EnemyEntity SpawnRewardRoomAmbushEnemy(

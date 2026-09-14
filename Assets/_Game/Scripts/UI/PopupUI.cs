@@ -34,6 +34,7 @@ public class PopupUI : MonoBehaviour
         if (!_canClick) return;
         _canClick = false;
 
+        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
         Hide();
     }
     

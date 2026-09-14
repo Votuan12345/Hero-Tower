@@ -67,6 +67,9 @@ namespace HeroTower.Player
         [SerializeField] private GameObject vfxCollectItem;
         [SerializeField] private GameObject vfxRevive;
 
+        [Header("Damage Popup")]
+        [SerializeField] private PlayerDamagePopupController damagePopupController;
+
         [Header("VFX Die")]
         [SerializeField] private GameObject vfxDeath;
 
@@ -149,6 +152,8 @@ namespace HeroTower.Player
         {
             movement = GetComponent<PlayerMovementController>();
             powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+            if (damagePopupController == null)
+                damagePopupController = GetComponent<PlayerDamagePopupController>();
         }
 
         private void OnValidate()
@@ -158,6 +163,9 @@ namespace HeroTower.Player
 
             if (powerOrbVFXController == null)
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+
+            if (damagePopupController == null)
+                damagePopupController = GetComponent<PlayerDamagePopupController>();
         }
 
         private void Awake()
@@ -167,6 +175,8 @@ namespace HeroTower.Player
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
             if (powerOrbVFXController == null)
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+            if (damagePopupController == null)
+                damagePopupController = GetComponent<PlayerDamagePopupController>();
             _ = MovementModule;
             _mainCamera = UnityEngine.Camera.main;
 
@@ -1133,6 +1143,8 @@ namespace HeroTower.Player
         {
             return _interactionHandler.CalculateProjectedPower(node, startPower);
         }
+
+        public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
 
         public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData, bool playSfx = true)
         {

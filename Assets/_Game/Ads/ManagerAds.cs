@@ -8,6 +8,7 @@ using Firebase.RemoteConfig;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
+using Sirenix.OdinInspector;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -54,6 +55,12 @@ public class ManagerAds : MonoBehaviour
     private bool _maxEventsInitialized;
     private bool _firebaseInitStarted;
     private const string NativeConfigKey = "rocket_native_config";
+
+    [ShowInInspector]
+    public float InterRewardedCooldownBonus { get; private set; }
+
+    [ShowInInspector]
+    public bool InterSkipAfterRewardedAtEndGame { get; private set; }
 
     private bool IsRemoveAds => DataManager.Instance?.IsAdsRemoved == true;
 
@@ -401,11 +408,12 @@ catch (Exception e)
         if (isMarketing || isAdsShowing)
             return;
 
-        if (nativeBanner != null && nativeBanner.IsShowingAd)
-            return;
+        // Native Banner disabled - only use MAX
+        // if (nativeBanner != null && nativeBanner.IsShowingAd)
+        //     return;
 
-        if (ShowBannerNative())
-            return;
+        // if (ShowBannerNative())
+        //     return;
 
         ShowBannerMax();
     }
@@ -454,14 +462,19 @@ catch (Exception e)
         if (isMarketing || isAdsShowing)
             return;
 
-        if (NativeInterReady() && ShowNativeInterstitial(placement))
-            return;
+        // Native Interstitial disabled - only use MAX
+        // if (NativeInterReady() && ShowNativeInterstitial(placement))
+        //     return;
 
-        nativeInter?.LoadAd();
+        //nativeInter?.LoadAd();
+
         ShowInterstitialMax(placement);
     }
 
-    public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
+    //public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
+
+    public bool CanShowInter() =>
+        !isAdsShowing && CanShowInterstitialMax();
 
     private void LoadRewardedAd()
     {
@@ -495,6 +508,9 @@ catch (Exception e)
         HideBanner();
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
+
+        // COde new
+        AdsCountDownManager.Instance?.NotifyRewardedStarted();
     }
 
     private void CompleteRewardedVideo(bool success)
@@ -502,6 +518,9 @@ catch (Exception e)
         var callback = OnCompleteRewardMethod;
         OnCompleteRewardMethod = null;
         callback?.Invoke(success);
+
+        // Code them rieng
+        AdsCountDownManager.Instance?.NotifyRewardedFinished(success);
     }
 
     public void SetTopLeftPosBannerMax()
@@ -700,13 +719,14 @@ catch (Exception e)
             return;
         }
 
-        if (nativeAppOpen != null)
-        {
-            if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
-                return;
+        //if (nativeAppOpen != null)
+        //{
+            // Native App Open disabled - keep loading only
+            // if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
+            //     return;
 
-            nativeAppOpen.LoadAd();
-        }
+            //nativeAppOpen.LoadAd();
+        //}
 
         ShowAppOpenAdMax("OnAppStateChange");
     }
@@ -864,9 +884,16 @@ catch (Exception e)
                     return;
                 }
                 timeShowAds = GetTimeShowAds();
+
+                InterRewardedCooldownBonus = GetInterRewardedCooldownBonus();
+                InterSkipAfterRewardedAtEndGame = GetInterSkipAfterRewarded();
+
                 ApplyNativeRemoteConfigFromCache();
 
-                Debug.Log("Remote Config loaded.");
+                Debug.Log(
+                    $"Remote Config loaded. " +
+                    $"InterRewardedCooldownBonus = {InterRewardedCooldownBonus}s, " +
+                    $"InterSkipAfterRewardedAtEndGame = {InterSkipAfterRewardedAtEndGame}");
             });
     }
 
@@ -878,6 +905,22 @@ catch (Exception e)
             value = 45;
         }
         return value;
+    }
+
+    private float GetInterRewardedCooldownBonus()
+    {
+        double value = FirebaseRemoteConfig.DefaultInstance
+            .GetValue("Inter_Rewarded_Cooldown_Bonus")
+            .DoubleValue;
+
+        return value > 0 ? (float)value : 20f;
+    }
+
+    private bool GetInterSkipAfterRewarded()
+    {
+        return FirebaseRemoteConfig.DefaultInstance
+            .GetValue("Inter_Skip_After_Rewarded_At_EndGame")
+            .BooleanValue;
     }
 
     private void ApplyNativeRemoteConfigFromCache()

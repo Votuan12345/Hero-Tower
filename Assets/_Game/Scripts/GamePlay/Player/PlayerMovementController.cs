@@ -533,11 +533,25 @@ namespace HeroTower.Player
             _currentMoveAnchorWorld = transform.position;
             player.NotifyMovementCompletedFromMovement();
             RefreshSortingForNode(player.CurrentNode);
-            
+
             if (resolveInteraction)
             {
                 player.HideGroundRingsOnNodeAnimated(destination);
-                player.ResolveDestinationInteractionFromMovement();
+
+                var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(destination);
+                if (rangeAttackers != null && rangeAttackers.Count > 0)
+                {
+                    player.ResetInteractionCts();
+                    player.StateMachine.RangeAttackState.Setup(
+                        rangeAttackers,
+                        () => player.ResolveDestinationInteractionFromMovement());
+                    player.StateMachine.ChangeState(player.StateMachine.RangeAttackState);
+                }
+                else
+                {
+                    player.ResolveDestinationInteractionFromMovement();
+                }
+
                 onComplete?.Invoke();
                 return;
             }

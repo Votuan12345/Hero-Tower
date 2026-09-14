@@ -130,6 +130,9 @@ GameObject:
   - component: {fileID: 467795477}
   - component: {fileID: 467795476}
   - component: {fileID: 467795475}
+  - component: {fileID: 467795480}
+  - component: {fileID: 467795479}
+  - component: {fileID: 467795478}
   m_Layer: 0
   m_Name: ManagerAds
   m_TagString: Untagged
@@ -197,6 +200,44 @@ Transform:
   - {fileID: 685001502}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &467795478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 467795473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5760e745272824844bfba2358b274287, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &467795479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 467795473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b390b9d78bb04c2418fcf50a94aa9c8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &467795480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 467795473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 860f4fd1d8171dc4b966365536b54ae0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  androidNotifications: {fileID: 467795478}
+  iOSNotifications: {fileID: 467795479}
 --- !u!1 &685001500
 GameObject:
   m_ObjectHideFlags: 0

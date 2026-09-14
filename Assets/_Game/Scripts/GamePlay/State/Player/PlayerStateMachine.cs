@@ -7,6 +7,7 @@ namespace HeroTower.Player
         public readonly PlayerIdleState IdleState;
         public readonly PlayerMovingState MovingState;
         public readonly PlayerAttackState AttackState;
+        public readonly PlayerRangeAttackState RangeAttackState;
         public readonly PlayerDeadState DeadState;
         public readonly PlayerEndRoomState EndRoomState;
         public readonly PlayerSaveTheGirlState SaveTheGirlState;
@@ -22,6 +23,7 @@ namespace HeroTower.Player
             IdleState = new PlayerIdleState(this);
             MovingState = new PlayerMovingState(this);
             AttackState = new PlayerAttackState(this);
+            RangeAttackState = new PlayerRangeAttackState(this);
             DeadState = new PlayerDeadState(this);
             EndRoomState = new PlayerEndRoomState(this);
             SaveTheGirlState = new PlayerSaveTheGirlState(this);
