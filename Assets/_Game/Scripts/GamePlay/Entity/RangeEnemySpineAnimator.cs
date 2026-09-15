@@ -1,6 +1,8 @@
-using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Core;
+using HeroTower.Core;
+using Spine;
+using System.Threading;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -17,37 +19,58 @@ namespace HeroTower.Entities
         public virtual void PlaySleep()
         {
             ShowSleepVfx(true);
-
             SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimSleep);
         }
 
-        /// <summary>Choi 1 lan khi chuyen tu Sleep sang Awake, xong tro ve Idle (loop) de attack anim (Fight/Cast) tiep quan.</summary>
         public virtual UniTask PlayWakeupAsync(CancellationToken ct)
         {
             ShowSleepVfx(false);
-
-            return SpineAnimationUtility.PlayOneShotAsync(
-                mainSkeleton,
-                AnimWakeup,
-                ct,
-                nextAnimation: AnimIdle);
+            return SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimWakeup, ct, nextAnimation: AnimIdle);
         }
 
-        /// <summary>Choi 1 lan khi chuyen tu Awake ve lai Sleep, xong loop Sleep. Dung mac dinh cho MOI tinh huong ve sleep.</summary>
         public virtual UniTask PlayResleepAsync(CancellationToken ct)
         {
             ShowSleepVfx(true);
-
-            return SpineAnimationUtility.PlayOneShotAsync(
-                mainSkeleton,
-                Resleep,
-                ct,
-                nextAnimation: AnimSleep);
+            return SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, Resleep, ct, nextAnimation: AnimSleep);
         }
 
-        public UniTask PlayCastHoldAsync(CancellationToken ct)
+        /// <summary>
+        /// Choi AnimFight 1 lan, lang nghe 2 Spine event "arrow_appear"/"arrow_release" trong luc choi
+        /// (giong het PlayerSpineAnimator.PlayBowAttackAsync, nhung khong co multi-step/variant).
+        /// onArrowReleased la thoi diem thuc su ban ten - hit chi tinh tu day.
+        /// </summary>
+        public async UniTask PlayBowAttackAsync(
+            CancellationToken ct,
+            System.Action onArrowAppear,
+            System.Action onArrowReleased)
         {
-            return SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: null);
+            var animationState = mainSkeleton != null ? mainSkeleton.AnimationState : null;
+
+            void OnSpineEvent(TrackEntry entry, Spine.Event e)
+            {
+                if (e.Data.Name == "arrow_appear")
+                    onArrowAppear?.Invoke();
+                else if (e.Data.Name == "arrow_release")
+                    onArrowReleased?.Invoke();
+            }
+
+            if (animationState != null)
+                animationState.Event += OnSpineEvent;
+
+            try
+            {
+                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
+            }
+            finally
+            {
+                if (animationState != null)
+                    animationState.Event -= OnSpineEvent;
+            }
+        }
+
+        public async UniTask PlayCastHoldAsync(CancellationToken ct)
+        {
+            await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: null);
         }
 
         public async UniTask PlayCastReverseAsync(CancellationToken ct, string idleAnim = AnimIdle)

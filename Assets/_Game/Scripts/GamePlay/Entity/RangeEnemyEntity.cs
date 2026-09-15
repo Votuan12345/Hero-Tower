@@ -1,19 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Shared;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace HeroTower.Entities
 {
     public class RangeEnemyEntity : EnemyEntity
     {
-        [Header("Range Attack")]
-        [SerializeField] private Transform projectileSpawnPoint;
+        [Header("Bow Visual (Projectile mode)")]
+        [SerializeField] private GameObject idleArrow;
+        [SerializeField] private Transform moveArrow;
+        [SerializeField] private Vector3 flyArrowPos;
 
         private bool _justWoke;
         private CancellationTokenSource _visualCts;
@@ -30,7 +33,7 @@ namespace HeroTower.Entities
         private RangeEnemySpineAnimator RangeAnimator => _spineAnimator as RangeEnemySpineAnimator;
 
         private Vector3 ProjectileSpawnPosition =>
-            projectileSpawnPoint != null ? projectileSpawnPoint.position : transform.position;
+            moveArrow != null ? moveArrow.position : transform.position;
 
         private int AwakeAttackRadius =>
             _rangeData != null ? Mathf.Max(1, _rangeData.awakeAttackRadius) : 2;
@@ -49,6 +52,9 @@ namespace HeroTower.Entities
             _visualCts?.Cancel();
             _visualCts?.Dispose();
             _visualCts = new CancellationTokenSource();
+
+            ShowIdleArrow(false);
+            ShowFlyArrow(false);
 
             if (!_active.Contains(this))
                 _active.Add(this);
@@ -81,9 +87,11 @@ namespace HeroTower.Entities
 
                 var radius = enemy.AwakeAttackRadius;
                 var hopDistance = GetHopDistance(enemy.OccupiedNode, playerNode, radius);
-                var inRange = hopDistance >= 1 && hopDistance <= radius;
 
-                if (inRange)
+                var withinEngagementZone = hopDistance <= radius;             
+                var isAttackTrigger = hopDistance >= 1 && hopDistance <= radius; 
+
+                if (isAttackTrigger)
                 {
                     if (!enemy.IsAwake)
                     {
@@ -93,7 +101,7 @@ namespace HeroTower.Entities
                     attackers ??= new List<RangeEnemyEntity>();
                     attackers.Add(enemy);
                 }
-                else if (enemy.IsAwake)
+                else if (!withinEngagementZone && enemy.IsAwake)
                 {
                     enemy.SetSleep();
                 }
@@ -175,58 +183,79 @@ namespace HeroTower.Entities
             if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
                 await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
             else
-                await UniTask.WhenAll(
-                    PlayAttackAsync(ct),
-                    FireProjectileAsync(targetPosition, HandleArrivedAsync, ct));
+                await PlayArcherAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
         }
 
-        // ─── World Target VFX (caster) mode ─────────────────────────────────────
-        private async UniTask PlayCastAttackAsync(
-    Vector3 targetPosition,
-    Func<CancellationToken, UniTask> onArrived,
-    CancellationToken ct)
-        {
-            var animator = RangeAnimator;
-
-            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
-
-            if (animator != null)
-                await animator.PlayCastHoldAsync(ct);
-            else
-                await PlayAttackAsync(ct); // fallback neu khong co RangeEnemySpineAnimator
-
-            await PlayWorldTargetVfxAttackAsync(targetPosition, onArrived, ct);
-
-            if (animator != null)
-                await animator.PlayCastReverseAsync(ct);
-        }
-
-        private async UniTask PlayWorldTargetVfxAttackAsync(
+        private async UniTask PlayArcherAttackAsync(
             Vector3 targetPosition,
             Func<CancellationToken, UniTask> onArrived,
             CancellationToken ct)
         {
-            var config = _rangeData?.worldTargetVfx;
-            var instance = GetOrCreateWorldTargetVfxInstance(config);
+            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
+            PlayAttackVFX(ct); // attackVFXs local trong vfxSlot (neu GD co config them), chay song song
 
-            if (instance != null)
+            ShowIdleArrow(false);
+            ShowFlyArrow(false);
+
+            var animator = RangeAnimator;
+            var flightStarted = false;
+            UniTask flightTask = UniTask.CompletedTask;
+
+            void OnArrowAppear() => ShowIdleArrow(true);
+
+            void OnArrowReleased()
             {
-                var spawnPosition = targetPosition + config.worldOffset;
-                instance.transform.SetPositionAndRotation(spawnPosition, Quaternion.Euler(config.localRotation));
-                instance.transform.localScale = config.localScale;
+                if (flightStarted) return;
+                flightStarted = true;
 
-                instance.SetActive(false);
-                instance.SetActive(true);
+                ShowIdleArrow(false);
+                ShowFlyArrow(true);
+                flightTask = FireArrowAndImpactAsync(targetPosition, onArrived, ct);
             }
 
-            var impactDelay = ResolveImpactDelay();
-            if (impactDelay > 0f)
-                await UniTask.Delay(TimeSpan.FromSeconds(impactDelay), cancellationToken: ct);
+            if (animator != null)
+                await animator.PlayBowAttackAsync(ct, OnArrowAppear, OnArrowReleased);
+            else
+                await PlayAttackAsync(ct); // fallback neu khong co RangeEnemySpineAnimator
 
-            ct.ThrowIfCancellationRequested();
+            // Fallback: Spine asset chua duoc setup event "arrow_release" -> tu ban sau khi anim xong,
+            // tranh im lang khong bao gio kich hoat
+            if (!flightStarted)
+                OnArrowReleased();
 
-            if (onArrived != null)
-                await onArrived(ct);
+            await flightTask;
+        }
+
+        private void ShowIdleArrow(bool show)
+        {
+            if (idleArrow != null) idleArrow.SetActive(show);
+        }
+
+        private void ShowFlyArrow(bool show)
+        {
+            if (moveArrow != null) moveArrow.gameObject.SetActive(show);
+        }
+
+        // ─── World Target VFX (caster) mode ─────────────────────────────────────
+        private async UniTask PlayCastAttackAsync(
+            Vector3 targetPosition,
+            Func<CancellationToken, UniTask> onArrived,
+            CancellationToken ct)
+        {
+            var animator = RangeAnimator;
+
+            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
+            PlayAttackVFX(ct);  
+
+            if (animator != null)
+                await animator.PlayCastHoldAsync(ct);
+            else
+                await PlayAttackAsync(ct);
+
+            await PlayWorldTargetVfxAttackAsync(targetPosition, onArrived, ct);
+
+            if (animator != null)
+                animator.PlayIdle();
         }
 
         private float ResolveImpactDelay()
@@ -251,7 +280,7 @@ namespace HeroTower.Entities
             return _worldTargetVfxInstance;
         }
 
-        private async UniTask FireProjectileAsync(
+        private async UniTask FireArrowAndImpactAsync(
             Vector3 targetPosition,
             Func<CancellationToken, UniTask> onArrived,
             CancellationToken ct)
@@ -262,7 +291,12 @@ namespace HeroTower.Entities
             {
                 var pool = GetOrCreateProjectilePool(prefab);
                 var projectile = pool.Get();
-                projectile.transform.position = ProjectileSpawnPosition;
+
+                projectile.transform.localPosition = flyArrowPos;
+
+                moveArrow.transform.position = idleArrow.transform.position;
+                moveArrow.transform.rotation = idleArrow.transform.rotation;
+
                 projectile.gameObject.SetActive(true);
 
                 try
@@ -279,6 +313,8 @@ namespace HeroTower.Entities
                 }
             }
 
+            PlayImpactVfxAt(targetPosition); 
+
             if (onArrived != null)
                 await onArrived(ct);
         }
@@ -287,11 +323,41 @@ namespace HeroTower.Entities
         {
             if (_projectilePool == null)
             {
-                var parent = projectileSpawnPoint != null ? projectileSpawnPoint : transform;
+                var parent = moveArrow != null ? moveArrow : transform;
                 _projectilePool = new ObjectPool<ArrowProjectile>(prefab, parent, prewarm: 1);
             }
-
             return _projectilePool;
+        }
+
+        private void PlayImpactVfxAt(Vector3 targetPosition)
+        {
+            var config = _rangeData?.worldTargetVfx;
+            var instance = GetOrCreateWorldTargetVfxInstance(config);
+            if (instance == null) return;
+
+            var spawnPosition = targetPosition + config.worldOffset;
+            instance.transform.SetPositionAndRotation(spawnPosition, Quaternion.Euler(config.localRotation));
+            instance.transform.localScale = config.localScale;
+
+            instance.SetActive(false);
+            instance.SetActive(true);
+        }
+
+        private async UniTask PlayWorldTargetVfxAttackAsync(
+            Vector3 targetPosition,
+            Func<CancellationToken, UniTask> onArrived,
+            CancellationToken ct)
+        {
+            PlayImpactVfxAt(targetPosition);
+
+            var impactDelay = ResolveImpactDelay();
+            if (impactDelay > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(impactDelay), cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
+
+            if (onArrived != null)
+                await onArrived(ct);
         }
     }
 }

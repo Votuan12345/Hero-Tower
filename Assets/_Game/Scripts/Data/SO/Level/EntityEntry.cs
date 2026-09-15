@@ -45,6 +45,18 @@ namespace HeroTower.Level
         [Tooltip("Danh sách Trigger Id (từ Lever) cần ĐỦ hết mới kích hoạt (AND). 1 phần tử = case đơn giản.")]
         public List<int> requiredTriggerIds = new();
 
+        [HideIf("@data is not BomberDataSO")]
+        [Tooltip("Override rieng ban kinh no cho Bomber nay. <= 0 = dung explosionRadius mac dinh trong BomberDataSO.")]
+        public float explosionRadiusOverride = -1f;
+
+        public float GetEffectiveExplosionRadius()
+        {
+            if (data is BomberDataSO bomberData)
+                return explosionRadiusOverride > 0f ? explosionRadiusOverride : bomberData.explosionRadius;
+
+            return -1f;
+        }
+
         private bool HideRequiredTriggerIds => data is not DoorDataSO;  // session Fog sẽ thêm "&& data is not FogDataSO"
 
         public List<int> GetEffectiveRequiredTriggerIds() => requiredTriggerIds ?? new List<int>();

@@ -274,6 +274,7 @@ public sealed class GameManager : Singleton<GameManager>
         _reviveCount = 0;
         _movementWasPausedForTimeout = false;
         _currentLoseReason = LoseReason.EnemyOrTrap;
+        PlayerPendingDamageQueue.Clear();
         player?.SetTimeUpLock(false);
         UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
 
@@ -728,6 +729,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         RefreshSwordBoosterInteractable();
         RefreshGodBlessingBooster();
+        PlayerPendingDamageQueue.ProcessPendingAsync(player);
     }
 
     public void CheckInteractableSwordBooster() => HandleIdleStateEntered();

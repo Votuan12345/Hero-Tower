@@ -84,7 +84,7 @@ namespace HeroTower.Player
                     }
                     else
                     {
-                        player.PlayHurtAsync(hitCt).Forget();
+                        await player.PlayHurtAsync(hitCt);
                     }
                 }
 

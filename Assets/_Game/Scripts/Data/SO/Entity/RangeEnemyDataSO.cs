@@ -29,9 +29,8 @@ namespace HeroTower.Entities
         [Min(0f)]
         public float projectileFlightDurationOverride = 0f;
 
-        [Header("World Target VFX Mode (VD: phap su trieu hoi thien thach)")]
-
-        [ShowIf(nameof(IsWorldTargetMode))]
+        [Header("Impact VFX (dung chung ca 2 mode)")]
+        [Tooltip("VFX tai vi tri Player luc don tan cong 'tram tro': WorldTargetVFX mode = chinh hieu ung chinh (thien thach); Projectile mode = hieu ung phu luc mui ten cam trung (de trong = khong co).")]
         public RangeEnemyWorldVFXAttack worldTargetVfx = new();
 
         private bool IsProjectileMode => attackMode == RangeAttackMode.Projectile;

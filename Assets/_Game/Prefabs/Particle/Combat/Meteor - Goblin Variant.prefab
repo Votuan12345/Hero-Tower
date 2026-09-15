@@ -324,6 +324,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 198947835816751376, guid: 8d08f3407bf1da9459b5e0eca04f3325,
         type: 3}
+      propertyPath: SubModule.subEmitters.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 198947835816751376, guid: 8d08f3407bf1da9459b5e0eca04f3325,
+        type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
       value: 0.48779792
       objectReference: {fileID: 0}
@@ -337,8 +342,19 @@ PrefabInstance:
       propertyPath: InitialModule.startColor.maxColor.r
       value: 0.12549019
       objectReference: {fileID: 0}
+    - target: {fileID: 198947835816751376, guid: 8d08f3407bf1da9459b5e0eca04f3325,
+        type: 3}
+      propertyPath: SubModule.subEmitters.Array.data[1].emitter
+      value: 
+      objectReference: {fileID: 7983227053375036962}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8d08f3407bf1da9459b5e0eca04f3325, type: 3}
+--- !u!198 &7983227053375036962 stripped
+ParticleSystem:
+  m_CorrespondingSourceObject: {fileID: 198349287831959598, guid: 8d08f3407bf1da9459b5e0eca04f3325,
+    type: 3}
+  m_PrefabInstance: {fileID: 7785231809160799756}
+  m_PrefabAsset: {fileID: 0}
