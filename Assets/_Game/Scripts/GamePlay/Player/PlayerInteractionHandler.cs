@@ -1,16 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using Cysharp.Threading.Tasks;
+using Firebase.Analytics;
+using HeroTower.Ads;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
 using HeroTower.Shared;
+using NUnit.Framework.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using UnityEngine;
-using HeroTower.Ads;
 
 namespace HeroTower.Player
 {
@@ -201,6 +203,11 @@ namespace HeroTower.Player
 
                     var itemData = item.GetData<ItemDataSO>();
                     var result = InteractionResolver.ResolveItem(item, virtualPower);
+
+                    if (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
+                    {
+                        LogItemCollect(itemData); // Log firebase
+                    }
 
                     if (result.IsLethal)
                     {
@@ -656,7 +663,7 @@ namespace HeroTower.Player
             CancellationToken ct)
         {
             AttackVariant? forceAttackVariant = AttackVariant.C;
-            
+
             var remainingHitEvents = _player.CountUpcomingAttackHitEvents(forceAttackVariant);
             var comboHitIndex = 0;
             var enemyDied = false;
@@ -700,9 +707,9 @@ namespace HeroTower.Player
                 {
                     Type = VibrationType.Light
                 });
-    
+
                 enemy.PlayKnockback(_player.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
-    
+
                 remainingHitEvents--;
 
                 if (remainingHitEvents <= 0)
@@ -716,7 +723,7 @@ namespace HeroTower.Player
                     enemy.PlayHurtAsync(hitCt).Forget();
                 }
             }
-            
+
             enemy.PlayAttackAsync(ct).Forget();
 
             await _player.PlayAttackAsync(ct, new[] { enemy.transform.position }, enemySpawnPosition, onHit: OnHitAsync, forcedVariant: forceAttackVariant);
@@ -760,7 +767,7 @@ namespace HeroTower.Player
                     await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
 
                 elapsed = delay;
-        
+
                 var isFinalHit = i == hitEvents.Count - 1;
                 var isKillingHit = isFinalHit && playerWillDie;
 
@@ -784,7 +791,7 @@ namespace HeroTower.Player
                     GameManager.Instance?.PlayShake(preset.shakeType);
 
                 _player.PlayKnockback(enemy.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
-        
+
                 if (!isFinalHit)
                 {
                     _player.PlayHurtAsync(ct).Forget();
@@ -1071,6 +1078,28 @@ namespace HeroTower.Player
 
             item.OnRemoved();
             item.RequestDespawn();
+        }
+
+        private void LogItemCollect(ItemDataSO itemData)
+        {
+            string[] parts = itemData.displayName.Split(' ');
+            string itemName = itemData.displayName.ToLower().Replace(" ", "_");
+            string itemType = parts[0].ToLower();
+            int itemTier = parts[1]
+                switch
+            {
+                "I" => 1,
+                "II" => 2,
+                "III" => 3,
+                "IV" => 4,
+                "V" => 5,
+                _ => 0
+            };
+
+            FirebaseAnalytics.LogEvent("item_collect",
+                new Parameter("item_name", itemName),
+                new Parameter("item_type", itemType),
+                new Parameter("item_tier", itemTier));
         }
     }
 }

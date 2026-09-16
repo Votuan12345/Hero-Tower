@@ -1,17 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using Cysharp.Threading.Tasks;
+using Firebase.Analytics;
 using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Level;
-using HeroTower.Player;
-using UnityEngine;
 using HeroTower.Map;
+using HeroTower.Player;
 using HeroTower.Shared;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using UnityEngine;
 
 public class BoosterManager : Singleton<BoosterManager>
 {
@@ -116,6 +117,13 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private void SpendAndActivate(BoosterDataSO data)
     {
+        FirebaseAnalytics.LogEvent(
+            "booster_buy",
+            new Parameter("booster_name", data.displayName),
+            new Parameter("currency", DataManager.Instance.PlayerData.Currency.ToString()),
+            new Parameter("price", data.coinCost)
+        );
+
         DataManager.Instance.SpendCurrency(data.coinCost);
         Activate(data);
     }
