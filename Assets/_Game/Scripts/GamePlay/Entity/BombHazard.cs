@@ -1,6 +1,8 @@
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
+using Game.Core;
 using HeroTower.Player;
+using Spine.Unity;
 using System;
 using System.Threading;
 using TMPro;
@@ -21,6 +23,10 @@ namespace HeroTower.Entities
         [SerializeField] private TMP_Text countdownText;
         [SerializeField] private TMP_Text powerText;
         [SerializeField] private GameObject explosionVfx;
+        [SerializeField] private GameObject shadowObj;
+        [SerializeField] private SkeletonAnimation skeletonAnimation;
+        [SerializeField] private Transform model;
+        [SerializeField] private AudioClip explosionSfx;
 
         [Header("Warning Scale")]
         [Tooltip("Ban kinh ma warningSprite duoc author o scale = 1. Runtime scale = explosionRadius / referenceWarningRadius.")]
@@ -33,16 +39,62 @@ namespace HeroTower.Entities
         [SerializeField] private float postExplosionDelay = 0.5f;
 
         private CancellationTokenSource _bombCts;
+        private WorldCounter _counter;
+        private const string DieAnim = "die";
+        private float radius = 0f;
+
+        private void Awake()
+        {
+            if (countdownText != null)
+                _counter = new WorldCounter(countdownText, tickInterval: 1f);
+
+            HideAllVisuals();
+        }
+
+        public void Init()
+        {
+            StopTask();
+            if (model != null) model.gameObject.SetActive(true);
+            if (skeletonAnimation != null) SpineAnimationUtility.ResetForReuse(skeletonAnimation);
+
+            this.radius = 0;
+
+            HideAllVisuals();
+        }
 
         private void OnDisable()
         {
-            _bombCts?.Cancel();
-            _bombCts?.Dispose();
-            _bombCts = null;
+            StopTask();
+        }
 
-            warningRoot?.SetActive(false);
-            explosionVfx?.SetActive(false);
+        private void StopTask()
+        {
+            if(_bombCts != null)
+            {
+                _bombCts.Cancel();
+                _bombCts?.Dispose();
+                _bombCts = null;
+            }
+
+            _counter?.Stop();
+        }
+
+        private void HideAllVisuals()
+        {
+            if (warningRoot != null) warningRoot.SetActive(false);
+            if (explosionVfx != null) explosionVfx.SetActive(false);
+            if (shadowObj != null) shadowObj.SetActive(false);
+            if (countdownText != null) countdownText.gameObject.SetActive(false);
+
             HidePowerText();
+        }
+
+        public UniTask PlayDieAsync(CancellationToken ct, float timeScale = 1f)
+        {
+            if (skeletonAnimation != null)
+                skeletonAnimation.timeScale = timeScale;
+
+            return SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, DieAnim, ct, nextAnimation: null);
         }
 
         public void Detonate(float radius, int damage, float delaySeconds, Action onResolved)
@@ -50,6 +102,8 @@ namespace HeroTower.Entities
             _bombCts?.Cancel();
             _bombCts?.Dispose();
             _bombCts = new CancellationTokenSource();
+
+            this.radius = radius;
 
             if (powerText != null) powerText.SetText(damage);
             DetonateAsync(radius, damage, delaySeconds, onResolved, _bombCts.Token).Forget();
@@ -66,6 +120,8 @@ namespace HeroTower.Entities
             {
                 ShowPowerText();
                 ShowWarning(radius);
+                shadowObj.SetActive(true);
+
                 await PlayCountdownAsync(delaySeconds, ct);
 
                 ApplyExplosionDamage(radius, damage);
@@ -89,12 +145,13 @@ namespace HeroTower.Entities
 
         private void HidePowerText()
         {
-            if(powerText != null) powerText?.gameObject.SetActive(false);
+            if (powerText != null) powerText.gameObject.SetActive(false);
         }
 
         private void ShowWarning(float radius)
         {
             warningRoot?.SetActive(true);
+            if (countdownText != null) countdownText.gameObject.SetActive(true);
 
             if (warningSprite != null)
             {
@@ -105,22 +162,14 @@ namespace HeroTower.Entities
 
         private async UniTask PlayCountdownAsync(float delaySeconds, CancellationToken ct)
         {
-            var remaining = Mathf.Max(0, Mathf.CeilToInt(delaySeconds));
-
-            while (remaining > 0)
+            if (_counter == null)
             {
-                UpdateCountdownText(remaining);
-                await UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: ct);
-                remaining--;
+                await UniTask.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken: ct);
+                return;
             }
 
-            UpdateCountdownText(0);
-        }
-
-        private void UpdateCountdownText(int value)
-        {
-            if (countdownText != null)
-                countdownText.text = value.ToString();
+            await _counter.Start(delaySeconds, 0f, CounterMode.CountDown, CounterUnit.Number);
+            ct.ThrowIfCancellationRequested();
         }
 
         private void ApplyExplosionDamage(float radius, int damage)
@@ -130,6 +179,7 @@ namespace HeroTower.Entities
                 return;
 
             var distance = Vector3.Distance(transform.position, player.transform.position);
+
             if (distance <= radius)
                 PlayerPendingDamageQueue.Enqueue(damage);
         }
@@ -137,11 +187,30 @@ namespace HeroTower.Entities
         private void PlayExplosionVfx()
         {
             warningRoot?.SetActive(false);
+            model.gameObject.SetActive(false);
+            if (countdownText != null) countdownText.gameObject.SetActive(false);
+            if (shadowObj != null) shadowObj.SetActive(false);
+
+            AudioManager.Instance.PlaySFX(explosionSfx);
+
+            HidePowerText();
 
             if (explosionVfx == null)
                 return;
 
             explosionVfx.SetActive(true);
         }
+
+#if UNITY_EDITOR
+        private void OnDrawGizmos()
+        {
+            if(radius != 0)
+            {
+                Gizmos.color = Color.red;
+                Gizmos.DrawWireSphere(transform.position, radius);
+            }
+        }
+#endif
+
     }
 }

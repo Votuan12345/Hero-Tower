@@ -444,6 +444,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         var deadState = player.StateMachine.DeadState;
         int revivePower = deadState.RevivePower;
+        var hasPendingMovement = player.PendingMoveDestination != null;
 
         player.Revive(revivePower);
         player.SetInputEnabled(false);
@@ -455,7 +456,10 @@ public sealed class GameManager : Singleton<GameManager>
 
         await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
 
-        player.ResolveCurrentNode();
+        if (hasPendingMovement)
+            player.ResumePendingMovement();
+        else
+            player.ResolveCurrentNode();
     }
 
     private async void ExecuteReviveFromTimeoutAsync()
@@ -490,6 +494,18 @@ public sealed class GameManager : Singleton<GameManager>
             return;
 
         UIManager.Instance.InGameUI?.EnsureCountdownAtLeast(MinReviveCountdownSeconds, HandleLevelTimeUp);
+    }
+
+    private async UniTaskVoid ContinueMovementAfterReviveAsync(MapNode destination)
+    {
+        try
+        {
+            await player.MoveToNodeCenterAsync(destination, _gameStateFlowCts?.Token ?? CancellationToken.None);
+            player.ResolveCurrentNode();
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     public void ShowTreasurePopup()

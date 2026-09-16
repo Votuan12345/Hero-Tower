@@ -1,7 +1,10 @@
+using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
+using System;
+using System.Threading;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -26,6 +29,7 @@ namespace HeroTower.Entities
 
             if (bomb == null)
                 GameLogger.LogError($"BomberEntity '{data.entityId}' is missing BombHazard reference.");
+            else bomb.Init();
         }
 
         public void SetExplosionRadiusOverride(float radius)
@@ -37,6 +41,19 @@ namespace HeroTower.Entities
             _explosionRadiusOverride > 0f
                 ? _explosionRadiusOverride
                 : (_bomberData != null ? _bomberData.explosionRadius : 0f);
+
+        public override async UniTask PlayDieAsync(
+            CancellationToken ct,
+            Func<EnemyEntity, CancellationToken, UniTask> onFallen = null)
+        {
+            if (bomb != null)
+                bomb.gameObject.SetActive(true);
+
+            var dieTimeScale = _spineAnimator != null ? _spineAnimator.DieTimeScale : 1f;
+            var bombDieTask = bomb != null ? bomb.PlayDieAsync(ct, dieTimeScale) : UniTask.CompletedTask;
+
+            await UniTask.WhenAll(base.PlayDieAsync(ct, onFallen), bombDieTask);
+        }
 
         public override void OnDefeated(bool raiseEvent = true)
         {

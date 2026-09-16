@@ -53,6 +53,7 @@ namespace HeroTower.Player
         private int _audioSourceIndex = -1;
         
         public PathVisualizer PathVisualizer => pathVisualizer;
+        public MapNode PendingDestination { get; private set; }
 
         private readonly struct PathSortingMarker
         {
@@ -133,6 +134,7 @@ namespace HeroTower.Player
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
+            PendingDestination = null;
 
             SetFacing(isPlayerFaceRight);
             RefreshSortingForNode(startNode);
@@ -178,6 +180,8 @@ namespace HeroTower.Player
             player.StateMachine.ChangeState(player.StateMachine.MovingState);
             player.NotifyMovementStartedFromMovement();
             RefreshSortingForNode(player.CurrentNode);
+
+            PendingDestination = destination;
 
             foreach (var node in nodePath)
                 node?.MarkVisited();
@@ -406,7 +410,9 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
-            
+
+            PendingDestination = null;
+
             StopRunningSfx();
         }
 
@@ -558,6 +564,7 @@ namespace HeroTower.Player
             transform.rotation = _initialRotation;
             player.SetCurrentNodeFromMovement(destination);
             _currentMoveAnchorWorld = transform.position;
+            PendingDestination = null;
             player.NotifyMovementCompletedFromMovement();
             RefreshSortingForNode(player.CurrentNode);
 
@@ -885,6 +892,14 @@ namespace HeroTower.Player
             player.StateMachine.RangeAttackState.Setup(rangeAttackers, onResolved, () => completion.TrySetResult());
             player.StateMachine.ChangeState(player.StateMachine.RangeAttackState);
             return completion.Task;
+        }
+
+        public void RestorePathVisualizerIfPending()
+        {
+            if (PendingDestination == null || _currentWorldPath == null || _currentWorldPath.Length == 0)
+                return;
+
+            pathVisualizer?.ShowPath(BuildVisualPath(transform.position, _currentWorldPath));
         }
     }
 }

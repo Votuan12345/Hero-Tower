@@ -804,7 +804,7 @@ namespace HeroTower.Editor
             if (_tab == AuthoringTab.Entities)
                 DrawSelectedNodeTeleportOffsetHandles();
 
-            if(_tab == AuthoringTab.Fog)
+            if (_tab == AuthoringTab.Fog)
             {
                 HandleFogSceneInput();
             }
@@ -1894,6 +1894,7 @@ namespace HeroTower.Editor
                 var nextTeleportOffset = entry.teleportOffset;
                 var nextLeverTriggerId = entry.leverTriggerId;
                 var nextStopOffset = entry.stopOffsetOverride;
+                var nextExplosionRadiusOverride = entry.explosionRadiusOverride;
 
                 DrawGroupedEntityMenu("Entity", entry.data, picked =>
                 {
@@ -1932,6 +1933,12 @@ namespace HeroTower.Editor
                     nextLeverTriggerId = EditorGUILayout.IntField("Lever Trigger Id", nextLeverTriggerId);
                 }
 
+                if (nextData is BomberDataSO)
+                {
+                    nextExplosionRadiusOverride = EditorGUILayout.FloatField(
+                    "Explosion Radius Override (-1 = default)", nextExplosionRadiusOverride);
+                }
+
                 if (CanRequireRewardedAd(nextData))
                 {
                     nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
@@ -1959,6 +1966,11 @@ namespace HeroTower.Editor
                     EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
                 }
 
+                if (nextData is BomberDataSO)
+                {
+                    EditorGUILayout.LabelField("Effective Explosion Radius", entry.GetEffectiveExplosionRadius().ToString("0.##"), EditorStyles.miniLabel);
+                }
+
                 if (nextData != entry.data ||
                     nextPowerOverride != entry.powerOverride ||
                     nextUseItemTypeOverride != entry.useItemTypeOverride ||
@@ -1968,6 +1980,7 @@ namespace HeroTower.Editor
                     nextTeleportPairId != entry.teleportPairId ||
                     nextTeleportOffset != entry.teleportOffset ||
                     nextLeverTriggerId != entry.leverTriggerId ||
+                    !Mathf.Approximately(nextExplosionRadiusOverride, entry.explosionRadiusOverride) ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1980,6 +1993,7 @@ namespace HeroTower.Editor
                     entry.teleportPairId = nextTeleportPairId;
                     entry.teleportOffset = nextTeleportOffset;
                     entry.leverTriggerId = nextLeverTriggerId;
+                    entry.explosionRadiusOverride = nextExplosionRadiusOverride;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }
@@ -2366,7 +2380,7 @@ namespace HeroTower.Editor
             DrawSortingLayerPopup(ref _terrainSortingLayer);
             _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order (nudge)", _terrainSortingOrder);
             _terrainSortMode = (TerrainSortMode)EditorGUILayout.EnumPopup("Sort Mode", _terrainSortMode);
-            _fogScale = Mathf.Max(0.01f, EditorGUILayout.FloatField("Fog Tile Scale", _fogScale));  
+            _fogScale = Mathf.Max(0.01f, EditorGUILayout.FloatField("Fog Tile Scale", _fogScale));
 
             GUILayout.Space(8);
 
@@ -2515,7 +2529,7 @@ namespace HeroTower.Editor
             if (marker == null || fogArea == null) return;
 
             if (marker.layerSlot != (int)_terrainLayerSlot)
-                return; 
+                return;
 
             Undo.DestroyObjectImmediate(marker.gameObject);
             RecomputeFogGroupCoverage(fogArea);
@@ -2573,7 +2587,7 @@ namespace HeroTower.Editor
                     visuals.Add(new FogTileVisual { renderer = sr, cell = marker.cell });
 
                 var radius = marker.blockData != null ? Mathf.Max(0f, marker.blockData.fogCoverageRadius) : 0f;
-                radius *= Mathf.Max(0.01f, marker.scale);   
+                radius *= Mathf.Max(0.01f, marker.scale);
                 if (radius <= 0f) continue;
 
                 var tileWorldPos = marker.transform.position;

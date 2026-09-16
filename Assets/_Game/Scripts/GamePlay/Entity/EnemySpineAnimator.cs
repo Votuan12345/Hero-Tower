@@ -19,7 +19,10 @@ namespace HeroTower.Entities
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
         
-        private readonly SpineHitFlashState _hitFlashState = new();
+        protected readonly SpineHitFlashState _hitFlashState = new();
+
+        protected const float dieTimeScale = 1.5f;
+        public float DieTimeScale => dieTimeScale;
 
 #if UNITY_EDITOR
         public event System.Action DebugAttackStarted;
@@ -87,7 +90,7 @@ namespace HeroTower.Entities
         {
             SkeletonAnimation fadeTarget;
 
-            SetTimeScale(1.5f);
+            SetTimeScale(dieTimeScale);
 
             if (dieSkeleton != null)
             {

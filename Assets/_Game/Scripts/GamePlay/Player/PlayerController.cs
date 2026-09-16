@@ -145,6 +145,9 @@ namespace HeroTower.Player
         public bool LastAttackWasA => _lastAttackWasA;
         private bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
+
+        public MapNode PendingMoveDestination => MovementModule?.PendingDestination;
+
         #endregion
 
         #region Lifecycle / Init
@@ -581,7 +584,11 @@ namespace HeroTower.Player
             _isDying = false;
 
             SetPower(revivePower, false, false);
-            StateMachine.DeadState.OnRevived();
+            SetTimeScale(1f);
+
+            var hasPendingMovement = MovementModule?.PendingDestination != null;
+            StateMachine.DeadState.OnRevived(goIdle: !hasPendingMovement);
+
             spineAnimator.ResetForReuse();
             spineAnimator.PlayIdle();
         }
@@ -651,7 +658,7 @@ namespace HeroTower.Player
         {
             var attackWeapon = CurrentWeapon;
             var hitTasks = new List<UniTask>();
-            
+
             if (spineAnimator != null)
             {
                 var variant = ResolveNextAttackVariant(forcedVariant);
@@ -662,18 +669,18 @@ namespace HeroTower.Player
                 void OnStepStarted(WeaponAttackStep step, CancellationToken token)
                 {
                     _weaponVFXController.PlayAttackStepVFX(step, hasSequenceData, token);
-                    
+
                     ScheduleAttackStepAudio(step, token);
                     ScheduleWorldTargetVFX(step, nodePosition, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step) => _weaponVFXController.DisableStepEndVFX(step);
                 void OnMotionStarted(WeaponAttackStep step, CancellationToken token) => _weaponVFXController.PlayAttackMotionVFX(step, token);
-                
+
                 if (attackWeapon == WeaponType.Bow)
                 {
                     await ResolveBowAttackAsync(
-                        sequence, variant, targetPositions, nodePosition, 
+                        sequence, variant, targetPositions, nodePosition,
                         arrowType, onHit, hitTasks, ct,
                         OnStepStarted, OnStepEnded, OnMotionStarted);
                 }
@@ -690,7 +697,7 @@ namespace HeroTower.Player
             }
             else
             {
-                ResolveNextAttackVariant(forcedVariant); 
+                ResolveNextAttackVariant(forcedVariant);
                 ScheduleAttackHit(new AttackHitEvent(), attackWeapon, onHit, hitTasks, ct);
                 await UniTask.Delay(TimeSpan.FromSeconds(playerAttackDuration), cancellationToken: ct);
             }
@@ -698,7 +705,7 @@ namespace HeroTower.Player
             if (hitTasks.Count > 0)
                 await UniTask.WhenAll(hitTasks);
         }
-        
+
         private AttackVariant ResolveNextAttackVariant(AttackVariant? forcedVariant)
         {
             var variant = PeekNextAttackVariant(forcedVariant);
@@ -708,7 +715,7 @@ namespace HeroTower.Player
 
             return variant;
         }
-        
+
         private AttackVariant PeekNextAttackVariant(AttackVariant? forcedVariant)
         {
             if (forcedVariant.HasValue)
@@ -760,7 +767,7 @@ namespace HeroTower.Player
                 CurrentWeaponData, variant, stepPlans, durationReferencePosition, arrowType, ct,
                 OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased);
         }
-        
+
         public int CountUpcomingAttackHitEvents(AttackVariant? forcedVariant = null)
         {
             if (spineAnimator == null)
@@ -816,7 +823,7 @@ namespace HeroTower.Player
 
             hitTasks.Add(PlayAttackHitAsync(hitEvent ?? new AttackHitEvent(), weaponType, onHit, ct));
         }
-        
+
         private static void ScheduleAttackStepAudio(WeaponAttackStep step, CancellationToken ct)
         {
             if (step?.audioEvents == null || step.audioEvents.Count == 0)
@@ -825,7 +832,7 @@ namespace HeroTower.Player
             foreach (var audioEvent in step.audioEvents)
                 PlayAttackStepAudioAsync(audioEvent, ct).Forget();
         }
-        
+
         private static void ScheduleWorldTargetVFX(WeaponAttackStep step, Vector3 anchorWorldPosition, CancellationToken ct)
         {
             if (step?.worldTargetVfxEvents == null || step.worldTargetVfxEvents.Count == 0)
@@ -849,7 +856,7 @@ namespace HeroTower.Player
 
                 var instance = Instantiate(vfxEvent.vfxPrefab, anchorWorldPosition + vfxEvent.worldOffset, Quaternion.Euler(vfxEvent.localRotation), null);
                 instance.transform.localScale = vfxEvent.localScale;
-                
+
                 if (vfxEvent.autoDestroyAfter > 0f)
                 {
                     await UniTask.Delay(TimeSpan.FromSeconds(vfxEvent.autoDestroyAfter), cancellationToken: CancellationToken.None);
@@ -889,8 +896,8 @@ namespace HeroTower.Player
             var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
             if (delay > 0f)
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
-            
-            if(hitEvent?.hitSfxOverride != null)
+
+            if (hitEvent?.hitSfxOverride != null)
                 AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
             else
                 AudioManager.Instance?.PlayPlayerAttack(weaponType);
@@ -917,7 +924,7 @@ namespace HeroTower.Player
 
             ct.ThrowIfCancellationRequested();
 
-            if(hitEvent?.hitSfxOverride != null)
+            if (hitEvent?.hitSfxOverride != null)
                 AudioManager.Instance?.PlaySFX(hitEvent.hitSfxOverride);
             else
                 AudioManager.Instance?.PlayPlayerAttack(weaponType);
@@ -1095,6 +1102,17 @@ namespace HeroTower.Player
         private void ResolveDestinationInteraction()
         {
             _interactionHandler.ResolveDestinationInteraction();
+        }
+
+        public void ResumePendingMovement()
+        {
+            var destination = MovementModule?.PendingDestination;
+            if (destination == null) return;
+
+            StateMachine.MovingState.Setup(destination);
+            StateMachine.ChangeState(StateMachine.MovingState);
+            MovementModule?.RestorePathVisualizerIfPending();
+            MovementModule?.ResumeMovementInPlace();
         }
 
         internal void SetCurrentNodeFromMovement(MapNode node)

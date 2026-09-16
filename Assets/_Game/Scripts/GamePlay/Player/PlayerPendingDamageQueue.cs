@@ -9,12 +9,6 @@ using UnityEngine;
 
 namespace HeroTower.Player
 {
-    /// <summary>
-    /// Hang doi damage tu cac nguon "passive/khong dong bo voi Player state" (vi du: Bomb no
-    /// dung luc Player dang ban - combat, reward room, save-the-girl...). Damage khong ap ngay
-    /// ma cho toi khi Player quay ve IdleState moi xu ly, tranh dung do voi cac state khac dang chay.
-    /// GameManager.HandleIdleStateEntered la noi duy nhat goi ProcessPendingAsync.
-    /// </summary>
     public static class PlayerPendingDamageQueue
     {
         private static readonly List<int> _pending = new();
@@ -24,6 +18,8 @@ namespace HeroTower.Player
         {
             if (damage <= 0) return;
             _pending.Add(damage);
+
+            TryProcessImmediately();
         }
 
         public static void Clear() => _pending.Clear();
@@ -32,11 +28,38 @@ namespace HeroTower.Player
         {
             if (player == null || _isProcessing || _pending.Count == 0)
                 return;
-
-            ProcessPendingCoreAsync(player, player.InteractionToken).Forget();
+            RunPendingAsync(player).Forget();
         }
 
-        private static async UniTaskVoid ProcessPendingCoreAsync(PlayerController player, CancellationToken ct)
+        private static void TryProcessImmediately()
+        {
+            var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
+            if (player == null) return;
+
+            if (player.StateMachine.IsState<PlayerIdleState>() || player.IsMovingAlongPath)
+                ProcessPendingAsync(player);
+        }
+
+        private static async UniTask RunPendingAsync(PlayerController player)
+        {
+            var wasMoving = player.IsMovingAlongPath;
+            if (wasMoving)
+                player.PauseMovementInPlace();
+            try
+            {
+                await ProcessPendingCoreAsync(player, player.InteractionToken);
+            }
+            finally
+            {
+                if (wasMoving && !player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    player.ResumeMovementInPlace();
+                    player.PlayMoveVisualOnly();
+                }
+            }
+        }
+
+        private static async UniTask ProcessPendingCoreAsync(PlayerController player, CancellationToken ct)
         {
             _isProcessing = true;
             player.SetInputEnabled(false);
@@ -65,7 +88,8 @@ namespace HeroTower.Player
 
                     if (isKillingHit)
                     {
-                        player.StateMachine.DeadState.SetDeathContext(damage + 1, player.CurrentNode);
+                        var deathNode = player.PendingMoveDestination ?? player.CurrentNode;
+                        player.StateMachine.DeadState.SetDeathContext(damage + 1, deathNode);
                         player.PlayHitFeedbackAsync(ct).Forget();
                         await player.PlayDieAsync(ct);
 
