@@ -7,6 +7,7 @@ using Sirenix.Serialization;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Purchasing;
 using static HeroTower.Entities.FogArea;
 
 namespace HeroTower.Editor
@@ -1939,6 +1940,11 @@ namespace HeroTower.Editor
                     "Explosion Radius Override (-1 = default)", nextExplosionRadiusOverride);
                 }
 
+                if (nextData is DoorDataSO)
+                {
+                    DrawRequiredTriggerIdsEditor(entry);
+                }
+
                 if (CanRequireRewardedAd(nextData))
                 {
                     nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
@@ -1969,6 +1975,12 @@ namespace HeroTower.Editor
                 if (nextData is BomberDataSO)
                 {
                     EditorGUILayout.LabelField("Effective Explosion Radius", entry.GetEffectiveExplosionRadius().ToString("0.##"), EditorStyles.miniLabel);
+                }
+                else if (nextData is DoorDataSO)
+                {
+                    var ids = entry.GetEffectiveRequiredTriggerIds();
+                    var label = ids.Count == 0 ? "(chưa set — Door sẽ không bao giờ mở!)" : string.Join(", ", ids);
+                    EditorGUILayout.LabelField("Required Trigger Ids", label, EditorStyles.miniLabel);
                 }
 
                 if (nextData != entry.data ||
@@ -2049,6 +2061,64 @@ namespace HeroTower.Editor
 
                 Handles.color = Color.white;
             }
+        }
+
+        private void DrawRequiredTriggerIdsEditor(EntityEntry entry)
+        {
+            entry.requiredTriggerIds ??= new List<int>();
+
+            EditorGUILayout.LabelField("Required Trigger Ids (AND — cần đủ hết)", EditorStyles.miniBoldLabel);
+
+            var availableIds = GetAvailableLeverIds();
+            var removeIndex = -1;
+
+            for (var i = 0; i < entry.requiredTriggerIds.Count; i++)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    var currentId = entry.requiredTriggerIds[i];
+                    var nextId = currentId;
+
+                    if (availableIds.Count > 0)
+                    {
+                        var idx = Mathf.Max(0, availableIds.IndexOf(currentId));
+                        var names = availableIds.ConvertAll(x => x.ToString()).ToArray();
+                        var nextIdx = EditorGUILayout.Popup($"[{i}]", idx, names);
+                        nextId = availableIds[Mathf.Clamp(nextIdx, 0, availableIds.Count - 1)];
+                    }
+                    else
+                    {
+                        nextId = EditorGUILayout.IntField($"[{i}]", currentId);
+                    }
+
+                    if (nextId != currentId)
+                    {
+                        Undo.RecordObject(_levelConfig, "Edit door required trigger id");
+                        entry.requiredTriggerIds[i] = nextId;
+                        EditorUtility.SetDirty(_levelConfig);
+                    }
+
+                    if (GUILayout.Button("X", GUILayout.Width(24)))
+                        removeIndex = i;
+                }
+            }
+
+            if (removeIndex >= 0)
+            {
+                Undo.RecordObject(_levelConfig, "Remove door required trigger id");
+                entry.requiredTriggerIds.RemoveAt(removeIndex);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (GUILayout.Button("+ Add Trigger Id"))
+            {
+                Undo.RecordObject(_levelConfig, "Add door required trigger id");
+                entry.requiredTriggerIds.Add(availableIds.Count > 0 ? availableIds[0] : 0);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (availableIds.Count == 0)
+                EditorGUILayout.HelpBox("Chưa có Lever nào trong Level Config — đặt Lever trước khi gán Door.", MessageType.Warning);
         }
 
         private Vector3 CellToWorld(Vector2Int cell)

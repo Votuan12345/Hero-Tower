@@ -774,6 +774,7 @@ namespace HeroTower.Editor
                         instance.name = $"PREVIEW_{cfg.nodeId}_{i}_{prefab.name}";
                         ApplyPreviewFacing(instance, cfg.faceRight);
                         ApplyPreviewSorting(instance, node, i);
+                        ApplyBomberPreview(instance, entry);
                         spawnedCount++;
                     }
                 }
@@ -1083,6 +1084,17 @@ namespace HeroTower.Editor
             return null;
         }
 
+        private static void ApplyBomberPreview(GameObject target, EntityEntry entry)
+        {
+            if (target == null || entry?.data is not BomberDataSO) return;
+
+            var bomber = target.GetComponentInChildren<BomberEntity>(true);
+            var bomb = bomber != null ? bomber.Bomb : null;
+            if (bomb == null) return;
+
+            bomb.ShowEditorPreview(entry.GetEffectiveExplosionRadius(), entry.GetEffectivePower());
+        }
+
         private void ClearPrefabPreview()
         {
             var root = FindPrefabPreviewRoot();
@@ -1126,6 +1138,7 @@ namespace HeroTower.Editor
                         {
                             hash = hash * 31 + (entry?.data != null ? entry.data.GetInstanceID() : 0);
                             hash = hash * 31 + (entry?.powerOverride ?? 0);
+                            hash = hash * 31 + Mathf.RoundToInt((entry?.explosionRadiusOverride ?? -1f) * 1000f);
                             hash = hash * 31 + (entry != null && entry.useItemTypeOverride ? 1 : 0);
                             hash = hash * 31 + (entry != null ? (int)entry.itemTypeOverride : 0);
                             hash = hash * 31 + (entry != null && entry.requireRewardedAd ? 1 : 0);

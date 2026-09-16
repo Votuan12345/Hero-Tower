@@ -210,6 +210,15 @@ namespace HeroTower.Entities
                 Gizmos.DrawWireSphere(transform.position, radius);
             }
         }
+
+        public void ShowEditorPreview(float radius, int damage)
+        {
+            ShowPowerText();
+            if (powerText != null) powerText.SetText(damage);
+
+            ShowWarning(radius);
+            if (countdownText != null) countdownText.text = Mathf.CeilToInt(radius > 0 ? radius : 0).ToString();
+        }
 #endif
 
     }
