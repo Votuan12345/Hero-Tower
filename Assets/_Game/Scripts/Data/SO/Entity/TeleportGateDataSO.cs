@@ -61,19 +61,20 @@ namespace HeroTower.Entities
     [System.Serializable]
     public struct TeleportGateColorSet
     {
-        public Color particleA;
-        public Color particleB;
-        public Color particleC;
+        public List<Color> colors;
 
         public Color GetColor(int index)
         {
-            return index switch
+            if (colors == null || colors.Count == 0)
+                return Color.white;
+
+            if (index < 0 || index >= colors.Count)
             {
-                0 => particleA,
-                1 => particleB,
-                2 => particleC,
-                _ => particleA
-            };
+                Debug.LogWarning($"[TeleportGateColorSet] Thiếu color cho VFX index {index} (chỉ setup {colors.Count} color).");
+                return colors[Mathf.Clamp(index, 0, colors.Count - 1)];
+            }
+
+            return colors[index];
         }
     }
 }
