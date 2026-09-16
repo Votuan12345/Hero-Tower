@@ -17,6 +17,8 @@ namespace HeroTower.Entities
         private BomberDataSO _bomberData;
         private float _explosionRadiusOverride = -1f;
 
+        public BombHazard Bomb => bomb;
+
         public override void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0, float stopOffsetOverride = -1f)
         {
             base.Initialize(data, node, overridePower, order, stopOffsetOverride);
