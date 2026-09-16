@@ -99,6 +99,10 @@ namespace HeroTower.Player
                     _player.ResetInteractionCts();
                     HandleTeleportGate(node);
                     break;
+
+                case InteractionResultType.LeverActivated:
+                    CollectLever(node);
+                    break;
             }
         }
 
@@ -286,6 +290,43 @@ namespace HeroTower.Player
             {
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
                 {
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
+                }
+            }
+        }
+
+        private void CollectLever(MapNode node)
+        {
+            var lever = node.Entities.OfType<LeverEntity>().FirstOrDefault(l => l != null && l.IsActive && !l.IsActivated);
+            if (lever == null)
+            {
+                _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                _player.RefreshReachableGroundRings();
+                return;
+            }
+
+            _player.ResetInteractionCts();
+            ActivateLeverAsync(lever, _player.InteractionToken).Forget();
+        }
+
+        private async UniTaskVoid ActivateLeverAsync(LeverEntity lever, CancellationToken ct)
+        {
+            _player.SetInputEnabled(false);
+            _player.SpineAnimator?.PlayIdle();
+
+            try
+            {
+                await lever.ActivateAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
                     _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
                     _player.RefreshReachableGroundRings();
                 }
@@ -881,8 +922,11 @@ namespace HeroTower.Player
             }
             finally
             {
-                _player.RefreshReachableGroundRings();
-                _player.SetInputEnabled(true);
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.RefreshReachableGroundRings();
+                    _player.SetInputEnabled(true);
+                }
             }
         }
 

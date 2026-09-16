@@ -1,0 +1,96 @@
+﻿using UnityEngine;
+using HeroTower.Core;
+using Spine.Unity;
+using HeroTower.Entities;
+using HeroTower.Map;
+using System.Collections.Generic;
+using HeroTower.Events;
+using Cysharp.Threading.Tasks;
+using Game.Core;
+using System.Threading;
+
+public class DoorEntity : BaseEntity, ILeverTriggerable
+{
+    [SerializeField] private SkeletonAnimation skeletonAnimation;
+    [SerializeField, Min(0.1f)] private float gateSortingCrossoverRadius = 1f;
+
+    private const string ANIM_CLOSED = "cua_dong";
+    private const string ANIM_OPENED = "cua_mo";
+
+    public float GateSortingCrossoverRadius => gateSortingCrossoverRadius;
+    public override EntityType EntityType => EntityType.Door;
+    public override int Power => 0;
+
+    public bool IsOpened { get; private set; }
+    public override bool IsBlocked => base.IsBlocked && !IsOpened;
+    public override bool IsHardBlocking => IsBlocked;
+    public override bool DisablesNodeSelection => true;
+
+    private LeverTriggerGroup _triggerGroup;
+    private bool _isSubscribed;
+
+    public void Initialize(EntityDataSO data, MapNode node, List<int> requiredTriggerIds, float stopOffsetOverride = -1f)
+    {
+        base.Initialize(data, stopOffsetOverride);
+
+        IsOpened = false;
+        _triggerGroup = new LeverTriggerGroup(requiredTriggerIds);
+
+        if (!_isSubscribed)
+        {
+            EventBus<LeverActivatedEvent>.Subscribe(HandleLeverActivated);
+            _isSubscribed = true;
+        }
+
+        MapController.Current?.RegisterEntity(node, this);
+        PlayClosedVisual();
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+
+        if (_isSubscribed)
+        {
+            EventBus<LeverActivatedEvent>.Unsubscribe(HandleLeverActivated);
+            _isSubscribed = false;
+        }
+    }
+
+    private void HandleLeverActivated(LeverActivatedEvent evt) => OnLeverActivated(evt.TriggerId);
+
+    public void OnLeverActivated(int triggerId)
+    {
+        if (IsOpened) return;
+        if (_triggerGroup != null && _triggerGroup.RegisterActivation(triggerId))
+            Open();
+    }
+
+    public void Open()
+    {
+        if (IsOpened) return;
+        IsOpened = true;
+        PlayOpenVisualAsync(CancellationToken.None).Forget();
+    }
+
+    public virtual UniTask PlayOpenVisualAsync(CancellationToken ct)
+    {
+        return SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, ANIM_OPENED, ct);
+    }
+
+    public virtual void PlayClosedVisual()
+    {
+        SpineAnimationUtility.TryPlayLoop(skeletonAnimation, ANIM_CLOSED);
+    }
+
+    private static void ApplyGateSorting(SkeletonAnimation skeleton)
+    {
+        if (skeleton == null) return;
+
+        var renderer = skeleton.GetComponent<MeshRenderer>();
+        if (renderer == null) return;
+
+        renderer.sortingLayerName = GameConst.EntitySortingLayer;
+        renderer.sortingOrder = MapNode.GetWorldSortingOrder(skeleton.transform.position);
+    }
+}

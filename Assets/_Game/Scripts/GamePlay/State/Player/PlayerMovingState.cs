@@ -14,6 +14,11 @@ namespace HeroTower.Player
             Destination = path[^1];
         }
 
+        public void Setup(MapNode destination)
+        {
+            Destination = destination;
+        }
+
         public override void OnEnter()
         {
             player.SetInputEnabled(false);

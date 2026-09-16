@@ -44,13 +44,29 @@ namespace HeroTower.Map
         public bool IsBlocked => _entities.Any(e => e.IsBlocked);
 
         public bool IsInteractable => _entities.Count > 0;
-        public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
+        public bool IsEnemies => _entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         public bool IsBoss => _entities.Any(e => e.EntityType is EntityType.Boss);
-        
         public int TotalPower => _entities.Sum(e => e.Power);
         public int BaseSortingOrder => SortingBaseOrder - Mathf.RoundToInt(transform.position.y * SortingYMultiplier);
         public Collider2D Collider => _collider2D;
-        
+
+        public bool IsHardBlocked => IsFogged || _entities.Any(e => e.IsHardBlocking);
+
+        private readonly HashSet<FogArea> _blockingFogAreas = new();
+
+        public IReadOnlyCollection<FogArea> BlockingFogAreas => _blockingFogAreas;
+        public bool IsFogged => _blockingFogAreas.Count > 0;
+
+        public void AddFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Add(fog); }
+        public void RemoveFogBlocker(FogArea fog) { if (fog != null) _blockingFogAreas.Remove(fog); }
+        public bool HasNonSelectableEntity => _entities.Any(e => e.DisablesNodeSelection);
+
+        [ShowInInspector, ReadOnly]
+        private string FogDebugInfo => _blockingFogAreas.Count == 0
+            ? "(none)"
+            : string.Join(" | ", _blockingFogAreas.Select(f => $"[{string.Join(",", f.RequiredTriggerIds)}]"));
+
+
         private void Awake()
         {
             _collider2D = GetComponent<Collider2D>();
@@ -83,7 +99,7 @@ namespace HeroTower.Map
             return playerOrder;
         }
 
-        private static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
+        public static int GetWorldSortingOrder(Vector3 worldPosition, int tieBreakOffset = 0)
         {
             const float xTieBreakMultiplier = 10f;
 
@@ -130,7 +146,9 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
-            if(_entities.Count > 0)
+            if (HasNonSelectableEntity)
+                DisableCollider();
+            else if (_entities.Count > 0)
                 EnableCollider();
 
             RefreshColliderFit();
@@ -141,10 +159,15 @@ namespace HeroTower.Map
         {
             _entities.Remove(entity);
             baseEntities.Remove(entity as BaseEntity);
-            if (_entities.Count == 0)
+
+            if (_entities.Count == 0 || HasNonSelectableEntity)
                 DisableCollider();
             else
-                RefreshColliderFit(); 
+            {
+                EnableCollider();
+                RefreshColliderFit();
+            }
+
             RefreshPowerDisplay();
         }
 
@@ -288,7 +311,7 @@ namespace HeroTower.Map
 
             foreach (var entity in Entities)
             {
-                if (entity.EntityType is EntityType.Enemy or EntityType.Boss)
+                if (entity.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy)
                     return true;
             }
 

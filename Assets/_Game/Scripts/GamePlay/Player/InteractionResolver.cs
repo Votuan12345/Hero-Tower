@@ -18,7 +18,8 @@ namespace HeroTower.Gameplay
         PrincessRescued,
         EndRoomReached,
         RewardRoomCollected,
-        TeleportGateReached
+        TeleportGateReached,
+        LeverActivated,
     }
 
     public struct InteractionResult
@@ -62,6 +63,8 @@ namespace HeroTower.Gameplay
                 result = ResolveCombat(node, playerPower);
             else if (node.Entities.OfType<TeleportGateEntity>().Any())         
                 result = new InteractionResult { ResultType = InteractionResultType.TeleportGateReached };
+            else if (node.Entities.OfType<LeverEntity>().FirstOrDefault(l => l != null && l.IsActive && !l.IsActivated) is { } lever)
+                result = new InteractionResult { ResultType = InteractionResultType.LeverActivated };
             else if (node.Entities.OfType<ItemEntity>().FirstOrDefault() is { } item)
                 result = ResolveItem(item, playerPower);
             else if (node.Entities.OfType<RewardRoomEntity>().Any())
@@ -79,7 +82,7 @@ namespace HeroTower.Gameplay
 
         private static bool HasCombatTarget(MapNode node)
         {
-            return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss);
+            return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         }
 
         private static InteractionResult ResolveCombat(MapNode node, int playerPower)

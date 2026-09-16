@@ -1,8 +1,9 @@
-﻿using UnityEngine;
-using System;
-using Sirenix.OdinInspector;
-using HeroTower.Entities;
+﻿using HeroTower.Entities;
 using HeroTower.Shared;
+using Sirenix.OdinInspector;
+using System;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace HeroTower.Level
 {
@@ -35,7 +36,35 @@ namespace HeroTower.Level
 
         [HideIf(nameof(HideTeleportPairId))]
         public Vector2 teleportOffset = Vector2.zero;
-        
+
+        [HideIf(nameof(HideLeverTriggerId))]
+        [Tooltip("Id định danh riêng cho Lever này. Bắt buộc set, không dùng chung với Lever khác trên cùng map.")]
+        public int leverTriggerId = -1;
+
+        [HideIf(nameof(HideRequiredTriggerIds))]
+        [Tooltip("Danh sách Trigger Id (từ Lever) cần ĐỦ hết mới kích hoạt (AND). 1 phần tử = case đơn giản.")]
+        public List<int> requiredTriggerIds = new();
+
+        [HideIf(nameof(HideExplosionRadiusOverride))]
+        [Tooltip("Override rieng ban kinh no cho Bomber nay. <= 0 = dung explosionRadius mac dinh trong BomberDataSO.")]
+        public float explosionRadiusOverride = -1f;
+
+        public float GetEffectiveExplosionRadius()
+        {
+            if (data is BomberDataSO bomberData)
+                return explosionRadiusOverride > 0f ? explosionRadiusOverride : bomberData.explosionRadius;
+
+            return -1f;
+        }
+
+        private bool HideRequiredTriggerIds => data is not DoorDataSO;  // session Fog sẽ thêm "&& data is not FogDataSO"
+
+        public List<int> GetEffectiveRequiredTriggerIds() => requiredTriggerIds ?? new List<int>();
+        private bool HideLeverTriggerId() => data is not LeverDataSO;
+        private bool HideExplosionRadiusOverride() => data is not BomberDataSO;
+
+        public int GetEffectiveLeverTriggerId() => leverTriggerId;
+
         private bool HideTeleportPairId() => data is not TeleportGateDataSO;
         public int GetEffectivePower()
         {
@@ -69,7 +98,7 @@ namespace HeroTower.Level
         }
 
         private bool HidePowerOverride => data is not ItemDataSO and not EnemyDataSO and not CoinEntityDataSO;
-        
+
         public ItemType? GetEffectiveItemType() =>
             useItemTypeOverride ? itemTypeOverride : null;
 

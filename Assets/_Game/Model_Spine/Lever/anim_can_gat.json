@@ -1,0 +1,66 @@
+{
+"skeleton": {
+	"hash": "z9xXg1Yv2zE",
+	"spine": "4.2.43",
+	"x": -5.33,
+	"y": -24.65,
+	"width": 98.76,
+	"height": 108.04,
+	"images": "",
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "bone", "parent": "root", "x": 46.02, "y": -19.01 },
+	{ "name": "1", "parent": "bone", "length": 55.25, "rotation": 125.69, "x": 7.27, "y": 29.84 }
+],
+"slots": [
+	{ "name": "can_gat_", "bone": "bone", "attachment": "can_gat_" },
+	{ "name": "can_gat_off", "bone": "1", "attachment": "can_gat_off" },
+	{ "name": "can_gat_on", "bone": "1" },
+	{ "name": "can_gat_1", "bone": "bone", "attachment": "can_gat_1" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"can_gat_": {
+				"can_gat_": { "x": 3.41, "y": 28.36, "width": 88, "height": 68 }
+			},
+			"can_gat_1": {
+				"can_gat_1": { "x": 3.41, "y": 20.36, "width": 88, "height": 52 }
+			},
+			"can_gat_off": {
+				"can_gat_off": { "x": 43.6, "y": 1.46, "rotation": -125.69, "width": 64, "height": 76 }
+			},
+			"can_gat_on": {
+				"can_gat_on": { "x": 43.6, "y": 1.46, "rotation": -125.69, "width": 64, "height": 76 }
+			}
+		}
+	}
+],
+"animations": {
+	"off": {},
+	"on": {
+		"slots": {
+			"can_gat_on": {
+				"attachment": [
+					{ "time": 0.3333, "name": "can_gat_on" }
+				]
+			}
+		},
+		"bones": {
+			"1": {
+				"rotate": [
+					{ "value": 3.25 },
+					{ "time": 0.3333, "value": -74.8 }
+				],
+				"translate": [
+					{},
+					{ "time": 0.3333, "x": -1.83, "y": 2.07 }
+				]
+			}
+		}
+	}
+}
+}

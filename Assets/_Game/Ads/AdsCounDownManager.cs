@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Sirenix.OdinInspector;
@@ -12,6 +12,17 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     private bool canShowAds;
     private bool _isStarted = false;
     private CancellationTokenSource _cts;
+
+    [ShowInInspector, ReadOnly]
+    private float _remainingTime;
+
+    [ShowInInspector, ReadOnly]
+    private bool _hasWatchedRewarded;
+
+    private bool _isRewardedShowing;
+    private float _rewardedCooldownBonusPending;
+
+    public bool HasWatchedRewarded => _hasWatchedRewarded;
 
 #if UNITY_EDITOR
     [BoxGroup("Debug"), ShowInInspector, ReadOnly]
@@ -95,28 +106,221 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         Stop();
         _cts = new CancellationTokenSource();
 
-        float timer = isFirstOpenTime
+        _remainingTime = isFirstOpenTime
             ? ManagerAds.ins.firstOpenTime
             : ManagerAds.ins.timeShowAds;
 
-#if UNITY_EDITOR
-        _debugTotalTime = timer;
-        _debugTimeRemaining = timer;
-        _debugProgress = 0f;
-        _debugStatus = isFirstOpenTime ? "First Cooldown" : "Normal Cooldown";
+        canShowAds = false;
 
-        float startTime = Time.realtimeSinceStartup;
-        UpdateDebugLoop(timer, startTime, _cts.Token).Forget();
+#if UNITY_EDITOR
+        _debugTotalTime = _remainingTime;
+        _debugTimeRemaining = _remainingTime;
+        _debugProgress = 0f;
+        _debugStatus = isFirstOpenTime
+            ? "First Cooldown"
+            : "Normal Cooldown";
+
+        UpdateDebugLoop(_cts.Token).Forget();
 #endif
 
         try
         {
-            await UniTask.Delay(
-                TimeSpan.FromSeconds(timer),
-                ignoreTimeScale: isIgnoreTimeScale,
-                cancellationToken: _cts.Token
-            );
+            while (_remainingTime > 0f)
+            {
+                await UniTask.Yield(
+                    PlayerLoopTiming.Update,
+                    _cts.Token
+                );
 
+                float deltaTime = isIgnoreTimeScale
+                    ? Time.unscaledDeltaTime
+                    : Time.deltaTime;
+
+                _remainingTime -= deltaTime;
+            }
+
+            _remainingTime = 0f;
+            canShowAds = true;
+
+#if UNITY_EDITOR
+            _debugTimeRemaining = 0f;
+            _debugProgress = 1f;
+            _debugStatus = "Ready!";
+            UnityEditor.EditorUtility.SetDirty(this);
+#endif
+        }
+        catch (OperationCanceledException)
+        {
+#if UNITY_EDITOR
+            _debugStatus = "Cancelled";
+#endif
+        }
+    }
+
+    public bool ConsumeRewardedEndGameSkip()
+    {
+        if (ManagerAds.ins == null)
+            return false;
+
+        if (!ManagerAds.ins.InterSkipAfterRewardedAtEndGame)
+            return false;
+
+        if (!_hasWatchedRewarded)
+            return false;
+
+        _hasWatchedRewarded = false;
+        return true;
+    }
+
+    public void AddInterstitialCooldown(float extraTime)
+    {
+        if (extraTime <= 0f)
+            return;
+
+        if (canShowAds)
+        {
+            canShowAds = false;
+            _remainingTime = extraTime;
+
+            RestartCooldownLoop().Forget();
+            return;
+        }
+
+        _remainingTime += extraTime;
+
+#if UNITY_EDITOR
+        _debugTotalTime += extraTime;
+        _debugTimeRemaining = _remainingTime;
+        _debugStatus = $"Cooldown +{extraTime:F0}s";
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    private async UniTaskVoid RestartCooldownLoop()
+    {
+        Stop();
+        _cts = new CancellationTokenSource();
+
+#if UNITY_EDITOR
+        _debugTotalTime = _remainingTime;
+        _debugTimeRemaining = _remainingTime;
+        _debugProgress = 0f;
+        _debugStatus = "Rewarded Cooldown";
+#endif
+
+        try
+        {
+            while (_remainingTime > 0f)
+            {
+                await UniTask.Yield(
+                    PlayerLoopTiming.Update,
+                    _cts.Token
+                );
+
+                float deltaTime = isIgnoreTimeScale
+                    ? Time.unscaledDeltaTime
+                    : Time.deltaTime;
+
+                _remainingTime -= deltaTime;
+
+#if UNITY_EDITOR
+                _debugTimeRemaining = Mathf.Max(0f, _remainingTime);
+                _debugProgress = 1f - (_remainingTime / _debugTotalTime);
+#endif
+            }
+
+            _remainingTime = 0f;
+            canShowAds = true;
+
+#if UNITY_EDITOR
+            _debugTimeRemaining = 0f;
+            _debugProgress = 1f;
+            _debugStatus = "Ready!";
+            UnityEditor.EditorUtility.SetDirty(this);
+#endif
+        }
+        catch (OperationCanceledException)
+        {
+#if UNITY_EDITOR
+            _debugStatus = "Cancelled";
+#endif
+        }
+    }
+
+    public void NotifyRewardedStarted()
+    {
+        _isRewardedShowing = true;
+
+        // Dừng countdown hiện tại.
+        Stop();
+    }
+
+    public void NotifyRewardedFinished(bool success)
+    {
+        _isRewardedShowing = false;
+
+        if (success)
+        {
+            _hasWatchedRewarded = true;
+
+            if (ManagerAds.ins != null)
+            {
+                _remainingTime += ManagerAds.ins.InterRewardedCooldownBonus;
+            }
+        }
+
+        if (_remainingTime > 0f)
+        {
+            ResumeCooldown();
+        }
+        else
+        {
+            canShowAds = true;
+        }
+    }
+
+    private void ResumeCooldown()
+    {
+        if (_remainingTime <= 0f)
+        {
+            canShowAds = true;
+            return;
+        }
+
+        canShowAds = false;
+        StartRemainingCooldown().Forget();
+    }
+
+    private async UniTaskVoid StartRemainingCooldown()
+    {
+        Stop();
+        _cts = new CancellationTokenSource();
+
+#if UNITY_EDITOR
+        _debugTotalTime = Mathf.Max(_debugTotalTime, _remainingTime);
+        _debugTimeRemaining = _remainingTime;
+        _debugStatus = "Resume Cooldown";
+
+        UpdateDebugLoop(_cts.Token).Forget();
+#endif
+
+        try
+        {
+            while (_remainingTime > 0f)
+            {
+                await UniTask.Yield(
+                    PlayerLoopTiming.Update,
+                    _cts.Token
+                );
+
+                float deltaTime = isIgnoreTimeScale
+                    ? Time.unscaledDeltaTime
+                    : Time.deltaTime;
+
+                _remainingTime -= deltaTime;
+            }
+
+            _remainingTime = 0f;
             canShowAds = true;
 
 #if UNITY_EDITOR
@@ -144,23 +348,26 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     private void OnDestroy() => Stop();
 
 #if UNITY_EDITOR
-    private async UniTaskVoid UpdateDebugLoop(
-        float timer,
-        float startTime,
-        CancellationToken token)
+    private async UniTaskVoid UpdateDebugLoop(CancellationToken token)
     {
         try
         {
             while (true)
             {
-                float elapsed = Time.realtimeSinceStartup - startTime;
-                _debugTimeRemaining = Mathf.Max(0f, timer - elapsed);
-                _debugProgress = Mathf.Clamp01(elapsed / timer);
-                _debugStatus = $"Counting... {_debugTimeRemaining:F0}s / {timer:F0}s";
+                _debugTimeRemaining = Mathf.Max(0f, _remainingTime);
+
+                if (_debugTotalTime > 0f)
+                {
+                    _debugProgress = 1f -
+                        (_debugTimeRemaining / _debugTotalTime);
+                }
+
+                _debugStatus =
+                    _debugTimeRemaining > 0f
+                        ? $"Counting... {_debugTimeRemaining:F0}s / {_debugTotalTime:F0}s"
+                        : "Ready!";
 
                 UnityEditor.EditorUtility.SetDirty(this);
-
-                if (_debugTimeRemaining <= 0f) break;
 
                 await UniTask.Delay(
                     TimeSpan.FromSeconds(1f),
@@ -169,7 +376,9 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
                 );
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+        }
     }
 #endif
 }

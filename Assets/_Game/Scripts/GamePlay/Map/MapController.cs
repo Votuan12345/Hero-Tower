@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using HeroTower.Entities;
 
 namespace HeroTower.Map
 {
     public class MapController : MonoBehaviour
     {
         [SerializeField] private List<MapNode> allNodes = new();
+        [SerializeField] private List<FogArea> fogAreas = new();
 
 #if UNITY_EDITOR
         [BoxGroup("Editor Tools")]
@@ -121,6 +123,7 @@ namespace HeroTower.Map
                     if (neighbor == to)
                     {
                         if (!neighbor.CanVisit) continue;
+                        if (neighbor.IsHardBlocked) continue;
                         return ReconstructPath(parent, to);
                     }
 
@@ -206,6 +209,9 @@ namespace HeroTower.Map
         {
             foreach (var node in allNodes)
                 node?.ResetRuntimeState();
+
+            foreach (var fog in fogAreas)
+                fog?.ResetRuntimeState();
         }
 
 #if UNITY_EDITOR
@@ -370,6 +376,13 @@ namespace HeroTower.Map
                     }
                 }
             }
+        }
+
+        [Button]
+        private void FindFogArea()
+        {
+            fogAreas.Clear();
+            fogAreas = GetComponentsInChildren<FogArea>(true).ToList();
         }
 #endif
     }

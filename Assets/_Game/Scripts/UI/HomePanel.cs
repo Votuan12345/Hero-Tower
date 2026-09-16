@@ -24,6 +24,7 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform parentButton;
         [SerializeField] private RectTransform setting;
         [SerializeField] private RectTransform removeAdsRect;
+        [SerializeField] private RectTransform videoMeterRect;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
         [SerializeField] private ThemeProgressBar themeProgressBar;
@@ -42,7 +43,9 @@ namespace HeroTower.UI
         [SerializeField] private float startXPosSetting = 110f;
         [SerializeField] private float endXPosSetting = -86f;
         [SerializeField] private float startXPosRemoveAds = 110f;
-        [SerializeField] private float endXPosRemoveAds = -82f;
+        [SerializeField] private float endXPosRemoveAds = -99.4f;
+        [SerializeField] private float startXPosVideoMeter = -110f;
+        [SerializeField] private float endXPosVideoMeter = 100.4f;
 
         [Header("Marketing Hack")]
         [SerializeField] private Button hiddenUIButton;
@@ -190,6 +193,7 @@ namespace HeroTower.UI
             avatar.anchoredPosition = new Vector2(startXPosAvatar, avatar.anchoredPosition.y);
             setting.anchoredPosition = new Vector2(startXPosSetting,  avatar.anchoredPosition.y);
             removeAdsRect.anchoredPosition = new Vector2(startXPosRemoveAds, removeAdsRect.anchoredPosition.y);
+            videoMeterRect.anchoredPosition = new Vector2(startXPosVideoMeter, videoMeterRect.anchoredPosition.y);
 
             parentButton.localScale = Vector3.one * 0.7f;
             themeProgressBar.transform.localScale = new Vector3(0.01f, 1f, 1f);
@@ -199,6 +203,7 @@ namespace HeroTower.UI
                 .Append(avatar.DOAnchorPosX(endXPosAvatar, duration).SetEase(Ease.OutSine))
                 .Join(setting.DOAnchorPosX(endXPosSetting, duration).SetEase(Ease.OutSine))
                 .Join(removeAdsRect.DOAnchorPosX(endXPosRemoveAds, duration).SetEase(Ease.OutSine))
+                .Join(videoMeterRect.DOAnchorPosX(endXPosVideoMeter, duration).SetEase(Ease.OutSine))
                 .Join(parentButton.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
                 .Join(themeProgressBar.transform.DOScaleX(1f, duration).SetEase(Ease.OutBack))
                 .OnComplete(() =>

@@ -51,19 +51,6 @@ public class SettingPopup : PopupUI
         if (vibrateButton != null) vibrateButton.OnValueChanged -= OnVibrateChanged;
     }
 
-    protected override void OnClickExitButton()
-    {
-        if(!_canClick) return;
-
-        ButtonSfx();
-        base.OnClickExitButton();
-    }
-
-    private void ButtonSfx()
-    {
-        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
-    }
-
     public override void Show(Action callback = null)
     {
         AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxPopup);
@@ -89,7 +76,7 @@ public class SettingPopup : PopupUI
 
     private void OnVibrateChanged(bool isOn)
     {
-        ButtonSfx();
+        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
         PlayerData.IsVibrateOn = isOn;    
     }
 

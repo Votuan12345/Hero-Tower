@@ -85,6 +85,8 @@ namespace HeroTower.UI
 
         public override void Show(Action callback = null)
         {
+            UIManager.Instance?.HideDisplayUIRoot();
+
             if (reviveButton.transform.localScale != Vector3.one) reviveButton.transform.localScale = Vector3.one;
             if(outOfReviveButton.transform.localScale != Vector3.one) outOfReviveButton.transform.localScale = Vector3.one;
             
@@ -95,6 +97,8 @@ namespace HeroTower.UI
 
         public override void Hide(Action callback = null)
         {
+            UIManager.Instance?.ShowDisplayUIRoot();
+
             StopTween();
             _onClosed?.Invoke();
             base.Hide(callback);

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29d014e328206fc418f8bc25e3b2c7ce, type: 3}
+  m_Name: Enemy_Skeleton_3_old
+  m_EditorClassIdentifier: 
+  entityId: Skeleton_3
+  displayName: Goblin
+  audioProfileId: skeleton
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 5450158147973308896, guid: ebec600c92bbf404d97b38d90183bec0,
+    type: 3}
+  icon: {fileID: 0}
+  isBlocked: 1
+  stopOffset: 4.5
+  interactionRadius: 5
+  interactionCenterOffsetY: 3
+  powerTextOffsetY: 9
+  divineSwordOffsetY: 9
+  power: 1
+  addressablePrefab:
+    m_AssetGUID: ebec600c92bbf404d97b38d90183bec0
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_EditorAssetChanged: 1
+  attackHitEvents:
+  - delay: 0.37
+    playTargetHurt: 1
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
+  attackVFXs:
+  - vfxPrefab: {fileID: 6790627642240297124, guid: 2a01690f6ba8ef84b80b13484d521f3e,
+      type: 3}
+    offset: {x: -2.27, y: 2.66, z: 0}
+    delay: 0.35
+    rotation: {x: 0, y: 0, z: -90}
+    localScale: {x: 2, y: 2, z: 2}
+  powerOrbCount: 3

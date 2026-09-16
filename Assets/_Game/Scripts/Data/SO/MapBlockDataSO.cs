@@ -17,7 +17,8 @@ public enum MapBlockType
     Stair,
     Deco,
     Gate,
-    Bg
+    Bg,
+    Fog
 }
 
 [CreateAssetMenu(fileName = "MapBlock_", menuName = "HeroTower/Map/MapBlockData")]
@@ -40,4 +41,10 @@ public class MapBlockDataSO : ScriptableObject
     [Header("Theme")]
     [Tooltip("Dùng chung mọi theme — Theme Conversion sẽ giữ nguyên block này thay vì remap.")]
     public bool isSharedAcrossThemes;
+
+    [ShowIf(nameof(IsFogBlock))]
+    [Tooltip("Bán kính (world units) tính từ vị trí tile này — MapNode nằm trong bán kính sẽ bị Fog che, không cần khớp đúng ô lưới.")]
+    public float fogCoverageRadius = 1f;
+
+    private bool IsFogBlock => blockType == MapBlockType.Fog;
 }

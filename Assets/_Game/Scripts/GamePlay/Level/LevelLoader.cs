@@ -406,12 +406,22 @@ namespace HeroTower.Level
             }
         }
 
+        private BaseEntity SpawnEnemyWithOverrides(EntityEntry entry, EnemyDataSO data, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
+        {
+            var entity = _spawner.SpawnEnemy(data, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex, entry.GetEffectiveStopOffset());
+
+            if (entity is BomberEntity bomberEntity)
+                bomberEntity.SetExplosionRadiusOverride(entry.GetEffectiveExplosionRadius());
+
+            return entity;
+        }
+
         private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
         {
             return entry.data switch
             {
                 BossEntityDataSO boss       => _spawner.SpawnBoss(boss, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex, entry.GetEffectiveStopOffset()),
-                EnemyDataSO enemy           => _spawner.SpawnEnemy(enemy, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex, entry.GetEffectiveStopOffset()),
+                EnemyDataSO enemy => SpawnEnemyWithOverrides(entry, enemy, node, spawnPos, faceRight, spawnIndex),
                 ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveStopOffset(),
                                                 entry.GetEffectiveItemType(), spawnIndex, entry.requireRewardedAd),
                 PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
@@ -421,6 +431,10 @@ namespace HeroTower.Level
                 TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), 
                                                 entry.teleportOffset, spawnIndex, entry.GetEffectiveStopOffset()),
                 DecorDataSO decor => _spawner.SpawnDecor(decor, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
+                LeverDataSO lever => _spawner.SpawnLever(lever, node, spawnPos, faceRight,
+                                        entry.GetEffectiveLeverTriggerId(), spawnIndex, entry.GetEffectiveStopOffset()),
+                DoorDataSO door => _spawner.SpawnDoor(door, node, spawnPos, faceRight,
+                    entry.GetEffectiveRequiredTriggerIds(), spawnIndex, entry.GetEffectiveStopOffset()),
                 _                           => null
             };
         }
