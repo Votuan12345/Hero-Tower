@@ -7,7 +7,6 @@ using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
 using HeroTower.Shared;
-using NUnit.Framework.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
