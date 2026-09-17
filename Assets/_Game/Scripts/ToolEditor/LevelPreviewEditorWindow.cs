@@ -15,24 +15,24 @@ namespace HeroTower.Editor
     {
         // ─── Constants ───────────────────────────────────────────────────────────
 
-        private const float LabelOffset    = 0.3f;
-        private const float HandleSize     = 0.12f;
+        private const float LabelOffset = 0.3f;
+        private const float HandleSize = 0.12f;
         private const string PreviewRootName = "__HT_LEVEL_ENTITY_PREVIEW__";
 
         // ─── State ───────────────────────────────────────────────────────────────
 
         private float _minScaleCollider = 3f;
         private LevelConfigSO _config;
-        private Vector2       _scrollPos;
-        private Vector2       _previewFollowScrollPos;
-        private bool          _showOffsetHandles = true;
-        private bool          _showIcons         = true;
-        private bool          _showPowerLabels   = true;
-        private bool          _showStopOffset    = true;
-        private bool          _autoRefreshPrefabPreview;
-        private bool          _previewPlayerOnAllNodes = true;
-        private Transform     _mapRootOverride;
-        private GameObject    _playerPreviewPrefab;
+        private Vector2 _scrollPos;
+        private Vector2 _previewFollowScrollPos;
+        private bool _showOffsetHandles = true;
+        private bool _showIcons = true;
+        private bool _showPowerLabels = true;
+        private bool _showStopOffset = true;
+        private bool _autoRefreshPrefabPreview;
+        private bool _previewPlayerOnAllNodes = true;
+        private Transform _mapRootOverride;
+        private GameObject _playerPreviewPrefab;
         private CinemachineVirtualCamera _previewVirtualCamera;
         private float _stopOffsetRingOffsetY = 0f;
         private int _previewConfigHash;
@@ -49,13 +49,13 @@ namespace HeroTower.Editor
 
         // ─── Colors ──────────────────────────────────────────────────────────────
 
-        private static readonly Color ColorEnemy    = new(1f,   0.35f, 0.35f, 0.95f);
-        private static readonly Color ColorBoss     = new(0.9f, 0.2f,  1f,    0.95f);
-        private static readonly Color ColorItem     = new(0.2f, 0.9f,  1f,    0.95f);
-        private static readonly Color ColorPrincess = new(1f,   0.75f, 0.85f, 0.95f);
-        private static readonly Color ColorHandle   = new(0.2f, 1f,    0.4f,  1f);
+        private static readonly Color ColorEnemy = new(1f, 0.35f, 0.35f, 0.95f);
+        private static readonly Color ColorBoss = new(0.9f, 0.2f, 1f, 0.95f);
+        private static readonly Color ColorItem = new(0.2f, 0.9f, 1f, 0.95f);
+        private static readonly Color ColorPrincess = new(1f, 0.75f, 0.85f, 0.95f);
+        private static readonly Color ColorHandle = new(0.2f, 1f, 0.4f, 1f);
         private static readonly Color ColorTeleportGate = new(0.3f, 0.9f, 0.6f, 0.95f);
-        
+
         // ─── Open Window ─────────────────────────────────────────────────────────
 
         [MenuItem("HeroTower/Level Preview Editor")]
@@ -64,7 +64,7 @@ namespace HeroTower.Editor
 
         // ─── Lifecycle ───────────────────────────────────────────────────────────
 
-        private void OnEnable()  => SceneView.duringSceneGui += OnSceneGUI;
+        private void OnEnable() => SceneView.duringSceneGui += OnSceneGUI;
         private void OnDisable()
         {
             SceneView.duringSceneGui -= OnSceneGUI;
@@ -129,10 +129,10 @@ namespace HeroTower.Editor
 
             // Toggle buttons
             EditorGUILayout.BeginHorizontal();
-            var newIcons   = GUILayout.Toggle(_showIcons,         "Icons",       "Button");
-            var newPower   = GUILayout.Toggle(_showPowerLabels,   "Power",       "Button");
-            var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles",     "Button");
-            var newStop    = GUILayout.Toggle(_showStopOffset,    "Stop Offset", "Button");
+            var newIcons = GUILayout.Toggle(_showIcons, "Icons", "Button");
+            var newPower = GUILayout.Toggle(_showPowerLabels, "Power", "Button");
+            var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles", "Button");
+            var newStop = GUILayout.Toggle(_showStopOffset, "Stop Offset", "Button");
             var newExplosion = GUILayout.Toggle(_showExplosionRadius, "Bomb Radius", "Button");
             EditorGUILayout.EndHorizontal();
 
@@ -159,14 +159,14 @@ namespace HeroTower.Editor
                 _iconWorldSize = 1f;
 
             EditorGUILayout.EndHorizontal();
-            
+
             EditorGUILayout.HelpBox(
                 $"Icon = {_iconWorldSize:F2} world unit. Zoom in/out → icon scale cùng scene (giống GameObject thật).",
                 MessageType.None);
-            
+
             if (EditorGUI.EndChangeCheck())
                 SceneView.RepaintAll();
-            
+
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Ring Offset Y", GUILayout.Width(148));
             var newOffsetY = EditorGUILayout.Slider(_stopOffsetRingOffsetY, -2f, 2f);
@@ -208,7 +208,7 @@ namespace HeroTower.Editor
                         total += e?.GetEffectivePower() ?? 0;
 
                 var powerStyle = new GUIStyle(EditorStyles.label)
-                    { normal = { textColor = new Color(1f, 0.8f, 0.2f) } };
+                { normal = { textColor = new Color(1f, 0.8f, 0.2f) } };
                 EditorGUILayout.LabelField($"⚡ {total}", powerStyle, GUILayout.Width(60));
                 EditorGUILayout.LabelField(cfg.faceRight ? "→ Right" : "← Left", EditorStyles.miniLabel);
 
@@ -266,7 +266,7 @@ namespace HeroTower.Editor
             if (_config.spawnConfigs == null) return;
 
             int grandTotal = 0;
-            int nodeCount  = 0;
+            int nodeCount = 0;
 
             foreach (var cfg in _config.spawnConfigs)
             {
@@ -281,7 +281,7 @@ namespace HeroTower.Editor
             EditorGUILayout.LabelField($"Nodes with entities : {nodeCount}");
 
             var totalStyle = new GUIStyle(EditorStyles.boldLabel)
-                { normal = { textColor = new Color(1f, 0.75f, 0.1f) }, fontSize = 13 };
+            { normal = { textColor = new Color(1f, 0.75f, 0.1f) }, fontSize = 13 };
             EditorGUILayout.LabelField($"⚡ Total Map Power  : {grandTotal}", totalStyle);
             EditorGUILayout.EndVertical();
         }
@@ -290,9 +290,9 @@ namespace HeroTower.Editor
         {
             EditorGUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.LabelField("Tools", EditorStyles.boldLabel);
-            
+
             _minScaleCollider = EditorGUILayout.FloatField("Min Scale Collider", _minScaleCollider);
-            
+
             if (GUILayout.Button("Resize Node Colliders"))
                 ResizeNodeColliders();
             EditorGUILayout.EndVertical();
@@ -408,7 +408,7 @@ namespace HeroTower.Editor
                     var entry = cfg.entities[i];
                     if (entry?.data == null) continue;
 
-                    Vector2 offset   = cfg.offsets != null && i < cfg.offsets.Count
+                    Vector2 offset = cfg.offsets != null && i < cfg.offsets.Count
                         ? cfg.offsets[i] : Vector2.zero;
                     Vector3 spawnPos = nodePos + new Vector3(offset.x, offset.y, 0f);
 
@@ -452,12 +452,12 @@ namespace HeroTower.Editor
             if (baseOffset <= 0f) return;
 
             // Đọc clusterStep từ MapNode (public property vừa expose)
-            float clusterStep  = node != null ? node.ClusterStep : 0.15f;
+            float clusterStep = node != null ? node.ClusterStep : 0.15f;
             float clusterBonus = Mathf.Max(0, cfg.entities.Count - 1) * clusterStep;
-            float totalRadius  = baseOffset + clusterBonus;
+            float totalRadius = baseOffset + clusterBonus;
 
             Vector3 ringCenter = nodePos + Vector3.up * _stopOffsetRingOffsetY;
-            
+
             // Vòng tròn vàng chính
             Handles.color = new Color(1f, 0.85f, 0f, 0.7f);
             Handles.DrawWireDisc(ringCenter, Vector3.forward, totalRadius);
@@ -472,10 +472,10 @@ namespace HeroTower.Editor
             // 4 điểm cardinal
             float dotR = Mathf.Max(0.03f, totalRadius * 0.08f);
             Handles.color = new Color(1f, 0.85f, 0f, 0.45f);
-            Handles.DrawSolidDisc(ringCenter + Vector3.up    * totalRadius, Vector3.forward, dotR);
-            Handles.DrawSolidDisc(ringCenter + Vector3.down  * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.up * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.down * totalRadius, Vector3.forward, dotR);
             Handles.DrawSolidDisc(ringCenter + Vector3.right * totalRadius, Vector3.forward, dotR);
-            Handles.DrawSolidDisc(ringCenter + Vector3.left  * totalRadius, Vector3.forward, dotR);
+            Handles.DrawSolidDisc(ringCenter + Vector3.left * totalRadius, Vector3.forward, dotR);
 
             // Label
             Handles.Label(
@@ -484,7 +484,7 @@ namespace HeroTower.Editor
                     ? $"stop: {totalRadius:F2}  (base {baseOffset:F2} + cluster {clusterBonus:F2})"
                     : $"stop: {totalRadius:F2}",
                 new GUIStyle(EditorStyles.miniLabel)
-                    { normal = { textColor = new Color(1f, 0.9f, 0.3f) } });
+                { normal = { textColor = new Color(1f, 0.9f, 0.3f) } });
         }
 
         // ─── DrawEntityIcon: world-space fixed size ───────────────────────────────
@@ -503,8 +503,8 @@ namespace HeroTower.Editor
             // ── Tính pixel size từ world size ────────────────────────────────────
             // Lấy 2 điểm cách nhau _iconWorldSize trong world, convert sang GUI pixel
             var screenCenter = HandleUtility.WorldToGUIPoint(worldPos);
-            var screenRight  = HandleUtility.WorldToGUIPoint(worldPos + Vector3.right * _iconWorldSize);
-            float halfPx     = Mathf.Abs(screenRight.x - screenCenter.x) * 0.5f;
+            var screenRight = HandleUtility.WorldToGUIPoint(worldPos + Vector3.right * _iconWorldSize);
+            float halfPx = Mathf.Abs(screenRight.x - screenCenter.x) * 0.5f;
 
             // Clamp để tránh icon quá nhỏ/to khi zoom cực đoan
             halfPx = Mathf.Clamp(halfPx, 4f, 512f);
@@ -518,9 +518,9 @@ namespace HeroTower.Editor
             // ── Vẽ trong GUI space ────────────────────────────────────────────────
             Handles.BeginGUI();
 
-            var borderColor     = GetEntityColor(data);
-            float borderPx      = Mathf.Max(1f, halfPx * 0.06f); // border dày tương đối
-            var borderRect      = new Rect(
+            var borderColor = GetEntityColor(data);
+            float borderPx = Mathf.Max(1f, halfPx * 0.06f); // border dày tương đối
+            var borderRect = new Rect(
                 guiRect.x - borderPx, guiRect.y - borderPx,
                 guiRect.width + borderPx * 2f, guiRect.height + borderPx * 2f);
 
@@ -540,8 +540,8 @@ namespace HeroTower.Editor
                 var labelStyle = new GUIStyle(EditorStyles.miniLabel)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    normal    = { textColor = Color.white },
-                    fontSize  = Mathf.RoundToInt(Mathf.Clamp(halfPx * 0.5f, 8f, 24f))
+                    normal = { textColor = Color.white },
+                    fontSize = Mathf.RoundToInt(Mathf.Clamp(halfPx * 0.5f, 8f, 24f))
                 };
                 GUI.Label(guiRect, data.displayName.Substring(0, Mathf.Min(3, data.displayName.Length)), labelStyle);
             }
@@ -557,9 +557,9 @@ namespace HeroTower.Editor
             var labelPos = spawnPos + Vector3.up * (HandleUtility.GetHandleSize(spawnPos) * LabelOffset);
             var style = new GUIStyle(EditorStyles.miniLabel)
             {
-                normal    = { textColor = new Color(1f, 0.9f, 0.2f) },
+                normal = { textColor = new Color(1f, 0.9f, 0.2f) },
                 fontStyle = FontStyle.Bold,
-                fontSize  = 10
+                fontSize = 10
             };
             Handles.Label(labelPos, $"⚡{entry.GetEffectivePower()}", style);
         }
@@ -572,12 +572,12 @@ namespace HeroTower.Editor
             foreach (var e in cfg.entities)
                 total += e?.GetEffectivePower() ?? 0;
 
-            var pos   = nodePos + Vector3.up * (HandleUtility.GetHandleSize(nodePos) * LabelOffset * 2.2f);
+            var pos = nodePos + Vector3.up * (HandleUtility.GetHandleSize(nodePos) * LabelOffset * 2.2f);
             var style = new GUIStyle(EditorStyles.miniLabel)
             {
-                normal    = { textColor = new Color(1f, 0.6f, 0.1f) },
+                normal = { textColor = new Color(1f, 0.6f, 0.1f) },
                 fontStyle = FontStyle.Bold,
-                fontSize  = 11
+                fontSize = 11
             };
             Handles.Label(pos, $"TOT: {total}", style);
         }
@@ -586,9 +586,9 @@ namespace HeroTower.Editor
         {
             if (cfg.offsets == null || entityIndex >= cfg.offsets.Count) return;
 
-            Vector2 offset  = cfg.offsets[entityIndex];
+            Vector2 offset = cfg.offsets[entityIndex];
             Vector3 current = nodeWorldPos + new Vector3(offset.x, offset.y, 0f);
-            float   hSize   = HandleUtility.GetHandleSize(current) * HandleSize;
+            float hSize = HandleUtility.GetHandleSize(current) * HandleSize;
 
             Handles.color = ColorHandle;
             EditorGUI.BeginChangeCheck();
@@ -819,7 +819,7 @@ namespace HeroTower.Editor
 
             entity.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
         }
-        
+
         private static void ApplyPreviewPlayerSorting(GameObject target, MapNode node, Vector3 worldPosition)
         {
             if (target == null || node == null) return;
@@ -829,7 +829,7 @@ namespace HeroTower.Editor
 
             appearance.SetLayerSorting(GameConst.EntitySortingLayer, node.GetPlayerSortingOrder(worldPosition));
         }
-        
+
         private static void ApplyPreviewFacing(GameObject target, bool faceRight)
         {
             if (target == null) return;
@@ -1029,21 +1029,27 @@ namespace HeroTower.Editor
 
         private static void DrawExplosionRadiusRingEditTime(EntityEntry entry, Vector3 spawnPos, bool faceRight)
         {
-            var radius = entry.GetEffectiveExplosionRadius();
-            if (radius <= 0f) return;
+            var radiusX = entry.GetEffectiveExplosionRadius();
+            if (radiusX <= 0f) return;
 
             var bombOffsetX = faceRight ? -BombLocalOffsetX : BombLocalOffsetX;
             var bombCenter = spawnPos + new Vector3(bombOffsetX, 0f, 0f);
 
+            var radiusY = radiusX * BombHazard.EllipseAspectRatio;
+            var prevMatrix = Handles.matrix;
+            Handles.matrix = Matrix4x4.TRS(bombCenter, Quaternion.identity, new Vector3(1f, BombHazard.EllipseAspectRatio, 1f));
+
             Handles.color = new Color(1f, 0.25f, 0.15f, 0.7f);
-            Handles.DrawWireDisc(bombCenter, Vector3.forward, radius);
+            Handles.DrawWireDisc(Vector3.zero, Vector3.forward, radiusX);
 
             Handles.color = new Color(1f, 0.25f, 0.15f, 0.1f);
-            Handles.DrawSolidDisc(bombCenter, Vector3.forward, radius);
+            Handles.DrawSolidDisc(Vector3.zero, Vector3.forward, radiusX);
+
+            Handles.matrix = prevMatrix;
 
             Handles.Label(
-                bombCenter + Vector3.up * (radius + 0.15f),
-                $"bomb radius: {radius:F2}",
+                bombCenter + Vector3.up * (radiusY + 0.15f),
+                $"bomb radius: {radiusX:F2} x {radiusY:F2}",
                 new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = new Color(1f, 0.55f, 0.45f) } });
         }
 
@@ -1173,11 +1179,11 @@ namespace HeroTower.Editor
         private static Color GetEntityColor(EntityDataSO data) => data switch
         {
             BossEntityDataSO => ColorBoss,
-            EnemyDataSO      => ColorEnemy,
-            ItemDataSO       => ColorItem,
-            PrincessDataSO   => ColorPrincess,
+            EnemyDataSO => ColorEnemy,
+            ItemDataSO => ColorItem,
+            PrincessDataSO => ColorPrincess,
             TeleportGateDataSO => ColorTeleportGate,
-            _                => Color.white
+            _ => Color.white
         };
     }
 }
