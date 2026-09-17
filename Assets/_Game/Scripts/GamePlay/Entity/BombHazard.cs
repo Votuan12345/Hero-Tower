@@ -2,10 +2,12 @@ using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using Game.Core;
 using HeroTower.Player;
+using HeroTower.Shared;
 using Spine.Unity;
 using System;
 using System.Threading;
 using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -29,9 +31,13 @@ namespace HeroTower.Entities
         [SerializeField] private AudioClip explosionSfx;
 
         [Header("Warning Scale")]
-        [Tooltip("Ban kinh ma warningSprite duoc author o scale = 1. Runtime scale = explosionRadius / referenceWarningRadius.")]
+        [Tooltip("Ban kinh TRUC DAI (X) ma warningSprite duoc author o scale = 1. Runtime scale = explosionRadius / referenceWarningRadius. Truc Y tu suy ra theo EllipseAspectRatio.")]
         [Min(0.1f)]
         [SerializeField] private float referenceWarningRadius = 3f;
+
+        // Ty le truc Y/X theo dung art warning hien tai (364x224) — single source of truth,
+        // dung chung cho ca damage detect (runtime) va ring preview (editor tool).
+        public const float EllipseAspectRatio = 224f / 364f;
 
         [Header("Timing")]
         [Tooltip("Delay sau khi VFX no truoc khi bao Bomber despawn, de VFX kip choi het.")]
@@ -69,7 +75,7 @@ namespace HeroTower.Entities
 
         private void StopTask()
         {
-            if(_bombCts != null)
+            if (_bombCts != null)
             {
                 _bombCts.Cancel();
                 _bombCts?.Dispose();
@@ -178,9 +184,15 @@ namespace HeroTower.Entities
             if (player == null || damage <= 0)
                 return;
 
-            var distance = Vector3.Distance(transform.position, player.transform.position);
+            var radiusX = radius;
+            var radiusY = radius * EllipseAspectRatio;
+            if (radiusX <= 0f || radiusY <= 0f)
+                return;
 
-            if (distance <= radius)
+            var delta = player.transform.position - transform.position;
+            var normalized = (delta.x * delta.x) / (radiusX * radiusX) + (delta.y * delta.y) / (radiusY * radiusY);
+
+            if (normalized <= 1f)
                 PlayerPendingDamageQueue.Enqueue(damage);
         }
 
@@ -192,6 +204,7 @@ namespace HeroTower.Entities
             if (shadowObj != null) shadowObj.SetActive(false);
 
             AudioManager.Instance.PlaySFX(explosionSfx);
+            GameManager.Instance.PlayShake(CameraShakeType.Skill);
 
             HidePowerText();
 
@@ -204,10 +217,16 @@ namespace HeroTower.Entities
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            if(radius != 0)
+            if (radius != 0)
             {
-                Gizmos.color = Color.red;
-                Gizmos.DrawWireSphere(transform.position, radius);
+                var prevMatrix = UnityEditor.Handles.matrix;
+                UnityEditor.Handles.matrix = Matrix4x4.TRS(
+                transform.position, Quaternion.identity, new Vector3(1f, EllipseAspectRatio, 1f));
+
+                UnityEditor.Handles.color = Color.red;
+                UnityEditor.Handles.DrawWireDisc(Vector3.zero, Vector3.forward, radius);
+
+                UnityEditor.Handles.matrix = prevMatrix;
             }
         }
 
