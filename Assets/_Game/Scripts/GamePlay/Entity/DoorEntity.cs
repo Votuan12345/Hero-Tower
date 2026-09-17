@@ -25,8 +25,10 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     public override bool IsBlocked => base.IsBlocked && !IsOpened;
     public override bool IsHardBlocking => IsBlocked;
     public override bool DisablesNodeSelection => true;
+    public IReadOnlyList<int> RequiredTriggerIds => _requiredTriggerIds;
 
     private LeverTriggerGroup _triggerGroup;
+    private List<int> _requiredTriggerIds;
     private bool _isSubscribed;
 
     public void Initialize(EntityDataSO data, MapNode node, List<int> requiredTriggerIds, float stopOffsetOverride = -1f)
@@ -34,7 +36,8 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
         base.Initialize(data, stopOffsetOverride);
 
         IsOpened = false;
-        _triggerGroup = new LeverTriggerGroup(requiredTriggerIds);
+        _requiredTriggerIds = requiredTriggerIds ?? new List<int>();
+        _triggerGroup = new LeverTriggerGroup(_requiredTriggerIds);
 
         if (!_isSubscribed)
         {

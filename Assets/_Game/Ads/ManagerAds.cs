@@ -446,7 +446,7 @@ catch (Exception e)
         HideBanner();
 
         MaxSdk.ShowInterstitial(interstitialAdUnitId, placement);
-        FirebaseAnalytics.LogEvent("SHOW_INTER");
+        FirebaseAnalytics.LogEvent("SHOW_INTER_MAX");
     }
 
     private void CompleteInterstitial()
@@ -469,6 +469,8 @@ catch (Exception e)
         //nativeInter?.LoadAd();
 
         ShowInterstitialMax(placement);
+
+        FirebaseAnalytics.LogEvent("SHOW_INTER");
     }
 
     //public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
@@ -765,7 +767,7 @@ catch (Exception e)
         bool result = nativeInter.ShowAd(
             placement,
             randomizeCloseButtonPosition: false,
-            onAdOpened: () => FirebaseAnalytics.LogEvent("SHOW_NATIVE_INTER"),
+            onAdOpened: () => FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE"),
             onAdClosed: () =>
             {
                 isAdsShowing = false;
