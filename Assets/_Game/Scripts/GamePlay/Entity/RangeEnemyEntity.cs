@@ -35,7 +35,7 @@ namespace HeroTower.Entities
         private Vector3 ProjectileSpawnPosition =>
             moveArrow != null ? moveArrow.position : transform.position;
 
-        private int AwakeAttackRadius =>
+        internal int AwakeAttackRadius =>
             _rangeData != null ? Mathf.Max(1, _rangeData.awakeAttackRadius) : 2;
 
         // ─── Init ────────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ namespace HeroTower.Entities
         }
 
         /// <summary>BFS hop-distance thuan tren MapNode.Neighbors, khong quan tam IsBlocked. Tra ve int.MaxValue neu vuot maxDepth.</summary>
-        private static int GetHopDistance(MapNode from, MapNode to, int maxDepth)
+        internal static int GetHopDistance(MapNode from, MapNode to, int maxDepth)
         {
             if (from == null || to == null) return int.MaxValue;
             if (from == to) return 0;

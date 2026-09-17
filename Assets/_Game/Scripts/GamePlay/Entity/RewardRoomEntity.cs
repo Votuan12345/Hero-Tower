@@ -48,6 +48,8 @@ namespace HeroTower.Entities
         public override EntityType EntityType => EntityType.RewardRoom;
         public override int Power => 0;
 
+        private RewardRoomDataSO _ownedDataClone;
+
         public IReadOnlyList<RewardRoomRewardEntry> Rewards => _rewardRoomData != null
                                                                && _rewardRoomData.IsRewardsMode
             ? _rewardRoomData.rewards
@@ -69,6 +71,8 @@ namespace HeroTower.Entities
 
         public virtual void Initialize(RewardRoomDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
+            DestroyOwnedDataClone();
+
             ShowModel();
             _rewardRoomData = data;
             base.Initialize(data, stopOffsetOverride);
@@ -339,10 +343,43 @@ namespace HeroTower.Entities
             _orbInitialLocalPosition = orbVisual.localPosition;
         }
 
+        public void ApplyContentOverride(
+            RewardRoomContentMode contentMode,
+            bool mystery,
+            List<RewardRoomRewardEntry> rewards,
+            EnemyDataSO ambushEnemyData,
+            int ambushPowerOverride,
+            Vector2 ambushSpawnOffset)
+        {
+            if (_rewardRoomData == null) return;
+
+            _ownedDataClone = Object.Instantiate(_rewardRoomData); 
+            _ownedDataClone.contentMode = contentMode;
+            _ownedDataClone.mystery = mystery;
+            _ownedDataClone.rewards = rewards ?? new List<RewardRoomRewardEntry>();
+            _ownedDataClone.ambushEnemyData = ambushEnemyData;
+            _ownedDataClone.ambushPowerOverride = ambushPowerOverride;
+            _ownedDataClone.ambushSpawnOffset = ambushSpawnOffset;
+
+            _rewardRoomData = _ownedDataClone;
+            _data = _ownedDataClone; 
+
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
+        }
+
         protected override void OnDisable()
         {
             base.OnDisable();
             HideOrb();
+            DestroyOwnedDataClone();
+        }
+
+        private void DestroyOwnedDataClone()
+        {
+            if (_ownedDataClone == null) return;
+            Object.Destroy(_ownedDataClone);
+            _ownedDataClone = null;
         }
     }
 }

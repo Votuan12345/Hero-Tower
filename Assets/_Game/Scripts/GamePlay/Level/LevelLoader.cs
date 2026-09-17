@@ -416,6 +416,24 @@ namespace HeroTower.Level
             return entity;
         }
 
+        private BaseEntity SpawnRewardRoomWithOverrides(EntityEntry entry, RewardRoomDataSO data, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
+        {
+            var entity = _spawner.SpawnRewardRoom(data, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset());
+
+            if (entity is RewardRoomEntity rewardRoomEntity && entry.overrideRewardRoomContent)
+            {
+                rewardRoomEntity.ApplyContentOverride(
+                    entry.rewardRoomContentModeOverride,
+                    entry.rewardRoomMysteryOverride,
+                    entry.rewardRoomRewardsOverride,
+                    entry.rewardRoomAmbushEnemyDataOverride,
+                    entry.rewardRoomAmbushPowerOverride,
+                    entry.rewardRoomAmbushSpawnOffsetOverride);
+            }
+
+            return entity;
+        }
+
         private BaseEntity SpawnEntry(EntityEntry entry, MapNode node, Vector3 spawnPos, bool faceRight, int spawnIndex)
         {
             return entry.data switch
@@ -427,7 +445,7 @@ namespace HeroTower.Level
                 PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex, entry.GetEffectiveStopOffset()),
                 EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
-                RewardRoomDataSO rewardRoom => _spawner.SpawnRewardRoom(rewardRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
+                RewardRoomDataSO rewardRoom => SpawnRewardRoomWithOverrides(entry, rewardRoom, node, spawnPos, faceRight, spawnIndex),
                 TeleportGateDataSO gate     => _spawner.SpawnTeleportGate(gate, node, spawnPos, faceRight, entry.GetEffectiveTeleportPairId(), 
                                                 entry.teleportOffset, spawnIndex, entry.GetEffectiveStopOffset()),
                 DecorDataSO decor => _spawner.SpawnDecor(decor, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),

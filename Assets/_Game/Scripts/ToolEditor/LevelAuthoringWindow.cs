@@ -1945,6 +1945,9 @@ namespace HeroTower.Editor
                     DrawRequiredTriggerIdsEditor(entry);
                 }
 
+                if (nextData is RewardRoomDataSO)
+                    DrawRewardRoomContentOverrideEditor(entry);
+
                 if (CanRequireRewardedAd(nextData))
                 {
                     nextRequireRewardedAd = EditorGUILayout.Toggle("Require Rewarded Ad", nextRequireRewardedAd);
@@ -1966,6 +1969,13 @@ namespace HeroTower.Editor
                 else if (nextData is LeverDataSO leverDataForLabel)
                 {
                     EditorGUILayout.LabelField("Lever Trigger Id", nextLeverTriggerId.ToString(), EditorStyles.miniLabel);
+                }
+                else if (nextData is RewardRoomDataSO rewardRoomDataForLabel)
+                {
+                    var previewLabel = entry.overrideRewardRoomContent
+                        ? $"Override: {entry.rewardRoomContentModeOverride}"
+                        : rewardRoomDataForLabel.GetPreviewPowerLabel();
+                    EditorGUILayout.LabelField("Reward Room", previewLabel, EditorStyles.miniLabel);
                 }
                 else
                 {
@@ -2694,6 +2704,146 @@ namespace HeroTower.Editor
             _terrainFilter = TerrainFilterOptions[nextIndex];
         }
 
+        private void DrawRewardRoomContentOverrideEditor(EntityEntry entry)
+        {
+            var nextOverride = EditorGUILayout.Toggle("Override Reward Room Content", entry.overrideRewardRoomContent);
+            if (nextOverride != entry.overrideRewardRoomContent)
+            {
+                Undo.RecordObject(_levelConfig, "Toggle reward room override");
+                entry.overrideRewardRoomContent = nextOverride;
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (!entry.overrideRewardRoomContent) return;
+
+            EditorGUILayout.BeginVertical("box");
+
+            var nextContentMode = (RewardRoomContentMode)EditorGUILayout.EnumPopup("Content Mode", entry.rewardRoomContentModeOverride);
+            if (nextContentMode != entry.rewardRoomContentModeOverride)
+            {
+                Undo.RecordObject(_levelConfig, "Edit reward room content mode override");
+                entry.rewardRoomContentModeOverride = nextContentMode;
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (entry.rewardRoomContentModeOverride == RewardRoomContentMode.Rewards)
+            {
+                var nextMystery = EditorGUILayout.Toggle("Mystery", entry.rewardRoomMysteryOverride);
+                if (nextMystery != entry.rewardRoomMysteryOverride)
+                {
+                    Undo.RecordObject(_levelConfig, "Edit reward room mystery override");
+                    entry.rewardRoomMysteryOverride = nextMystery;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+
+                DrawRewardRoomRewardsListEditor(entry);
+            }
+            else if (entry.rewardRoomContentModeOverride == RewardRoomContentMode.EnemyAmbush)
+            {
+                DrawRewardRoomAmbushOverrideEditor(entry);
+            }
+
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawRewardRoomRewardsListEditor(EntityEntry entry)
+        {
+            entry.rewardRoomRewardsOverride ??= new List<RewardRoomRewardEntry>();
+
+            EditorGUILayout.LabelField("Rewards", EditorStyles.miniBoldLabel);
+            var removeIndex = -1;
+
+            for (var i = 0; i < entry.rewardRoomRewardsOverride.Count; i++)
+            {
+                var reward = entry.rewardRoomRewardsOverride[i] ?? (entry.rewardRoomRewardsOverride[i] = new RewardRoomRewardEntry());
+
+                EditorGUILayout.BeginVertical("box");
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField($"Reward {i + 1}", EditorStyles.boldLabel);
+                    GUILayout.FlexibleSpace();
+                    if (GUILayout.Button("X", GUILayout.Width(24)))
+                        removeIndex = i;
+                }
+
+                var nextRewardType = (RewardRoomRewardType)EditorGUILayout.EnumPopup("Type", reward.rewardType);
+                var nextItemData = reward.itemData;
+                var nextPowerMode = reward.powerMode;
+                var nextValue = reward.value;
+
+                // Thay cho Odin [ShowIf] (không tự chạy trong custom EditorWindow) —
+                // replicate đúng 3 điều kiện private trong RewardRoomRewardEntry.
+                var showItemData = nextRewardType == RewardRoomRewardType.Item;
+                var showPowerMode = nextRewardType is RewardRoomRewardType.Power or RewardRoomRewardType.Item;
+
+                if (showItemData)
+                    nextItemData = (ItemDataSO)EditorGUILayout.ObjectField("Item Data", nextItemData, typeof(ItemDataSO), false);
+
+                if (showPowerMode)
+                    nextPowerMode = (RewardRoomPowerMode)EditorGUILayout.EnumPopup("Power Mode", nextPowerMode);
+
+                // showValue phụ thuộc powerMode vừa chọn ở trên -> tính lại sau khi có nextPowerMode
+                var showValue = nextRewardType is RewardRoomRewardType.Coin or RewardRoomRewardType.Key || nextPowerMode != RewardRoomPowerMode.None;
+                if (showValue)
+                    nextValue = EditorGUILayout.IntField("Value", nextValue);
+
+                if (nextRewardType != reward.rewardType ||
+                    nextItemData != reward.itemData ||
+                    nextPowerMode != reward.powerMode ||
+                    nextValue != reward.value)
+                {
+                    Undo.RecordObject(_levelConfig, "Edit reward room reward entry");
+                    reward.rewardType = nextRewardType;
+                    reward.itemData = nextItemData;
+                    reward.powerMode = nextPowerMode;
+                    reward.value = nextValue;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+
+                EditorGUILayout.EndVertical();
+            }
+
+            if (removeIndex >= 0)
+            {
+                Undo.RecordObject(_levelConfig, "Remove reward room reward entry");
+                entry.rewardRoomRewardsOverride.RemoveAt(removeIndex);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (GUILayout.Button("+ Add Reward"))
+            {
+                Undo.RecordObject(_levelConfig, "Add reward room reward entry");
+                entry.rewardRoomRewardsOverride.Add(new RewardRoomRewardEntry());
+                EditorUtility.SetDirty(_levelConfig);
+            }
+        }
+
+        private void DrawRewardRoomAmbushOverrideEditor(EntityEntry entry)
+        {
+            EditorGUILayout.LabelField("Ambush", EditorStyles.miniBoldLabel);
+
+            var nextAmbushEnemyData = (EnemyDataSO)EditorGUILayout.ObjectField(
+                "Ambush Enemy Data", entry.rewardRoomAmbushEnemyDataOverride, typeof(EnemyDataSO), false);
+
+            if (nextAmbushEnemyData is BossEntityDataSO)
+                EditorGUILayout.HelpBox("Boss ambush chưa được hỗ trợ (giống ràng buộc trên RewardRoomDataSO gốc).", MessageType.Warning);
+
+            var nextAmbushPower = EditorGUILayout.IntField(
+                "Ambush Power Override (-1 = default)", entry.rewardRoomAmbushPowerOverride);
+            var nextAmbushOffset = EditorGUILayout.Vector2Field(
+                "Ambush Spawn Offset", entry.rewardRoomAmbushSpawnOffsetOverride);
+
+            if (nextAmbushEnemyData != entry.rewardRoomAmbushEnemyDataOverride ||
+                nextAmbushPower != entry.rewardRoomAmbushPowerOverride ||
+                nextAmbushOffset != entry.rewardRoomAmbushSpawnOffsetOverride)
+            {
+                Undo.RecordObject(_levelConfig, "Edit reward room ambush override");
+                entry.rewardRoomAmbushEnemyDataOverride = nextAmbushEnemyData;
+                entry.rewardRoomAmbushPowerOverride = nextAmbushPower;
+                entry.rewardRoomAmbushSpawnOffsetOverride = nextAmbushOffset;
+                EditorUtility.SetDirty(_levelConfig);
+            }
+        }
     }
 }
 

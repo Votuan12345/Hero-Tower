@@ -198,6 +198,7 @@ namespace HeroTower.Player
             var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath);
             var nextSortingMarkerIndex = 0;
             var doorNodesInPath = nodePath.Where(n => n != null && n.HasEntityOfType(EntityType.Door)).ToList();
+            var alwaysBelowPlayerNodesInPath = nodePath.Where(n => n != null && n.HasAlwaysBelowPlayerEntity()).ToList();
 
             void ApplySortingMarkersUpTo(int waypointIndex)
             {
@@ -250,6 +251,9 @@ namespace HeroTower.Player
 
                     if (doorNodesInPath.Count > 0)
                         TryApplyDoorCrossoverSorting(doorNodesInPath);
+
+                    if (alwaysBelowPlayerNodesInPath.Count > 0)
+                        TryApplyAlwaysBelowPlayerSorting(alwaysBelowPlayerNodesInPath);
                 })
                 .OnComplete(() => OnMovementComplete(destination, resolveOnComplete, onComplete));
         }
@@ -379,6 +383,22 @@ namespace HeroTower.Player
                 player.AppearanceController?.SetLayerSorting(
                     GameConst.EntitySortingLayer,
                     MapNode.GetWorldSortingOrder(transform.position));
+                return;
+            }
+        }
+
+        private void TryApplyAlwaysBelowPlayerSorting(List<MapNode> nodesInPath)
+        {
+            foreach (var node in nodesInPath)
+            {
+                var radius = node.GetAlwaysBelowPlayerCrossoverRadius();
+                if (radius <= 0f) continue;
+
+                var deltaPos = transform.position - node.transform.position;
+                if (deltaPos.sqrMagnitude > radius * radius)
+                    continue;
+
+                RefreshSortingForNode(node);
                 return;
             }
         }

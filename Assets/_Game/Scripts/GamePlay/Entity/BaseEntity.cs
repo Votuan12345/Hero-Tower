@@ -74,7 +74,8 @@ namespace HeroTower.Entities
         public float SortingOverlapRangeY => _data != null ? _data.sortingOverlapRangeY : 0.5f;
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
         public virtual bool DisablesNodeSelection => false;
-
+        public virtual bool AlwaysBelowPlayer => false;
+        public virtual float SortingCrossoverRadius => 0f;
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;

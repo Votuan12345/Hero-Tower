@@ -8,9 +8,9 @@ namespace HeroTower.Map
 {
     public class MapNode : MonoBehaviour
     {
-        [BoxGroup("Config")] [SerializeField] private string nodeId;
-        [BoxGroup("Config")] [SerializeField] private float clusterStep = 1f;
-        [BoxGroup("Config")] [SerializeField] private PowerDisplay powerDisplay;
+        [BoxGroup("Config")][SerializeField] private string nodeId;
+        [BoxGroup("Config")][SerializeField] private float clusterStep = 1f;
+        [BoxGroup("Config")][SerializeField] private PowerDisplay powerDisplay;
 
         // ─── Runtime State ───────────────────────────────────────────────────────
         private readonly List<IMapEntity> _entities = new();
@@ -91,6 +91,12 @@ namespace HeroTower.Map
             {
                 if (entity == null) continue;
 
+                if (entity.AlwaysBelowPlayer)
+                {
+                    playerOrder = Mathf.Max(playerOrder, entity.CurrentSortingOrder + SortingPlayerOffset);
+                    continue;
+                }
+
                 var entityCenterY = entity.transform.position.y + entity.InteractionCenterOffsetY;
                 if (Mathf.Abs(playerPosition.y - entityCenterY) <= entity.SortingOverlapRangeY)
                     playerOrder = Mathf.Max(playerOrder, entity.CurrentSortingOrder + SortingPlayerOffset);
@@ -122,13 +128,13 @@ namespace HeroTower.Map
         {
             foreach (var e in Entities)
             {
-                if(e == null) return false;
+                if (e == null) return false;
                 if (e.EntityType == EntityType.TeleportGate) return true;
             }
-            
+
             return false;
         }
-        
+
         // ─── Initialization  ──────────────────────────────
 
         public void SetupNeighbors(List<MapNode> neighbors)
@@ -184,7 +190,7 @@ namespace HeroTower.Map
             if (_collider2D != null && !_collider2D.enabled)
                 _collider2D.enabled = true;
         }
-        
+
         public void DisableCollider()
         {
             if (_collider2D != null && _collider2D.enabled)
@@ -207,7 +213,7 @@ namespace HeroTower.Map
 
             foreach (var entity in baseEntities)
             {
-                if (entity == null || entity.InteractionRadius <= 0f) continue; 
+                if (entity == null || entity.InteractionRadius <= 0f) continue;
                 centerLocal += GetEntityLocalCenter(entity);
                 count++;
             }
@@ -218,7 +224,7 @@ namespace HeroTower.Map
             var radius = 0f;
             foreach (var entity in baseEntities)
             {
-                if (entity == null || entity.InteractionRadius <= 0f) continue; 
+                if (entity == null || entity.InteractionRadius <= 0f) continue;
 
                 var entityLocal = GetEntityLocalCenter(entity);
                 var reach = Vector2.Distance(centerLocal, entityLocal) + entity.InteractionRadius;
@@ -234,7 +240,7 @@ namespace HeroTower.Map
             ResetVisited();
             _entities.Clear();
             baseEntities.Clear();
-            
+
             if (_collider2D == null)
                 _collider2D = GetComponent<Collider2D>();
 
@@ -250,11 +256,11 @@ namespace HeroTower.Map
 
             if (powerDisplay != null && powerDisplay.gameObject.activeSelf != active)
             {
-                if(active) powerDisplay.Show(TotalPower.ToString());
+                if (active) powerDisplay.Show(TotalPower.ToString());
                 else powerDisplay.Hide();
             }
         }
-        
+
         public void RefreshPowerDisplay()
         {
             if (baseEntities.Count == 0)
@@ -271,7 +277,7 @@ namespace HeroTower.Map
                 powerDisplay?.Hide();
                 return;
             }
-            
+
             if (IsEnemies)
             {
                 var powerTextOffsetY = 0f;
@@ -297,12 +303,26 @@ namespace HeroTower.Map
 
             // Set Bg power display
             var isRedBg = baseEntities.Any(e => e is EnemyEntity or TrapEntity);
-            if(isRedBg) powerDisplay?.SetSpriteRed();
+            if (isRedBg) powerDisplay?.SetSpriteRed();
             else powerDisplay?.SetSpriteBlue();
         }
 
         public bool HasEntityOfType(EntityType type) =>
             _entities.Any(e => e.EntityType == type);
+
+        public bool HasAlwaysBelowPlayerEntity() =>
+            baseEntities.Any(e => e.AlwaysBelowPlayer);
+
+        public float GetAlwaysBelowPlayerCrossoverRadius()
+        {
+            var radius = 0f;
+            foreach (var entity in baseEntities)
+            {
+                if (entity == null || !entity.AlwaysBelowPlayer) continue;
+                radius = Mathf.Max(radius, entity.SortingCrossoverRadius);
+            }
+            return radius;
+        }
 
         public bool HasCombatEntity()
         {

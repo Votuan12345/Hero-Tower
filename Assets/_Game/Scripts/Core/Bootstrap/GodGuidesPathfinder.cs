@@ -104,6 +104,8 @@ namespace HeroTower.Booster
             MapController mapController)
         {
             var teleportPartners = BuildTeleportPartnerLookup(mapController);
+            var rangeEnemies = BuildRangeEnemyLookup(mapController);
+            var activatedTriggers = BuildAlreadyActivatedTriggers(mapController);
             var visited = new HashSet<string> { startNode.NodeId };
             var path = new List<MapNode>();
             List<MapNode> bestPath = null;
@@ -111,7 +113,7 @@ namespace HeroTower.Booster
 
             SearchPath(
                 startNode, startPower, startWeapon, isWeaponLocked, targetType,
-                mapController, teleportPartners, visited, path,
+                mapController, teleportPartners, rangeEnemies, visited, activatedTriggers, path,
                 ref bestPath, ref bestScore);
 
             if (bestPath != null)
@@ -134,23 +136,33 @@ namespace HeroTower.Booster
             EntityType targetType,
             MapController mapController,
             Dictionary<string, MapNode> teleportPartners,
+            List<RangeEnemyEntity> rangeEnemies,
             HashSet<string> visited,
+            HashSet<int> activatedTriggers,
             List<MapNode> path,
             ref List<MapNode> bestPath,
             ref NodeScore bestScore)
         {
             foreach (var neighbor in GetNeighbors(node, mapController, teleportPartners))
             {
-                if (neighbor.IsHardBlocked) continue;
+                if (IsHardBlockedForSimulation(neighbor, activatedTriggers)) continue;
                 if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
                 if (visited.Contains(neighbor.NodeId)) continue;
-                if (!CanEnterNode(neighbor, power, weapon)) continue;
 
-                var newPower = SimulatePowerChange(power, neighbor, weapon);
+                // Ranged attack (2-hop, không cần bước lên node) resolve trước, giống
+                // ResolveAttackersOnArrival chạy trước ResolveDestinationInteractionFromMovement thật.
+                if (!TryApplyRangeEnemyAttacks(power, neighbor, visited, rangeEnemies, out var powerAfterRanged))
+                    continue; // path này khiến Player chết dọc đường
+
+                if (!CanEnterNode(neighbor, powerAfterRanged, weapon)) continue;
+
+                var newPower = SimulatePowerChange(powerAfterRanged, neighbor, weapon);
                 var newWeapon = SimulateWeaponChange(weapon, neighbor, isWeaponLocked);
 
                 path.Add(neighbor);
                 visited.Add(neighbor.NodeId);
+
+                var addedTriggerIds = CollectAndActivateLeverTriggers(neighbor, activatedTriggers);
 
                 if (HasEntityType(neighbor, targetType))
                 {
@@ -165,9 +177,12 @@ namespace HeroTower.Booster
                 {
                     SearchPath(
                         neighbor, newPower, newWeapon, isWeaponLocked, targetType,
-                        mapController, teleportPartners, visited, path,
+                        mapController, teleportPartners, rangeEnemies, visited, activatedTriggers, path,
                         ref bestPath, ref bestScore);
                 }
+
+                foreach (var id in addedTriggerIds)
+                    activatedTriggers.Remove(id);
 
                 path.RemoveAt(path.Count - 1);
                 visited.Remove(neighbor.NodeId);
@@ -404,7 +419,7 @@ namespace HeroTower.Booster
         {
             foreach (var entity in node.Entities)
             {
-                if (entity.EntityType is EntityType.Enemy or EntityType.Boss)
+                if (entity.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy)
                     return true;
             }
 
@@ -447,6 +462,116 @@ namespace HeroTower.Booster
         //        Visited = visited;
         //    }
         //}
+
+        // ─── Lever → Door/Fog Trigger Simulation ──────────────────────────────
+
+        private static HashSet<int> BuildAlreadyActivatedTriggers(MapController mapController)
+        {
+            var result = new HashSet<int>();
+
+            foreach (var node in mapController.GetAllNodes())
+            {
+                foreach (var entity in node.Entities)
+                {
+                    if (entity is LeverEntity lever && lever.IsActivated)
+                        result.Add(lever.TriggerId);
+                }
+            }
+
+            return result;
+        }
+
+        private static List<int> CollectAndActivateLeverTriggers(MapNode node, HashSet<int> activatedTriggers)
+        {
+            var added = new List<int>();
+
+            foreach (var entity in node.Entities)
+            {
+                if (entity is LeverEntity lever && !lever.IsActivated && activatedTriggers.Add(lever.TriggerId))
+                    added.Add(lever.TriggerId);
+            }
+
+            return added;
+        }
+
+        private static bool IsHardBlockedForSimulation(MapNode node, HashSet<int> activatedTriggers)
+        {
+            foreach (var fog in node.BlockingFogAreas)
+            {
+                if (!AreTriggersSatisfied(fog.RequiredTriggerIds, activatedTriggers))
+                    return true;
+            }
+
+            foreach (var entity in node.Entities)
+            {
+                if (entity is DoorEntity door && door.IsBlocked &&
+                    !AreTriggersSatisfied(door.RequiredTriggerIds, activatedTriggers))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool AreTriggersSatisfied(IReadOnlyList<int> requiredIds, HashSet<int> activatedTriggers)
+        {
+            if (requiredIds == null || requiredIds.Count == 0)
+                return false; // Door/Fog chưa config trigger -> không bao giờ mở (khớp validation "will never open")
+
+            foreach (var id in requiredIds)
+            {
+                if (!activatedTriggers.Contains(id))
+                    return false;
+            }
+
+            return true;
+        }
+
+        // ─── Range Enemy Attack Simulation ─────────────────────────────────────
+
+        private static List<RangeEnemyEntity> BuildRangeEnemyLookup(MapController mapController)
+        {
+            var result = new List<RangeEnemyEntity>();
+
+            foreach (var node in mapController.GetAllNodes())
+            {
+                foreach (var entity in node.Entities)
+                {
+                    if (entity is RangeEnemyEntity rangeEnemy && rangeEnemy.IsActive)
+                        result.Add(rangeEnemy);
+                }
+            }
+
+            return result;
+        }
+
+        private static bool TryApplyRangeEnemyAttacks(
+            int power,
+            MapNode node,
+            HashSet<string> visited,
+            List<RangeEnemyEntity> rangeEnemies,
+            out int newPower)
+        {
+            newPower = power;
+            if (rangeEnemies == null || rangeEnemies.Count == 0)
+                return true;
+
+            foreach (var enemy in rangeEnemies)
+            {
+                if (enemy == null || !enemy.IsActive || enemy.OccupiedNode == null) continue;
+                if (visited.Contains(enemy.OccupiedNode.NodeId)) continue; // đã bị hạ trong path này rồi
+
+                var radius = enemy.AwakeAttackRadius;
+                var hopDistance = RangeEnemyEntity.GetHopDistance(enemy.OccupiedNode, node, radius);
+
+                if (hopDistance < 1 || hopDistance > radius) continue; // hop 0 = melee, xử lý riêng qua CanEnterNode
+
+                newPower -= enemy.Power;
+            }
+
+            return newPower > 0;
+        }
 
         private readonly struct NodeScore
         {

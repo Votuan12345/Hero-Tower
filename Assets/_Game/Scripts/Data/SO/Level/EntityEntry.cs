@@ -49,6 +49,33 @@ namespace HeroTower.Level
         [Tooltip("Override rieng ban kinh no cho Bomber nay. <= 0 = dung explosionRadius mac dinh trong BomberDataSO.")]
         public float explosionRadiusOverride = -1f;
 
+        [HideIf(nameof(HideRewardRoomOverride))]
+        [Tooltip("Bật để override nội dung Reward Room (contentMode, rewards, ambush) riêng cho node này.")]
+        public bool overrideRewardRoomContent = false;
+
+        [HideIf(nameof(HideRewardRoomOverrideFields))]
+        public RewardRoomContentMode rewardRoomContentModeOverride;
+
+        [HideIf(nameof(HideRewardRoomOverrideFields))]
+        public bool rewardRoomMysteryOverride;
+
+        [HideIf(nameof(HideRewardRoomRewardsOverride))]
+        public List<RewardRoomRewardEntry> rewardRoomRewardsOverride = new();
+
+        [HideIf(nameof(HideRewardRoomAmbushOverride))]
+        public EnemyDataSO rewardRoomAmbushEnemyDataOverride;
+
+        [HideIf(nameof(HideRewardRoomAmbushOverride))]
+        public int rewardRoomAmbushPowerOverride = -1;
+
+        [HideIf(nameof(HideRewardRoomAmbushOverride))]
+        public Vector2 rewardRoomAmbushSpawnOffsetOverride;
+
+        private bool HideRewardRoomOverride => data is not RewardRoomDataSO;
+        private bool HideRewardRoomOverrideFields => HideRewardRoomOverride || !overrideRewardRoomContent;
+        private bool HideRewardRoomRewardsOverride => HideRewardRoomOverrideFields || rewardRoomContentModeOverride != RewardRoomContentMode.Rewards;
+        private bool HideRewardRoomAmbushOverride => HideRewardRoomOverrideFields || rewardRoomContentModeOverride != RewardRoomContentMode.EnemyAmbush;
+
         public float GetEffectiveExplosionRadius()
         {
             if (data is BomberDataSO bomberData)

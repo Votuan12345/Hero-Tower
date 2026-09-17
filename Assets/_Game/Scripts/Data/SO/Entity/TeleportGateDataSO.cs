@@ -4,6 +4,7 @@ using Sirenix.OdinInspector;
 using UnityEditor;
 #endif
 using UnityEngine;
+using static HeroTower.Entities.TeleportGateDataSO;
 
 namespace HeroTower.Entities
 {
@@ -11,6 +12,15 @@ namespace HeroTower.Entities
     public class TeleportGateDataSO : EntityDataSO
     {
         public int teleportPairId;
+
+        public enum VisualMode
+        {
+            Gate,
+            FloorPad
+        }
+
+        [Header("Visual Mode")]
+        public VisualMode visualMode = VisualMode.Gate;
 
         public List<TeleportGateColorSet> pairColorVariants = new();
 
