@@ -1,21 +1,27 @@
 ﻿using Cysharp.Threading.Tasks;
+using Game.Core;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using Spine.Unity;
 using System.Threading;
+using UnityEngine;
 
 namespace HeroTower.Entities
 {
     public class LeverEntity : BaseEntity
     {
+        [SerializeField] private SkeletonAnimation skeletonAnimation;
+
+        protected const string ANIM_OFF = "off";
+        protected const string ANIM_ON = "on";
+
         public override EntityType EntityType => EntityType.Lever;
         public override int Power => 0;
 
         public int TriggerId { get; private set; }
         public bool IsActivated { get; private set; }
 
-        /// <summary>Sau khi activate, node hết bị block — path phía sau tự mở lại
-        /// qua MapReachability/GodGuidesPathfinder mà không cần sửa gì ở 2 hệ đó.</summary>
         public override bool IsBlocked => base.IsBlocked && !IsActivated;
 
         public void Initialize(EntityDataSO data, MapNode node, int triggerId, float stopOffsetOverride = -1f)
@@ -26,12 +32,15 @@ namespace HeroTower.Entities
             IsActivated = false;
 
             MapController.Current?.RegisterEntity(node, this);
+            PlayOffVisual();
         }
 
-        public void Activate()
+        public async UniTask ActivateAsync(CancellationToken ct)
         {
             if (IsActivated) return;
             IsActivated = true;
+
+            await PlayActivateVisualAsync(ct);
 
             EventBus<LeverActivatedEvent>.Raise(new LeverActivatedEvent
             {
@@ -40,7 +49,12 @@ namespace HeroTower.Entities
             });
         }
 
-        /// <summary>Hook cho animation Off→On (Spine/Animator). No-op cho tới khi wiring visual thật.</summary>
-        public virtual UniTask PlayActivateVisualAsync(CancellationToken ct) => UniTask.CompletedTask;
+        public virtual UniTask PlayActivateVisualAsync(CancellationToken ct) 
+            => SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, ANIM_ON, ct);
+
+        public virtual void PlayOffVisual()
+        {
+            SpineAnimationUtility.TryPlayLoop(skeletonAnimation, ANIM_OFF);
+        }
     }
 }

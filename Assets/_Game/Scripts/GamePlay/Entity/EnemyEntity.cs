@@ -274,7 +274,7 @@ namespace HeroTower.Entities
             _hurtReactionCts = null;
         }
 
-        private void PlayAttackVFX(CancellationToken ct)
+        protected void PlayAttackVFX(CancellationToken ct)
         {
             DisableVFX();
 
@@ -291,6 +291,8 @@ namespace HeroTower.Entities
             var instance = GetAttackVFXInstance(config, out var useOffset);
             if (instance == null) return;
 
+            var didActivate = false;
+
             try
             {
                 if (config.delay > 0f)
@@ -301,8 +303,17 @@ namespace HeroTower.Entities
 
                 instance.SetActive(false);
                 instance.SetActive(true);
+                didActivate = true;
+
+                if (config.autoStopDelay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(config.autoStopDelay), cancellationToken: ct);
             }
             catch (OperationCanceledException) { }
+            finally
+            {
+                if (didActivate && config.autoStopDelay > 0f && instance != null)
+                    instance.SetActive(false);
+            }
         }
 
         private void DisableVFX()

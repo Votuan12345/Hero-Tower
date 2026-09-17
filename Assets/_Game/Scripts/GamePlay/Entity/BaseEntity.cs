@@ -73,6 +73,7 @@ namespace HeroTower.Entities
         public float InteractionCenterOffsetY => _data != null ? _data.interactionCenterOffsetY : 0f;
         public float SortingOverlapRangeY => _data != null ? _data.sortingOverlapRangeY : 0.5f;
         protected virtual bool UseRedPowerDisplayBg => EntityType is EntityType.Boss or EntityType.Enemy;
+        public virtual bool DisablesNodeSelection => false;
 
         // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;

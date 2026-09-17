@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4e584263014f6a4d8f0d0a705ffcb5d, type: 3}
+  m_Name: Enemy_Demon_Bomber
+  m_EditorClassIdentifier: 
+  entityId: Demon_Bomber
+  displayName: Demon_Bomber
+  audioProfileId: demon
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 3510496512460723424, guid: f9af476634b749a46bdad1673d93c444,
+    type: 3}
+  icon: {fileID: 0}
+  isBlocked: 1
+  stopOffset: 3.5
+  interactionRadius: 4
+  interactionCenterOffsetY: 2.13
+  sortingOverlapRangeY: 0.5
+  powerTextOffsetY: 5.5
+  divineSwordOffsetY: 9
+  power: 3
+  addressablePrefab:
+    m_AssetGUID: f9af476634b749a46bdad1673d93c444
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
+    m_EditorAssetChanged: 1
+  attackHitEvents:
+  - delay: 0.28
+    playTargetHurt: 1
+    feelType: 0
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 0}
+  attackVFXs:
+  - vfxPrefab: {fileID: 6790627642240297124, guid: b9bc6179ceb641d49928a47678f5f442,
+      type: 3}
+    offset: {x: -1.9, y: 1.6, z: 0}
+    delay: 0.25
+    rotation: {x: 0, y: 0, z: -90}
+    localScale: {x: 1.5, y: 1.5, z: 1.5}
+    autoStopDelay: 0
+  powerOrbCount: 1
+  explosionDelaySeconds: 15
+  explosionRadius: 5

@@ -36,7 +36,8 @@ namespace HeroTower.Editor
         private CinemachineVirtualCamera _previewVirtualCamera;
         private float _stopOffsetRingOffsetY = 0f;
         private int _previewConfigHash;
-        
+        private bool _showExplosionRadius = true;
+
         /// <summary>
         /// Kích thước icon tính bằng world unit.
         /// 1.0 = đúng bằng scale (1,1,1) của GameObject.
@@ -132,14 +133,16 @@ namespace HeroTower.Editor
             var newPower   = GUILayout.Toggle(_showPowerLabels,   "Power",       "Button");
             var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles",     "Button");
             var newStop    = GUILayout.Toggle(_showStopOffset,    "Stop Offset", "Button");
+            var newExplosion = GUILayout.Toggle(_showExplosionRadius, "Bomb Radius", "Button");
             EditorGUILayout.EndHorizontal();
 
-            if (newIcons != _showIcons || newPower != _showPowerLabels || newHandles != _showOffsetHandles || newStop != _showStopOffset)
+            if (newIcons != _showIcons || newPower != _showPowerLabels || newHandles != _showOffsetHandles || newStop != _showStopOffset || newExplosion != _showExplosionRadius)
             {
-                _showIcons         = newIcons;
-                _showPowerLabels   = newPower;
+                _showIcons = newIcons;
+                _showPowerLabels = newPower;
                 _showOffsetHandles = newHandles;
-                _showStopOffset    = newStop;
+                _showStopOffset = newStop;
+                _showExplosionRadius = newExplosion;
                 SceneView.RepaintAll();
             }
 
@@ -417,6 +420,9 @@ namespace HeroTower.Editor
 
                     if (_showOffsetHandles && !mapEditorConnecting)
                         DrawOffsetHandle(_config, cfg, i, nodePos);
+
+                    if (_showExplosionRadius && entry.data is BomberDataSO)
+                        DrawExplosionRadiusRingEditTime(entry, spawnPos, cfg.faceRight);
                 }
 
                 if (_showPowerLabels)
@@ -768,6 +774,7 @@ namespace HeroTower.Editor
                         instance.name = $"PREVIEW_{cfg.nodeId}_{i}_{prefab.name}";
                         ApplyPreviewFacing(instance, cfg.faceRight);
                         ApplyPreviewSorting(instance, node, i);
+                        ApplyBomberPreview(instance, entry);
                         spawnedCount++;
                     }
                 }
@@ -1018,6 +1025,28 @@ namespace HeroTower.Editor
                 SceneView.lastActiveSceneView.FrameSelected();
         }
 
+        private const float BombLocalOffsetX = 0.95f;
+
+        private static void DrawExplosionRadiusRingEditTime(EntityEntry entry, Vector3 spawnPos, bool faceRight)
+        {
+            var radius = entry.GetEffectiveExplosionRadius();
+            if (radius <= 0f) return;
+
+            var bombOffsetX = faceRight ? -BombLocalOffsetX : BombLocalOffsetX;
+            var bombCenter = spawnPos + new Vector3(bombOffsetX, 0f, 0f);
+
+            Handles.color = new Color(1f, 0.25f, 0.15f, 0.7f);
+            Handles.DrawWireDisc(bombCenter, Vector3.forward, radius);
+
+            Handles.color = new Color(1f, 0.25f, 0.15f, 0.1f);
+            Handles.DrawSolidDisc(bombCenter, Vector3.forward, radius);
+
+            Handles.Label(
+                bombCenter + Vector3.up * (radius + 0.15f),
+                $"bomb radius: {radius:F2}",
+                new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = new Color(1f, 0.55f, 0.45f) } });
+        }
+
         private static GameObject FindPreviewPlayer(string nodeId)
         {
             var root = FindPrefabPreviewRoot();
@@ -1053,6 +1082,17 @@ namespace HeroTower.Editor
             }
 
             return null;
+        }
+
+        private static void ApplyBomberPreview(GameObject target, EntityEntry entry)
+        {
+            if (target == null || entry?.data is not BomberDataSO) return;
+
+            var bomber = target.GetComponentInChildren<BomberEntity>(true);
+            var bomb = bomber != null ? bomber.Bomb : null;
+            if (bomb == null) return;
+
+            bomb.ShowEditorPreview(entry.GetEffectiveExplosionRadius(), entry.GetEffectivePower());
         }
 
         private void ClearPrefabPreview()
@@ -1098,6 +1138,7 @@ namespace HeroTower.Editor
                         {
                             hash = hash * 31 + (entry?.data != null ? entry.data.GetInstanceID() : 0);
                             hash = hash * 31 + (entry?.powerOverride ?? 0);
+                            hash = hash * 31 + Mathf.RoundToInt((entry?.explosionRadiusOverride ?? -1f) * 1000f);
                             hash = hash * 31 + (entry != null && entry.useItemTypeOverride ? 1 : 0);
                             hash = hash * 31 + (entry != null ? (int)entry.itemTypeOverride : 0);
                             hash = hash * 31 + (entry != null && entry.requireRewardedAd ? 1 : 0);

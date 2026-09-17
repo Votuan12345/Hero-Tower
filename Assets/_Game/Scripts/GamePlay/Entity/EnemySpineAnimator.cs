@@ -19,7 +19,15 @@ namespace HeroTower.Entities
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
         
-        private readonly SpineHitFlashState _hitFlashState = new();
+        protected readonly SpineHitFlashState _hitFlashState = new();
+
+        protected const float dieTimeScale = 1.5f;
+        public float DieTimeScale => dieTimeScale;
+
+#if UNITY_EDITOR
+        public event System.Action DebugAttackStarted;
+        public event System.Action DebugAttackEnded;
+#endif
 
         // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
@@ -33,13 +41,21 @@ namespace HeroTower.Entities
             SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimIdle);
         }
 
-        public UniTask PlayAttackAsync(CancellationToken ct)
+        public async UniTask PlayAttackAsync(CancellationToken ct)
         {
-            return SpineAnimationUtility.PlayOneShotAsync(
-                mainSkeleton,
-                AnimFight,
-                ct,
-                nextAnimation: AnimIdle);
+#if UNITY_EDITOR
+            DebugAttackStarted?.Invoke();
+#endif
+            try
+            {
+                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
+            }
+            finally
+            {
+#if UNITY_EDITOR
+                DebugAttackEnded?.Invoke();
+#endif
+            }
         }
 
         public UniTask PlayHurtAsync(
@@ -74,7 +90,7 @@ namespace HeroTower.Entities
         {
             SkeletonAnimation fadeTarget;
 
-            SetTimeScale(1.5f);
+            SetTimeScale(dieTimeScale);
 
             if (dieSkeleton != null)
             {

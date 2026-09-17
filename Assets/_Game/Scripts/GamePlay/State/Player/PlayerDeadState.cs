@@ -24,10 +24,13 @@ namespace HeroTower.Player
             player.SetTimeScale(1f);
         }
 
-        public void OnRevived()
+        public void OnRevived(bool goIdle = true)
         {
-            DeadNode = null; 
-            sm.ChangeState(sm.IdleState);
+            DeadNode = null;
+            if (goIdle)
+            {
+                sm.ChangeState(sm.IdleState);
+            }
         }
     }
 }

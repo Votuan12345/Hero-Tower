@@ -98,7 +98,7 @@ public sealed class GameManager : Singleton<GameManager>
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
-
+    public PlayerController Player => player;
     #region Unity Event
 
     protected override void Awake()
@@ -274,6 +274,7 @@ public sealed class GameManager : Singleton<GameManager>
         _reviveCount = 0;
         _movementWasPausedForTimeout = false;
         _currentLoseReason = LoseReason.EnemyOrTrap;
+        PlayerPendingDamageQueue.Clear();
         player?.SetTimeUpLock(false);
         UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
 
@@ -408,8 +409,18 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void ShowAdsInter(string placement)
     {
-        if (_currentLevelId > 0 && AdsCountDownManager.Instance != null)
-            AdsCountDownManager.Instance.ShowInterAds(placement);
+        if (_currentLevelId <= 0)
+            return;
+
+        var adsCountDown = AdsCountDownManager.Instance;
+
+        if (adsCountDown != null &&
+            adsCountDown.ConsumeRewardedEndGameSkip())
+        {
+            return;
+        }
+
+        adsCountDown?.ShowInterAds(placement);
     }
 
     public EnemyEntity SpawnRewardRoomAmbushEnemy(
@@ -433,6 +444,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         var deadState = player.StateMachine.DeadState;
         int revivePower = deadState.RevivePower;
+        var hasPendingMovement = player.PendingMoveDestination != null;
 
         player.Revive(revivePower);
         player.SetInputEnabled(false);
@@ -444,7 +456,10 @@ public sealed class GameManager : Singleton<GameManager>
 
         await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
 
-        player.ResolveCurrentNode();
+        if (hasPendingMovement)
+            player.ResumePendingMovement();
+        else
+            player.ResolveCurrentNode();
     }
 
     private async void ExecuteReviveFromTimeoutAsync()
@@ -479,6 +494,18 @@ public sealed class GameManager : Singleton<GameManager>
             return;
 
         UIManager.Instance.InGameUI?.EnsureCountdownAtLeast(MinReviveCountdownSeconds, HandleLevelTimeUp);
+    }
+
+    private async UniTaskVoid ContinueMovementAfterReviveAsync(MapNode destination)
+    {
+        try
+        {
+            await player.MoveToNodeCenterAsync(destination, _gameStateFlowCts?.Token ?? CancellationToken.None);
+            player.ResolveCurrentNode();
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     public void ShowTreasurePopup()
@@ -718,6 +745,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         RefreshSwordBoosterInteractable();
         RefreshGodBlessingBooster();
+        PlayerPendingDamageQueue.ProcessPendingAsync(player);
     }
 
     public void CheckInteractableSwordBooster() => HandleIdleStateEntered();

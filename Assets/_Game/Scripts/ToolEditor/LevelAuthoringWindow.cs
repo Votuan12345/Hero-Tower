@@ -1,12 +1,14 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
 using HeroTower.Entities;
 using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Shared;
 using Sirenix.Serialization;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Purchasing;
+using static HeroTower.Entities.FogArea;
 
 namespace HeroTower.Editor
 {
@@ -17,6 +19,7 @@ namespace HeroTower.Editor
             Terrain,
             Entities,
             Player,
+            Fog,
             ThemeSwap,
             Validate
         }
@@ -52,8 +55,10 @@ namespace HeroTower.Editor
             ClearNode
         }
 
+        private enum FogTool { None, Paint, Erase }
+
         [SerializeField] private LevelConfigSO _levelConfig;
-        [SerializeField] private ThemeBlockPaletteSO _themePalette; 
+        [SerializeField] private ThemeBlockPaletteSO _themePalette;
         [SerializeField] private ThemeBlockPaletteSO _targetThemePalette;
         [SerializeField] private MapLayoutSO _mapLayout;
         [SerializeField] private Transform _terrainRoot;
@@ -79,7 +84,7 @@ namespace HeroTower.Editor
         [SerializeField] private Vector2Int _selectedTerrainCell;
         [SerializeField] private bool _hasSelectedTerrainCell;
         [SerializeField] private bool _showGridSettingsFoldout = true;
-        
+
         [SerializeField] private EntityTool _entityTool;
         [SerializeField] private EntityDataSO _selectedEntityData;
         [SerializeField] private int _powerOverride = -1;
@@ -94,6 +99,15 @@ namespace HeroTower.Editor
         [SerializeField] private EnemyTheme _targetEnemyTheme;
 
         [SerializeField] private ThemeConversionMapSO _conversionMap;
+
+        [SerializeField] private FogTool _fogTool;
+        [SerializeField] private MapBlockDataSO _selectedFogBlock;
+        [SerializeField] private List<int> _selectedLeverIds = new();
+        [SerializeField] private float _fogScale = 1f;
+
+        private Vector2Int _lastEditedFogCell;
+        private bool _hasLastEditedFogCell;
+
         private readonly List<ThemeBlockPaletteSO> _themePaletteCatalog = new();
         private bool _themePaletteCatalogLoaded;
 
@@ -128,7 +142,7 @@ namespace HeroTower.Editor
         private ThemeBlockPaletteSO _cachedSpriteLookupSource;
 
         private static readonly List<LevelAuthoringWindow> _openWindows = new();
-        
+
         [MenuItem("HeroTower/Level Authoring Tool")]
         public static void Open()
         {
@@ -154,7 +168,7 @@ namespace HeroTower.Editor
             EditorApplication.hierarchyWindowItemOnGUI -= HandleHierarchyItemGUI;
             _openWindows.Remove(this);
         }
-        
+
         private void OnFocus()
         {
             _entityCatalogLoaded = false;
@@ -162,15 +176,15 @@ namespace HeroTower.Editor
             RebuildTerrainCache();
             Repaint();
         }
-        
+
         private void HandleHierarchyChanged()
         {
-            if (_terrainRoot == null) 
+            if (_terrainRoot == null)
                 RebuildTerrainCache();
 
             Repaint();
         }
-        
+
         public static void InvalidateAllOpenWindows()
         {
             foreach (var w in _openWindows)
@@ -216,6 +230,9 @@ namespace HeroTower.Editor
                 case AuthoringTab.Player:
                     DrawPlayerTabV2();
                     break;
+                case AuthoringTab.Fog:
+                    DrawFogTab();
+                    break;
                 case AuthoringTab.ThemeSwap:
                     DrawThemeSwapTab();
                     break;
@@ -223,7 +240,7 @@ namespace HeroTower.Editor
                     DrawValidateTab();
                     break;
             }
-            
+
             if (GUILayout.Button("Refresh", GUILayout.Width(70)))
             {
                 _entityCatalogLoaded = false;
@@ -248,7 +265,7 @@ namespace HeroTower.Editor
                     _levelConfig.levelType = nextLevelType;
                     EditorUtility.SetDirty(_levelConfig);
                 }
-                
+
                 var nextLevelTheme = (EnemyTheme)EditorGUILayout.EnumPopup("Level Theme", _levelConfig.enemyTheme);
                 if (nextLevelTheme != _levelConfig.enemyTheme)
                 {
@@ -256,7 +273,7 @@ namespace HeroTower.Editor
                     _levelConfig.enemyTheme = nextLevelTheme;
                     EditorUtility.SetDirty(_levelConfig);
                 }
-                
+
                 var nextLevelTimer = EditorGUILayout.FloatField("Timer Seconds", _levelConfig.timerSeconds);
                 if (!Mathf.Approximately(nextLevelTimer, _levelConfig.timerSeconds))
                 {
@@ -269,14 +286,14 @@ namespace HeroTower.Editor
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
             _terrainRoot = (Transform)EditorGUILayout.ObjectField("Terrain Root", _terrainRoot, typeof(Transform), true);
             _enableSceneTool = EditorGUILayout.Toggle("Enable Scene Tool", _enableSceneTool);
-            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Theme Swap", "Validate" });
+            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Fog", "Theme Swap", "Validate" });
             GUILayout.Space(8);
         }
 
         private void DrawTerrainTab()
         {
             EditorGUILayout.HelpBox("GD: chọn block rồi click scene để đặt/xóa.", MessageType.Info);
-            _terrainFilter = (MapBlockType)EditorGUILayout.EnumPopup("Group", _terrainFilter);
+            DrawTerrainFilterPopup();
             _terrainTool = (TerrainTool)GUILayout.Toolbar((int)_terrainTool, new[] { "None", "Paint", "Erase" });
             _terrainLayerSlot = (TerrainLayerSlot)EditorGUILayout.EnumPopup("Layer Slot", _terrainLayerSlot);
             DrawSortingLayerPopup(ref _terrainSortingLayer);
@@ -485,7 +502,7 @@ namespace HeroTower.Editor
             }
             EditorGUILayout.EndVertical();
         }
-        
+
         private void DrawGroupedEntityMenu(string label, EntityDataSO current, System.Action<EntityDataSO> onSelected)
         {
             if (_entityCatalog.Count == 0)
@@ -514,7 +531,7 @@ namespace HeroTower.Editor
                 {
                     if (data == null) continue;
                     var cat = GetEntityCategory(data);
-                    
+
                     var path = countByCategory[cat] > 1
                         ? $"{cat}/{data.name}"
                         : data.name;
@@ -525,7 +542,7 @@ namespace HeroTower.Editor
                 menu.ShowAsContext();
             }
         }
-        
+
         private void DrawEntityDataPopup(ref EntityDataSO selected, string label)
         {
             if (_entityCatalog.Count == 0)
@@ -726,7 +743,7 @@ namespace HeroTower.Editor
             _setPlayerStartMode = EditorGUILayout.Toggle("Set Start Mode", _setPlayerStartMode);
             _playerStartPower = Mathf.Max(1, EditorGUILayout.IntField("Start Power", _playerStartPower));
             _isPlayerFaceRight = EditorGUILayout.Toggle("Is Player Face Right", _isPlayerFaceRight);
-            
+
             if (_levelConfig != null)
             {
                 if (string.IsNullOrEmpty(_playerStartNodeIdDraft))
@@ -748,7 +765,7 @@ namespace HeroTower.Editor
                     _levelConfig.playerStartNodeId = _playerStartNodeIdDraft;
                     _levelConfig.playerStartPower = _playerStartPower;
                     _levelConfig.isPlayerFaceRight = _isPlayerFaceRight;
-                    EditorUtility.SetDirty(_levelConfig); 
+                    EditorUtility.SetDirty(_levelConfig);
                 }
             }
         }
@@ -784,9 +801,14 @@ namespace HeroTower.Editor
 
             if (_tab == AuthoringTab.Terrain)
                 HandleTerrainSceneInput();
-            
-            if (_tab == AuthoringTab.Entities)        
+
+            if (_tab == AuthoringTab.Entities)
                 DrawSelectedNodeTeleportOffsetHandles();
+
+            if (_tab == AuthoringTab.Fog)
+            {
+                HandleFogSceneInput();
+            }
         }
 
         private void HandleTerrainSceneInput()
@@ -1231,7 +1253,7 @@ namespace HeroTower.Editor
             }
 
             if (_mapLayout != null)
-                SyncLayoutFromSceneRoot(); 
+                SyncLayoutFromSceneRoot();
 
             Undo.CollapseUndoOperations(undoGroup);
             _themePalette = _targetThemePalette;
@@ -1637,7 +1659,7 @@ namespace HeroTower.Editor
                 Debug.LogError("LevelConfig is null.");
                 return;
             }
-            
+
             if (_levelConfig.mapGraphSO == null) errors.Add("Missing mapGraphSO.");
             if (string.IsNullOrEmpty(_levelConfig.playerStartNodeId)) errors.Add("Missing playerStartNodeId.");
             if (_levelConfig.playerStartPower < 1) errors.Add("playerStartPower must be >= 1.");
@@ -1650,7 +1672,7 @@ namespace HeroTower.Editor
                         errors.Add("Spawn config has empty nodeId.");
                     if (cfg.entities == null || cfg.entities.Count == 0)
                         errors.Add($"Node {cfg.nodeId}: no entities.");
-                    
+
                     if (cfg.offsets.Count > 1)
                     {
                         HashSet<Vector2> checkedOffsets = new HashSet<Vector2>();
@@ -1664,13 +1686,13 @@ namespace HeroTower.Editor
                             }
                         }
                     }
-                    
-                    if(cfg.entities == null || cfg.entities.Count == 0) continue;
-                    
+
+                    if (cfg.entities == null || cfg.entities.Count == 0) continue;
+
                     foreach (var entry in cfg.entities)
                     {
                         if (entry?.data is not ItemDataSO itemData) continue;
-                    
+
                         if (itemData.itemType == ItemType.DeBuff || itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
                         {
                             if (entry.useItemTypeOverride && entry.powerOverride < 0)
@@ -1688,10 +1710,10 @@ namespace HeroTower.Editor
             {
                 var levelType = _levelConfig.levelType;
                 var spawnConfigs = _levelConfig.spawnConfigs;
-                
+
                 if (levelType == LevelType.Normal)
                 {
-                    bool hasEndRoom = spawnConfigs.Exists(c => 
+                    bool hasEndRoom = spawnConfigs.Exists(c =>
                         c.entities.Exists((e => e?.data is EndRoomDataSO)));
 
                     if (!hasEndRoom)
@@ -1761,10 +1783,10 @@ namespace HeroTower.Editor
                 EditorGUILayout.EndHorizontal();
 
                 entry.data = (EntityDataSO)EditorGUILayout.ObjectField("Data", entry.data, typeof(EntityDataSO), false);
-                
+
                 if (entry.data is EnemyDataSO or BossEntityDataSO or ItemDataSO or CoinEntityDataSO)
                     entry.powerOverride = EditorGUILayout.IntField(GetOverrideLabel(entry.data), entry.powerOverride);
-                 
+
                 entry.useItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", entry.useItemTypeOverride);
                 if (entry.useItemTypeOverride)
                     entry.itemTypeOverride = (ItemType)EditorGUILayout.EnumPopup("ItemType", entry.itemTypeOverride);
@@ -1822,7 +1844,7 @@ namespace HeroTower.Editor
 
             if (cfg.offsets == null) cfg.offsets = new List<Vector2>();
             while (cfg.offsets.Count < cfg.entities.Count) cfg.offsets.Add(Vector2.zero);
-            
+
             bool nextFaceRight;
             if (NodeHasTeleportGate(cfg))
             {
@@ -1834,7 +1856,7 @@ namespace HeroTower.Editor
             {
                 nextFaceRight = EditorGUILayout.Toggle("NodeFaceRight", cfg.faceRight);
             }
-            
+
             if (nextFaceRight != cfg.faceRight)
             {
                 Undo.RecordObject(_levelConfig, "Edit node face direction");
@@ -1873,7 +1895,8 @@ namespace HeroTower.Editor
                 var nextTeleportOffset = entry.teleportOffset;
                 var nextLeverTriggerId = entry.leverTriggerId;
                 var nextStopOffset = entry.stopOffsetOverride;
-                
+                var nextExplosionRadiusOverride = entry.explosionRadiusOverride;
+
                 DrawGroupedEntityMenu("Entity", entry.data, picked =>
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1888,7 +1911,7 @@ namespace HeroTower.Editor
                 }
 
                 nextStopOffset = EditorGUILayout.FloatField("Stop Offset Override", nextStopOffset);
-                
+
                 if (nextData is ItemDataSO)
                 {
                     nextUseItemTypeOverride = EditorGUILayout.Toggle("Use ItemType Override", nextUseItemTypeOverride);
@@ -1899,16 +1922,27 @@ namespace HeroTower.Editor
                 {
                     nextUseItemTypeOverride = false;
                 }
-                
+
                 if (nextData is TeleportGateDataSO)
                 {
                     nextTeleportPairId = EditorGUILayout.IntField("Pair Id Override (-1 = mặc định SO)", nextTeleportPairId);
                     nextTeleportOffset = EditorGUILayout.Vector2Field("Teleport Offset", nextTeleportOffset);
                 }
 
-                if(nextData is LeverDataSO)
+                if (nextData is LeverDataSO)
                 {
                     nextLeverTriggerId = EditorGUILayout.IntField("Lever Trigger Id", nextLeverTriggerId);
+                }
+
+                if (nextData is BomberDataSO)
+                {
+                    nextExplosionRadiusOverride = EditorGUILayout.FloatField(
+                    "Explosion Radius Override (-1 = default)", nextExplosionRadiusOverride);
+                }
+
+                if (nextData is DoorDataSO)
+                {
+                    DrawRequiredTriggerIdsEditor(entry);
                 }
 
                 if (CanRequireRewardedAd(nextData))
@@ -1924,7 +1958,7 @@ namespace HeroTower.Editor
                 {
                     EditorGUILayout.LabelField("Coin Reward", endRoomData.GetTotalCoinReward().ToString(), EditorStyles.miniLabel);
                 }
-                else if (nextData is TeleportGateDataSO gateDataForLabel) 
+                else if (nextData is TeleportGateDataSO gateDataForLabel)
                 {
                     var effectivePairId = nextTeleportPairId >= 0 ? nextTeleportPairId : gateDataForLabel.teleportPairId;
                     EditorGUILayout.LabelField("Teleport Pair Id", nextTeleportPairId.ToString(), EditorStyles.miniLabel);
@@ -1938,6 +1972,17 @@ namespace HeroTower.Editor
                     EditorGUILayout.LabelField("Effective Power", entry.GetEffectivePower().ToString(), EditorStyles.miniLabel);
                 }
 
+                if (nextData is BomberDataSO)
+                {
+                    EditorGUILayout.LabelField("Effective Explosion Radius", entry.GetEffectiveExplosionRadius().ToString("0.##"), EditorStyles.miniLabel);
+                }
+                else if (nextData is DoorDataSO)
+                {
+                    var ids = entry.GetEffectiveRequiredTriggerIds();
+                    var label = ids.Count == 0 ? "(chưa set — Door sẽ không bao giờ mở!)" : string.Join(", ", ids);
+                    EditorGUILayout.LabelField("Required Trigger Ids", label, EditorStyles.miniLabel);
+                }
+
                 if (nextData != entry.data ||
                     nextPowerOverride != entry.powerOverride ||
                     nextUseItemTypeOverride != entry.useItemTypeOverride ||
@@ -1947,6 +1992,7 @@ namespace HeroTower.Editor
                     nextTeleportPairId != entry.teleportPairId ||
                     nextTeleportOffset != entry.teleportOffset ||
                     nextLeverTriggerId != entry.leverTriggerId ||
+                    !Mathf.Approximately(nextExplosionRadiusOverride, entry.explosionRadiusOverride) ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -1959,6 +2005,7 @@ namespace HeroTower.Editor
                     entry.teleportPairId = nextTeleportPairId;
                     entry.teleportOffset = nextTeleportOffset;
                     entry.leverTriggerId = nextLeverTriggerId;
+                    entry.explosionRadiusOverride = nextExplosionRadiusOverride;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }
@@ -1974,14 +2021,14 @@ namespace HeroTower.Editor
         {
             return cfg?.entities != null && cfg.entities.Exists(e => e?.data is TeleportGateDataSO);
         }
-        
+
         private void DrawSelectedNodeTeleportOffsetHandles()
         {
             if (_levelConfig == null || string.IsNullOrEmpty(_selectedNodeId)) return;
 
             var cfg = FindNodeSpawn(_selectedNodeId);
             if (cfg?.entities == null || cfg.entities.Count == 0) return;
-            if (!NodeHasTeleportGate(cfg)) return; 
+            if (!NodeHasTeleportGate(cfg)) return;
 
             var node = FindNodeById(_selectedNodeId);
             if (node == null) return;
@@ -1997,7 +2044,7 @@ namespace HeroTower.Editor
                 var current = nodePos + new Vector3(offset.x, offset.y, 0f);
                 var hSize = HandleUtility.GetHandleSize(current) * 0.15f;
 
-                Handles.color = new Color(1f, 0.55f, 0.1f, 1f);  
+                Handles.color = new Color(1f, 0.55f, 0.1f, 1f);
                 EditorGUI.BeginChangeCheck();
                 var newPos = Handles.FreeMoveHandle(current, hSize, Vector3.zero, Handles.SphereHandleCap);
 
@@ -2006,7 +2053,7 @@ namespace HeroTower.Editor
                     Undo.RecordObject(_levelConfig, "Move Teleport Offset");
                     entry.teleportOffset = new Vector2(newPos.x - nodePos.x, newPos.y - nodePos.y);
                     EditorUtility.SetDirty(_levelConfig);
-                    Repaint(); 
+                    Repaint();
                 }
 
                 Handles.Label(current + Vector3.up * (hSize * 1.6f), $"Teleport Offset [{i}]",
@@ -2015,7 +2062,65 @@ namespace HeroTower.Editor
                 Handles.color = Color.white;
             }
         }
-        
+
+        private void DrawRequiredTriggerIdsEditor(EntityEntry entry)
+        {
+            entry.requiredTriggerIds ??= new List<int>();
+
+            EditorGUILayout.LabelField("Required Trigger Ids (AND — cần đủ hết)", EditorStyles.miniBoldLabel);
+
+            var availableIds = GetAvailableLeverIds();
+            var removeIndex = -1;
+
+            for (var i = 0; i < entry.requiredTriggerIds.Count; i++)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    var currentId = entry.requiredTriggerIds[i];
+                    var nextId = currentId;
+
+                    if (availableIds.Count > 0)
+                    {
+                        var idx = Mathf.Max(0, availableIds.IndexOf(currentId));
+                        var names = availableIds.ConvertAll(x => x.ToString()).ToArray();
+                        var nextIdx = EditorGUILayout.Popup($"[{i}]", idx, names);
+                        nextId = availableIds[Mathf.Clamp(nextIdx, 0, availableIds.Count - 1)];
+                    }
+                    else
+                    {
+                        nextId = EditorGUILayout.IntField($"[{i}]", currentId);
+                    }
+
+                    if (nextId != currentId)
+                    {
+                        Undo.RecordObject(_levelConfig, "Edit door required trigger id");
+                        entry.requiredTriggerIds[i] = nextId;
+                        EditorUtility.SetDirty(_levelConfig);
+                    }
+
+                    if (GUILayout.Button("X", GUILayout.Width(24)))
+                        removeIndex = i;
+                }
+            }
+
+            if (removeIndex >= 0)
+            {
+                Undo.RecordObject(_levelConfig, "Remove door required trigger id");
+                entry.requiredTriggerIds.RemoveAt(removeIndex);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (GUILayout.Button("+ Add Trigger Id"))
+            {
+                Undo.RecordObject(_levelConfig, "Add door required trigger id");
+                entry.requiredTriggerIds.Add(availableIds.Count > 0 ? availableIds[0] : 0);
+                EditorUtility.SetDirty(_levelConfig);
+            }
+
+            if (availableIds.Count == 0)
+                EditorGUILayout.HelpBox("Chưa có Lever nào trong Level Config — đặt Lever trước khi gán Door.", MessageType.Warning);
+        }
+
         private Vector3 CellToWorld(Vector2Int cell)
         {
             var (cw, ch) = GetGridSize();
@@ -2277,14 +2382,14 @@ namespace HeroTower.Editor
 
             Handles.color = new Color(0.35f, 0.8f, 1f, 0.35f);
             for (var x = minX; x <= maxX; x++)
-            for (var y = minY; y <= maxY; y++)
-            {
-                var c = CellToWorld(new Vector2Int(x, y));
-                var r = CellToWorld(new Vector2Int(x + 1, y));
-                var u = CellToWorld(new Vector2Int(x, y + 1));
-                Handles.DrawLine(c, r);
-                Handles.DrawLine(c, u);
-            }
+                for (var y = minY; y <= maxY; y++)
+                {
+                    var c = CellToWorld(new Vector2Int(x, y));
+                    var r = CellToWorld(new Vector2Int(x + 1, y));
+                    var u = CellToWorld(new Vector2Int(x, y + 1));
+                    Handles.DrawLine(c, r);
+                    Handles.DrawLine(c, u);
+                }
         }
 
         private void DrawHoverOutline()
@@ -2326,6 +2431,269 @@ namespace HeroTower.Editor
                 new Vector3(rect.xMin, rect.yMax),
                 new Vector3(rect.xMin, rect.yMin));
         }
+
+        private void DrawFogTab()
+        {
+            EditorGUILayout.HelpBox(
+                "1) Chọn Lever(s) mở vùng Fog này (phải setup Lever trước).\n" +
+                "2) Chọn Fog block theo Theme Palette đang chọn ở trên.\n" +
+                "3) Paint/Erase trực tiếp trên lưới, y hệt tab Terrain.",
+                MessageType.Info);
+
+            DrawFogLeverSelector();
+
+            GUILayout.Space(8);
+            _fogTool = (FogTool)GUILayout.Toolbar((int)_fogTool, new[] { "None", "Paint", "Erase" });
+
+            // Dùng chung field với Terrain — không tạo field Fog-riêng
+            _terrainLayerSlot = (TerrainLayerSlot)EditorGUILayout.EnumPopup("Layer Slot", _terrainLayerSlot);
+            DrawSortingLayerPopup(ref _terrainSortingLayer);
+            _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order (nudge)", _terrainSortingOrder);
+            _terrainSortMode = (TerrainSortMode)EditorGUILayout.EnumPopup("Sort Mode", _terrainSortMode);
+            _fogScale = Mathf.Max(0.01f, EditorGUILayout.FloatField("Fog Tile Scale", _fogScale));
+
+            GUILayout.Space(8);
+
+            if (_themePalette != null)
+            {
+                foreach (var block in _themePalette.GetByType(MapBlockType.Fog))
+                {
+                    if (block == null) continue;
+                    EditorGUILayout.BeginHorizontal("box");
+                    DrawBlockIcon(block.sprite, 24f);
+                    EditorGUILayout.LabelField(block.name);
+                    if (GUILayout.Button(_selectedFogBlock == block ? "Selected" : "Use", GUILayout.Width(80)))
+                    {
+                        _selectedFogBlock = block;
+                        _fogTool = FogTool.Paint;
+                        Repaint();
+                        SceneView.RepaintAll();
+                    }
+                    EditorGUILayout.EndHorizontal();
+                }
+            }
+
+            if (_selectedFogBlock != null && _selectedFogBlock.sprite == null)
+                EditorGUILayout.HelpBox($"Fog block '{_selectedFogBlock.name}' chưa có sprite.", MessageType.Warning);
+        }
+
+        private void DrawFogLeverSelector()
+        {
+            var availableIds = GetAvailableLeverIds();
+            if (availableIds.Count == 0)
+            {
+                EditorGUILayout.HelpBox("Chưa có Lever nào trong Level Config. Setup Lever trước.", MessageType.Warning);
+                return;
+            }
+
+            EditorGUILayout.LabelField("Lever mở vùng Fog này", EditorStyles.boldLabel);
+            foreach (var id in availableIds)
+            {
+                var isSelected = _selectedLeverIds.Contains(id);
+                var next = EditorGUILayout.ToggleLeft($"Lever {id}", isSelected);
+                if (next == isSelected) continue;
+
+                if (next) _selectedLeverIds.Add(id);
+                else _selectedLeverIds.Remove(id);
+                _selectedLeverIds.Sort();
+            }
+        }
+
+        private List<int> GetAvailableLeverIds()
+        {
+            var ids = new HashSet<int>();
+            if (_levelConfig?.spawnConfigs == null) return new List<int>();
+
+            foreach (var cfg in _levelConfig.spawnConfigs)
+            {
+                if (cfg?.entities == null) continue;
+                foreach (var entry in cfg.entities)
+                {
+                    if (entry?.data is LeverDataSO && entry.leverTriggerId >= 0)
+                        ids.Add(entry.leverTriggerId);
+                }
+            }
+
+            var list = new List<int>(ids);
+            list.Sort();
+            return list;
+        }
+
+        private void HandleFogSceneInput()
+        {
+            if (_fogTool == FogTool.None) return;
+            var e = Event.current;
+            if (e == null || e.alt) return;
+            if (e.type == EventType.MouseUp && e.button == 0) { _hasLastEditedFogCell = false; return; }
+
+            var isPaintEvent = (e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0;
+            if (!isPaintEvent) return;
+
+            if (_fogTool == FogTool.Paint)
+            {
+                if (_selectedLeverIds.Count == 0)
+                {
+                    Debug.LogWarning("[LevelAuthoring] Chưa chọn Lever nào cho vùng Fog.");
+                    return;
+                }
+
+                var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+                if (!TryHitMapPlane(ray, out var world)) return;
+                var cell = WorldToCell(world);
+                if (_hasLastEditedFogCell && _lastEditedFogCell == cell) return;
+
+                PaintFogCell(cell);
+                _lastEditedFogCell = cell;
+                _hasLastEditedFogCell = true;
+            }
+            else if (_fogTool == FogTool.Erase)
+            {
+                EraseFogCell(e.mousePosition);
+            }
+
+            e.Use();
+        }
+
+        private void PaintFogCell(Vector2Int cell)
+        {
+            if (_selectedFogBlock == null || _selectedFogBlock.sprite == null)
+            {
+                Debug.LogWarning("[LevelAuthoring] Fog block chưa có sprite.");
+                return;
+            }
+
+            var fogArea = EnsureFogGroup(_selectedLeverIds);
+            if (fogArea == null) return;
+
+            var existingMarker = FindFogMarkerAtCell(fogArea, cell, (int)_terrainLayerSlot);
+            if (existingMarker != null)
+                Undo.DestroyObjectImmediate(existingMarker.gameObject);
+
+            var tileGo = new GameObject($"FogTile_{cell.x}_{cell.y}_L{(int)_terrainLayerSlot + 1}");
+            Undo.RegisterCreatedObjectUndo(tileGo, "Place fog tile");
+            tileGo.transform.SetParent(fogArea.transform, false);
+            tileGo.transform.position = CellToWorld(cell) + (Vector3)_selectedFogBlock.visualOffset;
+            tileGo.transform.localScale = Vector3.one * _fogScale;
+
+            var sr = tileGo.AddComponent<SpriteRenderer>();
+            sr.sprite = _selectedFogBlock.sprite;
+            sr.sortingLayerName = string.IsNullOrEmpty(_terrainSortingLayer) ? "Default" : _terrainSortingLayer;
+            sr.sortingOrder = ComputeTerrainSortingOrder(cell);
+
+            var marker = tileGo.AddComponent<FogCellMarker>();
+            marker.cell = cell;
+            marker.layerSlot = (int)_terrainLayerSlot;
+            marker.blockData = _selectedFogBlock;
+            marker.scale = _fogScale;
+
+            RecomputeFogGroupCoverage(fogArea);
+        }
+
+        private void EraseFogCell(Vector2 mousePosition)
+        {
+            var picked = HandleUtility.PickGameObject(mousePosition, false);
+            if (picked == null) return;
+
+            var marker = picked.GetComponentInParent<FogCellMarker>();
+            var fogArea = picked.GetComponentInParent<FogArea>();
+            if (marker == null || fogArea == null) return;
+
+            if (marker.layerSlot != (int)_terrainLayerSlot)
+                return;
+
+            Undo.DestroyObjectImmediate(marker.gameObject);
+            RecomputeFogGroupCoverage(fogArea);
+        }
+
+        private static FogCellMarker FindFogMarkerAtCell(FogArea fogArea, Vector2Int cell, int layerSlot)
+        {
+            foreach (var m in fogArea.GetComponentsInChildren<FogCellMarker>(true))
+                if (m != null && m.cell == cell && m.layerSlot == layerSlot)
+                    return m;
+            return null;
+        }
+
+        private FogArea EnsureFogGroup(List<int> leverIds)
+        {
+            if (leverIds == null || leverIds.Count == 0) return null;
+
+            var groupName = BuildFogGroupName(leverIds);
+            var existing = GameObject.Find(groupName);
+            if (existing != null)
+                return existing.GetComponent<FogArea>() ?? existing.AddComponent<FogArea>();
+
+            var go = new GameObject(groupName);
+            Undo.RegisterCreatedObjectUndo(go, "Create fog group");
+            go.transform.SetParent(_terrainRoot != null ? _terrainRoot.parent : null, false);
+            var fogArea = go.AddComponent<FogArea>();
+            fogArea.SetRequiredTriggerIdsEditor(new List<int>(leverIds));
+            return fogArea;
+        }
+
+        private static string BuildFogGroupName(List<int> leverIds) =>
+            "Fog_Lever_" + string.Join("_", leverIds);
+
+        private static FogCellMarker FindFogMarkerAtCell(FogArea fogArea, Vector2Int cell)
+        {
+            foreach (var m in fogArea.GetComponentsInChildren<FogCellMarker>(true))
+                if (m != null && m.cell == cell)
+                    return m;
+            return null;
+        }
+
+        private void RecomputeFogGroupCoverage(FogArea fogArea)
+        {
+            var markers = fogArea.GetComponentsInChildren<FogCellMarker>(true);
+            var allNodes = Object.FindObjectsByType<MapNode>(FindObjectsSortMode.None);
+            var covered = new List<MapNode>();
+            var visuals = new List<FogTileVisual>();
+
+            foreach (var marker in markers)
+            {
+                if (marker == null) continue;
+
+                var sr = marker.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                    visuals.Add(new FogTileVisual { renderer = sr, cell = marker.cell });
+
+                var radius = marker.blockData != null ? Mathf.Max(0f, marker.blockData.fogCoverageRadius) : 0f;
+                radius *= Mathf.Max(0.01f, marker.scale);
+                if (radius <= 0f) continue;
+
+                var tileWorldPos = marker.transform.position;
+                foreach (var node in allNodes)
+                {
+                    if (node == null || covered.Contains(node)) continue;
+                    if (Vector3.Distance(node.transform.position, tileWorldPos) <= radius)
+                        covered.Add(node);
+                }
+            }
+
+            Undo.RecordObject(fogArea, "Recompute fog coverage");
+            fogArea.SetCoveredNodesEditor(covered);
+            fogArea.SetTileVisualsEditor(visuals);
+            EditorUtility.SetDirty(fogArea);
+        }
+
+        private static readonly MapBlockType[] TerrainFilterOptions =
+        {
+            MapBlockType.Floor, MapBlockType.Wall, MapBlockType.Stair,
+            MapBlockType.Deco, MapBlockType.Gate, MapBlockType.Bg
+        };
+
+        private void DrawTerrainFilterPopup()
+        {
+            var currentIndex = System.Array.IndexOf(TerrainFilterOptions, _terrainFilter);
+            if (currentIndex < 0) currentIndex = 0;
+
+            var names = new string[TerrainFilterOptions.Length];
+            for (var i = 0; i < TerrainFilterOptions.Length; i++)
+                names[i] = TerrainFilterOptions[i].ToString();
+
+            var nextIndex = EditorGUILayout.Popup("Group", currentIndex, names);
+            _terrainFilter = TerrainFilterOptions[nextIndex];
+        }
+
     }
 }
 
@@ -2334,5 +2702,13 @@ public class TerrainCellMarker : MonoBehaviour
     public Vector2Int cell;
     public int layerSlot;
     public MapBlockDataSO blockData;
+}
+
+public class FogCellMarker : MonoBehaviour
+{
+    public Vector2Int cell;
+    public int layerSlot;
+    public MapBlockDataSO blockData;
+    public float scale = 1f;
 }
 #endif

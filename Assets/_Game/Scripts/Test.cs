@@ -10,6 +10,8 @@ using Spine.Unity;
 using UnityEngine;
 using DOTweenIso;
 using TMPro;
+using HeroTower.Player;
+using Unity.VisualScripting;
 
 public class Test : MonoBehaviour
 {
@@ -177,10 +179,10 @@ public class Test : MonoBehaviour
                     / (Math.Abs(Math.Tan(i)) + 0.0001);
         }
 
-        Debug.Log($"Result: {result}");
+        Log($"Result: {result}");
 
         double endTime = Time.realtimeSinceStartup;
-        Debug.Log($"Await: {endTime - realTime}");
+        Log($"Await: {endTime - realTime}");
     }
 
     [Button]
@@ -195,10 +197,51 @@ public class Test : MonoBehaviour
             result += Math.Sqrt(i);
         }
 
-        Debug.Log("Result: " + result);
+        Log("Result: " + result);
         double endTime = Time.realtimeSinceStartup;
 
-        Debug.Log($"Await: {endTime - realTime}");
+        Log($"Await: {endTime - realTime}");
+    }
+
+    [Button("Find Player")]
+    private void FindPlayer()
+    {
+        var player = FindFirstObjectByType<PlayerController>();
+
+        if (player != null)
+        {
+            Log($"Player found: {player.name}");
+        }
+        else
+        {
+            Log("Player not found");
+        }
+    }
+
+    [Button("Find Spine")]
+    private void FindSpine()
+    {
+        var skeletons = FindObjectsByType<SkeletonAnimation>(FindObjectsSortMode.None);
+        foreach (var skeleton in skeletons)
+        {
+            Log($"Skeleton found: {skeleton.name}");
+        }
+    }
+
+    [Button("Set Move Animation")]
+    private void SetStateMoveToSpine()
+    {
+        skeletonAnimation.AnimationState.SetAnimation(0, AnimMove, loop: true);
+    }
+
+    private static void Log(string message)
+    {
+        Debug.Log($"[Test] {message}");
+    }
+
+    private void OnDisable()
+    {
+        _worldCounter?.Stop();
     }
 }
 

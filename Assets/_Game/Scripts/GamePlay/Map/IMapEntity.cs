@@ -4,6 +4,7 @@ namespace HeroTower.Map
     {
         Enemy,
         Boss,
+        RangeEnemy,
         Item,
         Princess,
         Coin,
@@ -26,5 +27,6 @@ namespace HeroTower.Map
         MapNode OccupiedNode { get; set; }
         void SetOutline(bool enabled);
         bool IsHardBlocking { get; }
+        bool DisablesNodeSelection { get; }
     }
 }

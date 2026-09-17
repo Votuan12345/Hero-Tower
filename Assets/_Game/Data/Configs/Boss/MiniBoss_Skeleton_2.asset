@@ -23,6 +23,7 @@ MonoBehaviour:
   stopOffset: 5
   interactionRadius: 6.5
   interactionCenterOffsetY: 3.96
+  sortingOverlapRangeY: 0.5
   powerTextOffsetY: 11.45
   divineSwordOffsetY: 18
   power: 1
@@ -30,9 +31,10 @@ MonoBehaviour:
     m_AssetGUID: f3a00e6f55d47bf4d8e043104b1b7b52
     m_SubObjectName: 
     m_SubObjectType: 
+    m_SubObjectGUID: 
     m_EditorAssetChanged: 1
   attackHitEvents:
-  - delay: 0.28
+  - delay: 0.4
     playTargetHurt: 1
     feelType: 0
     shotMode: 0
@@ -42,11 +44,11 @@ MonoBehaviour:
     hitSfxOverride: {fileID: 0}
     hitVfxPrefab: {fileID: 0}
   attackVFXs:
-  - vfxPrefab: {fileID: 6790627642240297124, guid: 2a01690f6ba8ef84b80b13484d521f3e,
+  - vfxPrefab: {fileID: 886790209252359804, guid: a9d9e89e97a91dd4b976d4a0c7a35977,
       type: 3}
-    offset: {x: -2.15, y: 1.8, z: 0}
-    delay: 0.25
-    rotation: {x: 0, y: 0, z: -90}
-    localScale: {x: 1.5, y: 1.5, z: 1.5}
+    offset: {x: -7.1, y: 2.97, z: 0}
+    delay: 0.3
+    rotation: {x: 0, y: 90, z: 0}
+    localScale: {x: 2.5, y: 2.5, z: 2.5}
   powerOrbCount: 3
   isMale: 1

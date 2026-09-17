@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6185cf7d548cbe640a9bbfca1350015e, type: 3}
+  m_Name: RangeEnemy_Demon
+  m_EditorClassIdentifier: 
+  entityId: RangeEnemy_Demon
+  displayName: RangeEnemy_Demon
+  audioProfileId: demon
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 5450158147973308896, guid: 860b877a4735a634fa511851669e6687,
+    type: 3}
+  icon: {fileID: 0}
+  isBlocked: 1
+  stopOffset: 7
+  interactionRadius: 5
+  interactionCenterOffsetY: 3
+  sortingOverlapRangeY: 0.5
+  powerTextOffsetY: 8.81
+  divineSwordOffsetY: 9
+  power: 1
+  addressablePrefab:
+    m_AssetGUID: 860b877a4735a634fa511851669e6687
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
+    m_EditorAssetChanged: 1
+  attackHitEvents: []
+  attackVFXs:
+  - vfxPrefab: {fileID: 2754827692365991042, guid: 62a81190bd47f7646af2c491d8e1c156,
+      type: 3}
+    offset: {x: -4.83, y: 4.28, z: 0}
+    delay: 0.4
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 2.5, y: 2.5, z: 2.5}
+    autoStopDelay: 0.3
+  powerOrbCount: 2
+  awakeAttackRadius: 2
+  attackMode: 0
+  rangeProjectilePrefab: {fileID: 4148432434363385018, guid: 5efab4ec802ff634aa972c10a52c15d8,
+    type: 3}
+  trajectoryType: 1
+  projectileFlightDurationOverride: 0
+  worldTargetVfx:
+    vfxPrefab: {fileID: 1172830758029563386, guid: ebda0e8704befa14795f11d7521a8f25,
+      type: 3}
+    worldOffset: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    autoDestroyAfter: 0
