@@ -27,74 +27,6 @@ namespace HeroTower.Booster
                 _ => new List<MapNode>()
             };
         }
-
-        //private static List<MapNode> FindTargetPath(
-        //    MapNode startNode,
-        //    int startPower,
-        //    WeaponType startWeapon,
-        //    bool isWeaponLocked,
-        //    EntityType targetType,
-        //    MapController mapController)
-        //{
-        //    var teleportPartners = BuildTeleportPartnerLookup(mapController);
-
-        //    var queue = new Queue<PathState>();
-        //    var bestScoreAtNode = new Dictionary<(string NodeId, WeaponType Weapon), NodeScore>();
-        //    var startVisited = new HashSet<string> { startNode.NodeId };
-        //    List<MapNode> bestTargetPath = null;
-        //    var bestTargetScore = new NodeScore(int.MinValue, int.MaxValue);
-
-        //    queue.Enqueue(new PathState(startNode, startPower, startWeapon, new List<MapNode>(), startVisited));
-        //    bestScoreAtNode[(startNode.NodeId, startWeapon)] = new NodeScore(startPower, 0);
-
-        //    while (queue.Count > 0)
-        //    {
-        //        var state = queue.Dequeue();
-
-        //        foreach (var neighbor in GetNeighbors(state.Node, mapController, teleportPartners))
-        //        {
-        //            if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
-        //            if (state.Visited.Contains(neighbor.NodeId)) continue;
-        //            if (!CanEnterNode(neighbor, state.Power, state.Weapon)) continue;
-
-        //            var newPower = SimulatePowerChange(state.Power, neighbor, state.Weapon);
-        //            var newWeapon = SimulateWeaponChange(state.Weapon, neighbor, isWeaponLocked);
-        //            var newPath = new List<MapNode>(state.Path) { neighbor };
-        //            var newScore = new NodeScore(newPower, newPath.Count);
-
-        //            if (HasEntityType(neighbor, targetType))
-        //            {
-        //                if (IsBetterTargetPath(newScore, bestTargetScore))
-        //                {
-        //                    bestTargetScore = newScore;
-        //                    bestTargetPath = newPath;
-        //                }
-
-        //                continue;
-        //            }
-
-        //            var key = (neighbor.NodeId, newWeapon);
-        //            if (bestScoreAtNode.TryGetValue(key, out var bestScore) &&
-        //                bestScore.Power >= newScore.Power &&
-        //                bestScore.Length <= newScore.Length)
-        //            {
-        //                continue;
-        //            }
-
-        //            bestScoreAtNode[key] = newScore;
-        //            var newVisited = new HashSet<string>(state.Visited) { neighbor.NodeId };
-
-        //            queue.Enqueue(new PathState(neighbor, newPower, newWeapon, newPath, newVisited));
-        //        }
-        //    }
-
-        //    if (bestTargetPath != null)
-        //        return bestTargetPath;
-
-        //    GameLogger.LogWarning($"[GodGuides] Could not find path to {targetType}. Showing empty hint.");
-        //    return new List<MapNode>();
-        //}
-
         private static List<MapNode> FindTargetPath(
             MapNode startNode,
             int startPower,
@@ -149,10 +81,8 @@ namespace HeroTower.Booster
                 if (!neighbor.CanVisit && neighbor.IsBlocked) continue;
                 if (visited.Contains(neighbor.NodeId)) continue;
 
-                // Ranged attack (2-hop, không cần bước lên node) resolve trước, giống
-                // ResolveAttackersOnArrival chạy trước ResolveDestinationInteractionFromMovement thật.
                 if (!TryApplyRangeEnemyAttacks(power, neighbor, visited, rangeEnemies, out var powerAfterRanged))
-                    continue; // path này khiến Player chết dọc đường
+                    continue;
 
                 if (!CanEnterNode(neighbor, powerAfterRanged, weapon)) continue;
 
@@ -305,7 +235,7 @@ namespace HeroTower.Booster
         private static WeaponType SimulateWeaponChange(WeaponType currentWeapon, MapNode node, bool weaponLocked)
         {
             if (weaponLocked)
-                return currentWeapon; // God Blessing: vũ khí không đổi bất kể nhặt gì
+                return currentWeapon; 
 
             foreach (var entity in node.Entities)
             {
@@ -444,24 +374,6 @@ namespace HeroTower.Booster
 
             return candidate.Power > currentBest.Power;           
         }
-
-        //private readonly struct PathState
-        //{
-        //    public readonly MapNode Node;
-        //    public readonly int Power;
-        //    public readonly WeaponType Weapon;
-        //    public readonly List<MapNode> Path;
-        //    public readonly HashSet<string> Visited;
-
-        //    public PathState(MapNode node, int power, WeaponType weapon, List<MapNode> path, HashSet<string> visited)
-        //    {
-        //        Node = node;
-        //        Power = power;
-        //        Weapon = weapon;
-        //        Path = path;
-        //        Visited = visited;
-        //    }
-        //}
 
         // ─── Lever → Door/Fog Trigger Simulation ──────────────────────────────
 
