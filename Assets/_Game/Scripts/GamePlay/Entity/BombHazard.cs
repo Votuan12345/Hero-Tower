@@ -29,6 +29,7 @@ namespace HeroTower.Entities
         [SerializeField] private SkeletonAnimation skeletonAnimation;
         [SerializeField] private Transform model;
         [SerializeField] private AudioClip explosionSfx;
+        [SerializeField] private Transform modelEnemy;
 
         [Header("Warning Scale")]
         [Tooltip("Ban kinh TRUC DAI (X) ma warningSprite duoc author o scale = 1. Runtime scale = explosionRadius / referenceWarningRadius. Truc Y tu suy ra theo EllipseAspectRatio.")]
@@ -99,11 +100,14 @@ namespace HeroTower.Entities
 
         private void NoFlipText(TMP_Text text)
         {
-            if (text != null)
+            if (text != null && modelEnemy != null)
             {
-                var scale = text.transform.localScale;
-                scale.x = Mathf.Abs(scale.x) * (text.transform.lossyScale.x < 0 ? -1f : 1f);
-                text.transform.localScale = scale;
+                var dir = modelEnemy.transform.localScale.x > 0 ? 1 : -1;
+
+                var scaleTxt = text.transform.localScale;
+                scaleTxt.x = Mathf.Abs(scaleTxt.x) * dir;
+
+                text.transform.localScale = scaleTxt;
             }
         }
 
@@ -120,6 +124,9 @@ namespace HeroTower.Entities
             _bombCts?.Cancel();
             _bombCts?.Dispose();
             _bombCts = new CancellationTokenSource();
+
+            NoFlipText(countdownText);
+            NoFlipText(powerText);
 
             this.radius = radius;
 
