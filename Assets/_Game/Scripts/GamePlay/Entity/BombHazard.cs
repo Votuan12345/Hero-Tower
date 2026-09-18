@@ -66,6 +66,8 @@ namespace HeroTower.Entities
             this.radius = 0;
 
             HideAllVisuals();
+            NoFlipText(countdownText);
+            NoFlipText(powerText);
         }
 
         private void OnDisable()
@@ -93,6 +95,16 @@ namespace HeroTower.Entities
             if (countdownText != null) countdownText.gameObject.SetActive(false);
 
             HidePowerText();
+        }
+
+        private void NoFlipText(TMP_Text text)
+        {
+            if (text != null)
+            {
+                var scale = text.transform.localScale;
+                scale.x = Mathf.Abs(scale.x) * (text.transform.lossyScale.x < 0 ? -1f : 1f);
+                text.transform.localScale = scale;
+            }
         }
 
         public UniTask PlayDieAsync(CancellationToken ct, float timeScale = 1f)

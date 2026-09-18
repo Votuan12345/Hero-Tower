@@ -112,6 +112,7 @@ namespace HeroTower.Player
         private int _projectedPower;
         private bool _hasProjectedPower;
         private bool _lockedForTimeUp;
+        private List<RangeEnemyEntity> _pendingRangeAttackers;
 
         private UnityEngine.Camera _mainCamera;
 
@@ -1149,6 +1150,23 @@ namespace HeroTower.Player
         {
             ClearHover();
         }
+
+        #region Range Attack Pending
+        public bool HasPendingRangeAttackers => _pendingRangeAttackers != null && _pendingRangeAttackers.Count > 0;
+
+        public void SetPendingRangeAttackers(List<RangeEnemyEntity> attackers)
+        {
+            if (attackers == null || attackers.Count == 0) return;
+            _pendingRangeAttackers = attackers;
+        }
+
+        public bool TryConsumePendingRangeAttackers(out List<RangeEnemyEntity> attackers)
+        {
+            attackers = _pendingRangeAttackers;
+            _pendingRangeAttackers = null;
+            return attackers != null && attackers.Count > 0;
+        }
+        #endregion
 
         #region Interaction API
         public void SetProjectedPower(int power)

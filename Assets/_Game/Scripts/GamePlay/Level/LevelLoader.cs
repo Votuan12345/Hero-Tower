@@ -413,6 +413,9 @@ namespace HeroTower.Level
             if (entity is BomberEntity bomberEntity)
                 bomberEntity.SetExplosionRadiusOverride(entry.GetEffectiveExplosionRadius());
 
+            if (entity is RangeEnemyEntity rangeEnemyEntity)
+                rangeEnemyEntity.SetRangeAttackDamageOverride(entry.GetEffectiveRangeAttackDamage());
+
             return entity;
         }
 

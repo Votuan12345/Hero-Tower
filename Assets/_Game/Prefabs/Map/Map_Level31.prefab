@@ -791,7 +791,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8586286972452306758}
   - component: {fileID: 1582440494663965873}
-  - component: {fileID: 6434750965671061705}
   m_Layer: 0
   m_Name: FogTile_1_1_L5
   m_TagString: Untagged
@@ -869,22 +868,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6434750965671061705
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 463589276668021347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 1, y: 1}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &479127563232833789
 GameObject:
   m_ObjectHideFlags: 0
@@ -982,7 +965,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6468740840913006705}
   - component: {fileID: 1417945737499647139}
-  - component: {fileID: 5723758282937340849}
   m_Layer: 0
   m_Name: FogTile_-6_-4_L5
   m_TagString: Untagged
@@ -1060,22 +1042,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5723758282937340849
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 563314877914314258}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -6, y: -4}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &654095014396900680
 GameObject:
   m_ObjectHideFlags: 0
@@ -1755,7 +1721,8 @@ MonoBehaviour:
   - {fileID: 5826841211584543261}
   - {fileID: 2805894041714384999}
   - {fileID: 4465748916175266378}
-  fogAreas: []
+  fogAreas:
+  - {fileID: 7502930190690552916}
   powerDisplayPrefab: {fileID: 8452278742099510567, guid: 4b6691a565b07784099046d9bdcb0a4b,
     type: 3}
 --- !u!1 &1044845073237228632
@@ -2636,7 +2603,6 @@ GameObject:
   m_Component:
   - component: {fileID: 81199230878606249}
   - component: {fileID: 5073480581809956195}
-  - component: {fileID: 8029716680976399912}
   m_Layer: 0
   m_Name: FogTile_1_-10_L5
   m_TagString: Untagged
@@ -2714,22 +2680,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &8029716680976399912
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1215067982249133749}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 1, y: -10}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 5
 --- !u!1 &1257799241633055415
 GameObject:
   m_ObjectHideFlags: 0
@@ -3001,7 +2951,6 @@ GameObject:
   m_Component:
   - component: {fileID: 496463657843746106}
   - component: {fileID: 7608865720828146198}
-  - component: {fileID: 6464990346365235023}
   m_Layer: 0
   m_Name: FogTile_7_11_L5
   m_TagString: Untagged
@@ -3079,22 +3028,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6464990346365235023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1540126209260028833}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 7, y: 11}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &1561399194419317065
 GameObject:
   m_ObjectHideFlags: 0
@@ -4843,7 +4776,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3920446104218285440}
   - component: {fileID: 645054075872103242}
-  - component: {fileID: 6493734947132771825}
   m_Layer: 0
   m_Name: FogTile_10_13_L5
   m_TagString: Untagged
@@ -4921,22 +4853,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6493734947132771825
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2259013556958337900}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 10, y: 13}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &2279114040659698535
 GameObject:
   m_ObjectHideFlags: 0
@@ -5293,7 +5209,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3628073112275772406}
   - component: {fileID: 7042069451685794641}
-  - component: {fileID: 7634000863214857677}
   m_Layer: 0
   m_Name: FogTile_-6_-10_L5
   m_TagString: Untagged
@@ -5371,22 +5286,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &7634000863214857677
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2591471763230186326}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -6, y: -10}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 5
 --- !u!1 &2708495733612158738
 GameObject:
   m_ObjectHideFlags: 0
@@ -5658,7 +5557,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2414970368297281065}
   - component: {fileID: 4620672758163559113}
-  - component: {fileID: 6413250145221427552}
   m_Layer: 0
   m_Name: FogTile_-1_4_L5
   m_TagString: Untagged
@@ -5736,22 +5634,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6413250145221427552
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2784625118724486154}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -1, y: 4}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &2835098435830082745
 GameObject:
   m_ObjectHideFlags: 0
@@ -6369,7 +6251,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7302225254369047021}
   - component: {fileID: 7919416771959865347}
-  - component: {fileID: 3517140836518504921}
   m_Layer: 0
   m_Name: FogTile_2_6_L5
   m_TagString: Untagged
@@ -6447,22 +6328,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &3517140836518504921
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3209574702561027099}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 2, y: 6}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &3213516406473919041
 GameObject:
   m_ObjectHideFlags: 0
@@ -7463,7 +7328,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3831957260965224800}
   - component: {fileID: 729997918160250810}
-  - component: {fileID: 9045419374243492494}
   m_Layer: 0
   m_Name: FogTile_-7_-5_L5
   m_TagString: Untagged
@@ -7541,22 +7405,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &9045419374243492494
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3618601337879631206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -7, y: -5}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 3
 --- !u!1 &3688387299960399349
 GameObject:
   m_ObjectHideFlags: 0
@@ -12346,7 +12194,6 @@ GameObject:
   m_Component:
   - component: {fileID: 889167364764774118}
   - component: {fileID: 2301175949392054779}
-  - component: {fileID: 5686503314880907271}
   m_Layer: 0
   m_Name: FogTile_14_4_L5
   m_TagString: Untagged
@@ -12424,22 +12271,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5686503314880907271
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6396141434070797080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 14, y: 4}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &6424332508135504696
 GameObject:
   m_ObjectHideFlags: 0
@@ -13059,7 +12890,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5663597634396919283}
   - component: {fileID: 3127948546305902255}
-  - component: {fileID: 6772710809353245144}
   m_Layer: 0
   m_Name: FogTile_4_-1_L5
   m_TagString: Untagged
@@ -13137,22 +12967,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &6772710809353245144
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6705109258678095198}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: 4, y: -1}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &6869880194196114193
 GameObject:
   m_ObjectHideFlags: 0
@@ -15125,7 +14939,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1922844890648035233}
   - component: {fileID: 8067218562834212753}
-  - component: {fileID: 1976296768133447307}
   m_Layer: 0
   m_Name: FogTile_-4_5_L5
   m_TagString: Untagged
@@ -15203,22 +15016,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &1976296768133447307
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7769167285216343440}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cell: {x: -4, y: 5}
-  layerSlot: 4
-  blockData: {fileID: 11400000, guid: 699ed942b2397a3428404929d6e0c630, type: 2}
-  scale: 4
 --- !u!1 &7810277786584396223
 GameObject:
   m_ObjectHideFlags: 0

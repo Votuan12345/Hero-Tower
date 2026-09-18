@@ -19,6 +19,7 @@ namespace HeroTower.Map
         private readonly Dictionary<string, MapNode> _nodeMap = new();
         private MapGraphSO graphData;
 
+        public IEnumerable<FogArea> GetAllFogAreas() => fogAreas;
         public static MapController Current { get; private set; }
 
         private void OnEnable()

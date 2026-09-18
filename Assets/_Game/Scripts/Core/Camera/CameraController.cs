@@ -74,6 +74,10 @@ namespace HeroTower.Camera
         [SerializeField] private PathType introPathType = PathType.CatmullRom;
         [SerializeField] private Ease introEase = Ease.InOutCubic;
 
+        [Header("Trigger Focus (Lever -> Door/Fog)")]
+        [SerializeField] private float triggerFocusDuration = 0.4f;
+        [SerializeField] private float triggerReturnDuration = 0.3f;
+
         [Header("VFX")]
         [SerializeField] private ParticleSystem touchVFX;
 
@@ -578,6 +582,41 @@ namespace HeroTower.Camera
 
             InvalidateVirtualCamera();
         }
+
+        public UniTask FocusWorldPositionAsync(Vector3 worldPosition, CancellationToken token) =>
+            FocusWorldPositionAsync(worldPosition, triggerFocusDuration, token);
+
+        public async UniTask ReturnToFollowAsync(float duration, CancellationToken token)
+        {
+            _activeFinger = null;
+            KillReturnTween();
+            _state = CameraState.Returning;
+
+            if (duration <= 0f)
+            {
+                Anchor.localPosition = _followLocalPosition;
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+                return;
+            }
+
+            InvalidateVirtualCamera();
+
+            _returnTween = Anchor
+                .DOLocalMove(_followLocalPosition, duration)
+                .SetEase(focusEase);
+
+            await _returnTween.ToUniTask(
+                TweenCancelBehaviour.CancelAwait,
+                cancellationToken: token);
+            _returnTween = null;
+            _state = CameraState.Following;
+
+            InvalidateVirtualCamera();
+        }
+
+        public UniTask ReturnToFollowAsync(CancellationToken token) =>
+            ReturnToFollowAsync(triggerReturnDuration, token);
 
         [Button("Focus Player")]
         public void FocusPlayer()

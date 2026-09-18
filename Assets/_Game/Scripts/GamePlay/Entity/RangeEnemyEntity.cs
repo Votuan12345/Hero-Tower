@@ -21,6 +21,7 @@ namespace HeroTower.Entities
         private bool _justWoke;
         private CancellationTokenSource _visualCts;
         private GameObject _worldTargetVfxInstance;
+        private int _rangeAttackDamageOverride = -1;
 
         public override EntityType EntityType => EntityType.RangeEnemy;
         public bool IsAwake { get; private set; }
@@ -37,7 +38,17 @@ namespace HeroTower.Entities
 
         internal int AwakeAttackRadius =>
             _rangeData != null ? Mathf.Max(1, _rangeData.awakeAttackRadius) : 2;
+        public void SetRangeAttackDamageOverride(int value) => _rangeAttackDamageOverride = value;
 
+        public int RangeAttackDamage
+        {
+            get
+            {
+                if (_rangeAttackDamageOverride >= 0) return _rangeAttackDamageOverride;
+                if (_rangeData != null && _rangeData.rangeAttackDamage >= 0) return _rangeData.rangeAttackDamage;
+                return Power;
+            }
+        }
         // ─── Init ────────────────────────────────────────────────────────────────
         public override void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0, float stopOffsetOverride = -1f)
         {
@@ -49,6 +60,7 @@ namespace HeroTower.Entities
 
             IsAwake = false;
             _justWoke = false;
+            _rangeAttackDamageOverride = -1;
             _visualCts?.Cancel();
             _visualCts?.Dispose();
             _visualCts = new CancellationTokenSource();
@@ -293,6 +305,7 @@ namespace HeroTower.Entities
                 var projectile = pool.Get();
 
                 projectile.transform.localPosition = flyArrowPos;
+                projectile.transform.localScale = idleArrow.transform.localScale;
 
                 moveArrow.transform.position = idleArrow.transform.position;
                 moveArrow.transform.rotation = idleArrow.transform.rotation;

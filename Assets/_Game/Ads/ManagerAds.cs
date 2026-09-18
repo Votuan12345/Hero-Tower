@@ -408,12 +408,12 @@ catch (Exception e)
         if (isMarketing || isAdsShowing)
             return;
 
-        // Native Banner disabled - only use MAX
-        // if (nativeBanner != null && nativeBanner.IsShowingAd)
-        //     return;
+        //Native Banner disabled - only use MAX
+         if (nativeBanner != null && nativeBanner.IsShowingAd)
+            return;
 
-        // if (ShowBannerNative())
-        //     return;
+        if (ShowBannerNative())
+            return;
 
         ShowBannerMax();
     }
@@ -463,20 +463,17 @@ catch (Exception e)
             return;
 
         // Native Interstitial disabled - only use MAX
-        // if (NativeInterReady() && ShowNativeInterstitial(placement))
-        //     return;
+        if (NativeInterReady() && ShowNativeInterstitial(placement))
+            return;
 
-        //nativeInter?.LoadAd();
+        nativeInter?.LoadAd();
 
         ShowInterstitialMax(placement);
 
         FirebaseAnalytics.LogEvent("SHOW_INTER");
     }
 
-    //public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
-
-    public bool CanShowInter() =>
-        !isAdsShowing && CanShowInterstitialMax();
+    public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
 
     private void LoadRewardedAd()
     {
@@ -721,14 +718,14 @@ catch (Exception e)
             return;
         }
 
-        //if (nativeAppOpen != null)
-        //{
-            // Native App Open disabled - keep loading only
-            // if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
-            //     return;
+        if (nativeAppOpen != null)
+        {
+            //Native App Open disabled -keep loading only
+             if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
+                return;
 
-            //nativeAppOpen.LoadAd();
-        //}
+            nativeAppOpen.LoadAd();
+        }
 
         ShowAppOpenAdMax("OnAppStateChange");
     }

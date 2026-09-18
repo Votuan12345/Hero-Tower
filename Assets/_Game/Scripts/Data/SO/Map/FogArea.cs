@@ -35,6 +35,7 @@ namespace HeroTower.Entities
         private LeverTriggerGroup _triggerGroup;
         private CancellationTokenSource _cts;
         private readonly List<Tween> _fadeTweens = new();
+        private UniTaskCompletionSource _clearCompletionSource = new();
 
         private void Awake() => ResetRuntimeState();
 
@@ -54,6 +55,7 @@ namespace HeroTower.Entities
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
 
+            _clearCompletionSource = new UniTaskCompletionSource();
             KillFadeTweens();
             ResetTileAlpha();          
 
@@ -97,6 +99,7 @@ namespace HeroTower.Entities
                 node?.RemoveFogBlocker(this);
 
             GameManager.Instance?.Player?.RefreshReachableGroundRings();
+            _clearCompletionSource.TrySetResult();
         }
 
         protected virtual async UniTask PlayClearVisualAsync(Vector3 originWorldPosition, CancellationToken ct)
@@ -133,6 +136,28 @@ namespace HeroTower.Entities
             {
                 _fadeTweens.Remove(tween);
             }
+        }
+
+        public bool WouldClearOnTrigger(int triggerId) =>
+            !IsCleared && _triggerGroup != null && _triggerGroup.WouldSatisfy(triggerId);
+
+        public UniTask WaitForClearAsync() => _clearCompletionSource.Task;
+
+        public Vector3 GetFocusWorldPosition()
+        {
+            if (coveredNodes == null || coveredNodes.Count == 0)
+                return transform.position; 
+
+            var sum = Vector3.zero;
+            var count = 0;
+            foreach (var node in coveredNodes)
+            {
+                if (node == null) continue;
+                sum += node.transform.position;
+                count++;
+            }
+
+            return count > 0 ? sum / count : transform.position;
         }
 
         private void KillFadeTweens()

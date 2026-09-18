@@ -7,8 +7,25 @@ namespace HeroTower.Player
         public override void OnEnter()
         {
             player.ClearProjectedPower();
+
+            if (player.HasPendingRangeAttackers)
+            {
+                player.SetInputEnabled(false);
+                return;
+            }
+
             player.SetInputEnabled(true);
             player.NotifyIdleStateEnteredFromState();
+        }
+
+        public override void OnUpdate()
+        {
+            if (!player.TryConsumePendingRangeAttackers(out var attackers))
+                return;
+
+            player.ResetInteractionCts();
+            sm.RangeAttackState.Setup(attackers);
+            sm.ChangeState(sm.RangeAttackState);
         }
     }
 }

@@ -29,56 +29,95 @@ public class WeaponTrapTutorialManager : MonoBehaviour
     [SerializeField] private Vector2 trapHighlightPadding = new Vector2(70f, 70f);
 
     private bool _isRunning;
+    private bool _weaponCollected;
+
+    private void OnEnable()
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer != null)
+            currentPlayer.IdleStateEntered += HandleIdleStateEntered;
+    }
 
     private void OnDisable()
     {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer != null)
+            currentPlayer.MovementCompleted -= HandleIdleStateEntered;
+
         overlay?.Hide();
     }
 
-    public bool HasPendingTutorial(int levelId)
+    /// <summary>
+    /// Gọi đúng 1 lần bởi LevelIntroFlow ngay khi gameplay input thực sự mở (sau intro,
+    /// sau các tutorial sequenced khác nếu có) — tương đương check tại "node xuất phát".
+    /// Không chặn: nếu chưa tìm thấy target, tự lùi lại chờ HandleMovementCompleted.
+    /// </summary>
+    public void NotifyGameplayReady()
     {
-        var data = DataManager.Instance?.PlayerData;
-        return data != null
-               && levelId == tutorialLevelId
-               && !data.IsWeaponTrapTutorialDone;
+        _weaponCollected = false;
+        TryRunCheck();
     }
 
-    public async UniTask<bool> TryPlayTutorialAsync(int levelId, CancellationToken token)
-    {
-        Debug.Log(HasPendingTutorial(levelId));
-        if (_isRunning || !HasPendingTutorial(levelId))
-            return false;
-        Debug.Log("Checl");
-        if (!TryGetWeaponTarget(out var weaponNode, out var weaponPosition))
-        {
-            GameLogger.LogError($"[WeaponTrapTutorial] Level {levelId} has no reachable weapon for tap tutorial.");
-            return false;
-        }
+    private void HandleIdleStateEntered() => TryRunCheck();
 
+    private void TryRunCheck()
+    {
+        if (_isRunning || !HasPendingTutorial())
+            return;
+
+        RunTutorialStepAsync(GameManager.Instance.CurrentFlowToken).Forget();
+    }
+
+    private bool HasPendingTutorial()
+    {
+        var gm = GameManager.Instance;
+        if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
+            return false;
+
+        var data = DataManager.Instance?.PlayerData;
+        return data != null && !data.IsWeaponTrapTutorialDone;
+    }
+
+    private async UniTaskVoid RunTutorialStepAsync(CancellationToken token)
+    {
         _isRunning = true;
 
         try
         {
-            if (!await PlayWeaponStepAsync(weaponNode, weaponPosition, token))
-                return false;
+            if (!_weaponCollected)
+            {
+                if (!TryGetWeaponTarget(out var weaponNode, out var weaponPosition))
+                {
+                    GameLogger.Log("chưa có cung reachable -> thử lại lần MovementCompleted sau");
+                    return;
+                }
+
+                if (!await PlayWeaponStepAsync(weaponNode, weaponPosition, token))
+                    return;
+
+                _weaponCollected = true;
+            }
 
             if (!TryGetTrapTarget(out var trapNode, out var trapPosition))
             {
-                GameLogger.LogError($"[WeaponTrapTutorial] Level {levelId} has no reachable trap after weapon pickup.");
-                return false;
+                GameLogger.Log("đã có cung, chưa có trap reachable -> thử lại lần sau");
+                return;
             }
 
             if (!await PlayTrapStepAsync(trapNode, trapPosition, token))
-                return false;
+                return;
 
             MarkTutorialDone();
-            return true;
+        }
+        catch (System.OperationCanceledException)
+        {
         }
         finally
         {
             overlay?.Hide();
-            GetCameraController()?.SetInputEnabled(false);
-            GetPlayer()?.SetInputEnabled(false);
+            GetCameraController()?.SetInputEnabled(true);
+            GetPlayer()?.SetInputEnabled(true);
+            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
             _isRunning = false;
         }
     }
@@ -143,7 +182,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
         var currentPlayer = GetPlayer();
         if (currentPlayer == null || currentPlayer.CurrentNode == null)
             return false;
-        Debug.Log("Check");
+
         return TutorialTargetingUtility.TryGetNearestReachableNode(
             currentPlayer.CurrentNode,
             node => node.Entities.OfType<ItemEntity>().Any(e => e.GetData<ItemDataSO>()?.IsWeapon == true),

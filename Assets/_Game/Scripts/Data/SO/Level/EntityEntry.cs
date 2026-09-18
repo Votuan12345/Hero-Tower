@@ -49,6 +49,10 @@ namespace HeroTower.Level
         [Tooltip("Override rieng ban kinh no cho Bomber nay. <= 0 = dung explosionRadius mac dinh trong BomberDataSO.")]
         public float explosionRadiusOverride = -1f;
 
+        [HideIf(nameof(HideRangeAttackDamageOverride))]
+        [Tooltip("Override riêng sát thương ranged attack cho entity này. -1 = dùng rangeAttackDamage/Power mặc định từ SO.")]
+        public int rangeAttackDamageOverride = -1;
+
         [HideIf(nameof(HideRewardRoomOverride))]
         [Tooltip("Bật để override nội dung Reward Room (contentMode, rewards, ambush) riêng cho node này.")]
         public bool overrideRewardRoomContent = false;
@@ -84,12 +88,20 @@ namespace HeroTower.Level
             return -1f;
         }
 
+        public int GetEffectiveRangeAttackDamage()
+        {
+            if (data is RangeEnemyDataSO rangeData)
+                return rangeAttackDamageOverride >= 0 ? rangeAttackDamageOverride : rangeData.rangeAttackDamage;
+
+            return -1;
+        }
+
         private bool HideRequiredTriggerIds => data is not DoorDataSO;  // session Fog sẽ thêm "&& data is not FogDataSO"
 
         public List<int> GetEffectiveRequiredTriggerIds() => requiredTriggerIds ?? new List<int>();
         private bool HideLeverTriggerId() => data is not LeverDataSO;
         private bool HideExplosionRadiusOverride() => data is not BomberDataSO;
-
+        private bool HideRangeAttackDamageOverride() => data is not RangeEnemyDataSO;
         public int GetEffectiveLeverTriggerId() => leverTriggerId;
 
         private bool HideTeleportPairId() => data is not TeleportGateDataSO;

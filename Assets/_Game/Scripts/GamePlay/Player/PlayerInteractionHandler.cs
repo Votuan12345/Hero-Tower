@@ -321,15 +321,40 @@ namespace HeroTower.Player
             _player.SetInputEnabled(false);
             _player.SpineAnimator?.PlayIdle();
 
+            var target = ResolveSingleLeverCameraTarget(lever.TriggerId);
+            var cameraController = GameManager.Instance?.CameraController;
+            var cameraFocused = false;
+
             try
             {
+                if (target.HasTarget && cameraController != null)
+                {
+                    cameraController.SetInputEnabled(false);
+                    cameraController.FocusWorldPositionAsync(target.WorldPosition, ct).Forget(); // pan song song với lever activation animation
+                    cameraFocused = true;
+                }
+
                 await lever.ActivateAsync(ct);
+
+                if (target.Door != null)
+                    await target.Door.WaitForOpenAsync().AttachExternalCancellation(ct);
+                else if (target.Fog != null)
+                    await target.Fog.WaitForClearAsync().AttachExternalCancellation(ct);
+
+                if (cameraFocused)
+                    await cameraController.ReturnToFollowAsync(ct);
             }
             catch (OperationCanceledException)
             {
             }
             finally
             {
+                if (cameraFocused && cameraController != null)
+                {
+                    cameraController.SnapToFollowTarget(); // safety net: đảm bảo camera luôn về follow dù bị cancel giữa chừng (no-op nếu đã ở đúng vị trí)
+                    cameraController.SetInputEnabled(true);
+                }
+
                 if (!_player.StateMachine.IsState<PlayerDeadState>())
                 {
                     _player.SetInputEnabled(true);
@@ -337,6 +362,44 @@ namespace HeroTower.Player
                     _player.RefreshReachableGroundRings();
                 }
             }
+        }
+
+        private static LeverCameraTarget ResolveSingleLeverCameraTarget(int triggerId)
+        {
+            var mapController = MapController.Current;
+            if (mapController == null) return LeverCameraTarget.None;
+
+            DoorEntity matchedDoor = null;
+            FogArea matchedFog = null;
+            var matchCount = 0;
+
+            foreach (var node in mapController.GetAllNodes())
+            {
+                foreach (var entity in node.Entities)
+                {
+                    if (entity is DoorEntity door && door.WouldOpenOnTrigger(triggerId))
+                    {
+                        matchedDoor = door;
+                        matchCount++;
+                    }
+                }
+            }
+
+            foreach (var fog in mapController.GetAllFogAreas())
+            {
+                if (fog != null && fog.WouldClearOnTrigger(triggerId))
+                {
+                    matchedFog = fog;
+                    matchCount++;
+                }
+            }
+
+            if (matchCount != 1)
+                return LeverCameraTarget.None; // 0 hoặc >1 -> giữ nguyên behavior cũ, không pan
+
+            return matchedDoor != null
+                ? LeverCameraTarget.ForDoor(matchedDoor)
+                : LeverCameraTarget.ForFog(matchedFog);
         }
 
         // Bow + Trap
@@ -1099,6 +1162,30 @@ namespace HeroTower.Player
                 new Parameter("item_name", itemName),
                 new Parameter("item_type", itemType),
                 new Parameter("item_tier", itemTier));
+        }
+
+        private readonly struct LeverCameraTarget
+        {
+            public readonly bool HasTarget;
+            public readonly Vector3 WorldPosition;
+            public readonly DoorEntity Door;
+            public readonly FogArea Fog;
+
+            private LeverCameraTarget(bool hasTarget, Vector3 worldPosition, DoorEntity door, FogArea fog)
+            {
+                HasTarget = hasTarget;
+                WorldPosition = worldPosition;
+                Door = door;
+                Fog = fog;
+            }
+
+            public static LeverCameraTarget None => default;
+
+            public static LeverCameraTarget ForDoor(DoorEntity door) =>
+                new(true, door.transform.position, door, null);
+
+            public static LeverCameraTarget ForFog(FogArea fog) =>
+                new(true, fog.GetFocusWorldPosition(), null, fog);
         }
     }
 }

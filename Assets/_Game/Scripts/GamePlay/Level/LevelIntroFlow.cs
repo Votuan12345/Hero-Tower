@@ -133,7 +133,6 @@ namespace HeroTower.Level
             var gameplayTutorialManager = GameManager.Instance.GameplayTutorialManager;
             var boosterTutorialManager = GameManager.Instance.BoosterTutorialManager;
             var teleportTutorialManager = GameManager.Instance.TeleportTutorialManager;
-            var weaponTrapTutorialManager = GameManager.Instance.WeaponTrapTutorialManager;
 
             var levelId = GameManager.Instance.CurrentProgressLevelId;
             var hasGameplayTutorial = gameplayTutorialManager != null
@@ -142,31 +141,27 @@ namespace HeroTower.Level
                                      && boosterTutorialManager.HasPendingUnlockTutorial(levelId);
             var hasTeleportTutorial = teleportTutorialManager != null
                                       && teleportTutorialManager.HasPendingTutorial(levelId);
-            var hasWeaponTrapTutorial = weaponTrapTutorialManager != null                     
-                            && weaponTrapTutorialManager.HasPendingTutorial(levelId);
 
-            if (hasGameplayTutorial || hasBoosterTutorial || hasTeleportTutorial || hasWeaponTrapTutorial)
+            if (hasGameplayTutorial || hasBoosterTutorial || hasTeleportTutorial)
             {
                 CompleteIntroWithTutorialsAsync(
                     playEnterTween,
                     gameplayTutorialManager,
                     boosterTutorialManager,
                     teleportTutorialManager,
-                    weaponTrapTutorialManager,
                     onGameplayReady).Forget();
                 return;
             }
- 
+
             EnableGameplayInputAfterIntroAsync(playEnterTween, onGameplayReady).Forget();
         }
 
         private async UniTaskVoid CompleteIntroWithTutorialsAsync(
-            bool playEnterTween,
-            GameplayTutorialManager gameplayTutorialManager,
-            BoosterTutorialManager boosterTutorialManager,
-            TeleportTutorialManager teleportTutorialManager,
-            WeaponTrapTutorialManager weaponTrapTutorialManager,
-            Action onGameplayReady)
+    bool playEnterTween,
+    GameplayTutorialManager gameplayTutorialManager,
+    BoosterTutorialManager boosterTutorialManager,
+    TeleportTutorialManager teleportTutorialManager,
+    Action onGameplayReady)
         {
             var token = GameManager.Instance.CurrentFlowToken;
             var inGameUI = UIManager.Instance.InGameUI;
@@ -195,12 +190,6 @@ namespace HeroTower.Level
                     await gameplayTutorialManager.TryPlayTutorialAsync(levelId, token);
                 }
 
-                if (weaponTrapTutorialManager != null                                     
-                    && weaponTrapTutorialManager.HasPendingTutorial(levelId))              
-                {
-                    await weaponTrapTutorialManager.TryPlayTutorialAsync(levelId, token);  
-                }
-
                 if (teleportTutorialManager != null
                     && teleportTutorialManager.HasPendingTutorial(levelId))
                 {
@@ -218,6 +207,7 @@ namespace HeroTower.Level
                 GameManager.Instance.CheckInteractableSwordBooster();
                 _cameraController?.SetInputEnabled(true);
                 EnablePlayerInputIfIdle();
+                GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady(); // NEW
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)
@@ -239,6 +229,7 @@ namespace HeroTower.Level
                 if (enterTween != null)
                     await enterTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
 
+                GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady(); // NEW
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)
