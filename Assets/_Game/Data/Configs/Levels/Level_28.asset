@@ -35,6 +35,9 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: 0.090473175, y: -0.0726285}
   - nodeId: Node_3
@@ -48,6 +51,9 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -0.13158989, y: -0.059070587}
   - nodeId: Node_4
@@ -58,9 +64,12 @@ MonoBehaviour:
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
-      requireRewardedAd: 0
+      requireRewardedAd: 1
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -0.09865093, y: -0.19964314}
   - nodeId: Node_5
@@ -74,12 +83,15 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: 0.090358734, y: -0.8998933}
   - nodeId: Node_6
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
+    - data: {fileID: 11400000, guid: f4c96de1a4d5403408b93455e5addc56, type: 2}
       powerOverride: 500
       stopOffsetOverride: -1
       useItemTypeOverride: 0
@@ -87,25 +99,31 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: 0.13506222, y: -0.8969288}
   - nodeId: Node_7
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 500
+      powerOverride: 600
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
-    - {x: -0.061418533, y: 0.116443634}
+    - {x: -1.7921226, y: 0.59514904}
   - nodeId: Node_8
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+    - data: {fileID: 11400000, guid: 50969c81eb5258943bfe6622c7265a06, type: 2}
       powerOverride: 300
       stopOffsetOverride: -1
       useItemTypeOverride: 0
@@ -113,6 +131,9 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: 25
     offsets:
     - {x: 0.81449795, y: 0.9532347}
   - nodeId: Node_9
@@ -126,73 +147,91 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -0.0431605, y: -0.3310628}
   - nodeId: Node_10
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
-      powerOverride: 200
+    - data: {fileID: 11400000, guid: 50969c81eb5258943bfe6622c7265a06, type: 2}
+      powerOverride: 150
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: 10
     offsets:
-    - {x: -0.23966408, y: -0.38527107}
+    - {x: -0.11616707, y: -0.17944431}
   - nodeId: Node_11
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 7cc046ef568522e4d8af35bc53240c69, type: 2}
-      powerOverride: 1700
+    - data: {fileID: 11400000, guid: cf0992d348f69e841a055b1eb25a5563, type: 2}
+      powerOverride: 1399
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
-    - {x: 0.6550636, y: -0.53339195}
+    - {x: 0.30607462, y: -0.41706467}
   - nodeId: Node_12
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
-      powerOverride: 100
+    - data: {fileID: 11400000, guid: f4c96de1a4d5403408b93455e5addc56, type: 2}
+      powerOverride: 500
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -0.16478348, y: -1.0246143}
   - nodeId: Node_13
-    faceRight: 1
+    faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
-      powerOverride: 200
+    - data: {fileID: 11400000, guid: 620c6c8dd924fb84fa9657f6982d6ed1, type: 2}
+      powerOverride: 0
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: 1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
-    - {x: 0.0000019073486, y: 0}
+    - {x: -0.22877502, y: -0.31227684}
   - nodeId: Node_14
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
-      powerOverride: 700
+    - data: {fileID: 11400000, guid: b6b47b998fbfa6d4e8c5548be49b4355, type: 2}
+      powerOverride: 0
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 01000000
+      explosionRadiusOverride: -1
     offsets:
-    - {x: 0, y: 0}
+    - {x: -0.4242897, y: -0.27453995}
   - nodeId: Node_15
     faceRight: 1
     entities:
@@ -204,6 +243,9 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     - data: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
       powerOverride: 0
       stopOffsetOverride: -1
@@ -212,6 +254,9 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -1.4431438, y: 0.2940693}
     - {x: 1.9966698, y: -5.307682}
@@ -226,5 +271,8 @@ MonoBehaviour:
       requireRewardedAd: 0
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
     offsets:
     - {x: -2.02, y: -3.58}
