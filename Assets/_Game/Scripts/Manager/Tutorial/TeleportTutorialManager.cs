@@ -1,10 +1,9 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
-using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Player;
 using UnityEngine;
@@ -26,110 +25,90 @@ public class TeleportTutorialManager : MonoBehaviour
 
     private bool _isRunning;
 
+    private void OnEnable()
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer != null)
+            currentPlayer.IdleStateEntered += HandleIdleStateEntered;
+    }
+
     private void OnDisable()
     {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer != null)
+            currentPlayer.IdleStateEntered -= HandleIdleStateEntered;
+
         overlay?.Hide();
     }
 
-    public bool HasPendingTutorial(int levelId)
+    /// <summary>
+    /// Gọi bởi LevelIntroFlow ngay khi gameplay input thực sự mở (sau intro,
+    /// sau các tutorial sequenced khác nếu có) — tương đương check "vào game".
+    /// Không chặn: nếu chưa tìm thấy teleport gate reachable, tự lùi lại chờ
+    /// HandleIdleStateEntered lần di chuyển tiếp theo.
+    /// </summary>
+    public void NotifyGameplayReady() => TryRunCheck();
+
+    private void HandleIdleStateEntered() => TryRunCheck();
+
+    private void TryRunCheck()
     {
-        var data = DataManager.Instance?.PlayerData;
-        return data != null
-               && levelId == tutorialLevelId
-               && !data.IsTeleportTutorialDone;
+        if (_isRunning || !HasPendingTutorial())
+            return;
+
+        RunTutorialStepAsync(GameManager.Instance.CurrentFlowToken).Forget();
     }
 
-    public async UniTask<bool> TryPlayTutorialAsync(int levelId, CancellationToken token)
+    private bool HasPendingTutorial()
     {
-        if (_isRunning || !HasPendingTutorial(levelId))
+        var gm = GameManager.Instance;
+        if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
             return false;
 
-        if (!TryGetReachableTeleportGateTarget(out var targetNode, out var targetPosition))
-        {
-            GameLogger.LogError(
-                $"[TeleportTutorial] Level {levelId} has no reachable teleport gate for tap tutorial.");
-            return false;
-        }
+        var data = DataManager.Instance?.PlayerData;
+        return data != null && !data.IsTeleportTutorialDone;
+    }
 
+    private async UniTaskVoid RunTutorialStepAsync(CancellationToken token)
+    {
         _isRunning = true;
 
         try
         {
+            if (!TryGetReachableTeleportGateTarget(out var targetNode, out var targetPosition))
+            {
+                GameLogger.Log("[TeleportTutorial] chưa có teleport gate reachable -> thử lại lần IdleStateEntered sau");
+                return;
+            }
+
             var succeeded = await PlayTapTeleportStepAsync(targetNode, targetPosition, token);
             if (succeeded)
                 MarkTutorialDone();
-
-            return succeeded;
+        }
+        catch (System.OperationCanceledException)
+        {
         }
         finally
         {
             overlay?.Hide();
-            GetCameraController()?.SetInputEnabled(false);
-            GetPlayer()?.SetInputEnabled(false);
+            GetCameraController()?.SetInputEnabled(true);
+            GetPlayer()?.SetInputEnabled(true);
+            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
             _isRunning = false;
         }
     }
 
-    private async UniTask<bool> PlayTapTeleportStepAsync(
-        MapNode targetNode,
-        Vector3 targetPosition,
-        CancellationToken token)
+    private async UniTask<bool> PlayTapTeleportStepAsync(MapNode targetNode, Vector3 targetPosition, CancellationToken token)
     {
-        if (overlay == null)
-        {
-            GameLogger.LogError("[TeleportTutorial] Missing tutorial overlay.");
-            return false;
-        }
+        UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+        GetPlayer()?.SetInputEnabled(false);
+        GetCameraController()?.SetInputEnabled(false);
 
-        var targetSelected = false;
-
-        void HandleTargetSelected(PlayerTargetSelectedEvent evt)
-        {
-            if (evt.NodeId == targetNode.NodeId)
-                targetSelected = true;
-        }
-
-        EventBus<PlayerTargetSelectedEvent>.Subscribe(HandleTargetSelected);
-
-        try
-        {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
-            GetPlayer()?.SetInputEnabled(false);
-            GetCameraController()?.SetInputEnabled(false);
-
-            await FocusCameraToTargetAsync(targetPosition, token);
-
-            var targetCollider = targetNode.Collider;
-            if (targetCollider == null
-                || !overlay.ShowForCollider(
-                    targetCollider,
-                    worldCamera,
-                    tapTeleportHighlightPadding,
-                    blocksRaycasts: true))
-            {
-                overlay.ShowForWorld(targetPosition, worldCamera, blocksRaycasts: true);
-            }
-
-            GetPlayer()?.SetInputEnabled(true);
-
-            await UniTask.WaitUntil(() => targetSelected, cancellationToken: token);
-            overlay.Hide();
-
-            return true;
-        }
-        finally
-        {
-            EventBus<PlayerTargetSelectedEvent>.Unsubscribe(HandleTargetSelected);
-        }
-    }
-
-    private async UniTask FocusCameraToTargetAsync(Vector3 targetPosition, CancellationToken token)
-    {
-        var camera = GetCameraController();
-        if (camera == null)
-            return;
-
-        await camera.FocusWorldPositionAsync(targetPosition, tapTeleportFocusDuration, token);
+        return await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(
+            GetCameraController(), overlay, worldCamera, GetPlayer(),
+            targetNode, targetPosition, tapTeleportFocusDuration, tapTeleportHighlightPadding,
+            evt => evt.NodeId == targetNode.NodeId,
+            token);
     }
 
     private bool TryGetReachableTeleportGateTarget(out MapNode targetNode, out Vector3 position)
@@ -138,37 +117,14 @@ public class TeleportTutorialManager : MonoBehaviour
         position = default;
 
         var currentPlayer = GetPlayer();
-        if (currentPlayer == null || currentPlayer.CurrentNode == null || MapController.Current == null)
+        if (currentPlayer == null || currentPlayer.CurrentNode == null)
             return false;
 
-        var bestPathLength = int.MaxValue;
-        var reachability = MapReachability.Build(currentPlayer.CurrentNode, MapController.Current);
-
-        foreach (var node in MapController.Current.GetAllNodes())
-        {
-            if (node == null || !node.Entities.OfType<TeleportGateEntity>().Any())
-                continue;
-
-            if (!reachability.TryGetPathLength(node, out var pathLength))
-                continue;
-
-            if (pathLength >= bestPathLength)
-                continue;
-
-            targetNode = node;
-            bestPathLength = pathLength;
-        }
-
-        if (targetNode == null)
-            return false;
-
-        var targetCollider = targetNode.Collider;
-        if (targetCollider != null && targetCollider.bounds.size != Vector3.zero)
-            position = targetCollider.bounds.center;
-        else
-            position = targetNode.transform.position;
-
-        return true;
+        return TutorialTargetingUtility.TryGetNearestReachableNode(
+            currentPlayer.CurrentNode,
+            node => node.Entities.OfType<TeleportGateEntity>().Any(),
+            out targetNode,
+            out position);
     }
 
     private void MarkTutorialDone()

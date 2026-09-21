@@ -18,8 +18,8 @@ namespace HeroTower.UI
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
+        [SerializeField] private Button skipLeverFocusButton;
         [SerializeField] private BoosterBar boosterBar;
-        [SerializeField] private RewardCollector rewardCollector;
         
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
@@ -94,6 +94,12 @@ namespace HeroTower.UI
                 hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
                 hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
             }
+
+            if (skipLeverFocusButton != null)
+            {
+                skipLeverFocusButton.gameObject.SetActive(false);
+                skipLeverFocusButton.onClick.AddListener(OnClickSkipLeverFocus);
+            }
         }
 
         private void OnClickHome()
@@ -111,6 +117,11 @@ namespace HeroTower.UI
         private void OnClickSkipIntro()
         {
             GameManager.Instance.SkipIntro();
+        }
+
+        private void OnClickSkipLeverFocus() 
+        {
+            GameManager.Instance.SkipLeverCameraFocus();
         }
 
         private void OnClickHiddenUI()
@@ -237,6 +248,12 @@ namespace HeroTower.UI
         public void SetGameplayHudInputEnabled(bool interactable)
         {
             SetHudInputEnabled(interactable);
+        }
+
+        public void SetLeverCameraSkipVisible(bool visible) 
+        {
+            if (skipLeverFocusButton != null)
+                skipLeverFocusButton.gameObject.SetActive(visible);
         }
 
         private void OnLevelStarted(LevelStartedEvent evt)
@@ -528,6 +545,9 @@ namespace HeroTower.UI
 
             if (skipIntroButton != null)
                 skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
+
+            if (skipLeverFocusButton != null) 
+                skipLeverFocusButton.onClick.RemoveListener(OnClickSkipLeverFocus);
         }
         
         [Serializable]

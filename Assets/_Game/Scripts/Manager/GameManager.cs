@@ -313,6 +313,7 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     public void SkipIntro() => _levelIntro.SkipIntro(StartLevelCountdown);
+    public void SkipLeverCameraFocus() => player?.SkipLeverCameraFocus();
 
     public void GoHome()
     {

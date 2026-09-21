@@ -1181,6 +1181,7 @@ namespace HeroTower.Player
         }
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
+        public void SkipLeverCameraFocus() => _interactionHandler.SkipLeverCameraFocus();
 
         public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData, bool playSfx = true)
         {

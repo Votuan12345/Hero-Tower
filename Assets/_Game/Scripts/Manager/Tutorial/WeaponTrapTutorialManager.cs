@@ -42,7 +42,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
     {
         var currentPlayer = GetPlayer();
         if (currentPlayer != null)
-            currentPlayer.MovementCompleted -= HandleIdleStateEntered;
+            currentPlayer.IdleStateEntered -= HandleIdleStateEntered;
 
         overlay?.Hide();
     }

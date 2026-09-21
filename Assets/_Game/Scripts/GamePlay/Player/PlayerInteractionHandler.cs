@@ -12,12 +12,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using UnityEngine;
+using HeroTower.UI;
 
 namespace HeroTower.Player
 {
     public class PlayerInteractionHandler
     {
         private readonly PlayerController _player;
+        private CancellationTokenSource _leverSkipCts;
 
         public PlayerInteractionHandler(PlayerController player)
         {
@@ -316,6 +318,8 @@ namespace HeroTower.Player
             ActivateLeverAsync(lever, _player.InteractionToken).Forget();
         }
 
+        public void SkipLeverCameraFocus() => _leverSkipCts?.Cancel();
+
         private async UniTaskVoid ActivateLeverAsync(LeverEntity lever, CancellationToken ct)
         {
             _player.SetInputEnabled(false);
@@ -325,6 +329,11 @@ namespace HeroTower.Player
             var cameraController = GameManager.Instance?.CameraController;
             var cameraFocused = false;
 
+            _leverSkipCts?.Cancel();
+            _leverSkipCts?.Dispose();
+            _leverSkipCts = CancellationTokenSource.CreateLinkedTokenSource(ct); // linked -> ct thật (Home/Restart) huỷ vẫn kéo theo huỷ skip token
+            var skipToken = _leverSkipCts.Token;
+
             try
             {
                 if (target.HasTarget && cameraController != null)
@@ -332,26 +341,28 @@ namespace HeroTower.Player
                     cameraController.SetInputEnabled(false);
                     cameraController.FocusWorldPositionAsync(target.WorldPosition, ct).Forget(); // pan song song với lever activation animation
                     cameraFocused = true;
+                    UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(true);
                 }
 
-                await lever.ActivateAsync(ct);
-
-                if (target.Door != null)
-                    await target.Door.WaitForOpenAsync().AttachExternalCancellation(ct);
-                else if (target.Fog != null)
-                    await target.Fog.WaitForClearAsync().AttachExternalCancellation(ct);
+                var sequenceTask = RunLeverActivationSequenceAsync(lever, target, ct);
+                await sequenceTask.AttachExternalCancellation(skipToken);
 
                 if (cameraFocused)
-                    await cameraController.ReturnToFollowAsync(ct);
+                    await cameraController.ReturnToFollowAsync(skipToken);
             }
             catch (OperationCanceledException)
             {
             }
             finally
             {
+                UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(false);
+
+                _leverSkipCts?.Dispose();
+                _leverSkipCts = null;
+
                 if (cameraFocused && cameraController != null)
                 {
-                    cameraController.SnapToFollowTarget(); // safety net: đảm bảo camera luôn về follow dù bị cancel giữa chừng (no-op nếu đã ở đúng vị trí)
+                    cameraController.SnapToFollowTarget(); 
                     cameraController.SetInputEnabled(true);
                 }
 
@@ -362,6 +373,16 @@ namespace HeroTower.Player
                     _player.RefreshReachableGroundRings();
                 }
             }
+        }
+
+        private static async UniTask RunLeverActivationSequenceAsync(LeverEntity lever, LeverCameraTarget target, CancellationToken ct)
+        {
+            await lever.ActivateAsync(ct);
+
+            if (target.Door != null)
+                await target.Door.WaitForOpenAsync().AttachExternalCancellation(ct);
+            else if (target.Fog != null)
+                await target.Fog.WaitForClearAsync().AttachExternalCancellation(ct);
         }
 
         private static LeverCameraTarget ResolveSingleLeverCameraTarget(int triggerId)
