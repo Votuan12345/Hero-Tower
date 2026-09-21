@@ -362,8 +362,8 @@ namespace HeroTower.Player
 
             if (!player.StateMachine.IsState<PlayerDeadState>())
             {
-                await ResolveArrivalRangeAttackAsync(node,
-                    () => player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true));
+                SetPendingRangeAttackOnArrival(node);
+                player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true);
             }
         }
 
@@ -591,7 +591,8 @@ namespace HeroTower.Player
             if (resolveInteraction)
             {
                 player.HideGroundRingsOnNodeAnimated(destination);
-                ResolveArrivalRangeAttackAsync(destination, () => player.ResolveDestinationInteractionFromMovement()).Forget();
+                SetPendingRangeAttackOnArrival(destination);
+                player.ResolveDestinationInteractionFromMovement();
                 onComplete?.Invoke();
                 return;
             }
@@ -898,20 +899,11 @@ namespace HeroTower.Player
             _knockbackTween = visualRoot.DOPunchPosition(punch, duration, vibrato: 1, elasticity: 0.3f);
         }
 
-        private UniTask ResolveArrivalRangeAttackAsync(MapNode destination, Action onResolved)
+        private void SetPendingRangeAttackOnArrival(MapNode destination)
         {
             var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(destination);
-            if (rangeAttackers == null || rangeAttackers.Count == 0)
-            {
-                onResolved?.Invoke();
-                return UniTask.CompletedTask;
-            }
-
-            var completion = new UniTaskCompletionSource();
-            player.ResetInteractionCts();
-            player.StateMachine.RangeAttackState.Setup(rangeAttackers, onResolved, () => completion.TrySetResult());
-            player.StateMachine.ChangeState(player.StateMachine.RangeAttackState);
-            return completion.Task;
+            if (rangeAttackers != null && rangeAttackers.Count > 0)
+                player.SetPendingRangeAttackers(rangeAttackers);
         }
 
         public void RestorePathVisualizerIfPending()

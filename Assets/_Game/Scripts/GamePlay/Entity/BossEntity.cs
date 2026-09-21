@@ -83,7 +83,8 @@ namespace HeroTower.Entities
             if (powerDisplay == null) return;
 
             if (Power <= 0) powerDisplay.Show(string.Empty);
-            else if (Power < 10) powerDisplay.Show(ZString.Concat(" ", Power));
+            else if (Power < 10) powerDisplay.Show(ZString.Concat("  ", Power));
+            else if (Power < 100) powerDisplay.Show(ZString.Concat(" ", Power));
             else
             {
                 powerDisplay.Show(Power.ToString());

@@ -235,17 +235,37 @@ namespace HeroTower.Booster
         private static WeaponType SimulateWeaponChange(WeaponType currentWeapon, MapNode node, bool weaponLocked)
         {
             if (weaponLocked)
-                return currentWeapon; 
+                return currentWeapon;
 
             foreach (var entity in node.Entities)
             {
-                if (entity is not ItemEntity item) continue;
+                if (entity is ItemEntity item)
+                {
+                    if (item.RequireRewardedAd) continue; // ignore ads
 
-                var itemData = item.GetData<ItemDataSO>();
-                
-                if (item.RequireRewardedAd) continue;  // ignore ads
-                if (itemData != null && itemData.IsWeapon)
-                    currentWeapon = itemData.weaponData.weaponType;
+                    var itemData = item.GetData<ItemDataSO>();
+                    if (itemData != null && itemData.IsWeapon)
+                        currentWeapon = itemData.weaponData.weaponType;
+
+                    continue;
+                }
+
+                if (entity is RewardRoomEntity rewardRoom && !rewardRoom.IsEnemyAmbush)
+                    currentWeapon = SimulateRewardRoomWeaponChange(currentWeapon, rewardRoom);
+            }
+
+            return currentWeapon;
+        }
+
+        private static WeaponType SimulateRewardRoomWeaponChange(WeaponType currentWeapon, RewardRoomEntity rewardRoom)
+        {
+            if (rewardRoom == null) return currentWeapon;
+
+            foreach (var reward in rewardRoom.Rewards)
+            {
+                if (reward == null || reward.rewardType != RewardRoomRewardType.Item) continue;
+                if (reward.itemData != null && reward.itemData.IsWeapon)
+                    currentWeapon = reward.itemData.weaponData.weaponType;
             }
 
             return currentWeapon;
@@ -479,7 +499,7 @@ namespace HeroTower.Booster
 
                 if (hopDistance < 1 || hopDistance > radius) continue; // hop 0 = melee, xử lý riêng qua CanEnterNode
 
-                newPower -= enemy.Power;
+                newPower -= enemy.RangeAttackDamage; // trước là enemy.Power
             }
 
             return newPower > 0;

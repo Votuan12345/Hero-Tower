@@ -27,6 +27,8 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     public override bool DisablesNodeSelection => true;
     public IReadOnlyList<int> RequiredTriggerIds => _requiredTriggerIds;
 
+    private UniTaskCompletionSource _openCompletionSource = new();
+
     private LeverTriggerGroup _triggerGroup;
     private List<int> _requiredTriggerIds;
     private bool _isSubscribed;
@@ -38,6 +40,7 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
         IsOpened = false;
         _requiredTriggerIds = requiredTriggerIds ?? new List<int>();
         _triggerGroup = new LeverTriggerGroup(_requiredTriggerIds);
+        _openCompletionSource = new UniTaskCompletionSource();
 
         if (!_isSubscribed)
         {
@@ -73,7 +76,19 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     {
         if (IsOpened) return;
         IsOpened = true;
-        PlayOpenVisualAsync(CancellationToken.None).Forget();
+        OpenAsync().Forget();
+    }
+
+    private async UniTaskVoid OpenAsync()
+    {
+        try
+        {
+            await PlayOpenVisualAsync(CancellationToken.None);
+        }
+        finally
+        {
+            _openCompletionSource.TrySetResult();
+        }
     }
 
     public virtual UniTask PlayOpenVisualAsync(CancellationToken ct)
@@ -85,6 +100,11 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     {
         SpineAnimationUtility.TryPlayLoop(skeletonAnimation, ANIM_CLOSED);
     }
+
+    public bool WouldOpenOnTrigger(int triggerId) =>
+    !IsOpened && _triggerGroup != null && _triggerGroup.WouldSatisfy(triggerId);
+
+    public UniTask WaitForOpenAsync() => _openCompletionSource.Task;
 
     private static void ApplyGateSorting(SkeletonAnimation skeleton)
     {

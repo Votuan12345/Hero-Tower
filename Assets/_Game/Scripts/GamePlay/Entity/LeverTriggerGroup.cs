@@ -33,5 +33,15 @@ namespace HeroTower.Entities
             IsSatisfied = true;
             return true;
         }
+
+        /// <summary>Peek thuần, không mutate state — biết trước 1 trigger CÓ làm group đủ điều kiện hay không.</summary>
+        public bool WouldSatisfy(int triggerId)
+        {
+            if (IsSatisfied || !_requiredIds.Contains(triggerId))
+                return false;
+
+            var firedCount = _firedIds.Contains(triggerId) ? _firedIds.Count : _firedIds.Count + 1;
+            return firedCount >= _requiredIds.Count;
+        }
     }
 }

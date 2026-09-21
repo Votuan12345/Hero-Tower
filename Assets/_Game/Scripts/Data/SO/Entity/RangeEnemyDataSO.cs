@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using HeroTower.Player;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
@@ -17,6 +17,9 @@ namespace HeroTower.Entities
         [Header("Range Attack")]
         [Min(1)]
         public int awakeAttackRadius = 2;
+
+        [Tooltip("Sát thương gây ra khi bắn ranged attack. -1 = dùng Power làm sát thương (giữ behavior cũ).")]
+        public int rangeAttackDamage = -1;
 
         public RangeAttackMode attackMode = RangeAttackMode.Projectile;
 
