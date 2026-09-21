@@ -53,7 +53,7 @@ namespace HeroTower.Level
         {
             if (_database == null)
             {
-                Debug.LogError("[LevelLoader] Cannot load level: LevelDatabaseSO is null.");
+                GameLogger.LogError("[LevelLoader] Cannot load level: LevelDatabaseSO is null.");
                 return null;
             }
 
@@ -62,7 +62,7 @@ namespace HeroTower.Level
 
             if (config.mapGraphSO == null)
             {
-                Debug.LogError($"[LevelLoader] Level {levelId} has no MapGraphSO.");
+                GameLogger.LogError($"[LevelLoader] Level {levelId+1} has no MapGraphSO.");
                 return null;
             }
 
@@ -89,7 +89,7 @@ namespace HeroTower.Level
             bool entityAssetsReady = await _enemyAddressableProvider.PreloadEnemyBossAsync(config, cancellationToken);
             if (!entityAssetsReady)
             {
-                Debug.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId+1}.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -102,7 +102,7 @@ namespace HeroTower.Level
             bool itemAssetsReady = await _itemAddressableProvider.PreloadItemsAsync(config, cancellationToken);
             if (!itemAssetsReady)
             {
-                Debug.LogError($"[LevelLoader] Failed to load item addressables for level {levelId}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load item addressables for level {levelId+1}.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -115,7 +115,7 @@ namespace HeroTower.Level
             bool decorAssetsReady = await _decorAddressableProvider.PreloadDecorsAsync(config, cancellationToken);
             if (!decorAssetsReady)
             {
-                Debug.LogError($"[LevelLoader] Failed to load decor addressables for level {levelId}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load decor addressables for level {levelId+1}.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -137,15 +137,15 @@ namespace HeroTower.Level
 
             if (_currentMapInstance == null)
             {
-                Debug.LogError(
-                    $"[LevelLoader] Level {levelId} map graph '{config.mapGraphSO.name}' has no map prefab.");
+                GameLogger.LogError(
+                    $"[LevelLoader] Level {levelId+1} map graph '{config.mapGraphSO.name}' has no map prefab.");
                 UnloadCurrentLevel();
                 return null;
             }
 
             if (MapController.Current == null)
             {
-                Debug.LogError("[LevelLoader] MapController.Current is null after map instantiate. Check map prefab.");
+                GameLogger.LogError("[LevelLoader] MapController.Current is null after map instantiate. Check map prefab.");
                 UnloadCurrentLevel();
                 return null;
             }
@@ -162,15 +162,15 @@ namespace HeroTower.Level
             var startNode = MapController.Current.GetNodeById(config.playerStartNodeId);
             if (startNode == null)
             {
-                Debug.LogError(
-                    $"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in level {levelId}.");
+                GameLogger.LogError(
+                    $"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in level {levelId+1}.");
                 UnloadCurrentLevel();
                 return null;
             }
 
             if (_player == null)
             {
-                Debug.LogError("[LevelLoader] PlayerController is null.");
+                GameLogger.LogError("[LevelLoader] PlayerController is null.");
                 UnloadCurrentLevel();
                 return null;
             }
