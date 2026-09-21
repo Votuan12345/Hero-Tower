@@ -10,37 +10,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 971ae1f0547a8db4e88e0a4ebd046ed5, type: 3}
-  m_Name: Level_51
+  m_Name: Level_58
   m_EditorClassIdentifier: 
-  levelId: 10
+  levelId: 57
   levelType: 0
   enemyTheme: 2
   mapType: 1
   timerSeconds: 300
-  mapGraphSO: {fileID: 11400000, guid: 30594c927445d5441a695f0b0e71f7c9, type: 2}
+  mapGraphSO: {fileID: 11400000, guid: f2aa93dd5c7fb8c438bf79a2611f4754, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
   playerStartPower: 100
-  isPlayerFaceRight: 0
-  introCameraNodeIds:
-  - Node_4
-  - Node_7
-  - Node_8
+  isPlayerFaceRight: 1
+  introCameraNodeIds: []
   spawnConfigs:
   - nodeId: Node_2
-    faceRight: 0
+    faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: bb433c80cc14bbe4ab607cad101e4c84, type: 2}
-      powerOverride: 25
+    - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
+      powerOverride: 100
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-      teleportPairId: 1
-      teleportOffset: {x: -0.6361656, y: -0.34888148}
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -51,33 +49,10 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_3
-    faceRight: 1
+    faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: bb433c80cc14bbe4ab607cad101e4c84, type: 2}
-      powerOverride: 20
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: 1
-      teleportOffset: {x: 5.4233785, y: -2.1919174}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    offsets:
-    - {x: 0.5454211, y: -0.2240181}
-  - nodeId: Node_4
-    faceRight: 1
-    entities:
-    - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
-      powerOverride: 50
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 400
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -87,6 +62,31 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 0.60622025, y: 0.20207453}
+  - nodeId: Node_4
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 150
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -99,7 +99,7 @@ MonoBehaviour:
   - nodeId: Node_5
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+    - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
       powerOverride: 100
       stopOffsetOverride: -1
       useItemTypeOverride: 0
@@ -110,6 +110,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -120,10 +121,10 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_6
-    faceRight: 0
+    faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 7bd6257a71551494fb77be3bfa4856ad, type: 2}
-      powerOverride: 200
+    - data: {fileID: 11400000, guid: 2186f098e2049c24293ff2abbc1acaf4, type: 2}
+      powerOverride: 0
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -133,6 +134,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -141,9 +143,9 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: -0.048399925, y: 0.5535922}
-  - nodeId: Node_7
-    faceRight: 0
+    - {x: 3.1621456, y: 1.0655408}
+  - nodeId: Node_9
+    faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
       powerOverride: 200
@@ -156,6 +158,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -165,104 +168,21 @@ MonoBehaviour:
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
-  - nodeId: Node_8
+  - nodeId: Node_10
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 20825f3f8d948bd49b0f5a2110adefc4, type: 2}
-      powerOverride: 200
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: -1
-      teleportOffset: {x: 0, y: 0}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    - data: {fileID: 11400000, guid: 4dc33e4338a856840bef53dc4e801c3c, type: 2}
-      powerOverride: 0
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: -1
-      teleportOffset: {x: 0, y: 0}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    - data: {fileID: 11400000, guid: 4dc33e4338a856840bef53dc4e801c3c, type: 2}
-      powerOverride: 0
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: -1
-      teleportOffset: {x: 0, y: 0}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    offsets:
-    - {x: 0, y: 0}
-    - {x: -2.7664442, y: 0.9576149}
-    - {x: 2.008325, y: 0.14378929}
-  - nodeId: Node_10
-    faceRight: 0
-    entities:
-    - data: {fileID: 11400000, guid: 3acef9007306c0f44acb9cbff9d3a886, type: 2}
+    - data: {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
       powerOverride: 100
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 0
-      teleportPairId: 1
-      teleportOffset: {x: -2.9782982, y: -1.9146223}
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    offsets:
-    - {x: 0.6553402, y: 0.6805434}
-  - nodeId: Node_11
-    faceRight: 1
-    entities:
-    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
-      powerOverride: 110
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: 1
-      teleportOffset: {x: 5.3959885, y: -0.9769534}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -275,8 +195,8 @@ MonoBehaviour:
   - nodeId: Node_12
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
-      powerOverride: 200
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 600
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -286,6 +206,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -294,11 +215,11 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: 0, y: 0}
-  - nodeId: Node_9
-    faceRight: 1
+    - {x: -0.40617752, y: -0.03944969}
+  - nodeId: Node_16
+    faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+    - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
       powerOverride: 500
       stopOffsetOverride: -1
       useItemTypeOverride: 0
@@ -309,6 +230,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -318,11 +240,11 @@ MonoBehaviour:
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
-  - nodeId: Node_13
+  - nodeId: Node_19
     faceRight: 0
     entities:
-    - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
-      powerOverride: -1
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 700
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -332,6 +254,175 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: -0.6834917, y: 0.89575386}
+  - nodeId: Node_13
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+      powerOverride: 400
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 0.04463911, y: 0.80594444}
+  - nodeId: Node_15
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 600
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: -0.028056502, y: -0.028056145}
+  - nodeId: Node_20
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: 0a3f740a1c1febc438e70a052f1cf9b3, type: 2}
+      powerOverride: 3500
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: -0.1867857, y: 1.2410374}
+  - nodeId: Node_21
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: f65693e7fe1bf2b4c9365b091f4dd48b, type: 2}
+      powerOverride: 200
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 0.32949543, y: -1.1876965}
+  - nodeId: Node_17
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 0a3f740a1c1febc438e70a052f1cf9b3, type: 2}
+      powerOverride: 3500
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 0.8728199, y: 0.22622299}
+  - nodeId: Node_14
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: 62d46e147e4787448a029d8eac11667e, type: 2}
+      powerOverride: 1000
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 1.6983452, y: 1.0473156}
+  - nodeId: Node_7
+    faceRight: 0
+    entities:
+    - data: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+      powerOverride: 750
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
@@ -341,10 +432,58 @@ MonoBehaviour:
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
-  - nodeId: Node_14
+  - nodeId: Node_18
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+    - data: {fileID: 11400000, guid: 3acef9007306c0f44acb9cbff9d3a886, type: 2}
+      powerOverride: 0
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 0.0699538, y: -1.0143337}
+  - nodeId: Node_8
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: b556d4b1fb7dc69429a6eee6aff79c53, type: 2}
+      powerOverride: 200
+      stopOffsetOverride: -1
+      useItemTypeOverride: 0
+      itemTypeOverride: 0
+      requireRewardedAd: 0
+      teleportPairId: -1
+      teleportOffset: {x: 0, y: 0}
+      leverTriggerId: -1
+      requiredTriggerIds: 
+      explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
+      overrideRewardRoomContent: 0
+      rewardRoomContentModeOverride: 0
+      rewardRoomMysteryOverride: 0
+      rewardRoomRewardsOverride: []
+      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
+      rewardRoomAmbushPowerOverride: -1
+      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
+    offsets:
+    - {x: 1.125082, y: -0.5089655}
+  - nodeId: Node_11
+    faceRight: 1
+    entities:
+    - data: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
       powerOverride: 100
       stopOffsetOverride: -1
       useItemTypeOverride: 0
@@ -355,6 +494,7 @@ MonoBehaviour:
       leverTriggerId: -1
       requiredTriggerIds: 
       explosionRadiusOverride: -1
+      rangeAttackDamageOverride: -1
       overrideRewardRoomContent: 0
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0

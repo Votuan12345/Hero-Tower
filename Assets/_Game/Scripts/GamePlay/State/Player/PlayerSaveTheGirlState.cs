@@ -6,7 +6,6 @@ using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Map;
-using HeroTower.Shared;
 
 namespace HeroTower.Player
 {
@@ -39,7 +38,12 @@ namespace HeroTower.Player
                 {
                     await player.MoveToPrincessInteractionPointAsync(princess, ct);
 
+                    player.PlayIdleVisualOnly();
+
                     player.FaceTarget(princess.transform.position);
+
+                    await princess.PlayRopeUntieAsync(ct);
+
                     princess.SetFacing(player.transform.position.x >= princess.transform.position.x);
                     princess.PlayDanceLoop();
                 }

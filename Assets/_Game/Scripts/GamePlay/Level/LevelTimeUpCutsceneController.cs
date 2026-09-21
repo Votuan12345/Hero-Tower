@@ -194,11 +194,14 @@ namespace HeroTower.Level
                 await _cameraController.FocusWorldPositionAsync(node.transform.position, timeUpCameraFocusDuration, token);
 
             await UniTask.WaitForSeconds(0.5f,  cancellationToken: token);
-            
+
             if (boss != null)
                 await PlayBossAttackPrincessAsync(boss, princess, token);
             else
+            {
+                await princess.PlayRopeUntieAsync(token);
                 await princess.PlayDieAsync(token);
+            }
         }
 
         private static async UniTask PlayBossAttackPrincessAsync(BossEntity boss, PrincessEntity princess, CancellationToken ct)
@@ -211,6 +214,8 @@ namespace HeroTower.Level
                 var hitDelay = GetKillingHitDelay(boss);
                 if (hitDelay > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(hitDelay), cancellationToken: ct);
+
+                await princess.PlayRopeUntieAsync(ct); 
 
                 deathStarted = true;
                 princessDeathTask = princess.PlayDieAsync(ct);

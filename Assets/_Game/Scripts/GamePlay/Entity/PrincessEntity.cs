@@ -1,6 +1,7 @@
 using Cysharp.Threading.Tasks;
 using HeroTower.Map;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using TMPro;
 using UnityEngine;
@@ -9,7 +10,9 @@ namespace HeroTower.Entities
 {
     public class PrincessEntity : BaseEntity
     {
-        [SerializeField] PrincessSpineAnimator _spineAnimator;
+        [SerializeField] private PrincessSpineAnimator _spineAnimator;
+        [SerializeField] private List<Renderer> _flipXRenderers;
+        [SerializeField] Renderer cotGoRender;
 
         [Header("Help Me Box")]
         [SerializeField] private GameObject helpMeBox;
@@ -20,23 +23,75 @@ namespace HeroTower.Entities
 
         private CancellationTokenSource _helpBoxCts;
 
+        private readonly Dictionary<Transform, Vector3> _startLocalPositions = new();
+        private readonly Dictionary<Transform, Vector3> _startLocalScales = new();
+
         public override EntityType EntityType => EntityType.Princess;
         public override int Power => 0;
 
         public void Initialize(PrincessDataSO data, MapNode node, float stopOffsetOverride = -1f)
         {
             base.Initialize(data, stopOffsetOverride);
-            _spineAnimator.Init();
+
             MapController.Current?.RegisterEntity(node, this);
 
             helpMeText.SetText("Help Me!");
             StartHelpBoxCycle();
+
+            CacheFlipXRenderers();
+            ApplyFlipX();
+
+            _spineAnimator.Init();
         }
 
-        public override void SetOrderSorting(int order)
+        private void CacheFlipXRenderers()
         {
-            base.SetOrderSorting(order);
-            _spineAnimator?.SetOrderSorting(order);
+            foreach (Renderer renderer in _flipXRenderers)
+            {
+                if (renderer == null)
+                    continue;
+
+                Transform target = renderer.transform;
+
+                if (_startLocalPositions.ContainsKey(target))
+                    continue;
+
+                _startLocalPositions[target] = target.localPosition;
+                _startLocalScales[target] = target.localScale;
+            }
+        }
+
+        private void ApplyFlipX()
+        {
+            bool isFlipped = model.localScale.x < 0f;
+
+            foreach (Renderer renderer in _flipXRenderers)
+            {
+                if (renderer == null)
+                    continue;
+
+                Transform target = renderer.transform;
+
+                Vector3 localPosition = _startLocalPositions[target];
+                Vector3 localScale = _startLocalScales[target];
+
+                if (isFlipped)
+                {
+                    localPosition.x *= -1f;
+                    localScale.x *= -1f;
+                }
+
+                target.localPosition = localPosition;
+                target.localScale = localScale;
+            }
+        }
+
+        public override void SetFloorOrderSorting(int minRendererOrder, int orderInt = 1)
+        {
+            base.SetFloorOrderSorting(minRendererOrder, orderInt);
+
+            cotGoRender.sortingLayerName = GameConst.EntitySortingLayer;
+            cotGoRender.sortingOrder = minRendererOrder - (orderInt + 2);
         }
 
         public override void SetFacing(bool faceRight)
@@ -70,7 +125,11 @@ namespace HeroTower.Entities
 
             return _spineAnimator != null ? _spineAnimator.PlayDie(ct) : UniTask.CompletedTask;
         }
-            
+
+        public UniTask PlayRopeUntieAsync(CancellationToken ct)
+        {
+            return _spineAnimator != null ? _spineAnimator.PlayRopeUntieAsync(ct) : UniTask.CompletedTask;
+        }
 
         public override void OnRemoved()
         {
