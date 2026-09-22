@@ -8,7 +8,7 @@ namespace HeroTower.Player
         {
             player.ClearProjectedPower();
 
-            if (player.HasPendingRangeAttackers)
+            if (player.HasPendingRangeAttackers && !player.IsRangeAttackHeld) 
             {
                 player.SetInputEnabled(false);
                 return;
@@ -20,6 +20,8 @@ namespace HeroTower.Player
 
         public override void OnUpdate()
         {
+            if (player.IsRangeAttackHeld) return; 
+
             if (!player.TryConsumePendingRangeAttackers(out var attackers))
                 return;
 

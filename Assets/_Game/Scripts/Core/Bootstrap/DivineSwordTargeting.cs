@@ -129,7 +129,7 @@ namespace HeroTower.Booster
             Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
             
             _swordTween = swordModel.DOLocalMoveY(localPos.y + fallOffsetY, swordFallDuration)
-                            .SetEase(Ease.InCubic);
+                            .SetEase(Ease.InCirc);
                             
             await _swordTween.ToUniTask(cancellationToken: token);
         }

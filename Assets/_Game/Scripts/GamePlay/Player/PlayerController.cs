@@ -113,7 +113,7 @@ namespace HeroTower.Player
         private bool _hasProjectedPower;
         private bool _lockedForTimeUp;
         private List<RangeEnemyEntity> _pendingRangeAttackers;
-
+        private bool _rangeAttackHoldActive;
         private UnityEngine.Camera _mainCamera;
 
         // Weapon
@@ -228,6 +228,8 @@ namespace HeroTower.Player
             CurrentSkinData = defaultSkinData;
             _isGodBlessing = false;
             SetInputEnabled(true);
+            _pendingRangeAttackers = null;
+            _rangeAttackHoldActive = false;
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
             spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
@@ -583,6 +585,7 @@ namespace HeroTower.Player
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
+            _rangeAttackHoldActive = true;
 
             SetPower(revivePower, false, false);
             SetTimeScale(1f);
@@ -1153,7 +1156,8 @@ namespace HeroTower.Player
 
         #region Range Attack Pending
         public bool HasPendingRangeAttackers => _pendingRangeAttackers != null && _pendingRangeAttackers.Count > 0;
-
+        public bool IsRangeAttackHeld => _rangeAttackHoldActive;
+        public void ReleaseRangeAttackHold() => _rangeAttackHoldActive = false;
         public void SetPendingRangeAttackers(List<RangeEnemyEntity> attackers)
         {
             if (attackers == null || attackers.Count == 0) return;

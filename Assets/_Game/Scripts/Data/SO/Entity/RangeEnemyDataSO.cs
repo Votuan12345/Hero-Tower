@@ -8,7 +8,8 @@ namespace HeroTower.Entities
     public enum RangeAttackMode
     {
         Projectile,
-        WorldTargetVFX
+        WorldTargetVFX,
+        CastProjectile
     }
 
     [CreateAssetMenu(fileName = "RangeEnemy_", menuName = "HeroTower/Entities/Range Enemy")]
@@ -36,7 +37,7 @@ namespace HeroTower.Entities
         [Tooltip("VFX tai vi tri Player luc don tan cong 'tram tro': WorldTargetVFX mode = chinh hieu ung chinh (thien thach); Projectile mode = hieu ung phu luc mui ten cam trung (de trong = khong co).")]
         public RangeEnemyWorldVFXAttack worldTargetVfx = new();
 
-        private bool IsProjectileMode => attackMode == RangeAttackMode.Projectile;
+        private bool IsProjectileMode => attackMode == RangeAttackMode.Projectile || attackMode == RangeAttackMode.CastProjectile; // NEW — CastProjectile cũng cần prefab/trajectory/duration
         private bool IsWorldTargetMode => attackMode == RangeAttackMode.WorldTargetVFX;
     }
 

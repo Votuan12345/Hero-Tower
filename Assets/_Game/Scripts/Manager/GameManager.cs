@@ -457,6 +457,8 @@ public sealed class GameManager : Singleton<GameManager>
 
         await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
 
+        player.ReleaseRangeAttackHold();
+
         if (hasPendingMovement)
             player.ResumePendingMovement();
         else

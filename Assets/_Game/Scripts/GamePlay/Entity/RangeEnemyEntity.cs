@@ -182,20 +182,32 @@ namespace HeroTower.Entities
         {
             FaceTarget(targetPosition);
 
-            if (_justWoke)
+            try 
             {
-                _justWoke = false;
-                if (RangeAnimator != null)
-                    await RangeAnimator.PlayWakeupAsync(ct);
+                if (_justWoke)
+                {
+                    _justWoke = false;
+                    if (RangeAnimator != null)
+                        await RangeAnimator.PlayWakeupAsync(ct);
+                }
+
+                UniTask HandleArrivedAsync(CancellationToken hitCt) =>
+                    onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
+
+                if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
+                    await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
+                else if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.CastProjectile) // NEW
+                    await PlayCastProjectileAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
+                else
+                    await PlayArcherAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
             }
-
-            UniTask HandleArrivedAsync(CancellationToken hitCt) =>
-                onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
-
-            if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
-                await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
-            else
-                await PlayArcherAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
+            catch (OperationCanceledException) 
+            {
+                RangeAnimator?.PlayIdle();
+                ShowIdleArrow(false);
+                ShowFlyArrow(false);
+                throw;
+            }
         }
 
         private async UniTask PlayArcherAttackAsync(
@@ -257,7 +269,7 @@ namespace HeroTower.Entities
             var animator = RangeAnimator;
 
             AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
-            PlayAttackVFX(ct);  
+            PlayAttackVFX(ct);
 
             if (animator != null)
                 await animator.PlayCastHoldAsync(ct);
@@ -265,6 +277,31 @@ namespace HeroTower.Entities
                 await PlayAttackAsync(ct);
 
             await PlayWorldTargetVfxAttackAsync(targetPosition, onArrived, ct);
+
+            if (animator != null)
+                animator.PlayIdle();
+        }
+
+        // NEW
+        private async UniTask PlayCastProjectileAttackAsync(
+            Vector3 targetPosition,
+            Func<CancellationToken, UniTask> onArrived,
+            CancellationToken ct)
+        {
+            var animator = RangeAnimator;
+
+            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
+            PlayAttackVFX(ct);
+
+            if (animator != null)
+                await animator.PlayCastHoldAsync(ct); // giữ pose giơ trượng, không cần spine event như bow
+            else
+                await PlayAttackAsync(ct);
+
+            ShowIdleArrow(false);
+            ShowFlyArrow(true);
+
+            await FireArrowAndImpactAsync(targetPosition, onArrived, ct); // reuse y hệt Projectile mode: pool, FlyToAsync, impact VFX
 
             if (animator != null)
                 animator.PlayIdle();
