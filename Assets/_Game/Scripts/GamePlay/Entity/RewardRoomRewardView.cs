@@ -9,6 +9,8 @@ namespace HeroTower.Entities
     {
         [SerializeField] private SpriteRenderer iconRenderer;
         [SerializeField] private TextMeshPro text;
+        [SerializeField] private GameObject glowObj;
+
         [SerializeField] private float moveUpDistance = 0.8f;
         [SerializeField] private float showDuration = 0.25f;
         [SerializeField] private float holdDuration = 0.25f;
@@ -86,6 +88,8 @@ namespace HeroTower.Entities
                     ? layout.labelLocalPosition
                     : _textDefaultLocalPosition;
             }
+
+            if (glowObj != null) glowObj.SetActive(layout.isGlow);
         }
 
         public async UniTask PlayAsync()

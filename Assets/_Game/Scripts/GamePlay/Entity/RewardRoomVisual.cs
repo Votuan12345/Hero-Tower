@@ -10,6 +10,8 @@ namespace HeroTower.Entities
     [System.Serializable]
     public class RewardRoomRewardViewLayout
     {
+        public bool isGlow;
+
         public bool overrideIconLocalPosition;
         public Vector3 iconLocalPosition;
 

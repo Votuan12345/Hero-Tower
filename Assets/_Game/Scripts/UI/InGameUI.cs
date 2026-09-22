@@ -24,8 +24,10 @@ namespace HeroTower.UI
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
         [SerializeField] private List<LevelObjectiveView> objectiveViews = new();
-        
-        [Header("Countdown")] [SerializeField] private TextMeshProUGUI countdownText;
+
+        [Header("Countdown")]
+        [SerializeField] private TextMeshProUGUI levelText; 
+        [SerializeField] private TextMeshProUGUI countdownText;
         [SerializeField] private GameObject countdownRoot;
         [SerializeField] private float countdownTickInterval = 1f;
 
@@ -259,6 +261,7 @@ namespace HeroTower.UI
         private void OnLevelStarted(LevelStartedEvent evt)
         {
             UpdateObjective(evt.LevelId);
+            UpdateLevelTxt(evt.LevelId);
         }
         
         private void CacheLayout()
@@ -388,6 +391,13 @@ namespace HeroTower.UI
                 UpdateObjective(progressInfo.CurrentConfig.levelType, levelId);
         }
         
+        private void UpdateLevelTxt(int levelId)
+        {
+            if (levelText == null) return;
+
+            levelText.SetText(ZString.Concat("Level ", levelId + 1));
+        }
+
         private void UpdateObjective(LevelType levelType, int levelId)
         {
             if (objectiveViews == null)

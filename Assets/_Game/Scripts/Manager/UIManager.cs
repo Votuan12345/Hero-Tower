@@ -44,12 +44,17 @@ public class UIManager : Singleton<UIManager>
     public RewardCollector RewardCollector => rewardCollector;
 
     private Vector2 _currencyRectPosition;
-    
+    private RectTransform _currencyRect;
+    [SerializeField] private Vector2 currencyGameplayPosition;
+
     protected override void Awake()
     {
         base.Awake();
         
         DontDestroyOnLoad(gameObject);
+
+        _currencyRect = currencyDisplay.GetComponent<RectTransform>();
+        _currencyRectPosition = _currencyRect.anchoredPosition;
     }
 
     private void Start()
@@ -79,11 +84,42 @@ public class UIManager : Singleton<UIManager>
         ShowDisplayUIRoot();
     }
 
+    // 
+    private void SetDisplayInGame()
+    {
+        if (_currencyRect != null)
+        {
+            _currencyRect.anchoredPosition = currencyGameplayPosition;
+        }
+
+        if(keyDisplay != null && keyDisplay.gameObject.activeSelf)
+        {
+            keyDisplay.gameObject.SetActive(false);
+        }
+    }
+
+    private void ResetDisplay()
+    {
+        if (_currencyRect != null)
+        {
+            _currencyRect.anchoredPosition = _currencyRectPosition;
+        }
+
+        if (keyDisplay != null && !keyDisplay.gameObject.activeSelf)
+        {
+            keyDisplay.gameObject.SetActive(true);
+        }
+    }
+
+
     // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
         HideLoadingLevel();
         ShowDisplayUIRoot();
+
+        ResetDisplay();
+
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
         gameplayUI.SetIntroMode(false);
@@ -96,6 +132,9 @@ public class UIManager : Singleton<UIManager>
             HideLoadingLevel();
 
         ShowDisplayUIRoot();
+
+        SetDisplayInGame();
+
         homeUI.gameObject.SetActive(false);
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(true);
@@ -108,6 +147,8 @@ public class UIManager : Singleton<UIManager>
         {
             onClosed?.Invoke();
         });
+
+        ResetDisplay();
         winPopup.Show(onShown);
     }
 
@@ -118,6 +159,7 @@ public class UIManager : Singleton<UIManager>
         {
             AudioManager.Instance.StopSfx(index);
         });
+
         losePopup.Show();
     }
 
@@ -130,6 +172,8 @@ public class UIManager : Singleton<UIManager>
         {
             onClosed?.Invoke();
         });
+
+        ResetDisplay();
         treasurePopup.Show();
     }
 

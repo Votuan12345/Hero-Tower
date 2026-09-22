@@ -359,7 +359,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 1
-  m_ActiveFontFeatures: 00000000
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -687,7 +687,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &7096822784225446005
 RectTransform:
   m_ObjectHideFlags: 0
@@ -977,7 +977,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &8947272781905869431
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1049,7 +1049,7 @@ GameObject:
   - component: {fileID: 4133828000332027132}
   - component: {fileID: 2973085584287192451}
   - component: {fileID: 8189206031023108291}
-  - component: {fileID: 5986182728043587516}
+  - component: {fileID: 4738472986696269639}
   m_Layer: 5
   m_Name: BoosterSlot
   m_TagString: Untagged
@@ -1127,7 +1127,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9fc8183a39d3c445a7f2a495943c73e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  button: {fileID: 5986182728043587516}
+  button: {fileID: 4738472986696269639}
   iconImage: {fileID: 6739964960465417359}
   costText: {fileID: 6075508820175942938}
   coinCostRoot: {fileID: 5671675026775282644}
@@ -1144,10 +1144,13 @@ MonoBehaviour:
   - {fileID: 367600765303623642}
   - {fileID: 5711047136270612168}
   - {fileID: 2466117507770473494}
+  - {fileID: 7365838319554692605}
   - {fileID: 6075508820175942938}
+  - {fileID: 8970418929154215261}
   - {fileID: 894767260739840397}
   - {fileID: 6739964960465417359}
---- !u!114 &5986182728043587516
+  - {fileID: 4970266538779852795}
+--- !u!114 &4738472986696269639
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1156,7 +1159,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8165250708119718543}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Script: {fileID: 11500000, guid: bf8dcba3a244a3447b6c6fc891c3d49c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -1166,13 +1169,13 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 0
+  m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.78431374}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -1191,3 +1194,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  isScale: 1
+  hover: {fileID: 0}
+  buttonImage: {fileID: 0}
