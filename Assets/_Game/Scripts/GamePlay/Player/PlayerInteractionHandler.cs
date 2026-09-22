@@ -510,6 +510,7 @@ namespace HeroTower.Player
                 bool hasSpecialReward = false;
                 ItemDataSO firstItemReward = null;
                 var pendingCoinAmount = 0;
+                var pendingKeyAmount = 0; // NEW
 
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
@@ -520,6 +521,16 @@ namespace HeroTower.Player
                     if (reward.rewardType == RewardRoomRewardType.Coin)
                     {
                         pendingCoinAmount = Mathf.Max(0, reward.value);
+                        return;
+                    }
+
+                    if (reward.rewardType == RewardRoomRewardType.Key) 
+                    {
+                        if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, visibleReward.RewardIndex) != true)
+                            return;
+
+                        pendingKeyAmount += Mathf.Max(0, reward.value);
+                        hasSpecialReward = true;
                         return;
                     }
 
@@ -563,16 +574,26 @@ namespace HeroTower.Player
                         ct)
                     : UniTask.CompletedTask;
 
+                UniTask KeyFlyIfAnyAsync() => pendingKeyAmount > 0 // NEW
+                    ? GameManager.Instance.PlayKeyRewardFlyAsync(pendingKeyAmount, rewardRoom.CoinFlyWorldPosition, ct)
+                    : UniTask.CompletedTask;
+
+                async UniTask KeyThenCoinFlyAsync()
+                {
+                    await KeyFlyIfAnyAsync();
+                    await CoinFlyIfAnyAsync();
+                }
+
                 if (hasSpecialReward && _player.SpineAnimator != null)
                 {
                     PlayClaimItemSfx();
-                    await UniTask.WhenAll(_player.SpineAnimator.PlayDanceRewardAsync(ct), CoinFlyIfAnyAsync());
+                    await UniTask.WhenAll(_player.SpineAnimator.PlayDanceRewardAsync(ct), KeyThenCoinFlyAsync());
                 }
                 else
                 {
                     await UniTask.WhenAll(
                         UniTask.Delay(TimeSpan.FromSeconds(0.2f), cancellationToken: ct),
-                        CoinFlyIfAnyAsync());
+                        KeyThenCoinFlyAsync());
                 }
             }
             catch (OperationCanceledException)
@@ -1037,18 +1058,6 @@ namespace HeroTower.Player
         {
             switch (reward.rewardType)
             {
-                case RewardRoomRewardType.Key:
-                    if (GameManager.Instance?.TryClaimRewardRoomKey(_player.CurrentNode?.NodeId, rewardIndex) != true)
-                        return;
-
-                    EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
-                    {
-                        ItemType = ItemType.Key,
-                        Value = Mathf.Max(0, reward.value),
-                        NodeId = _player.CurrentNode?.NodeId
-                    });
-                    hasSpecialReward = true;
-                    break;
                 case RewardRoomRewardType.Power:
                     EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
                     {

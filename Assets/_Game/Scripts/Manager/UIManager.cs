@@ -119,9 +119,11 @@ public class UIManager : Singleton<UIManager>
         ShowDisplayUIRoot();
 
         ResetDisplay();
+        gameplayUI?.RewardKeyDisplay?.ResetForReuse();
 
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
+
         gameplayUI.SetIntroMode(false);
         gameplayUI.gameObject.SetActive(false);
     }
@@ -134,6 +136,7 @@ public class UIManager : Singleton<UIManager>
         ShowDisplayUIRoot();
 
         SetDisplayInGame();
+        gameplayUI?.RewardKeyDisplay?.ResetForReuse();
 
         homeUI.gameObject.SetActive(false);
         gameplayUI.SetIntroMode(false);

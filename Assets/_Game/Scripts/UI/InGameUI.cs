@@ -18,6 +18,7 @@ namespace HeroTower.UI
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
         [SerializeField] private Button skipIntroButton;
+        [SerializeField] private KeyDisplay rewardKeyDisplay;
         [SerializeField] private Button skipLeverFocusButton;
         [SerializeField] private BoosterBar boosterBar;
         
@@ -257,6 +258,8 @@ namespace HeroTower.UI
             if (skipLeverFocusButton != null)
                 skipLeverFocusButton.gameObject.SetActive(visible);
         }
+
+        public KeyDisplay RewardKeyDisplay => rewardKeyDisplay;
 
         private void OnLevelStarted(LevelStartedEvent evt)
         {

@@ -43,6 +43,7 @@ namespace HeroTower.Player
 
                     var visibleRewards = BuildVisibleRewards(endRoom.Rewards);
                     var coinAmount = 0;
+                    var keyAmount = 0; // NEW
                     var nodeId = _targetNode.NodeId;
                     var applyIndex = 0;
 
@@ -56,12 +57,7 @@ namespace HeroTower.Player
                                 coinAmount = Mathf.Max(0, reward.value);
                                 break;
                             case RewardRoomRewardType.Key:
-                                EventBus<ItemCollectedEvent>.Raise(new ItemCollectedEvent
-                                {
-                                    ItemType = ItemType.Key,
-                                    Value = Mathf.Max(0, reward.value),
-                                    NodeId = nodeId
-                                });
+                                keyAmount += Mathf.Max(0, reward.value); // NEW — gộp tổng thay vì raise event ngay
                                 break;
                             default:
                                 GameLogger.LogWarning(
@@ -82,6 +78,9 @@ namespace HeroTower.Player
                            });
                     while (applyIndex < visibleRewards.Count)
                         ApplyRevealedReward(visibleRewards[applyIndex++]);
+
+                    if (keyAmount > 0) // NEW — key xong hẳn trước coin
+                        await GameManager.Instance.PlayKeyRewardFlyAsync(keyAmount, endRoom.CoinFlyWorldPosition, ct);
 
                     if (coinAmount > 0)
                         await GameManager.Instance.PlayCoinRewardFlyAsync(coinAmount, endRoom.CoinFlyWorldPosition, ct);

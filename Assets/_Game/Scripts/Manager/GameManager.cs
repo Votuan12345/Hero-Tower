@@ -37,6 +37,9 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private RewardCollector rewardCollector;
     [SerializeField] private RewardValue coinRewardPrefab;
 
+    [Header("Key Reward Fly")]
+    [SerializeField] private RewardValue keyRewardPrefab;
+
     [Header("Combat Feel")]
     [SerializeField] private CombatFeelPresetDatabaseSO playerAttackFeelDatabase;
     [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
@@ -564,6 +567,56 @@ public sealed class GameManager : Singleton<GameManager>
         }
     }
 
+    public async UniTask PlayKeyRewardFlyAsync(int amount, Vector3 worldSpawnPosition, CancellationToken ct)
+    {
+        if (amount <= 0) return;
+
+        var keyDisplay = UIManager.Instance?.InGameUI?.RewardKeyDisplay;
+        if (rewardCollector == null || keyRewardPrefab == null || keyDisplay == null)
+        {
+            DataManager.Instance?.AddKeyCollected(amount);
+            CheckAllKeysCollected();
+            return;
+        }
+
+        var startValue = DataManager.Instance?.GetKeyCollected() ?? 0;
+
+        keyDisplay.BeginManualUpdate(); // PHẢI trước ShowAsync() — chặn OnEnable's Refresh() + KeyCountChangedEvent nhảy số sớm
+        keyDisplay.ApplyManualValue(startValue);
+
+        DataManager.Instance?.AddKeyCollected(amount);
+        CheckAllKeysCollected();
+
+        var runningTotal = startValue;
+
+        void OnKeyLanded(int value)
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinFly); // TODO: SFX riêng cho key nếu có
+            runningTotal += value;
+            keyDisplay.ApplyManualValue(runningTotal);
+        }
+
+        rewardCollector.OnRewardCollected += OnKeyLanded;
+
+        try
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear); // TODO: SFX riêng cho key nếu có
+
+            var uiPosition = WorldToUiPosition(worldSpawnPosition);
+            var showTask = keyDisplay.ShowAsync(ct);
+            var flyTask = rewardCollector.CollectRewards(keyDisplay.KeyFlyTarget, amount, keyRewardPrefab, uiPosition, ct);
+
+            await UniTask.WhenAll(showTask, flyTask);
+        }
+        finally
+        {
+            rewardCollector.OnRewardCollected -= OnKeyLanded;
+            keyDisplay.EndManualUpdate();
+        }
+
+        keyDisplay.HideAfterDelayAsync(ct).Forget();
+    }
+
     private Vector3 WorldToUiPosition(Vector3 worldPosition)
     {
         if (_mainCamera == null)
@@ -611,17 +664,21 @@ public sealed class GameManager : Singleton<GameManager>
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
         if (evt.ItemType != ItemType.Key) return;
 
-        var dataManager = DataManager.Instance;
-        dataManager?.AddKeyCollected(Mathf.Max(1, evt.Value));
+        DataManager.Instance?.AddKeyCollected(Mathf.Max(1, evt.Value));
+        CheckAllKeysCollected(); 
+    }
 
-        if (dataManager?.HasEnoughKeys() == true)
+    private void CheckAllKeysCollected()
+    {
+        var dataManager = DataManager.Instance;
+        if (dataManager?.HasEnoughKeys() != true)
+            return;
+
+        _pendingTreasure = true;
+        EventBus<AllKeysCollectedEvent>.Raise(new AllKeysCollectedEvent
         {
-            _pendingTreasure = true;
-            EventBus<AllKeysCollectedEvent>.Raise(new AllKeysCollectedEvent
-            {
-                TotalCollected = dataManager.GetKeyCollected()
-            });
-        }
+            TotalCollected = dataManager.GetKeyCollected()
+        });
     }
 
     private void HandleLevelFailed(LevelFailedEvent evt)
