@@ -20,7 +20,7 @@ MonoBehaviour:
   mapGraphSO: {fileID: 11400000, guid: c271b74409c60ad4b97de069204c417a, type: 2}
   enemyPoolOverride: []
   playerStartNodeId: Node_1
-  playerStartPower: 50
+  playerStartPower: 100
   isPlayerFaceRight: 1
   introCameraNodeIds: []
   spawnConfigs:
@@ -51,8 +51,8 @@ MonoBehaviour:
   - nodeId: Node_3
     faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
-      powerOverride: 10
+    - data: {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
+      powerOverride: 50
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -71,7 +71,7 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: 0, y: 0}
+    - {x: -0.06296539, y: -0.60865784}
   - nodeId: Node_6
     faceRight: 0
     entities:
@@ -97,7 +97,7 @@ MonoBehaviour:
     offsets:
     - {x: 0, y: 0}
   - nodeId: Node_7
-    faceRight: 0
+    faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: b5990cc9d85ccde478edc3852615f9b6, type: 2}
       powerOverride: 50
@@ -119,7 +119,7 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: -3.57, y: 1.33}
+    - {x: -0.04692459, y: -1.2088404}
   - nodeId: Node_8
     faceRight: 0
     entities:
@@ -143,7 +143,7 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: 0, y: 0}
+    - {x: 0.11472511, y: -0.45889854}
   - nodeId: Node_9
     faceRight: 0
     entities:
@@ -388,7 +388,7 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
-      powerOverride: 50
+      powerOverride: 200
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -604,9 +604,9 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
-      powerOverride: 500
+      powerOverride: 2500
       stopOffsetOverride: -1
-      useItemTypeOverride: 1
+      useItemTypeOverride: 0
       itemTypeOverride: 0
       requireRewardedAd: 1
       teleportPairId: -1
@@ -792,7 +792,7 @@ MonoBehaviour:
     faceRight: 0
     entities:
     - data: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
-      powerOverride: 500
+      powerOverride: 2000
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
