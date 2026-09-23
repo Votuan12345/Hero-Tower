@@ -503,14 +503,13 @@ namespace HeroTower.Player
 
             try
             {
-                var visibleRewards = BuildVisibleRewardRoomRewards(rewardRoom);
+                var visibleRewards = BuildVisibleRewardRoomRewards(rewardRoom, out var pendingKeyAmount);
                 var visibleRewardEntries = visibleRewards.Select(reward => reward.Reward).ToList();
                 var rewardApplyIndex = 0;
                 var rewardRoomPower = _player.CurrentPower;
-                bool hasSpecialReward = false;
+                bool hasSpecialReward = pendingKeyAmount > 0;
                 ItemDataSO firstItemReward = null;
                 var pendingCoinAmount = 0;
-                var pendingKeyAmount = 0; // NEW
 
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
@@ -956,13 +955,16 @@ namespace HeroTower.Player
             enemy.OnDefeated(false);
         }
 
-        private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom)
+        private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom, out int precomputedKeyAmount) // NEW signature — thêm 1 out param
         {
             var result = new List<VisibleRewardRoomReward>();
+            precomputedKeyAmount = 0; // NEW
+
             if (rewardRoom == null)
                 return result;
 
             var nodeId = rewardRoom.OccupiedNode?.NodeId ?? _player.CurrentNode?.NodeId;
+            var skipKeyView = rewardRoom.SkipKeyRewardView; // NEW
             var mergedCoinValue = 0;
 
             for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)
@@ -970,9 +972,20 @@ namespace HeroTower.Player
                 var reward = rewardRoom.Rewards[rewardIndex];
                 if (reward == null) continue;
 
-                if (reward.rewardType == RewardRoomRewardType.Key &&
-                    GameManager.Instance?.HasClaimedRewardRoomKey(nodeId, rewardIndex) == true)
+                if (reward.rewardType == RewardRoomRewardType.Key)
                 {
+                    if (GameManager.Instance?.HasClaimedRewardRoomKey(nodeId, rewardIndex) == true)
+                        continue;
+
+                    if (skipKeyView) 
+                    {
+                        if (GameManager.Instance?.TryClaimRewardRoomKey(nodeId, rewardIndex) == true)
+                            precomputedKeyAmount += Mathf.Max(0, reward.value);
+
+                        continue;
+                    }
+
+                    result.Add(new VisibleRewardRoomReward(reward, rewardIndex)); 
                     continue;
                 }
 

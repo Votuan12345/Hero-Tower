@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -90,6 +90,10 @@ namespace HeroTower.Entities
         
         [ShowIf(nameof(IsRewardsMode))]
         public List<RewardRoomRewardEntry> rewards = new();
+
+        [ShowIf(nameof(IsRewardsMode))]
+        [Tooltip("Bật: Key không hiện popup icon+label riêng (RewardRoomRewardView) — chỉ cộng số ngầm + chạy KeyFly như cũ.")]
+        public bool skipKeyRewardView = true;
 
         [Header("Enemy Ambush")]
         [ShowIf(nameof(IsEnemyAmbushMode))]

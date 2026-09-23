@@ -581,7 +581,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         var startValue = DataManager.Instance?.GetKeyCollected() ?? 0;
 
-        keyDisplay.BeginManualUpdate(); // PHẢI trước ShowAsync() — chặn OnEnable's Refresh() + KeyCountChangedEvent nhảy số sớm
+        keyDisplay.BeginManualUpdate(); 
         keyDisplay.ApplyManualValue(startValue);
 
         DataManager.Instance?.AddKeyCollected(amount);
@@ -591,7 +591,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         void OnKeyLanded(int value)
         {
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinFly); // TODO: SFX riêng cho key nếu có
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinFly); 
             runningTotal += value;
             keyDisplay.ApplyManualValue(runningTotal);
         }
@@ -600,7 +600,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         try
         {
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear); // TODO: SFX riêng cho key nếu có
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxCoinAppear); 
 
             var uiPosition = WorldToUiPosition(worldSpawnPosition);
             var showTask = keyDisplay.ShowAsync(ct);

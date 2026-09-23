@@ -119,10 +119,10 @@ public class DataManager : Singleton<DataManager>
     {
         var old = PlayerData.KeyCollected;
         if (old >= MaxReceivableKeyCount) return;
-        
+
         var keyCollected = Mathf.Min(old + amount, MaxReceivableKeyCount);
-        
-        PlayerData.AddKeyCollected(keyCollected);
+
+        PlayerData.SetKeyCollected(keyCollected);
         RaiseKeyCountChanged(old, PlayerData.KeyCollected);
     }
 

@@ -11,6 +11,7 @@ namespace HeroTower.Entities
         [ValidateInput(nameof(IsRewardsListValid),
             "EndRoom thường không dùng Power hoặc Item (level đã kết thúc, không còn điểm để áp dụng). Có thể mở rộng sau nếu thật sự cần.")]
         public List<RewardRoomRewardEntry> rewards = new();
+        public bool skipKeyRewardView = true;
 
         public int GetTotalCoinReward()
         {

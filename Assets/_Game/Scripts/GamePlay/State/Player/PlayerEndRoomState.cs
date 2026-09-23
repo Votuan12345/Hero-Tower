@@ -41,9 +41,8 @@ namespace HeroTower.Player
                     var openDirection = ChestOpenDirectionResolver.GetOpposite(
                         endRoom.transform.position, player.transform.position, endRoom.IsFaceRight);
 
-                    var visibleRewards = BuildVisibleRewards(endRoom.Rewards);
+                    var visibleRewards = BuildVisibleRewards(endRoom.Rewards, endRoom.SkipKeyRewardView, out var keyAmount);
                     var coinAmount = 0;
-                    var keyAmount = 0; // NEW
                     var nodeId = _targetNode.NodeId;
                     var applyIndex = 0;
 
@@ -57,7 +56,7 @@ namespace HeroTower.Player
                                 coinAmount = Mathf.Max(0, reward.value);
                                 break;
                             case RewardRoomRewardType.Key:
-                                keyAmount += Mathf.Max(0, reward.value); // NEW — gộp tổng thay vì raise event ngay
+                                keyAmount += Mathf.Max(0, reward.value);
                                 break;
                             default:
                                 GameLogger.LogWarning(
@@ -79,7 +78,7 @@ namespace HeroTower.Player
                     while (applyIndex < visibleRewards.Count)
                         ApplyRevealedReward(visibleRewards[applyIndex++]);
 
-                    if (keyAmount > 0) // NEW — key xong hẳn trước coin
+                    if (keyAmount > 0) 
                         await GameManager.Instance.PlayKeyRewardFlyAsync(keyAmount, endRoom.CoinFlyWorldPosition, ct);
 
                     if (coinAmount > 0)
@@ -94,10 +93,12 @@ namespace HeroTower.Player
             catch (OperationCanceledException) { }
         }
 
-        private static List<RewardRoomRewardEntry> BuildVisibleRewards(IReadOnlyList<RewardRoomRewardEntry> rewards)
+        private static List<RewardRoomRewardEntry> BuildVisibleRewards(
+            IReadOnlyList<RewardRoomRewardEntry> rewards, bool skipKeyView, out int precomputedKeyAmount) // NEW signature
         {
             var result = new List<RewardRoomRewardEntry>();
             var mergedCoinValue = 0;
+            precomputedKeyAmount = 0; // NEW
 
             foreach (var reward in rewards)
             {
@@ -106,6 +107,12 @@ namespace HeroTower.Player
                 if (reward.rewardType == RewardRoomRewardType.Coin)
                 {
                     mergedCoinValue += Mathf.Max(0, reward.value);
+                    continue;
+                }
+
+                if (reward.rewardType == RewardRoomRewardType.Key && skipKeyView) // NEW
+                {
+                    precomputedKeyAmount += Mathf.Max(0, reward.value);
                     continue;
                 }
 

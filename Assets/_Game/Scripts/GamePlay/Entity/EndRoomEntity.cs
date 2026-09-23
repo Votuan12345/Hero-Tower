@@ -33,7 +33,8 @@ namespace HeroTower.Entities
             ? _endRoomData.rewards
             : System.Array.Empty<RewardRoomRewardEntry>();
         public Vector3 AmbushSpawnOffset => ambushSpawnOffset;
-        
+        public bool SkipKeyRewardView => _endRoomData != null && _endRoomData.skipKeyRewardView; // NEW
+
         public bool IsFaceRight => model != null && model.localScale.x < 0;
         public Vector3 CoinFlyWorldPosition => coinFlySpawnPoint.position;
         public bool SupportsDirectionalOpen => chestAnimator != null && chestAnimator.SupportsDirectionalOpen;
