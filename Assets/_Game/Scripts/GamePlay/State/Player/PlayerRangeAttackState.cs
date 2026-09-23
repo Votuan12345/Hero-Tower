@@ -88,7 +88,7 @@ namespace HeroTower.Player
             var tasks = new List<UniTask>(attackers.Count);
             foreach (var enemy in attackers)
             {
-                if (enemy == null) continue;
+                if (enemy == null || !enemy.IsAwake) continue; 
                 tasks.Add(enemy.PlayRangeAttackAsync(player.transform.position, OnEnemyHitAsync, ct));
             }
 

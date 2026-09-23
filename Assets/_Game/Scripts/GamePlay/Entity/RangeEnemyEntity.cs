@@ -18,10 +18,10 @@ namespace HeroTower.Entities
         [SerializeField] private Transform moveArrow;
         [SerializeField] private Vector3 flyArrowPos;
 
-        private bool _justWoke;
         private CancellationTokenSource _visualCts;
         private GameObject _worldTargetVfxInstance;
         private int _rangeAttackDamageOverride = -1;
+        private UniTask _wakeVisualTask = UniTask.CompletedTask;
 
         public override EntityType EntityType => EntityType.RangeEnemy;
         public bool IsAwake { get; private set; }
@@ -59,7 +59,7 @@ namespace HeroTower.Entities
                 GameLogger.LogError($"RangeEnemyEntity '{data.entityId}' requires a RangeEnemyDataSO (got {data.GetType().Name}).");
 
             IsAwake = false;
-            _justWoke = false;
+            _wakeVisualTask = UniTask.CompletedTask;
             _rangeAttackDamageOverride = -1;
             _visualCts?.Cancel();
             _visualCts?.Dispose();
@@ -79,7 +79,6 @@ namespace HeroTower.Entities
             base.OnDisable();
             _active.Remove(this);
             IsAwake = false;
-            _justWoke = false;
             _visualCts?.Cancel();
             _visualCts?.Dispose();
             _visualCts = null;
@@ -108,7 +107,7 @@ namespace HeroTower.Entities
                     if (!enemy.IsAwake)
                     {
                         enemy.IsAwake = true;
-                        enemy._justWoke = true;
+                        enemy.BeginWakeVisual();
                     }
                     attackers ??= new List<RangeEnemyEntity>();
                     attackers.Add(enemy);
@@ -126,7 +125,6 @@ namespace HeroTower.Entities
         {
             if (!IsAwake) return;
             IsAwake = false;
-            _justWoke = false;
             PlayResleepAsync().Forget();
         }
 
@@ -139,6 +137,24 @@ namespace HeroTower.Entities
                     await RangeAnimator.PlayResleepAsync(token);
                 else
                     RangeAnimator?.PlaySleep();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private void BeginWakeVisual()
+        {
+            var token = _visualCts?.Token ?? CancellationToken.None;
+            _wakeVisualTask = PlayWakeupVisualAsync(token).Preserve();
+        }
+
+        private async UniTask PlayWakeupVisualAsync(CancellationToken token)
+        {
+            try
+            {
+                if (RangeAnimator != null)
+                    await RangeAnimator.PlayWakeupAsync(token);
             }
             catch (OperationCanceledException)
             {
@@ -182,26 +198,21 @@ namespace HeroTower.Entities
         {
             FaceTarget(targetPosition);
 
-            try 
+            try
             {
-                if (_justWoke)
-                {
-                    _justWoke = false;
-                    if (RangeAnimator != null)
-                        await RangeAnimator.PlayWakeupAsync(ct);
-                }
+                await _wakeVisualTask; 
 
                 UniTask HandleArrivedAsync(CancellationToken hitCt) =>
                     onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
 
                 if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
                     await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
-                else if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.CastProjectile) // NEW
+                else if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.CastProjectile)
                     await PlayCastProjectileAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
                 else
                     await PlayArcherAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
             }
-            catch (OperationCanceledException) 
+            catch (OperationCanceledException)
             {
                 RangeAnimator?.PlayIdle();
                 ShowIdleArrow(false);
