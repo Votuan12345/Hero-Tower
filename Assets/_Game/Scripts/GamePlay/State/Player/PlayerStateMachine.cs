@@ -32,7 +32,12 @@ namespace HeroTower.Player
         public override void ChangeState(IState state, bool force = false)
         {
             var hasChanged = force || state != _currentState;
-            if (!hasChanged) return;
+            if (!hasChanged)
+            {
+                if (state == IdleState)
+                    IdleState.OnIdleReentryRequested(); 
+                return;
+            }
 
             base.ChangeState(state, force);
             OnStateChanged?.Invoke();

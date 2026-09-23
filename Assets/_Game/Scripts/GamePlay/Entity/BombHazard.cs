@@ -20,6 +20,7 @@ namespace HeroTower.Entities
     public class BombHazard : MonoBehaviour
     {
         [Header("Visual")]
+        [SerializeField] private Transform coolDownRoot;
         [SerializeField] private GameObject warningRoot;
         [SerializeField] private SpriteRenderer warningSprite;
         [SerializeField] private TMP_Text countdownText;
@@ -94,6 +95,7 @@ namespace HeroTower.Entities
             if (explosionVfx != null) explosionVfx.SetActive(false);
             if (shadowObj != null) shadowObj.SetActive(false);
             if (countdownText != null) countdownText.gameObject.SetActive(false);
+            if (coolDownRoot != null) coolDownRoot.gameObject.SetActive(false);
 
             HidePowerText();
         }
@@ -146,6 +148,7 @@ namespace HeroTower.Entities
                 ShowPowerText();
                 ShowWarning(radius);
                 shadowObj.SetActive(true);
+                coolDownRoot.gameObject.SetActive(true);
 
                 await PlayCountdownAsync(delaySeconds, ct);
 
@@ -193,7 +196,7 @@ namespace HeroTower.Entities
                 return;
             }
 
-            await _counter.Start(delaySeconds, 0f, CounterMode.CountDown, CounterUnit.Number);
+            await _counter.Start(delaySeconds, 0f, CounterMode.CountDown, CounterUnit.TimeMMSS);
             ct.ThrowIfCancellationRequested();
         }
 

@@ -16,6 +16,7 @@ public class PlayerData
     [SerializeField] private bool isTeleportTutorialDone;
     [SerializeField] private bool isWeaponTrapTutorialDone;
     [SerializeField] private bool isAmbushTutorialDone;
+    [SerializeField] private bool isLeverTutorialDone;
     [SerializeField] private List<BoosterInventoryEntry> boosterInventory;
     [SerializeField] private int keyCollected;
     [SerializeField] private bool isFirstTreasurePopupDone;
@@ -94,6 +95,12 @@ public class PlayerData
         set => isAmbushTutorialDone = value; 
     }
 
+    public bool IsLeverTutorialDone
+    {
+        get => isLeverTutorialDone;
+        set => isLeverTutorialDone = value;
+    }
+
     public bool IsFirstTreasurePopupDone
     {
         get => isFirstTreasurePopupDone;
@@ -129,6 +136,7 @@ public class PlayerData
         isTeleportTutorialDone = false;
         isWeaponTrapTutorialDone = false;
         isAmbushTutorialDone = false;
+        isLeverTutorialDone = false;
         boosterInventory = new List<BoosterInventoryEntry>();
         keyCollected = 0;
         hasRemoveAds = false;

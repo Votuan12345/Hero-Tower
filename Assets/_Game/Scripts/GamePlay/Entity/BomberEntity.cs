@@ -4,6 +4,7 @@ using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace HeroTower.Entities
     {
         [Header("Bomb")]
         [SerializeField] private BombHazard bomb;
+        [SerializeField] List<Renderer> descendingOrderRenderers = new();
 
         private BomberDataSO _bomberData;
         private float _explosionRadiusOverride = -1f;
@@ -81,6 +83,21 @@ namespace HeroTower.Entities
 
             bomb.gameObject.SetActive(true);
             bomb.Detonate(ResolveExplosionRadius(), Power, _bomberData.explosionDelaySeconds, RequestDespawn);
+        }
+
+        public override void SetOrderSorting(int order)
+        {
+            base.SetOrderSorting(order);
+
+            SetSortingOrderDescending(descendingOrderRenderers, order - 1);
+        }
+
+        private void SetSortingOrderDescending(List<Renderer> renderers, int order)
+        {
+            for (int i = 0; i < renderers.Count; i++)
+            {
+                renderers[i].sortingOrder = order - i;
+            }
         }
     }
 }
