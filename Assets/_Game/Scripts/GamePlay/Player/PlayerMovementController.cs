@@ -348,6 +348,11 @@ namespace HeroTower.Player
             if (player.SpineAnimator != null)
                 await player.SpineAnimator.PlayTeleportOutAsync(ct);
 
+            var cameraController = GameManager.Instance?.CameraController;
+            var cameraWorldPositionBeforeTeleport = cameraController != null
+                ? cameraController.AnchorWorldPosition
+                : (Vector3?)null;
+
             player.SetCurrentNodeFromMovement(node);
             node.MarkVisited();
             
@@ -357,7 +362,9 @@ namespace HeroTower.Player
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
             RefreshSortingForNode(player.CurrentNode);
-            GameManager.Instance?.CameraController?.InvalidateVirtualCamera();
+
+            if (cameraController != null && cameraWorldPositionBeforeTeleport.HasValue)
+                cameraController.HandleTeleportCameraTransition(cameraWorldPositionBeforeTeleport.Value, ct); 
 
             if (player.SpineAnimator != null)
                 await player.SpineAnimator.PlayTeleportInAsync(ct);

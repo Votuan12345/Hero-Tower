@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Threading;
 using Cinemachine;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
@@ -8,6 +6,9 @@ using HeroTower.Shared;
 using Lean.Touch;
 using Sirenix.OdinInspector;
 using Sirenix.Utilities;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 namespace HeroTower.Camera
@@ -78,6 +79,10 @@ namespace HeroTower.Camera
         [SerializeField] private float triggerFocusDuration = 0.4f;
         [SerializeField] private float triggerReturnDuration = 0.3f;
 
+        [Header("Teleport")]
+        [SerializeField] private bool useTeleportCameraPan = false; 
+        [SerializeField] private float teleportPanDuration = 0.5f;
+
         [Header("VFX")]
         [SerializeField] private ParticleSystem touchVFX;
 
@@ -106,6 +111,8 @@ namespace HeroTower.Camera
             _activeFinger != null || GetActiveTouchFingerCount() >= 2;
 
         private const float IntroSnapDistanceEpsilon = 0.01f;
+
+        public Vector3 AnchorWorldPosition => Anchor.position;
 
         private void Awake()
         {
@@ -679,6 +686,55 @@ namespace HeroTower.Camera
             if (IsUserControllingCamera) return;
 
             StartFocusTweenSpeedBased(focusMoveSpeed);
+        }
+
+        public void NotifyTargetWarped(Vector3 delta)
+        {
+            virtualCamera?.OnTargetObjectWarped(cameraAnchor, delta);
+        }
+
+        public void HandleTeleportCameraTransition(Vector3 fromWorldPosition, CancellationToken token)
+        {
+            if (useTeleportCameraPan)
+                PlayTeleportPanAsync(fromWorldPosition, teleportPanDuration, token).Forget();
+            else
+                InvalidateVirtualCamera(); 
+        }
+
+        private async UniTaskVoid PlayTeleportPanAsync(Vector3 fromWorldPosition, float duration, CancellationToken token)
+        {
+            _activeFinger = null;
+            KillReturnTween();
+
+            Anchor.localPosition = GetAnchorLocalPositionForWorld(fromWorldPosition);
+            _state = CameraState.Returning;
+
+            if (duration <= 0f)
+            {
+                Anchor.localPosition = _followLocalPosition;
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+                PanAnchor();
+                return;
+            }
+
+            _returnTween = Anchor
+                .DOLocalMove(_followLocalPosition, duration)
+                .SetEase(focusEase);
+
+            try
+            {
+                await _returnTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            _returnTween = null;
+            _state = CameraState.Following;
+            InvalidateVirtualCamera();
+            PanAnchor();
         }
 
         [Button]
