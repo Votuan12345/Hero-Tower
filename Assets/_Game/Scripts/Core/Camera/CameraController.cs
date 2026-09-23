@@ -58,6 +58,7 @@ namespace HeroTower.Camera
 
         [Header("Zoom")]
         [SerializeField] private bool enablePinchZoom = true;
+        [SerializeField] private bool zoomToPinchPoint = true;
         [SerializeField] private float minOrthographicSize = 4f;
         [SerializeField] private float maxOrthographicSize = 8f;
         [SerializeField] private float defaultOrthographicSize;
@@ -285,6 +286,23 @@ namespace HeroTower.Camera
             Anchor.position = framedPos - offset;
         }
 
+        private void ApplyZoomPivotOffset(Vector2 pivotScreen, float oldSize, float newSize)
+        {
+            if (oldSize <= 0f || Screen.height <= 0) return;
+
+            if (_state == CameraState.Returning)
+            {
+                KillReturnTween();
+                _state = CameraState.Following;
+            }
+
+            var screenCenter = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var unitsPerPixel = (oldSize * 2f) / Screen.height;
+            var pivotOffsetWorld = (Vector3)((pivotScreen - screenCenter) * unitsPerPixel);
+
+            Anchor.position += pivotOffsetWorld * (1f - newSize / oldSize);
+        }
+
         private void HandleZoom()
         {
             if (!CanZoom) return;
@@ -313,6 +331,13 @@ namespace HeroTower.Camera
             ZoomApplied?.Invoke(Mathf.Abs(newSize - oldSize));
 
             UpdateAnchorLimits(newSize);
+
+            if (zoomToPinchPoint)
+            {
+                var pivotScreen = hasMultiTouch ? LeanGesture.GetScreenCenter() : (Vector2)Input.mousePosition;
+                ApplyZoomPivotOffset(pivotScreen, oldSize, newSize);
+            }
+
             if (_state != CameraState.Returning)
                 PanAnchor();
         }
