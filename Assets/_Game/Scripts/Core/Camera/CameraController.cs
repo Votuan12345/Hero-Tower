@@ -75,6 +75,14 @@ namespace HeroTower.Camera
         [SerializeField] private PathType introPathType = PathType.CatmullRom;
         [SerializeField] private Ease introEase = Ease.InOutCubic;
 
+        [Header("Intro Zoom")]
+        [SerializeField] private bool introZoomEnabled = true;
+        [SerializeField, Min(1f)] private float introZoomOutMultiplier = 1.3f;
+        [SerializeField, Min(0f)] private float introZoomOutDuration = 0.35f;
+        [SerializeField, Min(0f)] private float introZoomInDuration = 0.5f;
+        [SerializeField] private Ease introZoomOutEase = Ease.OutSine;
+        [SerializeField] private Ease introZoomInEase = Ease.InOutSine;
+
         [Header("Trigger Focus (Lever -> Door/Fog)")]
         [SerializeField] private float triggerFocusDuration = 0.4f;
         [SerializeField] private float triggerReturnDuration = 0.3f;
@@ -93,6 +101,7 @@ namespace HeroTower.Camera
         private LeanFinger _activeFinger;
         private float _accumulatedDrag;
         private Tween _returnTween;
+        private Tween _zoomTween;
         private UnityEngine.Camera _mainCamera;
         private CameraInputMode _inputMode = CameraInputMode.PanAndZoom;
         private Vector3 _followLocalPosition;
@@ -378,6 +387,44 @@ namespace HeroTower.Camera
             _returnTween = null;
         }
 
+        private async UniTask TweenOrthographicSizeAsync(float targetSize, float duration, float delay, Ease ease, CancellationToken token)
+        {
+            KillZoomTween();
+
+            if (duration <= 0f && delay <= 0f)
+            {
+                ApplyOrthographicSize(targetSize);
+                return;
+            }
+
+            _zoomTween = DOTween.To(
+                    () => virtualCamera.m_Lens.OrthographicSize,
+                    size => virtualCamera.m_Lens.OrthographicSize = size,
+                    targetSize,
+                    duration)
+                .SetDelay(delay)
+                .SetEase(ease);
+
+            await _zoomTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
+            _zoomTween = null;
+        }
+
+        private void ApplyOrthographicSize(float size)
+        {
+            if (virtualCamera == null) return;
+
+            virtualCamera.m_Lens.OrthographicSize = size;
+            UpdateAnchorLimits(size);
+        }
+
+        private void KillZoomTween()
+        {
+            if (_zoomTween != null && _zoomTween.IsActive())
+                _zoomTween.Kill();
+
+            _zoomTween = null;
+        }
+
         private void CancelActivePan()
         {
             _activeFinger = null;
@@ -542,20 +589,61 @@ namespace HeroTower.Camera
         {
             _activeFinger = null;
             KillReturnTween();
+            KillZoomTween();
             _state = CameraState.Returning;
 
             InvalidateVirtualCamera();
 
-            _returnTween = Anchor
-                .DOLocalMove(_followLocalPosition, introMoveSpeed)
-                .SetSpeedBased()
-                .SetEase(introEase);
+            var useZoom = introZoomEnabled && virtualCamera != null;
+            var baseSize = useZoom ? virtualCamera.m_Lens.OrthographicSize : 0f;
 
-            await _returnTween.ToUniTask(
-                TweenCancelBehaviour.CancelAwait,
-                cancellationToken: token);
+            try
+            {
+                if (useZoom && introZoomOutMultiplier > 1f)
+                    await TweenOrthographicSizeAsync(baseSize * introZoomOutMultiplier, introZoomOutDuration, 0f, introZoomOutEase, token);
+
+                var distance = Vector3.Distance(Anchor.localPosition, _followLocalPosition);
+                var moveDuration = introMoveSpeed > 0f ? distance / introMoveSpeed : 0f; 
+
+                UniTask moveTask;
+                if (moveDuration <= 0f)
+                {
+                    Anchor.localPosition = _followLocalPosition;
+                    moveTask = UniTask.CompletedTask;
+                }
+                else
+                {
+                    _returnTween = Anchor
+                        .DOLocalMove(_followLocalPosition, moveDuration)
+                        .SetEase(introEase);
+                    moveTask = _returnTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
+                }
+
+                var zoomInTask = UniTask.CompletedTask;
+                if (useZoom)
+                {
+                    var zoomInDelay = Mathf.Max(0f, moveDuration - introZoomInDuration); 
+                    zoomInTask = TweenOrthographicSizeAsync(baseSize, introZoomInDuration, zoomInDelay, introZoomInEase, token);
+                }
+
+                await UniTask.WhenAll(moveTask, zoomInTask);
+            }
+            catch (OperationCanceledException)
+            {
+                if (useZoom)
+                {
+                    KillZoomTween();
+                    ApplyOrthographicSize(baseSize);
+                }
+                throw;
+            }
+
             _returnTween = null;
+            _zoomTween = null;
             _state = CameraState.Following;
+
+            if (useZoom)
+                ApplyOrthographicSize(baseSize);
 
             InvalidateVirtualCamera();
         }
