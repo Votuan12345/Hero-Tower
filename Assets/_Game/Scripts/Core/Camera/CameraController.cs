@@ -430,7 +430,7 @@ namespace HeroTower.Camera
                 : minOrthographicSize;
         }
 
-        private void InvalidateVirtualCamera()
+        public void InvalidateVirtualCamera()
         {
             if (virtualCamera != null)
                 virtualCamera.PreviousStateIsValid = false;

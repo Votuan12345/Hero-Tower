@@ -325,6 +325,7 @@ namespace HeroTower.Player
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
             RefreshSortingForNode(player.CurrentNode);
+            GameManager.Instance?.CameraController?.InvalidateVirtualCamera();
 
             player.SpineAnimator?.PlayIdle();
 
@@ -356,6 +357,7 @@ namespace HeroTower.Player
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
             RefreshSortingForNode(player.CurrentNode);
+            GameManager.Instance?.CameraController?.InvalidateVirtualCamera();
 
             if (player.SpineAnimator != null)
                 await player.SpineAnimator.PlayTeleportInAsync(ct);

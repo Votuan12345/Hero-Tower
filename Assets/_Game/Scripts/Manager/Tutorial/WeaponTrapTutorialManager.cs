@@ -115,7 +115,11 @@ public class WeaponTrapTutorialManager : MonoBehaviour
         finally
         {
             overlay?.Hide();
-            GetCameraController()?.SetInputEnabled(true);
+
+            var cameraController = GetCameraController();
+            cameraController?.SetInputEnabled(true);
+            cameraController?.FocusPlayer(); 
+
             GetPlayer()?.SetInputEnabled(true);
             UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
             _isRunning = false;
