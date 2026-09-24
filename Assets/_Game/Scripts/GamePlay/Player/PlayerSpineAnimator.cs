@@ -21,6 +21,7 @@ namespace HeroTower.Player
         [Header("Arrow")] [SerializeField] private GameObject idleArrow;
         [SerializeField] private GameObject moveArrow;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
+        [SerializeField] private SpineAimController aimController;
 
         [Header("Teleport VFX")] [SerializeField, Min(0f)]
         private float teleportOutDuration = 0.15f;
@@ -252,11 +253,9 @@ namespace HeroTower.Player
 
             try
             {
-                Debug.Log("Stop motion");
                 if (stopDuration > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(stopDuration), cancellationToken: ct);
 
-                Debug.Log("Resume motion");
                 ct.ThrowIfCancellationRequested();
             }
             finally
@@ -442,10 +441,13 @@ namespace HeroTower.Player
             ShowFlyArrow(false);
 
             var currentStepIndex = -1;
+            var arrowReleasedInStep = false;
 
             void OnStepStartedWithIndex(WeaponAttackStep step, CancellationToken token)
             {
                 currentStepIndex++;
+                arrowReleasedInStep = false;
+                ApplyStepAim(stepPlans, currentStepIndex);
                 onStepStarted?.Invoke(step, token);
             }
 
@@ -453,6 +455,9 @@ namespace HeroTower.Player
             {
                 if (e.Data.Name == "arrow_appear")
                 {
+                    // 1 step chi ban 1 lan: arrow_appear sau khi da ban (clip co event thua) thi bo qua.
+                    if (arrowReleasedInStep) return;
+
                     var idleTransform = stepPlans != null && currentStepIndex >= 0 && currentStepIndex < stepPlans.Count
                         ? stepPlans[currentStepIndex].IdleArrowTransform
                         : null;
@@ -460,9 +465,14 @@ namespace HeroTower.Player
                     ApplyArrowTransform(_currentIdleArrowInstance?.transform, idleTransform);
                     ShowIdleArrow(true);
                 }
+                else if (e.Data.Name == "arrow_disappear")
+                {
+                    ShowIdleArrow(false);
+                }
                 else if (e.Data.Name == "arrow_release")
                 {
                     var stepIndex = currentStepIndex;
+                    arrowReleasedInStep = true;
                     if (stepPlans == null || stepIndex < 0 || stepIndex >= stepPlans.Count)
                         return;
 
@@ -482,11 +492,14 @@ namespace HeroTower.Player
                     moveArrow.transform.localScale = idleArrow.transform.localScale;
 
                     var firstArrow = pool.Get();
+
+                    firstArrow.transform.localPosition = Vector3.zero;
+
                     ApplyArrowTransform(firstArrow.transform, plan.FlyArrowTransform);
                     var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
 
                     FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, plan.FlyArrowTransform,
-                        (duration, token) => onArrowReleased?.Invoke(stepIndex, duration, token), ct);
+                        plan.AimEnabled, (duration, token) => onArrowReleased?.Invoke(stepIndex, duration, token), ct);
                 }
             }
 
@@ -505,7 +518,19 @@ namespace HeroTower.Player
             finally
             {
                 skeletonAnimation.AnimationState.Event -= OnSpineEvent;
+                aimController?.EndAim();
+                ShowIdleArrow(false);
             }
+        }
+
+        private void ApplyStepAim(IReadOnlyList<BowStepShotPlan> stepPlans, int stepIndex)
+        {
+            if (aimController == null) return;
+
+            if (stepPlans != null && stepIndex >= 0 && stepIndex < stepPlans.Count && stepPlans[stepIndex].AimEnabled)
+                aimController.BeginAim(stepPlans[stepIndex].AimPosition);
+            else
+                aimController.EndAim();
         }
 
         private void FireArrowVolleyAsync(
@@ -515,6 +540,7 @@ namespace HeroTower.Player
             float baseDuration,
             ProjectileTrajectoryType arrowType,
             ArrowIconTranform flyArrowTransform,
+            bool flyToRealTarget,
             Action<float, CancellationToken> onArrowReleased,
             CancellationToken ct)
         {
@@ -528,7 +554,8 @@ namespace HeroTower.Player
 
                 var duration = baseDuration * Mathf.Max(0.01f, shot.DurationMultiplier);
 
-                FlyAndReleaseAsync(pool, arrow, shot.Position, duration, arrowType, shot.LateralOffset, ct).Forget();
+                FlyAndReleaseAsync(pool, arrow, shot.Position, duration, arrowType, shot.LateralOffset,
+                    ignoreTargetHeight: !flyToRealTarget, ct).Forget();
 
                 if (shot.TriggersHit)
                     onArrowReleased?.Invoke(duration, ct);
@@ -542,12 +569,14 @@ namespace HeroTower.Player
             float duration,
             ProjectileTrajectoryType type,
             float lateralOffset,
+            bool ignoreTargetHeight,
             CancellationToken ct)
         {
             try
             {
                 arrow.gameObject.SetActive(true);
-                await arrow.FlyToAsync(targetPos, type, duration, ct, ignoreTargetHeightOnStraightFlight: true,
+                await arrow.FlyToAsync(targetPos, type, duration, ct,
+                    ignoreTargetHeightOnStraightFlight: ignoreTargetHeight,
                     lateralOffset: lateralOffset);
             }
             catch (OperationCanceledException)

@@ -187,6 +187,9 @@ namespace HeroTower.Entities
         public WeaponAttackMotion motion = new();
 
         [Header("Bow — Step Override")]
+        [Tooltip("Tắt IK aim cho step này (VD: mưa tên). Tắt = mũi tên bay theo góc thả như cũ, không bay thẳng tới target.")]
+        public bool disableAim;
+
         [Tooltip("Để trống = dùng flyArrowPrefab của sequence/weapon.")]
         public ArrowProjectile flyArrowPrefabOverride;
         
@@ -341,6 +344,10 @@ namespace HeroTower.Entities
         public float delay;
         public Vector3 localRotation;
         public Vector3 localScale = Vector3.one;
+
+        [Tooltip("Gắn VFX vào bowVfxAnchor (BoneFollower bám bone Spine) thay vì vfxSlot — VFX bám theo tay/cung khi IK aim. " +
+                 "offset tính theo anchor. Anchor chưa gán = dùng vfxSlot.")]
+        public bool attachToBowAnchor;
 
         [Tooltip("Tắt VFX khi animation step hiện tại kết thúc. Hữu ích cho Trail/Beam/Loop VFX.")]
         public bool disableOnStepEnd;

@@ -1,4 +1,5 @@
 ﻿using Cysharp.Threading.Tasks;
+using Game.Core;
 using HeroTower.Core;
 using HeroTower.Map;
 using HeroTower.Player;
@@ -17,6 +18,9 @@ namespace HeroTower.Entities
         [SerializeField] private GameObject idleArrow;
         [SerializeField] private Transform moveArrow;
         [SerializeField] private Vector3 flyArrowPos;
+
+        [Header("Aim (Projectile / CastProjectile mode)")]
+        [SerializeField] private SpineAimController aimController;
 
         private CancellationTokenSource _visualCts;
         private GameObject _worldTargetVfxInstance;
@@ -191,26 +195,37 @@ namespace HeroTower.Entities
         }
 
         // ─── Attack ──────────────────────────────────────────────────────────────
+        /// <param name="groundPosition">Vi tri chan target - dung cho FaceTarget va WorldTargetVFX.</param>
+        /// <param name="aimPosition">Diem ngam/diem projectile bay toi (center cua target).</param>
         public async UniTask PlayRangeAttackAsync(
-            Vector3 targetPosition,
+            Vector3 groundPosition,
+            Vector3 aimPosition,
             Func<RangeEnemyEntity, CancellationToken, UniTask> onHit,
             CancellationToken ct)
         {
-            FaceTarget(targetPosition);
+            FaceTarget(groundPosition);
 
             try
             {
-                await _wakeVisualTask; 
+                await _wakeVisualTask;
 
                 UniTask HandleArrivedAsync(CancellationToken hitCt) =>
                     onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
 
                 if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.WorldTargetVFX)
-                    await PlayCastAttackAsync(targetPosition, HandleArrivedAsync, ct);
+                {
+                    await PlayCastAttackAsync(groundPosition, HandleArrivedAsync, ct);
+                }
                 else if (_rangeData != null && _rangeData.attackMode == RangeAttackMode.CastProjectile)
-                    await PlayCastProjectileAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
+                {
+                    aimController?.BeginAim(aimPosition);
+                    await PlayCastProjectileAttackAsync(aimPosition, HandleArrivedAsync, ct);
+                }
                 else
-                    await PlayArcherAttackAsync(targetPosition + Vector3.up * 3f, HandleArrivedAsync, ct);
+                {
+                    aimController?.BeginAim(aimPosition);
+                    await PlayArcherAttackAsync(aimPosition, HandleArrivedAsync, ct);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -218,6 +233,10 @@ namespace HeroTower.Entities
                 ShowIdleArrow(false);
                 ShowFlyArrow(false);
                 throw;
+            }
+            finally
+            {
+                aimController?.EndAim();
             }
         }
 

@@ -29,6 +29,8 @@ namespace HeroTower.Player
         public readonly ArrowProjectile FlyArrowPrefab;
         public readonly ArrowIconTranform IdleArrowTransform;
         public readonly ArrowIconTranform FlyArrowTransform;
+        public readonly bool AimEnabled;
+        public readonly Vector3 AimPosition;
 
         public bool HasHit => HitEvent != null;
 
@@ -38,7 +40,9 @@ namespace HeroTower.Player
             bool usesProjectileFlightTiming,
             ArrowProjectile flyArrowPrefab,
             ArrowIconTranform idleArrowTransform,
-            ArrowIconTranform flyArrowTransform)
+            ArrowIconTranform flyArrowTransform,
+            bool aimEnabled,
+            Vector3 aimPosition)
         {
             HitEvent = hitEvent;
             Shots = shots;
@@ -46,6 +50,8 @@ namespace HeroTower.Player
             FlyArrowPrefab = flyArrowPrefab;
             IdleArrowTransform = idleArrowTransform;
             FlyArrowTransform = flyArrowTransform;
+            AimEnabled = aimEnabled;
+            AimPosition = aimPosition;
         }
     }
 
@@ -80,6 +86,7 @@ namespace HeroTower.Player
                 return Array.Empty<BowStepShotPlan>();
 
             var sequenceFlyArrowPrefab = weaponData?.GetFlyArrowPrefab(variant);
+            var aimPosition = ResolveGroupAnchorPosition(targetPositions, nodePosition);
             var plans = new BowStepShotPlan[sequence.steps.Count];
 
             for (var i = 0; i < sequence.steps.Count; i++)
@@ -101,10 +108,18 @@ namespace HeroTower.Player
                     : weaponData?.flyArrowTransform;
 
                 plans[i] = new BowStepShotPlan(
-                    hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform);
+                    hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform,
+                    aimEnabled: step != null && !step.disableAim, aimPosition);
             }
 
             return plans;
+        }
+
+        /// <summary>1 target = chinh target do; nhieu target = vi tri node (diem neo ca nhom).</summary>
+        public static Vector3 ResolveGroupAnchorPosition(IReadOnlyList<Vector3> targetPositions, Vector3 nodePosition)
+        {
+            if (targetPositions == null || targetPositions.Count == 0) return nodePosition;
+            return targetPositions.Count > 1 ? nodePosition : targetPositions[0];
         }
 
         public static bool ResolveUsesProjectileFlightTiming(

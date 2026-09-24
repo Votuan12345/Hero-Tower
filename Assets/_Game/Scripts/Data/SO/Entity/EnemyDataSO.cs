@@ -121,6 +121,10 @@ namespace HeroTower.Entities
         public Vector3 rotation;
         public Vector3 localScale = Vector3.one;
 
+        [Tooltip("Gan VFX vao bowVfxAnchor cua EnemyEntity (BoneFollower bam bone Spine) thay vi vfxSlot - VFX bam theo tay/cung khi IK aim. " +
+                 "offset tinh theo anchor. Anchor chua gan = dung vfxSlot.")]
+        public bool attachToBowAnchor;
+
         [Min(0f)]
         [Tooltip("0 = khong tu tat (giu nguyen hanh vi cu). > 0 = tu SetActive(false) sau tung nay giay ke tu luc VFX duoc bat - dung cho VFX loop khong tu tat (VD: glow dau truong khi cast).")]
         public float autoStopDelay = 0f;

@@ -462,7 +462,7 @@ namespace HeroTower.Player
             {
                 var trapPosition = trap.transform.position;
 
-                await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Arc, forcedVariant: AttackVariant.B);
+                await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight, forcedVariant: AttackVariant.B);
 
                 await trap.PlayInteractVisualAsync(ct);
                 trap.Collect();

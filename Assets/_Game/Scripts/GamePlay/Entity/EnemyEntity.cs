@@ -17,6 +17,9 @@ namespace HeroTower.Entities
     {
         [Header("Attack VFX")]
         [SerializeField] private Transform vfxSlot;
+        [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
+                 "Dung cho EnemyAttackVFXConfig.attachToBowAnchor.")]
+        [SerializeField] private Transform bowVfxAnchor;
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
         
         [Header("Hit Reaction")]
@@ -428,7 +431,9 @@ namespace HeroTower.Entities
                 if (config?.vfxPrefab == null || _attackVfxInstances.ContainsKey(config))
                     continue;
 
-                var parent = vfxSlot != null ? vfxSlot : transform;
+                var parent = config.attachToBowAnchor && bowVfxAnchor != null
+                    ? bowVfxAnchor
+                    : vfxSlot != null ? vfxSlot : transform;
                 var instance = Instantiate(config.vfxPrefab, parent);
                 instance.transform.localPosition = config.offset;
                 instance.transform.localScale = config.localScale;

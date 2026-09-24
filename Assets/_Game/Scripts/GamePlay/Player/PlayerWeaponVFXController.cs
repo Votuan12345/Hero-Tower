@@ -10,13 +10,15 @@ namespace HeroTower.Player
     public class PlayerWeaponVFXController
     {
         private readonly Transform _vfxSlot;
+        private readonly Transform _bowVfxAnchor;
         private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
         private readonly Dictionary<WeaponAttackVFXEvent, ParticleSystem> _weaponVfxPs = new();
         private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
 
-        public PlayerWeaponVFXController(Transform vfxSlot)
+        public PlayerWeaponVFXController(Transform vfxSlot, Transform bowVfxAnchor = null)
         {
             _vfxSlot = vfxSlot;
+            _bowVfxAnchor = bowVfxAnchor;
         }
 
         public void SwapCombatVFX(WeaponDataSO weaponData)
@@ -70,7 +72,8 @@ namespace HeroTower.Player
             {
                 if (evt?.vfxPrefab == null || _weaponVfxInstances.ContainsKey(evt)) continue;
 
-                var go = UnityEngine.Object.Instantiate(evt.vfxPrefab, _vfxSlot);
+                var parent = evt.attachToBowAnchor && _bowVfxAnchor != null ? _bowVfxAnchor : _vfxSlot;
+                var go = UnityEngine.Object.Instantiate(evt.vfxPrefab, parent);
                 go.transform.localPosition = evt.offset;
                 go.transform.localRotation = Quaternion.Euler(evt.localRotation);
                 go.transform.localScale = evt.localScale;
