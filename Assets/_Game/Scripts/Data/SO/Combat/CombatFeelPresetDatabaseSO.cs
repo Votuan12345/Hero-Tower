@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
+using DG.Tweening;
 using HeroTower.Camera;
 using HeroTower.Shared;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace HeroTower.Core
@@ -9,6 +11,44 @@ namespace HeroTower.Core
     {
         Combo,
         DivineSword
+    }
+
+    public enum DeathLaunchMode
+    {
+        None,
+        Slide,
+        Jump,
+        Crush
+    }
+
+    [System.Serializable]
+    public class DeathLaunchSettings
+    {
+        [Tooltip("None = giữ knockback nảy về như cũ. Slide = trượt lùi. Jump = hất văng lên. Crush = ép dẹt tại chỗ rồi nảy về.")]
+        public DeathLaunchMode mode = DeathLaunchMode.None;
+
+        [ShowIf(nameof(IsMoveMode)), Min(0f), Tooltip("Quãng bị hất theo trục ngang, nhân với EnemyDataSO.deathLaunchMultiplier.")]
+        public float distance = 1.5f;
+
+        [ShowIf(nameof(IsJumpMode)), Min(0f), Tooltip("Độ cao cú hất, nhân với EnemyDataSO.deathLaunchMultiplier.")]
+        public float height = 1f;
+
+        [ShowIf(nameof(IsCrushMode)), Min(0.01f), Tooltip("Scale X lúc bị ép (1 = không đổi).")]
+        public float crushScaleX = 1.3f;
+
+        [ShowIf(nameof(IsCrushMode)), Min(0.01f), Tooltip("Scale Y lúc bị ép (1 = không đổi).")]
+        public float crushScaleY = 0.5f;
+
+        [ShowIf(nameof(HasLaunch)), Min(0.01f)]
+        public float duration = 0.35f;
+
+        [ShowIf(nameof(HasLaunch))]
+        public Ease ease = Ease.OutQuad;
+
+        public bool HasLaunch => mode != DeathLaunchMode.None;
+        private bool IsMoveMode => mode is DeathLaunchMode.Slide or DeathLaunchMode.Jump;
+        private bool IsJumpMode => mode == DeathLaunchMode.Jump;
+        private bool IsCrushMode => mode == DeathLaunchMode.Crush;
     }
 
     [System.Serializable]
@@ -24,6 +64,9 @@ namespace HeroTower.Core
 
         [Min(0f), Tooltip("0 = dùng thời lượng knockback mặc định của entity nhận đòn.")]
         public float knockbackDuration;
+
+        [Tooltip("Chỉ dùng cho đòn kết liễu (finisher). AttackHitEvent có overrideDeathLaunch sẽ thay thế giá trị này.")]
+        public DeathLaunchSettings deathLaunch = new();
     }
 
     [System.Serializable]

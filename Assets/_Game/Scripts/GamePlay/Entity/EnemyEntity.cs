@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
@@ -30,6 +31,11 @@ namespace HeroTower.Entities
         protected MapNode _nodeParent;
         protected int _power;
         protected EnemyDataSO _enemyData;
+
+        private const float CrushSquashRatio = 0.35f;
+        private Tween _crushTween;
+        private Vector3 _modelBaseScaleAbs;
+        private bool _hasModelBaseScale;
         public Vector3 PowerOrbSpawnPosition => transform.position;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
@@ -77,6 +83,7 @@ namespace HeroTower.Entities
             base.OnDisable();
             CancelHurtReaction();
             DisableVFX();
+            ResetCrushScale();
         }
 
         // ─── Combat ──────────────────────────────────────────────────────────────
@@ -202,6 +209,84 @@ namespace HeroTower.Entities
         }
 
         public void SetAnimationTimeScale(float scale) => _spineAnimator?.SetTimeScale(scale);
+
+        // Trả false khi không hất (mode None / multiplier 0) để caller fallback về PlayKnockback thường.
+        // Slide/Jump không trả model về chỗ cũ — BaseEntity.OnDisable reset localPosition khi pool tái sử dụng.
+        public bool TryPlayDeathLaunch(Vector3 awayFromWorldPosition, DeathLaunchSettings settings)
+        {
+            if (settings == null || !settings.HasLaunch || model == null) return false;
+
+            var multiplier = _enemyData != null ? _enemyData.deathLaunchMultiplier : 1f;
+            if (multiplier <= 0f) return false;
+
+            if (settings.mode == DeathLaunchMode.Crush)
+                return TryPlayCrush(settings, multiplier);
+
+            var distance = settings.distance * multiplier;
+            if (distance <= 0f) return false;
+
+            var side = transform.position.x >= awayFromWorldPosition.x ? 1f : -1f;
+            var endLocal = _initialModelLocalPosition + Vector3.right * (side * distance);
+
+            _knockbackTween?.Kill();
+            model.localPosition = _initialModelLocalPosition;
+
+            _knockbackTween = settings.mode == DeathLaunchMode.Jump
+                ? model.DOLocalJump(endLocal, settings.height * multiplier, 1, settings.duration)
+                : model.DOLocalMove(endLocal, settings.duration);
+
+            _knockbackTween
+                .SetEase(settings.ease)
+                .OnComplete(() => _knockbackTween = null);
+
+            return true;
+        }
+
+        // Ép dẹt rồi nảy về. Giữ dấu localScale.x vì SetFacing dùng dấu đó để lật mặt.
+        private bool TryPlayCrush(DeathLaunchSettings settings, float multiplier)
+        {
+            CacheModelBaseScale();
+
+            var scaleX = Mathf.LerpUnclamped(1f, settings.crushScaleX, multiplier);
+            var scaleY = Mathf.LerpUnclamped(1f, settings.crushScaleY, multiplier);
+            if (Mathf.Approximately(scaleX, 1f) && Mathf.Approximately(scaleY, 1f)) return false;
+
+            _knockbackTween?.Kill();
+            _crushTween?.Kill();
+            model.localPosition = _initialModelLocalPosition;
+
+            var sign = Mathf.Sign(model.localScale.x);
+            var baseScale = new Vector3(sign * _modelBaseScaleAbs.x, _modelBaseScaleAbs.y, _modelBaseScaleAbs.z);
+            var crushedScale = new Vector3(baseScale.x * scaleX, baseScale.y * scaleY, baseScale.z);
+            model.localScale = baseScale;
+
+            _crushTween = DOTween.Sequence()
+                .Append(model.DOScale(crushedScale, settings.duration * CrushSquashRatio).SetEase(settings.ease))
+                .Append(model.DOScale(baseScale, settings.duration * (1f - CrushSquashRatio)).SetEase(Ease.OutBack))
+                .OnComplete(() => _crushTween = null);
+
+            return true;
+        }
+
+        private void CacheModelBaseScale()
+        {
+            if (_hasModelBaseScale || model == null) return;
+
+            var s = model.localScale;
+            _modelBaseScaleAbs = new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+            _hasModelBaseScale = true;
+        }
+
+        private void ResetCrushScale()
+        {
+            _crushTween?.Kill();
+            _crushTween = null;
+
+            if (!_hasModelBaseScale || model == null) return;
+
+            var sign = Mathf.Sign(model.localScale.x);
+            model.localScale = new Vector3(sign * _modelBaseScaleAbs.x, _modelBaseScaleAbs.y, _modelBaseScaleAbs.z);
+        }
         
         public IReadOnlyList<AttackHitEvent> GetAttackHitEvents()
         {

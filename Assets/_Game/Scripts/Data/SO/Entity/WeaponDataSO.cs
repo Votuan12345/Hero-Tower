@@ -290,7 +290,13 @@ namespace HeroTower.Entities
         [Header("Feel")]
         [Tooltip("Combo = tự động lấy preset theo thứ tự hit (Hit1/Hit2/Hit3.../Finisher). Type khác = lấy preset riêng theo type, không phụ thuộc thứ tự.")]
         public CombatFeelSequenceType feelType = CombatFeelSequenceType.Combo;
-        
+
+        [Tooltip("Chỉ có tác dụng ở hit gây damage CUỐI của đòn player (killing hit). Bỏ trống = dùng finisherPreset.deathLaunch. Không dùng cho EnemyDataSO.")]
+        public bool overrideDeathLaunch;
+
+        [ShowIf(nameof(overrideDeathLaunch))]
+        public DeathLaunchSettings deathLaunch = new();
+
         [Header("Bow — Shot Mode")]
         public BowShotMode shotMode = BowShotMode.Single;
 
@@ -314,6 +320,14 @@ namespace HeroTower.Entities
 
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
+
+        public static DeathLaunchSettings ResolveDeathLaunch(AttackHitEvent hitEvent, CombatFeelPreset preset)
+        {
+            if (hitEvent != null && hitEvent.overrideDeathLaunch)
+                return hitEvent.deathLaunch;
+
+            return preset?.deathLaunch;
+        }
 
         private bool IsConvergingVolley => shotMode == BowShotMode.ConvergingVolley;
         private bool IsMultiShot => shotMode == BowShotMode.GroupPerEnemy || shotMode == BowShotMode.ConvergingVolley;

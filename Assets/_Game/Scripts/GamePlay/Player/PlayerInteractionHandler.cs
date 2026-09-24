@@ -811,7 +811,10 @@ namespace HeroTower.Player
                     Type = VibrationType.Light
                 });
 
-                enemy.PlayKnockback(_player.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
+                var playerPos = _player.transform.position;
+                if (remainingHitEvents - 1 > 0 ||
+                    !enemy.TryPlayDeathLaunch(playerPos, AttackHitEvent.ResolveDeathLaunch(hitEvent, preset)))
+                    enemy.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
 
                 remainingHitEvents--;
 

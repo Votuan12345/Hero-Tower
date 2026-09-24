@@ -16,6 +16,10 @@ namespace HeroTower.Entities
         [Min(1)]
         public int power = 1;
 
+        [Min(0f)]
+        [Tooltip("Hệ số lực hất khi chết (finisher deathLaunch). 0 = không bị hất (VD Bomber, Boss).")]
+        public float deathLaunchMultiplier = 1f;
+
         [Header("Addressables")]
         [Tooltip("Runtime prefab loaded through Addressables for enemy/boss entities.")]
         public AssetReferenceGameObject addressablePrefab;
