@@ -132,7 +132,7 @@ namespace HeroTower.Entities
 
             this.radius = radius;
 
-            if (powerText != null) powerText.SetText(damage);
+            if (powerText != null) powerText.SetText(ZString.Concat("-", damage));
             DetonateAsync(radius, damage, delaySeconds, onResolved, _bombCts.Token).Forget();
         }
 
