@@ -31,6 +31,8 @@ namespace HeroTower.Player
         public readonly ArrowIconTranform FlyArrowTransform;
         public readonly bool AimEnabled;
         public readonly Vector3 AimPosition;
+        /// <summary>Co gia tri = ngam co dinh theo goc nay (do), khong theo target.</summary>
+        public readonly float? FixedAimAngle;
 
         public bool HasHit => HitEvent != null;
 
@@ -42,7 +44,8 @@ namespace HeroTower.Player
             ArrowIconTranform idleArrowTransform,
             ArrowIconTranform flyArrowTransform,
             bool aimEnabled,
-            Vector3 aimPosition)
+            Vector3 aimPosition,
+            float? fixedAimAngle)
         {
             HitEvent = hitEvent;
             Shots = shots;
@@ -52,6 +55,7 @@ namespace HeroTower.Player
             FlyArrowTransform = flyArrowTransform;
             AimEnabled = aimEnabled;
             AimPosition = aimPosition;
+            FixedAimAngle = fixedAimAngle;
         }
     }
 
@@ -109,7 +113,8 @@ namespace HeroTower.Player
 
                 plans[i] = new BowStepShotPlan(
                     hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform,
-                    aimEnabled: step != null && !step.disableAim, aimPosition);
+                    aimEnabled: step != null && !step.disableAim, aimPosition,
+                    fixedAimAngle: step != null && step.disableAim && step.fixedAim ? step.fixedAimAngle : null);
             }
 
             return plans;

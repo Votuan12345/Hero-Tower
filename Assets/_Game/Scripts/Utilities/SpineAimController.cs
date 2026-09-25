@@ -31,13 +31,26 @@ namespace Game.Core
         [SerializeField, Range(0f, 89f)] private float maxUpAngle = 55f;
         [SerializeField, Range(0f, 89f)] private float maxDownAngle = 50f;
 
+        [Header("Gizmo (chon object de xem)")]
+        [SerializeField] private bool drawAngleGizmos = true;
+        [SerializeField, Min(1f)] private float gizmoAngleStep = 15f;
+        [SerializeField, Min(0.1f)] private float gizmoLength = 3f;
+        [Tooltip("Ve them 1 tia mau vang tai goc nay (VD de so voi fixedAimAngle cua step).")]
+        [SerializeField, Range(-89f, 89f)] private float gizmoPreviewAngle = 55f;
+
+        private const float FixedAimDistance = 10f;
+
         private Skeleton _cachedSkeleton;
+        private IkConstraint _aimConstraint;
         private Bone _aimTargetBone;
         private Bone _aimOriginBone;
         private Bone _aimMuzzleBone;
         private bool _hasLoggedMissing;
 
         private bool _isAiming;
+        private bool _isSuppressed;
+        private bool _isFixedAngle;
+        private float _fixedAngleDeg;
         private Vector3 _aimWorldPosition;
 
         public bool IsAiming => _isAiming;
@@ -65,15 +78,41 @@ namespace Game.Core
         {
             _aimWorldPosition = worldAimPosition;
             _isAiming = true;
+            _isFixedAngle = false;
+            _isSuppressed = false;
         }
 
         /// <summary>
-        /// Ngung aim va tra AimTarget ve setup pose. Bat buoc: animation khong key AimTarget nen Spine khong tu reset,
-        /// clip co IK mix > 0 (VD mua ten) se van ngam vao vi tri cu neu khong reset.
+        /// Aim co dinh: mui ten huong theo angleDeg so voi phuong ngang (duong = ngang len), khong phu thuoc target
+        /// va khong bi clamp boi maxUp/maxDown (VD mua ten).
+        /// </summary>
+        public void BeginFixedAngleAim(float angleDeg)
+        {
+            _fixedAngleDeg = Mathf.Clamp(angleDeg, -89f, 89f);
+            _isAiming = true;
+            _isFixedAngle = true;
+            _isSuppressed = false;
+        }
+
+        /// <summary>
+        /// Tat han IK aim: moi frame ep mix = 0 (ghi de key mix cua clip) -> pose dung animation goc.
+        /// Dung cho step khong aim (VD mua ten). Goi EndAim() de tra quyen mix lai cho animation.
+        /// </summary>
+        public void SuppressAim()
+        {
+            EndAim();
+            _isSuppressed = true;
+        }
+
+        /// <summary>
+        /// Ve mac dinh: khong aim, khong ep mix, AimTarget ve setup pose. Bat buoc reset: animation khong key AimTarget
+        /// nen Spine khong tu reset, clip co IK mix > 0 se van ngam vao vi tri cu.
         /// </summary>
         public void EndAim()
         {
             _isAiming = false;
+            _isFixedAngle = false;
+            _isSuppressed = false;
 
             if (TryResolveBones())
                 _aimTargetBone.SetToSetupPose();
@@ -81,10 +120,17 @@ namespace Game.Core
 
         private void HandleUpdateLocal(ISkeletonAnimation animated)
         {
+            if (_isSuppressed)
+            {
+                // Chay sau khi animation da apply mix, truoc khi IK tinh -> ghi de duoc key cua clip.
+                if (TryResolveBones())
+                    _aimConstraint.Mix = 0f;
+                return;
+            }
+
             if (!_isAiming || !TryResolveBones()) return;
 
             var skeleton = _cachedSkeleton;
-            var target = skeletonAnimation.transform.InverseTransformPoint(_aimWorldPosition);
 
             // Tinh trong khong gian "da chuan hoa huong": nhan x voi forwardSign, y voi verticalSign de huong nhin luon la +X.
             var forwardSign = (setupFacesRight ? 1f : -1f) * Mathf.Sign(skeleton.ScaleX);
@@ -93,27 +139,41 @@ namespace Game.Core
             // World transform cua bone la cua frame truoc (UpdateLocal chay truoc UpdateWorldTransform) - lech 1 frame chap nhan duoc.
             var originX = _aimOriginBone.WorldX;
             var originY = _aimOriginBone.WorldY;
-            var toTarget = new Vector2((target.x - originX) * forwardSign, (target.y - originY) * verticalSign);
-
-            var distance = toTarget.magnitude;
-            if (distance < 0.0001f) return;
-
-            var targetAngle = Mathf.Atan2(toTarget.y, toTarget.x);
             ResolveMuzzleOffset(forwardSign, verticalSign, out var muzzleAngle, out var muzzleLocal);
 
-            // Goc xoay bone IK (theta) sao cho duong thang mui ten di qua target:
-            // mui ten o vi tri R(theta)*muzzleLocal, huong theta + muzzleAngle
-            // => sin(targetAngle - theta - muzzleAngle) = k / distance.
-            var k = Mathf.Cos(muzzleAngle) * muzzleLocal.y - Mathf.Sin(muzzleAngle) * muzzleLocal.x;
-            var ratio = k / distance;
-            var theta = Mathf.Abs(ratio) < 0.99f
-                ? targetAngle - muzzleAngle - Mathf.Asin(ratio)
-                : targetAngle - muzzleAngle; // target qua gan: chi can mui ten song song huong toi target
+            float theta;
+            float distance;
 
-            // Clamp theo huong mui ten thuc te.
-            var arrowAngleDeg = Mathf.DeltaAngle(0f, (theta + muzzleAngle) * Mathf.Rad2Deg);
-            arrowAngleDeg = Mathf.Clamp(arrowAngleDeg, -maxDownAngle, maxUpAngle);
-            theta = arrowAngleDeg * Mathf.Deg2Rad - muzzleAngle;
+            if (_isFixedAngle)
+            {
+                // IK 1 bone chi can huong, khoang cach bat ky > 0.
+                distance = FixedAimDistance;
+                theta = _fixedAngleDeg * Mathf.Deg2Rad - muzzleAngle;
+            }
+            else
+            {
+                var target = skeletonAnimation.transform.InverseTransformPoint(_aimWorldPosition);
+                var toTarget = new Vector2((target.x - originX) * forwardSign, (target.y - originY) * verticalSign);
+
+                distance = toTarget.magnitude;
+                if (distance < 0.0001f) return;
+
+                var targetAngle = Mathf.Atan2(toTarget.y, toTarget.x);
+
+                // Goc xoay bone IK (theta) sao cho duong thang mui ten di qua target:
+                // mui ten o vi tri R(theta)*muzzleLocal, huong theta + muzzleAngle
+                // => sin(targetAngle - theta - muzzleAngle) = k / distance.
+                var k = Mathf.Cos(muzzleAngle) * muzzleLocal.y - Mathf.Sin(muzzleAngle) * muzzleLocal.x;
+                var ratio = k / distance;
+                theta = Mathf.Abs(ratio) < 0.99f
+                    ? targetAngle - muzzleAngle - Mathf.Asin(ratio)
+                    : targetAngle - muzzleAngle; // target qua gan: chi can mui ten song song huong toi target
+
+                // Clamp theo huong mui ten thuc te.
+                var arrowAngleDeg = Mathf.DeltaAngle(0f, (theta + muzzleAngle) * Mathf.Rad2Deg);
+                arrowAngleDeg = Mathf.Clamp(arrowAngleDeg, -maxDownAngle, maxUpAngle);
+                theta = arrowAngleDeg * Mathf.Deg2Rad - muzzleAngle;
+            }
 
             var aimX = originX + Mathf.Cos(theta) * distance * forwardSign;
             var aimY = originY + Mathf.Sin(theta) * distance * verticalSign;
@@ -157,6 +217,46 @@ namespace Game.Core
             muzzleLocal = new Vector2(cos * offset.x - sin * offset.y, sin * offset.x + cos * offset.y);
         }
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Ve tia huong mui ten theo cac goc chan (cung he quy chieu voi clamp/fixedAimAngle), goc tai muzzle bone
+        /// (khong co thi bone IK). 0 do = trang, gioi han maxUp/maxDown = do, gizmoPreviewAngle = vang.
+        /// </summary>
+        private void OnDrawGizmosSelected()
+        {
+            if (!drawAngleGizmos || skeletonAnimation == null || !TryResolveBones()) return;
+
+            var skeleton = _cachedSkeleton;
+            var bone = _aimMuzzleBone ?? _aimOriginBone;
+            var skeletonTransform = skeletonAnimation.transform;
+            var origin = skeletonTransform.TransformPoint(bone.WorldX, bone.WorldY, 0f);
+
+            var forwardSign = (setupFacesRight ? 1f : -1f) * Mathf.Sign(skeleton.ScaleX);
+            var verticalSign = Mathf.Sign(skeleton.ScaleY);
+
+            void DrawRay(float angleDeg, Color color, float lengthScale)
+            {
+                var rad = angleDeg * Mathf.Deg2Rad;
+                var local = new Vector3(Mathf.Cos(rad) * forwardSign, Mathf.Sin(rad) * verticalSign, 0f);
+                var dir = skeletonTransform.TransformVector(local).normalized;
+                var end = origin + dir * gizmoLength * lengthScale;
+
+                Gizmos.color = color;
+                Gizmos.DrawLine(origin, end);
+                UnityEditor.Handles.color = color;
+                UnityEditor.Handles.Label(end, $"{angleDeg:0}°");
+            }
+
+            var start = Mathf.Ceil(-maxDownAngle / gizmoAngleStep) * gizmoAngleStep;
+            for (var angle = start; angle <= maxUpAngle; angle += gizmoAngleStep)
+                DrawRay(angle, Mathf.Approximately(angle, 0f) ? Color.white : new Color(1f, 1f, 1f, 0.35f), 0.85f);
+
+            DrawRay(maxUpAngle, Color.red, 1f);
+            DrawRay(-maxDownAngle, Color.red, 1f);
+            DrawRay(gizmoPreviewAngle, Color.yellow, 1.1f);
+        }
+#endif
+
         /// <summary>Tim theo ten constraint, khong co thi tim constraint co bone target trung ten (rig dat ten constraint khong thong nhat).</summary>
         private static IkConstraint FindAimConstraint(Skeleton skeleton, string name)
         {
@@ -183,6 +283,7 @@ namespace Game.Core
                 return _aimTargetBone != null && _aimOriginBone != null;
 
             _cachedSkeleton = skeleton;
+            _aimConstraint = null;
             _aimTargetBone = null;
             _aimOriginBone = null;
             _aimMuzzleBone = null;
@@ -190,6 +291,7 @@ namespace Game.Core
             var constraint = FindAimConstraint(skeleton, aimIkConstraintName);
             if (constraint != null && constraint.Bones.Count > 0)
             {
+                _aimConstraint = constraint;
                 _aimTargetBone = constraint.Target;
                 _aimOriginBone = constraint.Bones.Items[0];
             }

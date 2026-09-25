@@ -17,6 +17,23 @@ namespace HeroTower.Player
         [Tooltip("Độ cao đỉnh vòng cung (world units). 0 = bay thẳng như cũ.")]
         [SerializeField] private float arcHeight = 1.2f;
 
+        [Header("Point Blank")]
+        [Tooltip("Khoảng cách (theo hướng nhìn) từ điểm thả tên tới target nhỏ hơn giá trị này = quá sát, " +
+                 "bỏ qua đường bay và hit ngay (tránh mũi tên quay đầu bay ngược). 0 = chỉ khi target nằm sau điểm thả.")]
+        [SerializeField, Min(0f)] private float pointBlankDistance = 0.3f;
+
+        /// <summary>
+        /// Gọi sau khi mũi tên đã đặt tại điểm thả. Hướng nhìn = từ gốc người bắn tới target (người bắn đã FaceTarget).
+        /// </summary>
+        public bool IsPointBlank(Vector3 shooterPosition, Vector3 targetPos)
+        {
+            var facing = targetPos.x - shooterPosition.x;
+            if (Mathf.Abs(facing) < 0.0001f) return true;
+
+            var forwardGap = (targetPos.x - transform.position.x) * Mathf.Sign(facing);
+            return forwardGap < pointBlankDistance;
+        }
+
         // ─── Public API ──────────────────────────────────────────────────────────
         [Button]
         public async UniTask FlyToAsync(
@@ -26,7 +43,8 @@ namespace HeroTower.Player
             CancellationToken ct,
             System.Action callback = null,
             bool ignoreTargetHeightOnStraightFlight = false,
-            float lateralOffset = 0f)
+            float lateralOffset = 0f,
+            bool keepLateralOffsetParallel = false)
         {
             StopTween();
 
@@ -34,8 +52,16 @@ namespace HeroTower.Player
             ApplyParentFlipCompensation();
 
             if (lateralOffset != 0f)
+            {
+                var beforeOffset = transform.position;
                 ApplyLateralOffset(lateralOffset);
-            
+
+                // Dich ca diem dich theo cung do lech -> cac mui trong loat bay song song, khong chum ve 1 diem.
+                // Nhanh ignoreTargetHeight von da song song (bay theo goc tha) nen khong can.
+                if (keepLateralOffsetParallel && !(type == ProjectileTrajectoryType.Straight && ignoreTargetHeightOnStraightFlight))
+                    targetPos += transform.position - beforeOffset;
+            }
+
             Vector3 startPos = transform.position;
             Quaternion startRot = transform.rotation;
 

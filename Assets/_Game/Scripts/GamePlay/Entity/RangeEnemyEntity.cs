@@ -377,19 +377,27 @@ namespace HeroTower.Entities
                 moveArrow.transform.position = idleArrow.transform.position;
                 moveArrow.transform.rotation = idleArrow.transform.rotation;
 
-                projectile.gameObject.SetActive(true);
-
-                try
-                {
-                    await projectile.FlyToAsync(
-                        targetPosition,
-                        _rangeData.trajectoryType,
-                        _rangeData.projectileFlightDurationOverride,
-                        ct);
-                }
-                finally
+                // Qua sat: bo duong bay, hit ngay luc tha (tranh mui ten quay dau bay nguoc).
+                if (projectile.IsPointBlank(transform.position, targetPosition))
                 {
                     pool.Release(projectile);
+                }
+                else
+                {
+                    projectile.gameObject.SetActive(true);
+
+                    try
+                    {
+                        await projectile.FlyToAsync(
+                            targetPosition,
+                            _rangeData.trajectoryType,
+                            _rangeData.projectileFlightDurationOverride,
+                            ct);
+                    }
+                    finally
+                    {
+                        pool.Release(projectile);
+                    }
                 }
             }
 

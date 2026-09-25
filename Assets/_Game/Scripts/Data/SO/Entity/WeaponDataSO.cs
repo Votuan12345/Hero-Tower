@@ -190,6 +190,19 @@ namespace HeroTower.Entities
         [Tooltip("Tắt IK aim cho step này (VD: mưa tên). Tắt = mũi tên bay theo góc thả như cũ, không bay thẳng tới target.")]
         public bool disableAim;
 
+        [ShowIf(nameof(disableAim))]
+        [FormerlySerializedAs("fixedMaxUpAim")]
+        [Tooltip("Vẫn bật IK nhưng ngắm cố định theo fixedAimAngle, không theo target. " +
+                 "Mũi tên vẫn bay theo góc thả như disableAim. Dùng cho mưa tên.")]
+        public bool fixedAim;
+
+        [ShowIf(nameof(ShowFixedAimAngle))]
+        [Range(-89f, 89f)]
+        [Tooltip("Góc hướng mũi tên so với phương ngang (độ). Dương = ngẩng lên. Xem gizmo góc trên SpineAimController.")]
+        public float fixedAimAngle = 55f;
+
+        private bool ShowFixedAimAngle => disableAim && fixedAim;
+
         [Tooltip("Để trống = dùng flyArrowPrefab của sequence/weapon.")]
         public ArrowProjectile flyArrowPrefabOverride;
         
