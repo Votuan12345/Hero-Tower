@@ -22,6 +22,7 @@ namespace HeroTower.Player
         [SerializeField] private PathType pathType = PathType.Linear;
         [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 1.5f;
         [SerializeField, Min(0f)] private float normalMovePreviewDelay = 0.25f;
+        [SerializeField, Min(0f)] private float minMovePathLength = 0.05f;
 
         [Header("References")]
         [SerializeField] private PlayerController player;
@@ -225,7 +226,6 @@ namespace HeroTower.Player
                 OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
-
             //float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
             float effectiveMovementDuration = GetMoveDurationForPath(nodePath);
             GameLogger.Log("Current Move Duration: " + effectiveMovementDuration);
@@ -534,8 +534,10 @@ namespace HeroTower.Player
             player.ClearHoverFromMovement();
             player.StateMachine.ChangeState(player.StateMachine.MovingState);
             
+            // Đứng sát/trùng đích (vd. bấm lại cổng teleport đang đứng) → snap luôn, không chạy tween
+            var snapDistance = Mathf.Max(PathPointEpsilon, minMovePathLength);
             var sqrDistance = (transform.position - targetPosition).sqrMagnitude;
-            if (sqrDistance <= PathPointEpsilon * PathPointEpsilon)
+            if (sqrDistance <= snapDistance * snapDistance)
             {
                 transform.position = targetPosition;
                 _lastPosition = targetPosition;

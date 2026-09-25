@@ -163,8 +163,6 @@ namespace HeroTower.Player
 
                 ct.ThrowIfCancellationRequested();
 
-                ct.ThrowIfCancellationRequested();
-
                 if (motion.mode == WeaponAttackMotionMode.Stop)
                 {
                     await PlayStopMotionAsync(motion.stopDuration, ct);
