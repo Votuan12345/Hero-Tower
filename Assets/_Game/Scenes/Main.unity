@@ -18971,6 +18971,7 @@ MonoBehaviour:
   player: {fileID: 402507594}
   hintPathVisualizer: {fileID: 808260465}
   divineSwordTargeting: {fileID: 939218057}
+  divineSwordImpactVibration: 2
 --- !u!114 &808260465
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21007,12 +21008,14 @@ MonoBehaviour:
   flyOffsetY: 3
   fallOffsetY: -4.25
   swordFlyDuration: 0.2
-  swordFallDuration: 0.5
-  delayBeforeFade: 0.15
+  swordHangDuration: 0.05
+  swordFallDuration: 0.3
+  swordFallEase: 20
+  delayBeforeFade: 0.25
   fadeSwordDuration: 0.2
   vfxSwordDuration: 1
   vfxGroundDuration: 3
-  vfxGroundDelay: 0.2
+  vfxGroundDelay: 0
 --- !u!1 &942857356
 GameObject:
   m_ObjectHideFlags: 0

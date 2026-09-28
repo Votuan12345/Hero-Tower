@@ -19,12 +19,16 @@ namespace HeroTower.Booster
         [SerializeField] private float flyOffsetY = 2.5f;
         [SerializeField] private float fallOffsetY = -4.25f;
         [SerializeField] private float swordFlyDuration = 0.2f;
-        [SerializeField] private float swordFallDuration = 0.5f;
-        [SerializeField] private float delayBeforeFade = 0.15f;
+        [Tooltip("Thời gian kiếm lơ lửng ở đỉnh trước khi rơi (anticipation).")]
+        [SerializeField, Min(0f)] private float swordHangDuration = 0.1f;
+        [SerializeField] private float swordFallDuration = 0.2f;
+        [SerializeField] private Ease swordFallEase = Ease.InExpo;
+        [Tooltip("Thời gian kiếm cắm trên đất trước khi mờ dần.")]
+        [SerializeField] private float delayBeforeFade = 0.35f;
         [SerializeField] private float fadeSwordDuration = 0.2f;
         [SerializeField] private float vfxSwordDuration = 1f;
         [SerializeField] private float vfxGroundDuration = 3f;
-        [SerializeField] private float vfxGroundDelay = 0.2f;
+        [SerializeField] private float vfxGroundDelay = 0f;
         
         private Tween _moveTween;
         private Tween _swordTween;
@@ -120,16 +124,19 @@ namespace HeroTower.Booster
                 .SetEase(Ease.OutQuad);
 
             await _swordTween.ToUniTask(cancellationToken: token);
-            
+
             _swordTween?.Kill();
-            
+
+            if (swordHangDuration > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(swordHangDuration), cancellationToken: token);
+
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSwordBooster);
             
             var worldPos = targetNode.transform.position;
             Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
             
             _swordTween = swordModel.DOLocalMoveY(localPos.y + fallOffsetY, swordFallDuration)
-                            .SetEase(Ease.InCirc);
+                            .SetEase(swordFallEase);
                             
             await _swordTween.ToUniTask(cancellationToken: token);
         }
@@ -167,10 +174,11 @@ namespace HeroTower.Booster
 
         public async UniTask PlayerGroundVfxAsync(CancellationToken token)
         {
-            await UniTask.Delay(System.TimeSpan.FromSeconds(vfxGroundDelay), cancellationToken: token);
+            if (vfxGroundDelay > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(vfxGroundDelay), cancellationToken: token);
             vfxGround.SetActive(true);
             await  UniTask.Delay(System.TimeSpan.FromSeconds(vfxGroundDuration), cancellationToken: token);
-            vfxSword.SetActive(false);
+            vfxGround.SetActive(false);
         }
 
         private void ResetColorModel()

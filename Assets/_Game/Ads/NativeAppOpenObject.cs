@@ -1,4 +1,5 @@
 using AppsFlyerSDK;
+using Firebase.Analytics;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -134,17 +135,22 @@ public sealed class NativeAppOpenObject : MonoBehaviour
 
         var additionalParams = new Dictionary<string, string>
     {
-        { AdRevenueScheme.AD_TYPE, "AppOpen" }
+        { AdRevenueScheme.AD_TYPE, "native" }
     };
 
-        var revenueData = new AFAdRevenueData(
-            "admob",
-            MediationNetwork.GoogleAdMob,
-            data.CountryCode,
-            data.Revenue
-        );
+        var revenueData = new AFAdRevenueData("admob", MediationNetwork.GoogleAdMob, data.CurrencyCode, data.Revenue);
 
         AppsFlyer.logAdRevenue(revenueData, additionalParams);
+
+        // Firebase
+        Firebase.Analytics.Parameter[] adParameters =
+       {
+            new Firebase.Analytics.Parameter("ad_source", "admob"),
+            new Firebase.Analytics.Parameter("ad_format", "native"),
+            new Firebase.Analytics.Parameter("currency", data.CurrencyCode),
+            new Firebase.Analytics.Parameter("value", data.Revenue)
+        };
+        FirebaseAnalytics.LogEvent("ad_impression", adParameters);
     }
 
     public void OnNativeAppOpenClick(string message) => Debug.Log($"[NativeAppOpen] [{_adId}] Clicked: {message}");

@@ -20,6 +20,7 @@ public class BoosterManager : Singleton<BoosterManager>
     [SerializeField] private PlayerController player;
     [SerializeField] private HintPathVisualizer hintPathVisualizer;
     [SerializeField] private DivineSwordTargeting divineSwordTargeting;
+    [SerializeField] private VibrationType divineSwordImpactVibration = VibrationType.Medium;
 
     // ─── Runtime flags ───────────────────────────────────────────────────────
     public bool IsGodBlessingActive { get; private set; }
@@ -411,7 +412,9 @@ public class BoosterManager : Singleton<BoosterManager>
             if (divineSwordTargeting != null)
                 await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
 
-            GameManager.Instance.PlayShake(CameraShakeType.Skill);
+            // ─── Impact ───
+            var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
+                .GetSpecialPreset(CombatFeelSequenceType.DivineSword);
 
             if (divineSwordTargeting != null)
             {
@@ -419,7 +422,32 @@ public class BoosterManager : Singleton<BoosterManager>
                 divineSwordTargeting.PlayDisableSwordAsync(token).Forget();
                 divineSwordTargeting.PlayerGroundVfxAsync(token).Forget();
             }
-            
+
+            var shakeType = preset != null && preset.shakeType != CameraShakeType.None
+                ? preset.shakeType
+                : CameraShakeType.Skill;
+            GameManager.Instance.PlayShake(shakeType);
+
+            EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
+            {
+                Type = divineSwordImpactVibration
+            });
+
+            foreach (var enemy in enemies)
+                enemy?.PlayHitFeedbackAsync(token).Forget();
+
+            if (preset != null && preset.hitStopDuration > 0f)
+                await PlayDivineSwordHitStopAsync(enemies, preset.hitStopDuration, token);
+
+            var launchSource = player.transform.position;
+            foreach (var enemy in enemies)
+            {
+                if (enemy == null) continue;
+                if (enemy.TryPlayDeathLaunch(launchSource, preset?.deathLaunch)) continue;
+                if (preset != null)
+                    enemy.PlayKnockback(launchSource, preset.knockbackDistance, preset.knockbackDuration);
+            }
+
             var dieTasks = new List<UniTask>(enemies.Count);
             foreach (var enemy in enemies)
                 if (enemy != null && enemy.IsActive)
@@ -462,6 +490,19 @@ public class BoosterManager : Singleton<BoosterManager>
             if (shouldEnablePlayerInput)
                 player.SetInputEnabled(true);
         }
+    }
+
+    private static UniTask PlayDivineSwordHitStopAsync(List<EnemyEntity> enemies, float duration, CancellationToken token)
+    {
+        var freezeActions = new List<Action<float>>();
+        foreach (var enemy in enemies)
+        {
+            if (enemy == null) continue;
+            freezeActions.Add(enemy.SetAnimationTimeScale);
+            freezeActions.Add(scale => enemy.SetActiveVfxPaused(scale <= 0f));
+        }
+
+        return HitStopUtility.PlayAsync(duration, token, freezeActions.ToArray());
     }
 
     public void CancelDivineSword()
