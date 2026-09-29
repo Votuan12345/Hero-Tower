@@ -187,6 +187,22 @@ namespace HeroTower.Entities
         public WeaponAttackMotion motion = new();
 
         [Header("Bow — Step Override")]
+        [Tooltip("Tắt IK aim cho step này (VD: mưa tên). Tắt = mũi tên bay theo góc thả như cũ, không bay thẳng tới target.")]
+        public bool disableAim;
+
+        [ShowIf(nameof(disableAim))]
+        [FormerlySerializedAs("fixedMaxUpAim")]
+        [Tooltip("Vẫn bật IK nhưng ngắm cố định theo fixedAimAngle, không theo target. " +
+                 "Mũi tên vẫn bay theo góc thả như disableAim. Dùng cho mưa tên.")]
+        public bool fixedAim;
+
+        [ShowIf(nameof(ShowFixedAimAngle))]
+        [Range(-89f, 89f)]
+        [Tooltip("Góc hướng mũi tên so với phương ngang (độ). Dương = ngẩng lên. Xem gizmo góc trên SpineAimController.")]
+        public float fixedAimAngle = 55f;
+
+        private bool ShowFixedAimAngle => disableAim && fixedAim;
+
         [Tooltip("Để trống = dùng flyArrowPrefab của sequence/weapon.")]
         public ArrowProjectile flyArrowPrefabOverride;
         
@@ -290,7 +306,13 @@ namespace HeroTower.Entities
         [Header("Feel")]
         [Tooltip("Combo = tự động lấy preset theo thứ tự hit (Hit1/Hit2/Hit3.../Finisher). Type khác = lấy preset riêng theo type, không phụ thuộc thứ tự.")]
         public CombatFeelSequenceType feelType = CombatFeelSequenceType.Combo;
-        
+
+        [Tooltip("Chỉ có tác dụng ở hit gây damage CUỐI của đòn player (killing hit). Bỏ trống = dùng finisherPreset.deathLaunch. Không dùng cho EnemyDataSO.")]
+        public bool overrideDeathLaunch;
+
+        [ShowIf(nameof(overrideDeathLaunch))]
+        public DeathLaunchSettings deathLaunch = new();
+
         [Header("Bow — Shot Mode")]
         public BowShotMode shotMode = BowShotMode.Single;
 
@@ -315,6 +337,14 @@ namespace HeroTower.Entities
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
 
+        public static DeathLaunchSettings ResolveDeathLaunch(AttackHitEvent hitEvent, CombatFeelPreset preset)
+        {
+            if (hitEvent != null && hitEvent.overrideDeathLaunch)
+                return hitEvent.deathLaunch;
+
+            return preset?.deathLaunch;
+        }
+
         private bool IsConvergingVolley => shotMode == BowShotMode.ConvergingVolley;
         private bool IsMultiShot => shotMode == BowShotMode.GroupPerEnemy || shotMode == BowShotMode.ConvergingVolley;
     }
@@ -327,6 +357,10 @@ namespace HeroTower.Entities
         public float delay;
         public Vector3 localRotation;
         public Vector3 localScale = Vector3.one;
+
+        [Tooltip("Gắn VFX vào bowVfxAnchor (BoneFollower bám bone Spine) thay vì vfxSlot — VFX bám theo tay/cung khi IK aim. " +
+                 "offset tính theo anchor. Anchor chưa gán = dùng vfxSlot.")]
+        public bool attachToBowAnchor;
 
         [Tooltip("Tắt VFX khi animation step hiện tại kết thúc. Hữu ích cho Trail/Beam/Loop VFX.")]
         public bool disableOnStepEnd;

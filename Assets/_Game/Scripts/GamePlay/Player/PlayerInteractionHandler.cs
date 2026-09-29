@@ -462,7 +462,7 @@ namespace HeroTower.Player
             {
                 var trapPosition = trap.transform.position;
 
-                await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Arc, forcedVariant: AttackVariant.B);
+                await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight, forcedVariant: AttackVariant.B);
 
                 await trap.PlayInteractVisualAsync(ct);
                 trap.Collect();
@@ -811,7 +811,10 @@ namespace HeroTower.Player
                     Type = VibrationType.Light
                 });
 
-                enemy.PlayKnockback(_player.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
+                var playerPos = _player.transform.position;
+                if (remainingHitEvents - 1 > 0 ||
+                    !enemy.TryPlayDeathLaunch(playerPos, AttackHitEvent.ResolveDeathLaunch(hitEvent, preset)))
+                    enemy.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
 
                 remainingHitEvents--;
 

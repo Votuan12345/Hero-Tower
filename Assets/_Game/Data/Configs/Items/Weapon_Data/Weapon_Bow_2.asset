@@ -22,55 +22,106 @@ MonoBehaviour:
       - delay: 1.3
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.45
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.7
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.85
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 2.05
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
           type: 3}
-        offset: {x: -0.536, y: 1.6, z: 0}
+        offset: {x: 0, y: 0, z: 0}
         delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 1
         disableOnStepEnd: 0
         autoDisableAfter: 0.6
       - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
@@ -79,6 +130,7 @@ MonoBehaviour:
         delay: 0.85
         localRotation: {x: 0, y: 125, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 1
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 5796925174081353661, guid: e867dabafcd8f0f41b4629229fefa36c,
@@ -87,6 +139,7 @@ MonoBehaviour:
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 3, y: 3, z: 3}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 1
       worldTargetVfxEvents:
@@ -119,6 +172,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 1
+      fixedAim: 1
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 1
       projectileFlightTiming: 0
@@ -141,19 +197,30 @@ MonoBehaviour:
       - delay: 0
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 1
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
           type: 3}
-        offset: {x: -0.826, y: 1.344, z: 0}
+        offset: {x: 0, y: 0, z: 0}
         delay: 0.45
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 1
         disableOnStepEnd: 0
         autoDisableAfter: 0.6
       - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
@@ -162,6 +229,7 @@ MonoBehaviour:
         delay: 0.85
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 1
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 5796925174081353661, guid: e867dabafcd8f0f41b4629229fefa36c,
@@ -170,6 +238,7 @@ MonoBehaviour:
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 3, y: 3, z: 3}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 1
       worldTargetVfxEvents: []
@@ -188,6 +257,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -210,55 +282,106 @@ MonoBehaviour:
       - delay: 1.3
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.45
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.7
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 1.85
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       - delay: 2.05
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
           type: 3}
-        offset: {x: -0.536, y: 1.6, z: 0}
+        offset: {x: 0, y: 0, z: 0}
         delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 1
         disableOnStepEnd: 0
         autoDisableAfter: 0.6
       - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
@@ -267,6 +390,7 @@ MonoBehaviour:
         delay: 0.85
         localRotation: {x: 0, y: 125, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 1
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 5796925174081353661, guid: e867dabafcd8f0f41b4629229fefa36c,
@@ -275,6 +399,7 @@ MonoBehaviour:
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 3, y: 3, z: 3}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 1
       worldTargetVfxEvents:
@@ -307,6 +432,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 1
+      fixedAim: 1
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 1
       projectileFlightTiming: 0
@@ -325,19 +453,30 @@ MonoBehaviour:
       - delay: 0
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 0
         multiShotCount: 3
         multiShotDurationSpread: 0.3
         multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
           type: 3}
-        offset: {x: -1.275, y: 2.603, z: 0}
+        offset: {x: 0, y: 0, z: 0}
         delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 1
         disableOnStepEnd: 0
         autoDisableAfter: 0.4
       - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
@@ -346,6 +485,7 @@ MonoBehaviour:
         delay: 0.76
         localRotation: {x: 0, y: 125, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 1
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 5796925174081353661, guid: e867dabafcd8f0f41b4629229fefa36c,
@@ -354,6 +494,7 @@ MonoBehaviour:
         delay: 0.3
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 3, y: 3, z: 3}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0.7
       worldTargetVfxEvents: []
@@ -372,17 +513,20 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 1
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
       overrideArrowTransform: 1
       idleArrowTransformOverride:
-        localPosition: {x: 2.55, y: 0.297, z: 0}
-        localRotation: {x: 0, y: 0, z: 8.6}
+        localPosition: {x: 3.77, y: -0.2, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
       flyArrowTransformOverride:
-        localPosition: {x: 2.55, y: 0.297, z: 0}
-        localRotation: {x: 0, y: 0, z: 8.6}
+        localPosition: {x: 3.77, y: -0.2, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
       fallbackDuration: 0.4
     - animationName: bow_attacks_1
@@ -390,19 +534,30 @@ MonoBehaviour:
       - delay: 0
         playTargetHurt: 1
         feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
         shotMode: 2
         multiShotCount: 3
         multiShotDurationSpread: 0.55
         multiShotLateralSpacing: 0.4
+        hitSfxOverride: {fileID: 0}
         hitVfxPrefab: {fileID: 5819589994261098115, guid: 39f63077da62ca0408b0784d1d06c421,
           type: 3}
       vfxEvents:
       - vfxPrefab: {fileID: 5742074466430974637, guid: df424e7bf6ccbea4a9d49884214ac63b,
           type: 3}
-        offset: {x: -0.826, y: 1.344, z: 0}
+        offset: {x: 0, y: 0, z: 0}
         delay: 0.4
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 1
         disableOnStepEnd: 0
         autoDisableAfter: 0.6
       - vfxPrefab: {fileID: 6737961433459726542, guid: 013b464205d75ef449da2feffa68b03f,
@@ -411,6 +566,7 @@ MonoBehaviour:
         delay: 0.85
         localRotation: {x: 0, y: 125, z: 0}
         localScale: {x: 1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 1
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 5796925174081353661, guid: e867dabafcd8f0f41b4629229fefa36c,
@@ -419,6 +575,7 @@ MonoBehaviour:
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 3, y: 3, z: 3}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 1
       worldTargetVfxEvents: []
@@ -437,6 +594,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 1
+      fixedAim: 1
+      fixedAimAngle: 15
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -457,10 +617,10 @@ MonoBehaviour:
   flyArrowPrefab: {fileID: 5747761592442519822, guid: d28c7f38fe9233c47b30c4dd0c57fc1f,
     type: 3}
   idleArrowTransform:
-    localPosition: {x: 2.56, y: 0, z: 0}
+    localPosition: {x: 3.77, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}
   flyArrowTransform:
-    localPosition: {x: 2.56, y: 0, z: 0}
+    localPosition: {x: 3.77, y: 0, z: 0}
     localRotation: {x: 0, y: 0, z: 0}
     localScale: {x: 1, y: 1, z: 1}

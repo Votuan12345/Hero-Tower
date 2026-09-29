@@ -236,9 +236,15 @@ namespace HeroTower.Player
                 });
         
                 var playerPos = player.transform.position;
+                bool isKillingHit = _remainingPowerHitEvents - 1 <= 0;
+                var deathLaunch = isKillingHit ? AttackHitEvent.ResolveDeathLaunch(hitEvent, preset) : null;
                 foreach (var enemy in enemies)
-                    enemy?.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
-        
+                {
+                    if (enemy == null) continue;
+                    if (isKillingHit && enemy.TryPlayDeathLaunch(playerPos, deathLaunch)) continue;
+                    enemy.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
+                }
+
                 _remainingPowerHitEvents--;
         
                 if (_remainingPowerHitEvents <= 0)

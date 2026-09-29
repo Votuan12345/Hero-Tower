@@ -23,13 +23,16 @@ MonoBehaviour:
   stopOffset: 3.5
   interactionRadius: 4
   interactionCenterOffsetY: 2.13
+  sortingOverlapRangeY: 0.5
   powerTextOffsetY: 5.5
   divineSwordOffsetY: 9
   power: 1
+  deathLaunchMultiplier: 1.3
   addressablePrefab:
     m_AssetGUID: c98d357146578f142b630372a0b2d41c
     m_SubObjectName: 
     m_SubObjectType: 
+    m_SubObjectGUID: 
     m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.28
@@ -48,4 +51,5 @@ MonoBehaviour:
     delay: 0.25
     rotation: {x: 0, y: 0, z: -90}
     localScale: {x: 1.5, y: 1.5, z: 1.5}
+    autoStopDelay: 0
   powerOrbCount: 1

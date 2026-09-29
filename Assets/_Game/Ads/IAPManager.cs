@@ -182,7 +182,7 @@ public class ImpressionData
 {
     public string AdFormat;
     public string AdUnitIdentifier;
-    public string CountryCode;
+    public string CurrencyCode;
     public string NetworkName;
     public string Placement;
     public double Revenue;

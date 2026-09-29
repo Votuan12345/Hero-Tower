@@ -198,6 +198,7 @@ namespace HeroTower.Level
                 EnablePlayerInputIfIdle();
                 GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady();
                 GameManager.Instance.TeleportTutorialManager?.NotifyGameplayReady();
+                GameManager.Instance.LeverTutorialManager?.NotifyGameplayReady();
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)
@@ -221,6 +222,7 @@ namespace HeroTower.Level
 
                 GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady();
                 GameManager.Instance.TeleportTutorialManager?.NotifyGameplayReady();
+                GameManager.Instance.LeverTutorialManager?.NotifyGameplayReady();
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)

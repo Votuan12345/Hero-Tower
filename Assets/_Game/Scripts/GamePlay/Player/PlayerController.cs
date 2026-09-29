@@ -75,10 +75,34 @@ namespace HeroTower.Player
 
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
+
+        [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
+                 "Dung cho WeaponAttackVFXEvent.attachToBowAnchor.")]
+        [SerializeField] private Transform bowVfxAnchor;
+
+        [Header("Center")]
+        [Tooltip("Diem giua than Player (dat duoi root, khong dat duoi visualRoot). Dung cho aim/target cua ranged attack.")]
+        [SerializeField] private Transform centerPoint;
         #endregion
+
+        private bool _hasLoggedMissingCenter;
 
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
+
+        public Vector3 GetCenterPosition()
+        {
+            if (centerPoint != null)
+                return centerPoint.position;
+
+            if (!_hasLoggedMissingCenter)
+            {
+                _hasLoggedMissingCenter = true;
+                GameLogger.LogWarning("[PlayerController] centerPoint chua gan - dung transform.position.");
+            }
+
+            return transform.position;
+        }
         public PlayerAppearanceController AppearanceController => appearanceController;
         public NodeEffectController NodeEffectController { get; private set; }
         public PathVisualizer PathVisualizer
@@ -176,7 +200,7 @@ namespace HeroTower.Player
         {
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
-            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot);
+            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
             if (powerOrbVFXController == null)
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             if (damagePopupController == null)

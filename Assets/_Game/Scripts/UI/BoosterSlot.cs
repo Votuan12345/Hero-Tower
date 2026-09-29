@@ -25,8 +25,8 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private GameObject iconEffect;
 
     [Header("Visual")]
-    [SerializeField] private float normalAlpha = 1f;
-    [SerializeField] private float disabledAlpha = 0.7f;
+    [SerializeField] private Color normalColor = Color.white;
+    [SerializeField] private Color disabledColor = new Color(0.78f, 0.78f, 0.78f, 0.5f);
     [SerializeField] private List<Graphic> dimmableGraphics = new();
 
     private BoosterDataSO _data;
@@ -257,7 +257,7 @@ public class BoosterSlot : MonoBehaviour
         else
         {
             if(iconEffect != null && iconEffect.activeSelf) iconEffect.SetActive(false);
-            SetDimmableAlpha(disabled ? disabledAlpha : normalAlpha);
+            SetDimmableColor(disabled);
         }
     }
 
@@ -268,7 +268,7 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        SetDimmableAlpha(disabledAlpha);
+        SetDimmableColor(true);
     }
 
     private void HideAllCostRoots()
@@ -299,7 +299,7 @@ public class BoosterSlot : MonoBehaviour
         if (button != null)
             button.interactable = false;
 
-        SetDimmableAlpha(disabledAlpha);
+        SetDimmableColor(true);
     }
 
     public void PrepareEnterTweenHidden(float enterOffsetY)
@@ -413,17 +413,16 @@ public class BoosterSlot : MonoBehaviour
         RefreshView();
     }
 
-    private void SetDimmableAlpha(float alpha)
+    private void SetDimmableColor(bool disabled)
     {
         if (dimmableGraphics == null) return;
+
+        Color color = disabled ? disabledColor : normalColor;
 
         foreach (var graphic in dimmableGraphics)
         {
             if (graphic == null) continue;
-            if (!graphic.gameObject.activeSelf) continue;
 
-            var color = graphic.color;
-            color.a = alpha;
             graphic.color = color;
         }
     }

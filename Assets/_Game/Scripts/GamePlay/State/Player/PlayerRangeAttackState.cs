@@ -89,7 +89,7 @@ namespace HeroTower.Player
             foreach (var enemy in attackers)
             {
                 if (enemy == null || !enemy.IsAwake) continue; 
-                tasks.Add(enemy.PlayRangeAttackAsync(player.transform.position, OnEnemyHitAsync, ct));
+                tasks.Add(enemy.PlayRangeAttackAsync(player.transform.position, player.GetCenterPosition(), OnEnemyHitAsync, ct));
             }
 
             if (tasks.Count > 0)

@@ -172,10 +172,6 @@ catch (Exception e)
     {
     }
 
-    private void OnBannerAdRevenuePaidEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-    {
-    }
-
     private void OnBannerAdExpandedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
     }
@@ -596,32 +592,10 @@ catch (Exception e)
         {
             new Firebase.Analytics.Parameter("ad_source", "admob"),
             new Firebase.Analytics.Parameter("ad_format", "app_open"),
-            new Firebase.Analytics.Parameter("currency", "USD"),
+            new Firebase.Analytics.Parameter("currency", args.CurrencyCode),
             new Firebase.Analytics.Parameter("value", value)
         };
         FirebaseAnalytics.LogEvent("ad_impression", adParameters);
-    }
-
-    public void SendRevenueAdmob(AdValue args, string adType)
-    {
-        if (args == null) return;
-
-        double value = args.Value * 0.000001d;
-
-        if (value < 0 || value >= 1) return;
-
-        var additionalParams = new Dictionary<string, string>
-    {
-        { AdRevenueScheme.AD_TYPE, adType }
-    };
-
-        var adRevenueData = new AFAdRevenueData(
-            "admob",
-            MediationNetwork.GoogleAdMob,
-            args.CurrencyCode,
-            value);
-
-        AppsFlyer.logAdRevenue(adRevenueData, additionalParams);
     }
 
     public void SendRevenueAdmodToAppFlyer(AdValue args)

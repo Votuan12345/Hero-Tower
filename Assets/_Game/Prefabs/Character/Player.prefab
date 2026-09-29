@@ -34,6 +34,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7721546367143857591}
+  - {fileID: 4551672083616834169}
   - {fileID: 1584212253687716699}
   - {fileID: 1552474510105250328}
   - {fileID: 8610467345401314190}
@@ -79,6 +80,8 @@ MonoBehaviour:
   damagePopupController: {fileID: 3860324768251140977}
   vfxDeath: {fileID: 1408084819234396561}
   vfxSlot: {fileID: 6291690928748880270}
+  bowVfxAnchor: {fileID: 4689810269386125849}
+  centerPoint: {fileID: 4551672083616834169}
 --- !u!114 &1772935863072484216
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99,6 +102,7 @@ MonoBehaviour:
   pathType: 0
   nearNodeCenterThreshold: 1.5
   normalMovePreviewDelay: 0.25
+  minMovePathLength: 0.2
   player: {fileID: 6798414613224922482}
   pathVisualizer: {fileID: 0}
   visualRoot: {fileID: 1584212253687716699}
@@ -192,6 +196,61 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 1992604591270074851}
+--- !u!1 &1353763776819829797
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4689810269386125849}
+  - component: {fileID: 122818798866536487}
+  m_Layer: 0
+  m_Name: BowVfxAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4689810269386125849
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353763776819829797}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.5645126, y: 2.3633807, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1584212253687716699}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &122818798866536487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353763776819829797}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1fd8daaed7b64148a34acb96ba14ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonRenderer: {fileID: 1992604591270074851}
+  boneName: charge_point
+  followXYPosition: 1
+  followZPosition: 0
+  followAttachmentZSpacing: 0
+  followBoneRotation: 0
+  followSkeletonFlip: 0
+  followLocalScale: 0
+  followParentWorldScale: 0
+  maintainedAxisOrientation: 1
+  initializeOnAwake: 1
 --- !u!1 &3126733076515687907
 GameObject:
   m_ObjectHideFlags: 0
@@ -291,7 +350,7 @@ GameObject:
   - component: {fileID: 8159457270912471063}
   - component: {fileID: 1992604591270074851}
   - component: {fileID: 1793271245705262673}
-  - component: {fileID: 8825733995347495335}
+  - component: {fileID: 5416386519978065835}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -315,6 +374,7 @@ Transform:
   - {fileID: 6518368821891809353}
   - {fileID: 5401267282922788187}
   - {fileID: 6291690928748880270}
+  - {fileID: 4689810269386125849}
   - {fileID: 1466594478040147538}
   m_Father: {fileID: 7863103155187262651}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -433,9 +493,10 @@ MonoBehaviour:
   idleArrow: {fileID: 1344741067288676167}
   moveArrow: {fileID: 155859013366813269}
   arrowReleaseFraction: 0.75
+  aimController: {fileID: 5416386519978065835}
   teleportOutDuration: 0.25
   teleportInDuration: 0.28
---- !u!114 &8825733995347495335
+--- !u!114 &5416386519978065835
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -444,10 +505,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 6447606127704183531}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 562e7ee2740647449cf16ed431660c4a, type: 3}
+  m_Script: {fileID: 11500000, guid: c6b02c5b4bd9f1b448b557d24f4f0a56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spineAnimator: {fileID: 1793271245705262673}
+  skeletonAnimation: {fileID: 1992604591270074851}
+  aimIkConstraintName: AimTarget
+  aimMuzzleBoneName: arrow
+  muzzleAngleOffset: 0
+  setupFacesRight: 0
+  maxUpAngle: 55
+  maxDownAngle: 50
 --- !u!1 &6985413796972060369
 GameObject:
   m_ObjectHideFlags: 0
@@ -574,6 +641,37 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7863103155187262651}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9091991789613228916
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4551672083616834169}
+  m_Layer: 0
+  m_Name: Center
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4551672083616834169
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9091991789613228916}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
