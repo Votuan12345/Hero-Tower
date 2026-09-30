@@ -63,6 +63,7 @@ public class ManagerAds : MonoBehaviour
     public bool InterSkipAfterRewardedAtEndGame { get; private set; }
 
     private bool IsRemoveAds => DataManager.Instance?.IsAdsRemoved == true;
+    private bool _isBannerMaxReady;
 
     private void Awake()
     {
@@ -162,10 +163,12 @@ catch (Exception e)
 
     private void OnBannerAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
+        _isBannerMaxReady = true;
     }
 
     private void OnBannerAdLoadFailedEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
     {
+        _isBannerMaxReady = false;
     }
 
     private void OnBannerAdClickedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
@@ -356,7 +359,7 @@ catch (Exception e)
 
     public void ShowBannerMax()
     {
-        if (isMarketing || isAdsShowing)
+        if (isMarketing)
             return;
 
         HideBannerNative();
@@ -386,7 +389,7 @@ catch (Exception e)
 
     public bool ShowBannerNative()
     {
-        if (isMarketing || isAdsShowing || !NativeBannerReady())
+        if (isMarketing|| !NativeBannerReady())
             return false;
 
         HideBannerMax();
@@ -401,17 +404,28 @@ catch (Exception e)
     public void ShowBanner()
     {
         if (IsRemoveAds) return;
-        if (isMarketing || isAdsShowing)
+        if (isMarketing)
             return;
 
         //Native Banner disabled - only use MAX
-         if (nativeBanner != null && nativeBanner.IsShowingAd)
+        // if (nativeBanner != null && nativeBanner.IsShowingAd)
+        //    return;
+
+        //if (ShowBannerNative())
+        //    return;
+
+        //ShowBannerMax();
+
+        if (_isBannerMaxReady)
+        {
+            ShowBannerMax();
+            return;
+        }
+
+        if (nativeBanner != null && nativeBanner.IsShowingAd)
             return;
 
-        if (ShowBannerNative())
-            return;
-
-        ShowBannerMax();
+        ShowBannerNative();
     }
 
     public void HideBanner()
@@ -455,21 +469,36 @@ catch (Exception e)
     public void ShowInterside(string placement)
     {
         if (IsRemoveAds) return;
-        if (isMarketing || isAdsShowing)
+        if (isMarketing )
             return;
 
-        // Native Interstitial disabled - only use MAX
-        if (NativeInterReady() && ShowNativeInterstitial(placement))
+        //// Native Interstitial disabled - only use MAX
+        //if (NativeInterReady() && ShowNativeInterstitial(placement))
+        //    return;
+
+        //nativeInter?.LoadAd();
+
+        //ShowInterstitialMax(placement);
+
+        //FirebaseAnalytics.LogEvent("SHOW_INTER");
+
+        // 1. Ưu tiên MAX
+        if (CanShowInterstitialMax())
+        {
+            ShowInterstitialMax(placement);
+            FirebaseAnalytics.LogEvent("SHOW_INTER");
             return;
+        }
+        LoadInterstitialMax();
 
-        nativeInter?.LoadAd();
-
-        ShowInterstitialMax(placement);
-
-        FirebaseAnalytics.LogEvent("SHOW_INTER");
+        // 2. MAX không ready -> fallback Native
+        if (ShowNativeInterstitial(placement))
+        {
+            FirebaseAnalytics.LogEvent("SHOW_INTER");
+        }
     }
 
-    public bool CanShowInter() => !isAdsShowing && (NativeInterReady() || CanShowInterstitialMax());
+    public bool CanShowInter() =>  NativeInterReady() || CanShowInterstitialMax();
 
     private void LoadRewardedAd()
     {
@@ -481,12 +510,6 @@ catch (Exception e)
         if (isMarketing)
         {
             callback?.Invoke(true);
-            return;
-        }
-
-        if (isAdsShowing)
-        {
-            callback?.Invoke(false);
             return;
         }
 
@@ -565,8 +588,7 @@ catch (Exception e)
         };
 
         //For SDK 6.15.0 and above. Uses the ad revenue SDK API.
-        var logRevenue = new AFAdRevenueData(
-            adInfo.NetworkName, MediationNetwork.ApplovinMax, "USD", adInfo.Revenue);
+        var logRevenue = new AFAdRevenueData(adInfo.NetworkName, MediationNetwork.ApplovinMax, "USD", adInfo.Revenue);
         AppsFlyer.logAdRevenue(logRevenue, dic);
     }
 
@@ -623,8 +645,7 @@ catch (Exception e)
     {
         Debug.Log("App State changed to: " + state);
 
-        if (state != AppState.Foreground || isAdsShowing ||
-            SceneManager.GetActiveScene().name == LoadingSceneName)
+        if (state != AppState.Foreground || isAdsShowing || SceneManager.GetActiveScene().name == LoadingSceneName)
             return;
 
         CancelInvoke(nameof(TryShowAppOpenAfterForeground));
@@ -633,7 +654,7 @@ catch (Exception e)
 
     private void TryShowAppOpenAfterForeground()
     {
-        if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
+        //if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
             ShowAppOpen();
     }
 
@@ -650,11 +671,8 @@ catch (Exception e)
 
     public bool ShowNativeAppOpen(string placement)
     {
-        if (isMarketing || isAdsShowing || nativeAppOpen == null ||
-            !nativeAppOpen.IsAdLoaded || nativeAppOpen.IsShowingAd)
+        if (nativeAppOpen == null ||!nativeAppOpen.IsAdLoaded || nativeAppOpen.IsShowingAd)
             return false;
-
-        isAdsShowing = true;
 
         bool result = nativeAppOpen.ShowAd(
             placement,
@@ -666,22 +684,23 @@ catch (Exception e)
             },
             onAdClosed: () =>
             {
-                isAdsShowing = false;
+
                 if (SceneManager.GetActiveScene().name != LoadingSceneName)
                     ShowBanner();
                 nativeAppOpen.LoadAd();
             });
 
         if (!result)
-            isAdsShowing = false;
+        {
 
+        }    
         return result;
     }
 
     public void ShowAppOpen()
     {
         if (IsRemoveAds) return;
-        if (isMarketing || isAdsShowing)
+        if (isMarketing)
             return;
 
         if (isFirstOpen == 0)
@@ -692,16 +711,35 @@ catch (Exception e)
             return;
         }
 
+        //if (nativeAppOpen != null)
+        //{
+        //    //Native App Open disabled -keep loading only
+        //     if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
+        //        return;
+
+        //    nativeAppOpen.LoadAd();
+        //}
+
+        //ShowAppOpenAdMax("OnAppStateChange");
+
+        // 1. Ưu tiên MAX
+        if (IsAppOpenAdReadyMax())
+        {
+            ShowAppOpenAdMax("OnAppStateChange");
+            return;
+        }
+        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+
+        // MAX chưa ready -> fallback Native
         if (nativeAppOpen != null)
         {
-            //Native App Open disabled -keep loading only
-             if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
+            if (nativeAppOpen.IsAdLoaded &&
+                ShowNativeAppOpen("OnAppStateChange"))
+            {
                 return;
-
+            }
             nativeAppOpen.LoadAd();
         }
-
-        ShowAppOpenAdMax("OnAppStateChange");
     }
 
     #endregion
@@ -726,7 +764,7 @@ catch (Exception e)
 
     public bool ShowNativeInterstitial(string placement)
     {
-        if (isMarketing || isAdsShowing || !NativeInterReady())
+        if (!NativeInterReady())
         {
             nativeInter?.LoadAd();
             return false;
@@ -764,7 +802,6 @@ catch (Exception e)
 
     public void OnAppOpenDismissedEvent(string adUnitId, MaxSdk.AdInfo adInfo)
     {
-        isAdsShowing = false;
         MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
 
         if (SceneManager.GetActiveScene().name != LoadingSceneName)
@@ -773,7 +810,6 @@ catch (Exception e)
 
     private void OnAppOpenDisplayFailedEvent(string adUnitId, MaxSdk.ErrorInfo errorInfo, MaxSdk.AdInfo adInfo)
     {
-        isAdsShowing = false;
         MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
 
         if (SceneManager.GetActiveScene().name != LoadingSceneName)
@@ -782,7 +818,7 @@ catch (Exception e)
 
     public void ShowAppOpenAdMax(string placement)
     {
-        if (isMarketing || isAdsShowing)
+        if (isMarketing)
             return;
 
         if (!IsAppOpenAdReadyMax())
@@ -791,7 +827,6 @@ catch (Exception e)
             return;
         }
 
-        isAdsShowing = true;
         if (SceneManager.GetActiveScene().name != LoadingSceneName)
             HideBanner();
 

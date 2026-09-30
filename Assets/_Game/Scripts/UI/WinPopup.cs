@@ -53,6 +53,7 @@ namespace HeroTower.UI
         private const string IdleAnim = "3.idle";
 
         private Action _onClosed;
+        private Action _onMultiplyClicked;
         private WinData _data;
 
         private Tween _scaleNoThanksTween;
@@ -68,10 +69,11 @@ namespace HeroTower.UI
             adsButtonCoinText.raycastTarget = false;
         }
 
-        public void Setup(WinData data, Action onClosed = null)
+        public void Setup(WinData data, Action onClosed = null, Action onMultiplyClicked = null)
         {
             _data = data;
             _onClosed = onClosed;
+            _onMultiplyClicked = onMultiplyClicked;
 
             levelText?.SetText(ZString.Concat("Level ", data.LevelId + 1));
             coinText?.SetText(ZString.Concat("+", data.CoinEarned));
@@ -175,6 +177,8 @@ namespace HeroTower.UI
                 GameLogger.Log("Ads Manager Is Missing");
                 return;
             }
+
+            _onMultiplyClicked?.Invoke();
 
             ManagerAds.ins.ShowRewarded(success =>
             {

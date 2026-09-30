@@ -54,6 +54,7 @@ public sealed class GameManager : Singleton<GameManager>
     private int _currentConfigLevelId = -1;
     private int _enemyRemaining;
     private bool _pendingTreasure;
+    private CancellationTokenSource _pendingPopupsAfterWinCts;
     private bool _levelCompleted;
     private bool _levelFailed;
     private CancellationTokenSource _gameStateFlowCts;
@@ -156,6 +157,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
         _gameStateFlowCts = null;
+        CancelPendingPopupsAfterWin();
 
         _levelIntro.Dispose();
     }
@@ -394,7 +396,8 @@ public sealed class GameManager : Singleton<GameManager>
                 CoinEarned = CoinEarned
             },
             onClosed: HandleWinPopupClosed,
-            onShown: HandleWinPopupShown
+            onShown: HandleWinPopupShown,
+            onMultiplyClicked: CancelPendingPopupsAfterWin
         );
     }
 
@@ -878,6 +881,8 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleWinPopupClosed()
     {
+        CancelPendingPopupsAfterWin();
+
         if (_pendingTreasure)
         {
             _pendingTreasure = false;
@@ -890,12 +895,31 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleWinPopupShown()
     {
-        ShowPendingOfferAfterWinAsync(CurrentFlowToken).Forget();
+        CancelPendingPopupsAfterWin();
+        _pendingPopupsAfterWinCts = CancellationTokenSource.CreateLinkedTokenSource(CurrentFlowToken);
+        ShowPendingOfferAfterWinAsync(_pendingPopupsAfterWinCts.Token).Forget();
     }
 
+    // Hủy offer/Rate đang chờ delay khi Win popup đóng hoặc user bấm x2 Ads,
+    // tránh popup bật lên đè Treasure / level mới. Popup bị hủy chưa bị tính là đã hiện
+    // nên sẽ tự dời sang end level kế tiếp.
+    private void CancelPendingPopupsAfterWin()
+    {
+        if (_pendingPopupsAfterWinCts == null) return;
+
+        _pendingPopupsAfterWinCts.Cancel();
+        _pendingPopupsAfterWinCts.Dispose();
+        _pendingPopupsAfterWinCts = null;
+    }
+
+    // Ads offer và Rate cùng hiện đè lên Win popup nên chỉ hiện 1 cái: offer ưu tiên,
+    // Rate bị chen ngang thì vẫn còn "đến hạn" và tự dời sang end level kế tiếp.
     private async UniTaskVoid ShowPendingOfferAfterWinAsync(CancellationToken token)
     {
-        if (AdsOfferManager.Instance == null || !AdsOfferManager.Instance.HasPendingOffer)
+        int completedLevel = _currentLevelId + 1;
+        bool hasPendingOffer = AdsOfferManager.Instance != null && AdsOfferManager.Instance.HasPendingOffer;
+
+        if (!hasPendingOffer && !IsRatePopupDue(completedLevel))
             return;
 
         try
@@ -907,8 +931,25 @@ public sealed class GameManager : Singleton<GameManager>
             return;
         }
 
-        if (AdsOfferManager.Instance.TryConsumePendingOffer(out var offerType))
+        if (AdsOfferManager.Instance != null && AdsOfferManager.Instance.TryConsumePendingOffer(out var offerType))
+        {
             UIManager.Instance?.ShowAdsOfferPopup(offerType);
+            return;
+        }
+
+        if (IsRatePopupDue(completedLevel) && UIManager.Instance != null &&
+            UIManager.Instance.ShowRatePopup(completedLevel))
+        {
+            DataManager.Instance?.MarkRatePopupShown(completedLevel);
+        }
+    }
+
+    private static bool IsRatePopupDue(int completedLevel)
+    {
+        var playerData = DataManager.Instance?.PlayerData;
+        if (playerData == null) return false;
+
+        return RatePopupRule.IsDue(completedLevel, playerData.LastRatePopupShownLevel, playerData.HasRatedApp);
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

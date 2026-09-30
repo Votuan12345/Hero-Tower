@@ -29,6 +29,9 @@ public class PlayerData
     [SerializeField] private int videoMeterAdsWatchedTowardBatch;
     [SerializeField] private long videoMeterExpiryUtcTicks;
 
+    [SerializeField] private bool hasRatedApp;
+    [SerializeField] private int lastRatePopupShownLevel;
+
     public bool IsSoundOn
     {
         get => SoundVolume > 0f;
@@ -112,6 +115,8 @@ public class PlayerData
     public bool HasShownRemoveAdsOfferToday => hasShownRemoveAdsOfferToday;
     public bool HasShownVideoMeterOfferToday => hasShownVideoMeterOfferToday;
     public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
+    public bool HasRatedApp => hasRatedApp;
+    public int LastRatePopupShownLevel => lastRatePopupShownLevel;
 
     public double VideoMeterSecondsRemaining
     {
@@ -146,8 +151,10 @@ public class PlayerData
         hasShownVideoMeterOfferToday = false;
         videoMeterAdsWatchedTowardBatch = 0;
         videoMeterExpiryUtcTicks = 0;
+        hasRatedApp = false;
+        lastRatePopupShownLevel = 0;
     }
-    
+
     public void SetCurrentLevel(int levelId)
     {
         currentLevelId = Mathf.Max(0, levelId);
@@ -263,6 +270,17 @@ public class PlayerData
     {
         EnsureDailyAdsCounterIsCurrent();
         hasShownVideoMeterOfferToday = true;
+    }
+
+    // ─── Rate Popup ──────────────────────────────────────────────────────────
+    public void MarkRatePopupShown(int level)
+    {
+        lastRatePopupShownLevel = level;
+    }
+
+    public void MarkAppRated()
+    {
+        hasRatedApp = true;
     }
 
     // Returns true if this watch just completed a batch of 3 and added time.

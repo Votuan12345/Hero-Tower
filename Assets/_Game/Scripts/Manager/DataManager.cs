@@ -190,6 +190,21 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
+    // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
+    public void MarkRatePopupShown(int level)
+    {
+        PlayerData.MarkRatePopupShown(level);
+        SavePlayerData();
+    }
+
+    public void MarkAppRated()
+    {
+        if (PlayerData.HasRatedApp) return;
+
+        PlayerData.MarkAppRated();
+        SavePlayerData();
+    }
+
     public void RegisterVideoMeterAdWatched()
     {
         var extendedTime = PlayerData.RegisterVideoMeterAdWatched();

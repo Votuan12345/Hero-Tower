@@ -35,6 +35,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private RemoveAdsOfferPopup removeAdsOfferPopup;
     [SerializeField] private VideoMeterOfferPopup videoMeterOfferPopup;
 
+    [Header("Rate")]
+    [SerializeField] private RatePopup ratePopup;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
@@ -144,12 +147,12 @@ public class UIManager : Singleton<UIManager>
     }
 
     // ─── Popups ──────────────────────────────────────────────────────────────
-    public void ShowWinPopup(WinData data, Action onClosed = null, Action onShown = null)
+    public void ShowWinPopup(WinData data, Action onClosed = null, Action onShown = null, Action onMultiplyClicked = null)
     {
         winPopup.Setup(data, () =>
         {
             onClosed?.Invoke();
-        });
+        }, onMultiplyClicked);
 
         ResetDisplay();
         winPopup.Show(onShown);
@@ -251,5 +254,15 @@ public class UIManager : Singleton<UIManager>
                 videoMeterOfferPopup?.Show();
                 break;
         }
+    }
+
+    public bool ShowRatePopup(int level, Action onClosed = null)
+    {
+        if (ratePopup == null) return false;
+
+        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
+        ratePopup.Setup(level, onClosed);
+        ratePopup.Show();
+        return true;
     }
 }

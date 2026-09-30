@@ -1,0 +1,1 @@
+This package is licensed under the [Adverty Terms of Service](https://adverty.com/terms-and-conditions/)
