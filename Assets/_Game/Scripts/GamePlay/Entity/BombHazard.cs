@@ -94,7 +94,6 @@ namespace HeroTower.Entities
             if (warningRoot != null) warningRoot.SetActive(false);
             if (explosionVfx != null) explosionVfx.SetActive(false);
             if (shadowObj != null) shadowObj.SetActive(false);
-            if (countdownText != null) countdownText.gameObject.SetActive(false);
             if (coolDownRoot != null) coolDownRoot.gameObject.SetActive(false);
 
             HidePowerText();
@@ -179,7 +178,6 @@ namespace HeroTower.Entities
         private void ShowWarning(float radius)
         {
             warningRoot?.SetActive(true);
-            if (countdownText != null) countdownText.gameObject.SetActive(true);
 
             if (warningSprite != null)
             {
@@ -222,7 +220,7 @@ namespace HeroTower.Entities
         {
             warningRoot?.SetActive(false);
             model.gameObject.SetActive(false);
-            if (countdownText != null) countdownText.gameObject.SetActive(false);
+            if(coolDownRoot != null) coolDownRoot.gameObject.SetActive(false);
             if (shadowObj != null) shadowObj.SetActive(false);
 
             AudioManager.Instance.PlaySFX(explosionSfx);
