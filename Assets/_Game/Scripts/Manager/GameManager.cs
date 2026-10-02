@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using AppsFlyerSDK;
 using Cysharp.Threading.Tasks;
 using Firebase.Analytics;
 using HeroTower.Camera;
@@ -857,6 +858,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts = new CancellationTokenSource();
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
+        LogAppsFlyerLevelAchieved(_currentLevelId + 1);
         WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
 
@@ -953,6 +955,14 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+    private static void LogAppsFlyerLevelAchieved(int level)
+    {
+        AppsFlyer.sendEvent("af_level_achieved", new Dictionary<string, string>
+        {
+            { AFInAppEvents.LEVEL, level.ToString() }
+        });
+    }
+
     private void SaveNextLevelProgress()
     {
         DataManager.Instance.SetCurrentLevel(_currentLevelId + 1);

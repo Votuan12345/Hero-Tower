@@ -97,6 +97,8 @@ public class IAPManager : Singleton<IAPManager>
             eventValues.Add(AFInAppEvents.CONTENT_ID, product.definition.id);
             eventValues.Add("af_quantity", "1");
             AppsFlyer.sendEvent(AFInAppEvents.PURCHASE, eventValues);
+
+            AppsFlyer.sendEvent(AFInAppEvents.LEVEL_ACHIEVED, eventValues);
         }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");
