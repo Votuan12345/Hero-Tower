@@ -9,14 +9,25 @@ public class SettingPopup : PopupUI
     [SerializeField] private Slider soundSlider;
     [SerializeField] private SettingsButton vibrateButton;
     [SerializeField] private TextMeshProUGUI versionTxt;
+    [SerializeField] private Button restorePurchaseButton;
 
     private PlayerData PlayerData => DataManager.Instance.PlayerData;
+
+    // Restore Purchases chỉ cần cho iOS (Apple bắt buộc); bật thêm trong Editor để test.
+#if UNITY_EDITOR || UNITY_IOS
+    private const bool ShowRestorePurchaseButton = true;
+#else
+    private const bool ShowRestorePurchaseButton = false;
+#endif
 
     protected void Start()
     {
         RegisterEvents();
 
         versionTxt.SetText("Version " + Application.version);
+
+        if (restorePurchaseButton != null)
+            restorePurchaseButton.gameObject.SetActive(ShowRestorePurchaseButton);
     }
     
     protected override void OnDestroy()
@@ -33,6 +44,7 @@ public class SettingPopup : PopupUI
         if (soundSlider != null) soundSlider.onValueChanged.AddListener(OnSoundChanged);
         if (musicSlider != null) musicSlider.onValueChanged.AddListener(OnMusicChanged);
         if (vibrateButton != null) vibrateButton.OnValueChanged += OnVibrateChanged;
+        if (restorePurchaseButton != null) restorePurchaseButton.onClick.AddListener(OnClickRestorePurchase);
     }
 
     private static void ConfigureSlider(Slider slider)
@@ -49,6 +61,7 @@ public class SettingPopup : PopupUI
         if (soundSlider != null) soundSlider.onValueChanged.RemoveListener(OnSoundChanged);
         if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(OnMusicChanged);
         if (vibrateButton != null) vibrateButton.OnValueChanged -= OnVibrateChanged;
+        if (restorePurchaseButton != null) restorePurchaseButton.onClick.RemoveListener(OnClickRestorePurchase);
     }
 
     public override void Show(Action callback = null)
@@ -77,7 +90,14 @@ public class SettingPopup : PopupUI
     private void OnVibrateChanged(bool isOn)
     {
         AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
-        PlayerData.IsVibrateOn = isOn;    
+        PlayerData.IsVibrateOn = isOn;
+    }
+
+    private void OnClickRestorePurchase()
+    {
+        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
+
+        IAPManager.Instance.RestorePurchases();
     }
 
     #endregion

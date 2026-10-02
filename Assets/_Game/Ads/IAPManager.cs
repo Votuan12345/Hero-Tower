@@ -36,6 +36,8 @@ public class IAPManager : Singleton<IAPManager>
 
         m_StoreController.OnProductsFetchFailed += OnProductsFetchedFailed;
         m_StoreController.OnProductsFetched += OnProductsFetched;
+        m_StoreController.OnPurchasesFetched += OnPurchasesFetched;
+        m_StoreController.OnPurchasesFetchFailed += OnPurchasesFetchFailed;
 
         Debug.Log("Connecting to store.");
         await m_StoreController.Connect();
@@ -175,6 +177,43 @@ public class IAPManager : Singleton<IAPManager>
         }
 
         return product.metadata.localizedPriceString;
+    }
+    void OnPurchasesFetched(Orders orders)
+    {
+        Debug.Log("Purchases fetched successfully.");
+        bool restored = false;
+        foreach (var order in orders.ConfirmedOrders)
+        {
+            var product = GetFirstProductInOrder(order);
+            if (product == null)
+                continue;
+            Debug.Log($"Found confirmed purchase: {product.definition.id}");
+
+            if (product.definition.id == RemoveAdsBundleProductId)
+            {
+                DataManager.Instance?.CompleteRemoveAdsPurchase(0);
+                restored = true;
+                Debug.Log("Remove Ads restored successfully.");
+            }
+        }
+        if (!restored)
+        {
+            Debug.Log("No Remove Ads purchase found to restore.");
+        }
+    }
+    void OnPurchasesFetchFailed(PurchasesFetchFailureDescription failure)
+    {
+        Debug.LogWarning($"Restore purchases failed: {failure.FailureReason}");
+    }
+    public void RestorePurchases()
+    {
+        if (m_StoreController == null)
+        {
+            Debug.LogWarning("IAP StoreController is not initialized.");
+            return;
+        }
+        Debug.Log("Starting restore purchases...");
+        m_StoreController.FetchPurchases();
     }
 }
 
