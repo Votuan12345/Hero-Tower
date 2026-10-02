@@ -373,6 +373,7 @@ namespace HeroTower.Entities
 
                 projectile.transform.localPosition = flyArrowPos;
                 projectile.transform.localScale = idleArrow.transform.localScale;
+                projectile.transform.localRotation = Quaternion.identity;
 
                 moveArrow.transform.position = idleArrow.transform.position;
                 moveArrow.transform.rotation = idleArrow.transform.rotation;

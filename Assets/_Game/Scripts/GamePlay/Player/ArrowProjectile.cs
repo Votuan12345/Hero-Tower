@@ -22,6 +22,8 @@ namespace HeroTower.Player
                  "bỏ qua đường bay và hit ngay (tránh mũi tên quay đầu bay ngược). 0 = chỉ khi target nằm sau điểm thả.")]
         [SerializeField, Min(0f)] private float pointBlankDistance = 0.3f;
 
+        private float _tipSign = 1f;
+
         /// <summary>
         /// Gọi sau khi mũi tên đã đặt tại điểm thả. Hướng nhìn = từ gốc người bắn tới target (người bắn đã FaceTarget).
         /// </summary>
@@ -64,6 +66,7 @@ namespace HeroTower.Player
 
             Vector3 startPos = transform.position;
             Quaternion startRot = transform.rotation;
+            CacheTipSign(targetPos - startPos);
 
             float durationFly = duration;
 
@@ -129,10 +132,7 @@ namespace HeroTower.Player
             }
             else
             {
-                float dx = targetPos.x - startPos.x;
-                float dy = targetPos.y - startPos.y;
-                float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
-                transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                FaceWorldDirection(targetPos - startPos);
             }
 
             await DOVirtual.Float(0f, 1f, duration, t =>
@@ -157,23 +157,46 @@ namespace HeroTower.Player
 
                     float dx = targetPos.x - startPos.x;
                     float dy = (targetPos.y - startPos.y) + arcHeight * Mathf.PI * Mathf.Cos(t * Mathf.PI);
-                    float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
-                    transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                    FaceWorldDirection(new Vector3(dx, dy, 0f));
                 })
                 .SetEase(Ease.Linear)
                 .WithCancellation(ct);
         }
 
+        // scale.x của mũi tên luôn dương, bất kể cha (model) âm hay dương.
         private void ApplyParentFlipCompensation()
         {
+            if (!compensateParentFlipX) return;
+
             var scale = transform.localScale;
-
-            if (compensateParentFlipX && IsParentFlippedX())
-                scale.x = -scale.x;
-
+            scale.x = Mathf.Abs(scale.x);
             transform.localScale = scale;
         }
         
+        // Lúc thả, hướng mũi tên đang đúng (đã chỉ về phía target) → ghi nhận đầu mũi tên là +X hay -X local,
+        // vì art và scale âm của model khiến không thể giả định đầu mũi tên luôn là +X thế giới.
+        private void CacheTipSign(Vector3 worldDirToTarget)
+        {
+            worldDirToTarget.z = 0f;
+            var localPlusXInWorld = transform.TransformVector(Vector3.right);
+            _tipSign = Vector3.Dot(localPlusXInWorld, worldDirToTarget) >= 0f ? 1f : -1f;
+        }
+
+        // Xoay trong không gian local của cha (đã tính scale âm của model) thay vì gán rotation thế giới,
+        // tránh trường hợp góc nhảy 0° → 180° làm mũi tên bị lộn ngược.
+        private void FaceWorldDirection(Vector3 worldDir)
+        {
+            worldDir.z = 0f;
+            if (worldDir.sqrMagnitude < 0.000001f) return;
+
+            var parent = transform.parent;
+            var dir = parent != null ? parent.InverseTransformVector(worldDir) : worldDir;
+            dir *= _tipSign * Mathf.Sign(transform.localScale.x);
+
+            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
+        }
+
         private void ApplyLateralOffset(float lateralOffset)
         {
             float releaseAngleRad = transform.eulerAngles.z * Mathf.Deg2Rad;
@@ -181,11 +204,6 @@ namespace HeroTower.Player
             transform.position += perpendicular * lateralOffset;
         }
 
-        private bool IsParentFlippedX()
-        {
-            return transform.parent != null && transform.parent.lossyScale.x < 0f;
-        }
-        
         public float GetFlightDuration(Vector3 targetPos)
         {
             float distance = Vector2.Distance(transform.position, targetPos);

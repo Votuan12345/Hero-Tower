@@ -508,6 +508,8 @@ namespace HeroTower.Player
                     var firstArrow = pool.Get();
 
                     firstArrow.transform.localPosition = Vector3.zero;
+                    firstArrow.transform.localScale = Vector3.one;
+                    firstArrow.transform.localRotation = Quaternion.identity;
 
                     ApplyArrowTransform(firstArrow.transform, plan.FlyArrowTransform);
                     var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
