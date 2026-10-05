@@ -74,6 +74,17 @@ namespace HeroTower.Entities
             DisableHitVfx();
         }
 
+#if UNITY_EDITOR
+        public override void ApplyEditorPowerPreview(EntityDataSO data, HeroTower.Level.EntityEntry entry)
+        {
+            _enemyData = data as EnemyDataSO;
+            var overridePower = entry != null ? entry.GetEffectivePower() : -1;
+            _power = overridePower > 0 ? overridePower : _enemyData != null ? _enemyData.power : 0;
+            _showPowerAsPenalty = false;
+            base.ApplyEditorPowerPreview(data, entry);
+        }
+#endif
+
         public void SetPowerDisplayAsPenalty(bool showAsPenalty)
         {
             _showPowerAsPenalty = showAsPenalty;

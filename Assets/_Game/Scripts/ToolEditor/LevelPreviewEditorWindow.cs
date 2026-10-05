@@ -26,7 +26,6 @@ namespace HeroTower.Editor
         private Vector2 _scrollPos;
         private Vector2 _previewFollowScrollPos;
         private bool _showOffsetHandles = true;
-        private bool _showIcons = true;
         private bool _showPowerLabels = true;
         private bool _showStopOffset = true;
         private bool _autoRefreshPrefabPreview;
@@ -38,23 +37,9 @@ namespace HeroTower.Editor
         private int _previewConfigHash;
         private bool _showExplosionRadius = true;
 
-        /// <summary>
-        /// Kích thước icon tính bằng world unit.
-        /// 1.0 = đúng bằng scale (1,1,1) của GameObject.
-        /// Zoom in → icon to hơn trên màn, zoom out → nhỏ hơn (giống object thật).
-        /// </summary>
-        private float _iconWorldSize = 0.5f;
-
-        private readonly Dictionary<EntityDataSO, Texture2D> _iconCache = new();
-
         // ─── Colors ──────────────────────────────────────────────────────────────
 
-        private static readonly Color ColorEnemy = new(1f, 0.35f, 0.35f, 0.95f);
-        private static readonly Color ColorBoss = new(0.9f, 0.2f, 1f, 0.95f);
-        private static readonly Color ColorItem = new(0.2f, 0.9f, 1f, 0.95f);
-        private static readonly Color ColorPrincess = new(1f, 0.75f, 0.85f, 0.95f);
         private static readonly Color ColorHandle = new(0.2f, 1f, 0.4f, 1f);
-        private static readonly Color ColorTeleportGate = new(0.3f, 0.9f, 0.6f, 0.95f);
 
         // ─── Open Window ─────────────────────────────────────────────────────────
 
@@ -68,7 +53,6 @@ namespace HeroTower.Editor
         private void OnDisable()
         {
             SceneView.duringSceneGui -= OnSceneGUI;
-            ClearIconCache();
             ClearPrefabPreview();
         }
 
@@ -107,7 +91,6 @@ namespace HeroTower.Editor
 
             if (_config != prev)
             {
-                ClearIconCache();
                 ClearPrefabPreview();
                 _previewConfigHash = 0;
                 SceneView.RepaintAll();
@@ -129,16 +112,14 @@ namespace HeroTower.Editor
 
             // Toggle buttons
             EditorGUILayout.BeginHorizontal();
-            var newIcons = GUILayout.Toggle(_showIcons, "Icons", "Button");
             var newPower = GUILayout.Toggle(_showPowerLabels, "Power", "Button");
             var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles", "Button");
             var newStop = GUILayout.Toggle(_showStopOffset, "Stop Offset", "Button");
             var newExplosion = GUILayout.Toggle(_showExplosionRadius, "Bomb Radius", "Button");
             EditorGUILayout.EndHorizontal();
 
-            if (newIcons != _showIcons || newPower != _showPowerLabels || newHandles != _showOffsetHandles || newStop != _showStopOffset || newExplosion != _showExplosionRadius)
+            if (newPower != _showPowerLabels || newHandles != _showOffsetHandles || newStop != _showStopOffset || newExplosion != _showExplosionRadius)
             {
-                _showIcons = newIcons;
                 _showPowerLabels = newPower;
                 _showOffsetHandles = newHandles;
                 _showStopOffset = newStop;
@@ -146,27 +127,7 @@ namespace HeroTower.Editor
                 SceneView.RepaintAll();
             }
 
-            // ── Icon size slider ─────────────────────────────────────────────────
             EditorGUILayout.Space(4);
-            EditorGUI.BeginChangeCheck();
-
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("Icon Size (world unit)", GUILayout.Width(148));
-            _iconWorldSize = EditorGUILayout.Slider(_iconWorldSize, 0.1f, 3f);
-
-            // Reset về 1 world unit
-            if (GUILayout.Button("1:1", GUILayout.Width(32)))
-                _iconWorldSize = 1f;
-
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.HelpBox(
-                $"Icon = {_iconWorldSize:F2} world unit. Zoom in/out → icon scale cùng scene (giống GameObject thật).",
-                MessageType.None);
-
-            if (EditorGUI.EndChangeCheck())
-                SceneView.RepaintAll();
-
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField("Ring Offset Y", GUILayout.Width(148));
             var newOffsetY = EditorGUILayout.Slider(_stopOffsetRingOffsetY, -2f, 2f);
@@ -226,10 +187,6 @@ namespace HeroTower.Editor
 
                         EditorGUILayout.BeginHorizontal();
                         GUILayout.Space(16);
-
-                        var tex = GetIconTexture(entry.data);
-                        if (tex != null)
-                            GUILayout.Label(tex, GUILayout.Width(20), GUILayout.Height(20));
 
                         EditorGUILayout.LabelField($"[{i}] {entry.data.displayName}", GUILayout.Width(140));
                         if (entry.data is TeleportGateDataSO)
@@ -402,7 +359,7 @@ namespace HeroTower.Editor
                 if (_showStopOffset)
                     DrawStopOffsetRingEditTime(cfg, node, nodePos);
 
-                // ── Entity icons + power + handles ───────────────────────────────
+                // ── Entity power + handles ───────────────────────────────────────
                 for (int i = 0; i < cfg.entities.Count; i++)
                 {
                     var entry = cfg.entities[i];
@@ -411,9 +368,6 @@ namespace HeroTower.Editor
                     Vector2 offset = cfg.offsets != null && i < cfg.offsets.Count
                         ? cfg.offsets[i] : Vector2.zero;
                     Vector3 spawnPos = nodePos + new Vector3(offset.x, offset.y, 0f);
-
-                    if (_showIcons)
-                        DrawEntityIcon(entry.data, spawnPos);
 
                     if (_showPowerLabels)
                         DrawPowerLabel(entry, spawnPos);
@@ -485,68 +439,6 @@ namespace HeroTower.Editor
                     : $"stop: {totalRadius:F2}",
                 new GUIStyle(EditorStyles.miniLabel)
                 { normal = { textColor = new Color(1f, 0.9f, 0.3f) } });
-        }
-
-        // ─── DrawEntityIcon: world-space fixed size ───────────────────────────────
-
-        /// <summary>
-        /// Vẽ icon với kích thước cố định theo world unit (_iconWorldSize).
-        /// Zoom in → icon to hơn. Zoom out → nhỏ hơn. Đúng như GameObject thật.
-        ///
-        /// Cách hoạt động:
-        ///   - Convert worldPos và worldPos + right*size → GUI pixel coords
-        ///   - Sự chênh lệch pixel = đúng _iconWorldSize tại zoom hiện tại
-        ///   - Vẽ texture với pixel size đó → world-space consistent
-        /// </summary>
-        private void DrawEntityIcon(EntityDataSO data, Vector3 worldPos)
-        {
-            // ── Tính pixel size từ world size ────────────────────────────────────
-            // Lấy 2 điểm cách nhau _iconWorldSize trong world, convert sang GUI pixel
-            var screenCenter = HandleUtility.WorldToGUIPoint(worldPos);
-            var screenRight = HandleUtility.WorldToGUIPoint(worldPos + Vector3.right * _iconWorldSize);
-            float halfPx = Mathf.Abs(screenRight.x - screenCenter.x) * 0.5f;
-
-            // Clamp để tránh icon quá nhỏ/to khi zoom cực đoan
-            halfPx = Mathf.Clamp(halfPx, 4f, 512f);
-
-            var guiRect = new Rect(
-                screenCenter.x - halfPx,
-                screenCenter.y - halfPx,
-                halfPx * 2f,
-                halfPx * 2f);
-
-            // ── Vẽ trong GUI space ────────────────────────────────────────────────
-            Handles.BeginGUI();
-
-            var borderColor = GetEntityColor(data);
-            float borderPx = Mathf.Max(1f, halfPx * 0.06f); // border dày tương đối
-            var borderRect = new Rect(
-                guiRect.x - borderPx, guiRect.y - borderPx,
-                guiRect.width + borderPx * 2f, guiRect.height + borderPx * 2f);
-
-            EditorGUI.DrawRect(borderRect, borderColor);
-
-            var tex = GetIconTexture(data);
-            if (tex != null)
-            {
-                GUI.DrawTexture(guiRect, tex, ScaleMode.ScaleToFit);
-            }
-            else
-            {
-                // Fallback: màu solid khi chưa có icon texture
-                EditorGUI.DrawRect(guiRect, GetEntityColor(data) * 0.6f);
-
-                // Text fallback
-                var labelStyle = new GUIStyle(EditorStyles.miniLabel)
-                {
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = Color.white },
-                    fontSize = Mathf.RoundToInt(Mathf.Clamp(halfPx * 0.5f, 8f, 24f))
-                };
-                GUI.Label(guiRect, data.displayName.Substring(0, Mathf.Min(3, data.displayName.Length)), labelStyle);
-            }
-
-            Handles.EndGUI();
         }
 
         // ─── Other Draw Helpers ───────────────────────────────────────────────────
@@ -760,6 +652,7 @@ namespace HeroTower.Editor
                     if (!nodeById.TryGetValue(cfg.nodeId, out var node) || node == null) continue;
                     if (cfg.entities == null) continue;
 
+                    var nodeEntities = new List<BaseEntity>();
                     for (int i = 0; i < cfg.entities.Count; i++)
                     {
                         var entry = cfg.entities[i];
@@ -775,8 +668,11 @@ namespace HeroTower.Editor
                         ApplyPreviewFacing(instance, cfg.faceRight);
                         ApplyPreviewSorting(instance, node, i);
                         ApplyBomberPreview(instance, entry);
+                        ApplyPreviewEntityPower(instance, entry, nodeEntities);
                         spawnedCount++;
                     }
+
+                    ApplyPreviewNodePower(root.transform, node, nodeEntities);
                 }
             }
 
@@ -818,6 +714,54 @@ namespace HeroTower.Editor
             if (entity == null) return;
 
             entity.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
+        }
+
+        /// <summary>
+        /// Chạy đúng hàm format power của runtime trên entity preview (text, nền đỏ/xanh, vị trí, icon Ads).
+        /// </summary>
+        private static void ApplyPreviewEntityPower(GameObject target, EntityEntry entry, List<BaseEntity> nodeEntities)
+        {
+            if (target == null || entry?.data == null) return;
+
+            var entity = target.GetComponentInChildren<BaseEntity>(true);
+            if (entity == null) return;
+
+            foreach (var display in target.GetComponentsInChildren<PowerDisplay>(true))
+                display.ApplyTextSorting();
+
+            entity.ApplyEditorPowerPreview(entry.data, entry);
+            nodeEntities.Add(entity);
+        }
+
+        /// <summary>
+        /// Mirror MapNode.RefreshPowerDisplay: node nhiều enemy → ẩn power từng con, hiện tổng trên PowerDisplay của node.
+        /// PowerDisplay của node được clone vào preview root để không sửa map.
+        /// </summary>
+        private static void ApplyPreviewNodePower(Transform root, MapNode node, List<BaseEntity> nodeEntities)
+        {
+            if (node == null || nodeEntities.Count == 0) return;
+
+            PowerDisplay nodeDisplayPreview = null;
+            var source = node.PowerDisplay;
+            if (source != null)
+            {
+                var holder = new GameObject($"PREVIEW_NODE_POWER_{node.NodeId}").transform;
+                holder.SetParent(root, false);
+                holder.SetPositionAndRotation(node.transform.position, node.transform.rotation);
+                holder.localScale = node.transform.lossyScale;
+
+                var sourceTransform = source.transform;
+                var clone = Instantiate(source.gameObject, holder);
+                clone.name = source.gameObject.name;
+                clone.transform.localPosition = sourceTransform.localPosition;
+                clone.transform.localRotation = sourceTransform.localRotation;
+                clone.transform.localScale = sourceTransform.localScale;
+
+                nodeDisplayPreview = clone.GetComponent<PowerDisplay>();
+                nodeDisplayPreview.ApplyTextSorting();
+            }
+
+            MapNode.ApplyPowerDisplay(nodeEntities, nodeDisplayPreview);
         }
 
         private static void ApplyPreviewPlayerSorting(GameObject target, MapNode node, Vector3 worldPosition)
@@ -1148,6 +1092,7 @@ namespace HeroTower.Editor
                             hash = hash * 31 + (entry != null && entry.useItemTypeOverride ? 1 : 0);
                             hash = hash * 31 + (entry != null ? (int)entry.itemTypeOverride : 0);
                             hash = hash * 31 + (entry != null && entry.requireRewardedAd ? 1 : 0);
+                            hash = hash * 31 + ComputeRewardRoomOverrideHash(entry);
                         }
                     }
 
@@ -1163,28 +1108,29 @@ namespace HeroTower.Editor
             }
         }
 
-        private Texture2D GetIconTexture(EntityDataSO data)
+        private static int ComputeRewardRoomOverrideHash(EntityEntry entry)
         {
-            if (data?.icon == null) return null;
-            if (_iconCache.TryGetValue(data, out var cached)) return cached;
+            if (entry == null || !entry.overrideRewardRoomContent) return 0;
 
-            var tex = AssetPreview.GetAssetPreview(data.icon)
-                   ?? AssetPreview.GetMiniThumbnail(data.icon);
-            if (tex != null) _iconCache[data] = tex;
-            return tex;
+            unchecked
+            {
+                int hash = 1;
+                hash = hash * 31 + (int)entry.rewardRoomContentModeOverride;
+                hash = hash * 31 + (entry.rewardRoomMysteryOverride ? 1 : 0);
+                hash = hash * 31 + entry.rewardRoomAmbushPowerOverride;
+
+                if (entry.rewardRoomRewardsOverride == null) return hash;
+                foreach (var reward in entry.rewardRoomRewardsOverride)
+                {
+                    if (reward == null) continue;
+                    hash = hash * 31 + (int)reward.powerMode;
+                    hash = hash * 31 + reward.value;
+                    hash = hash * 31 + (reward.IsPowerReward ? 1 : 0);
+                }
+
+                return hash;
+            }
         }
-
-        private void ClearIconCache() => _iconCache.Clear();
-
-        private static Color GetEntityColor(EntityDataSO data) => data switch
-        {
-            BossEntityDataSO => ColorBoss,
-            EnemyDataSO => ColorEnemy,
-            ItemDataSO => ColorItem,
-            PrincessDataSO => ColorPrincess,
-            TeleportGateDataSO => ColorTeleportGate,
-            _ => Color.white
-        };
     }
 }
 #endif

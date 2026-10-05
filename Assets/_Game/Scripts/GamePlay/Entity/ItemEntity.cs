@@ -50,9 +50,19 @@ namespace HeroTower.Entities
             _value = overriderValue > 0 ? overriderValue : data.value;
             _type = overrideType ?? data.itemType;
             RequireRewardedAd = requireRewardedAd;
+            ApplyAdsVisual();
+
+            StartIdleBob();
+
+            UpdateCurrentPowerText();
+            MapController.Current?.RegisterEntity(node, this);
+        }
+
+        private void ApplyAdsVisual()
+        {
             if (adsObject != null)
             {
-                adsObject.SetActive(requireRewardedAd);
+                adsObject.SetActive(RequireRewardedAd);
             }
 
             if (adsSpriteRenderer != null && powerDisplay != null)
@@ -60,12 +70,20 @@ namespace HeroTower.Entities
                 adsSpriteRenderer.sortingOrder = powerDisplay.TextOrderSorting + 1;
                 adsSpriteRenderer.sortingLayerName = GameConst.TextSortingLayer;
             }
-
-            StartIdleBob();
-
-            UpdateCurrentPowerText();
-            MapController.Current?.RegisterEntity(node, this);
         }
+
+#if UNITY_EDITOR
+        public override void ApplyEditorPowerPreview(EntityDataSO data, HeroTower.Level.EntityEntry entry)
+        {
+            _itemData = data as ItemDataSO;
+            var overrideValue = entry != null ? entry.GetEffectiveValue() : -1;
+            _value = overrideValue > 0 ? overrideValue : _itemData != null ? _itemData.value : 0;
+            _type = entry?.GetEffectiveItemType() ?? (_itemData != null ? _itemData.itemType : default);
+            RequireRewardedAd = entry != null && entry.requireRewardedAd;
+            ApplyAdsVisual();
+            base.ApplyEditorPowerPreview(data, entry);
+        }
+#endif
 
         protected override void UpdateCurrentPowerText()
         {

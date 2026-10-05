@@ -14,14 +14,17 @@ namespace HeroTower.Map
         
         public int TextOrderSorting => bgSpriteRenderer != null ? bgSpriteRenderer.sortingOrder + 3 : 3;
         
-        private void Start()
+        private void Start() => ApplyTextSorting();
+
+        // Start() không chạy trong edit mode → LevelPreviewEditorWindow gọi trực tiếp.
+        public void ApplyTextSorting()
         {
             if (textRenderer != null)
             {
                 textRenderer.sortingLayerName = GameConst.TextSortingLayer;
                 textRenderer.sortingOrder = TextOrderSorting;
             }
-        }        
+        }
 
         public void SetLocalPosition(Vector3 localPosition)
         {

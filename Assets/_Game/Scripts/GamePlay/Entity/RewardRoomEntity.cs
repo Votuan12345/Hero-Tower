@@ -354,20 +354,64 @@ namespace HeroTower.Entities
         {
             if (_rewardRoomData == null) return;
 
-            _ownedDataClone = Object.Instantiate(_rewardRoomData); 
-            _ownedDataClone.contentMode = contentMode;
-            _ownedDataClone.mystery = mystery;
-            _ownedDataClone.rewards = rewards ?? new List<RewardRoomRewardEntry>();
-            _ownedDataClone.ambushEnemyData = ambushEnemyData;
-            _ownedDataClone.ambushPowerOverride = ambushPowerOverride;
-            _ownedDataClone.ambushSpawnOffset = ambushSpawnOffset;
+            _ownedDataClone = CreateContentOverrideClone(_rewardRoomData, contentMode, mystery, rewards,
+                ambushEnemyData, ambushPowerOverride, ambushSpawnOffset);
 
             _rewardRoomData = _ownedDataClone;
-            _data = _ownedDataClone; 
+            _data = _ownedDataClone;
 
             UpdateCurrentPowerText();
             RefreshPowerTextVisual();
         }
+
+        private static RewardRoomDataSO CreateContentOverrideClone(
+            RewardRoomDataSO source,
+            RewardRoomContentMode contentMode,
+            bool mystery,
+            List<RewardRoomRewardEntry> rewards,
+            EnemyDataSO ambushEnemyData,
+            int ambushPowerOverride,
+            Vector2 ambushSpawnOffset)
+        {
+            var clone = Object.Instantiate(source);
+            clone.contentMode = contentMode;
+            clone.mystery = mystery;
+            clone.rewards = rewards ?? new List<RewardRoomRewardEntry>();
+            clone.ambushEnemyData = ambushEnemyData;
+            clone.ambushPowerOverride = ambushPowerOverride;
+            clone.ambushSpawnOffset = ambushSpawnOffset;
+            return clone;
+        }
+
+#if UNITY_EDITOR
+        public override void ApplyEditorPowerPreview(EntityDataSO data, HeroTower.Level.EntityEntry entry)
+        {
+            var source = data as RewardRoomDataSO;
+            if (source == null || entry == null || !entry.overrideRewardRoomContent)
+            {
+                _rewardRoomData = source;
+                base.ApplyEditorPowerPreview(data, entry);
+                return;
+            }
+
+            // Edit mode không dùng được Object.Destroy → clone tạm, hiển thị xong thì hủy ngay.
+            var clone = CreateContentOverrideClone(source,
+                entry.rewardRoomContentModeOverride,
+                entry.rewardRoomMysteryOverride,
+                entry.rewardRoomRewardsOverride,
+                entry.rewardRoomAmbushEnemyDataOverride,
+                entry.rewardRoomAmbushPowerOverride,
+                entry.rewardRoomAmbushSpawnOffsetOverride);
+            clone.hideFlags = HideFlags.HideAndDontSave;
+
+            _rewardRoomData = clone;
+            base.ApplyEditorPowerPreview(clone, entry);
+
+            _rewardRoomData = source;
+            _data = source;
+            Object.DestroyImmediate(clone);
+        }
+#endif
 
         protected override void OnDisable()
         {
