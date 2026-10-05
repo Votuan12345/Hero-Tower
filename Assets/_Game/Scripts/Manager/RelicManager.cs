@@ -27,6 +27,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private readonly List<RelicDataSO> _currentChoices = new();
     private readonly List<RelicDataSO> _previousChoices = new();
     private readonly List<RelicCardData> _cardData = new();
+    private readonly Dictionary<RelicRuntime, string> _ownedDescriptions = new();
     private readonly System.Random _rng = new();
     private CancellationTokenSource _popupCts;
 
@@ -73,6 +74,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         ClosePopupIfOpen();
 
         Run.Reset();
+        _ownedDescriptions.Clear();
         _config = config;
         _nextPhaseMechanics = RelicMechanic.None;
         _previousChoices.Clear();
@@ -209,6 +211,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsReviveInProgress
                && !gm.IsAnyIdleTutorialRunning
                && currentPlayer != null
+               && !currentPlayer.IsTimeUpLocked
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()
                && !_popupOpen
                && Run.HasPendingPopup;
@@ -275,6 +278,9 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         }
 
         var currentPlayer = GetPlayer();
+        _ownedDescriptions[runtime] = FindChoiceDescription(data)
+                                      ?? data.FormatDescription(currentPlayer != null ? currentPlayer.CurrentPower : 0);
+
         if (runtime is IRelicInstantEffect instant && currentPlayer != null)
         {
             var change = instant.Apply(new RelicActionContext(currentPlayer.CurrentPower));
@@ -365,6 +371,26 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             bool isNew = DataManager.Instance != null && DataManager.Instance.DiscoverRelic(relic.relicId);
             _cardData.Add(new RelicCardData(relic, isNew, relic.FormatDescription(power)));
         }
+    }
+
+    // Mô tả đúng như card người chơi đã thấy lúc chọn (vd Power Boost "+356").
+    public string GetOwnedDescription(RelicRuntime relic)
+    {
+        if (relic == null) return string.Empty;
+        if (_ownedDescriptions.TryGetValue(relic, out var text)) return text;
+
+        return relic.Data != null ? relic.Data.GetGenericDescription() : string.Empty;
+    }
+
+    private string FindChoiceDescription(RelicDataSO data)
+    {
+        for (int i = 0; i < _cardData.Count; i++)
+        {
+            if (_cardData[i].Relic == data)
+                return _cardData[i].Description;
+        }
+
+        return null;
     }
 
     private void ClosePopupIfOpen()

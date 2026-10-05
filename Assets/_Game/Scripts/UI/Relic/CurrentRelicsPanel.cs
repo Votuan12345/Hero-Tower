@@ -1,48 +1,114 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Relic;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace HeroTower.UI
 {
-    public class CurrentRelicsPanel : MonoBehaviour
+    // Panel relic đang sở hữu trong gameplay (không dừng game).
+    // Mở: hiện panel rồi trượt vào màn hình. Đóng: trượt ra ngoài rồi ẩn.
+    // Component đặt trên object luôn active (cha của `panel`) để vẫn nhận event khi panel ẩn.
+    // Đặt dưới InGameUI để bị khoá chung với Home/Replay khi Win/Lose.
+    public class CurrentRelicsPanel : PopupUI
     {
-        [SerializeField] private RectTransform root;
+        [Header("Relic")]
+        [SerializeField] private RelicTabButton tabButton;
         [SerializeField] private Vector2 hiddenAnchoredPosition;
         [SerializeField] private Vector2 shownAnchoredPosition;
-        [SerializeField, Min(0f)] private float slideDuration = 0.25f;
-        [SerializeField] private Image slotPrefab;
+        [Tooltip("Prefab slot: icon + tên + mô tả (button / newBadge để trống được).")]
+        [SerializeField] private RelicCard slotPrefab;
         [SerializeField] private Transform slotParent;
 
-        private readonly List<Image> _slots = new();
-        private Tween _slideTween;
-        private bool _isShown;
+        private readonly List<RelicCard> _slots = new();
+        private bool _isOpen;
 
         private void OnEnable()
         {
             EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicAcquired);
             EventBus<RunResetEvent>.Subscribe(HandleRunReset);
 
-            SetShown(false, instant: true);
-            RebuildFromManager();
+            CloseImmediate();
         }
 
-        private void OnDisable()
+        protected override void OnDisable()
         {
+            base.OnDisable();
+
             EventBus<RelicAcquiredEvent>.Unsubscribe(HandleRelicAcquired);
             EventBus<RunResetEvent>.Unsubscribe(HandleRunReset);
-
-            _slideTween?.Kill();
-            _slideTween = null;
         }
 
-        public void Toggle() => SetShown(!_isShown, instant: false);
-
-        public void Rebuild(IReadOnlyList<RelicRuntime> owned)
+        public void Open()
         {
+            if (_isOpen || OwnedCount == 0) return;
+
+            _isOpen = true;
+            tabButton?.SetVisible(false);
+            Rebuild();
+            Show();
+        }
+
+        public override void Hide(Action callback = null)
+        {
+            if (!_isOpen) return;
+
+            _isOpen = false;
+            AnimateHide(callback);
+        }
+
+        // ─── Tween: trượt vào / ra màn hình ────────────────────────────────
+
+        protected override void AnimateShow(Action callback = null)
+        {
+            StopAnimation();
+            main.anchoredPosition = hiddenAnchoredPosition;
+
+            _mainTween = main.DOAnchorPos(shownAnchoredPosition, showDuration)
+                .SetEase(Ease.OutCubic)
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    _mainTween = null;
+                    OnShowComplete();
+                    callback?.Invoke();
+                });
+        }
+
+        protected override void AnimateHide(Action callback = null)
+        {
+            StopAnimation();
+            _canClick = false;
+
+            _mainTween = main.DOAnchorPos(hiddenAnchoredPosition, hideDuration)
+                .SetEase(Ease.InCubic)
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    _mainTween = null;
+                    OnHideComplete();
+                    callback?.Invoke();
+                });
+        }
+
+        // Nút mở chỉ hiện lại khi panel đã đóng hoàn tất (2 nút cùng vị trí).
+        protected override void OnHideComplete()
+        {
+            base.OnHideComplete();
+            RefreshTabVisibility();
+        }
+
+        // ─── Data ──────────────────────────────────────────────────────────
+
+        private static int OwnedCount =>
+            RelicManager.Instance != null ? RelicManager.Instance.OwnedRelics.Count : 0;
+
+        private void Rebuild()
+        {
+            var manager = RelicManager.Instance;
+            var owned = manager != null ? manager.OwnedRelics : null;
             int count = owned != null ? owned.Count : 0;
 
             while (_slots.Count < count && slotPrefab != null && slotParent != null)
@@ -54,41 +120,33 @@ namespace HeroTower.UI
                 _slots[i].gameObject.SetActive(active);
                 if (!active) continue;
 
-                var data = owned[i].Data;
-                _slots[i].sprite = data != null ? data.icon : null;
+                var relic = owned[i];
+                _slots[i].Bind(new RelicCardData(relic.Data, false, manager.GetOwnedDescription(relic)), null);
             }
         }
 
-        private void HandleRelicAcquired(RelicAcquiredEvent evt) => RebuildFromManager();
-
-        private void HandleRunReset(RunResetEvent evt)
+        private void HandleRelicAcquired(RelicAcquiredEvent evt)
         {
-            SetShown(false, instant: true);
-            RebuildFromManager();
+            if (_isOpen)
+                Rebuild();
+            else
+                RefreshTabVisibility();
         }
 
-        private void RebuildFromManager() =>
-            Rebuild(RelicManager.Instance != null ? RelicManager.Instance.OwnedRelics : null);
+        private void HandleRunReset(RunResetEvent evt) => CloseImmediate();
 
-        private void SetShown(bool shown, bool instant)
+        private void CloseImmediate()
         {
-            _isShown = shown;
-            if (root == null) return;
+            StopAnimation();
+            _isOpen = false;
+            _canClick = false;
 
-            _slideTween?.Kill();
-            var target = shown ? shownAnchoredPosition : hiddenAnchoredPosition;
+            if (main != null) main.anchoredPosition = hiddenAnchoredPosition;
+            if (panel != null) panel.SetActive(false);
 
-            if (instant)
-            {
-                root.anchoredPosition = target;
-                _slideTween = null;
-                return;
-            }
-
-            _slideTween = root.DOAnchorPos(target, slideDuration)
-                .SetEase(Ease.OutCubic)
-                .SetUpdate(true)
-                .OnComplete(() => _slideTween = null);
+            RefreshTabVisibility();
         }
+
+        private void RefreshTabVisibility() => tabButton?.SetVisible(!_isOpen && OwnedCount > 0);
     }
 }

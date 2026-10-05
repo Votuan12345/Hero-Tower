@@ -36,5 +36,8 @@ namespace HeroTower.Relic
         public abstract RelicRuntime CreateRuntime();
 
         public virtual string FormatDescription(int currentPower) => description;
+
+        // Mô tả không phụ thuộc Power (Relic Book).
+        public virtual string GetGenericDescription() => description;
     }
 }

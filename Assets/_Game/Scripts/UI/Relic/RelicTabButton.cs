@@ -3,6 +3,8 @@ using UnityEngine.UI;
 
 namespace HeroTower.UI
 {
+    // Nút mở CurrentRelicsPanel. Ẩn/hiện do CurrentRelicsPanel điều khiển
+    // (chỉ hiện khi có ≥ 1 relic và panel đang đóng).
     public class RelicTabButton : MonoBehaviour
     {
         [SerializeField] private Button button;
@@ -23,10 +25,16 @@ namespace HeroTower.UI
                 button.onClick.RemoveListener(HandleClick);
         }
 
+        public void SetVisible(bool visible)
+        {
+            if (gameObject.activeSelf != visible)
+                gameObject.SetActive(visible);
+        }
+
         private void HandleClick()
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-            panel?.Toggle();
+            panel?.Open();
         }
     }
 }

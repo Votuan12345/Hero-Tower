@@ -535,6 +535,7 @@ namespace HeroTower.Player
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
         public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
+        public bool IsTimeUpLocked => _lockedForTimeUp;
         public void SetTimeScale(float timeScale) => spineAnimator?.SetTimeScale(timeScale);
         public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
         public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();

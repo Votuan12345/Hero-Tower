@@ -18,6 +18,9 @@ namespace HeroTower.Relic
 
             return description.Replace("{X}", RelicMath.Scale(currentPower, percent / 100f).ToString());
         }
+
+        public override string GetGenericDescription() =>
+            string.IsNullOrEmpty(description) ? description : description.Replace("{X}", $"{percent}%");
     }
 
     public class PowerBoostRelic : RelicRuntime, IRelicInstantEffect
