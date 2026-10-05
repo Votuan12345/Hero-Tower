@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HeroTower.Entities;
 using HeroTower.Map;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -35,6 +36,11 @@ namespace HeroTower.Level
 
         [BoxGroup("Map")] [Tooltip("Override enemy pool của MapGraphSO.\nĐể trống = dùng pool từ MapGraphSO.")]
         public List<EnemyDataSO> enemyPoolOverride = new();
+
+        // ─── Relic ───────────────────────────────────────────────────────────────
+
+        [BoxGroup("Relic")] [Tooltip("Optional. Thay thế pool relic mặc định của RelicDatabaseSO cho level này.\nĐể trống = dùng pool mặc định.")]
+        public RelicPoolSO relicPoolOverride;
 
         // ─── Player ──────────────────────────────────────────────────────────────
 

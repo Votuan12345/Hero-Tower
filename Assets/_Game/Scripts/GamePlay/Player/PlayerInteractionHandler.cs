@@ -6,6 +6,7 @@ using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,7 @@ namespace HeroTower.Player
         public void ResolveDestinationInteraction()
         {
             var node = _player.CurrentNode;
-            var result = InteractionResolver.Resolve(node, _player.CurrentPower);
+            var result = InteractionResolver.Resolve(node, _player.CurrentPower, RelicManager.Instance);
 
             _player.FaceTarget(node.transform.position);
 
@@ -114,7 +115,7 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable)
                 return startPower;
 
-            var result = InteractionResolver.Resolve(node, startPower);
+            var result = InteractionResolver.Resolve(node, startPower, RelicManager.Instance);
             if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
                 return 0;
 
@@ -133,12 +134,12 @@ namespace HeroTower.Player
                 if (item == null || !item.IsActive) continue;
                 if (item.RequireRewardedAd) continue;
 
-                var itemResult = InteractionResolver.ResolveItem(item, power);
+                var itemResult = InteractionResolver.ResolveItem(item, power, RelicManager.Instance);
                 if (itemResult.IsLethal)
                     return 0;
 
                 if (itemResult.PowerMultiplier > 0f)
-                    power = Mathf.RoundToInt(power * itemResult.PowerMultiplier);
+                    power = RelicMath.RoundHalfUp(power * itemResult.PowerMultiplier);
                 else if (itemResult.PowerDelta != 0)
                     power += itemResult.PowerDelta;
             }
@@ -203,7 +204,7 @@ namespace HeroTower.Player
                     if (item == null || !item.IsActive) continue;
 
                     var itemData = item.GetData<ItemDataSO>();
-                    var result = InteractionResolver.ResolveItem(item, virtualPower);
+                    var result = InteractionResolver.ResolveItem(item, virtualPower, RelicManager.Instance);
 
                     if (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
                     {
@@ -231,7 +232,7 @@ namespace HeroTower.Player
                     item.Collect();
 
                     if (result.PowerMultiplier > 0f)
-                        virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
+                        virtualPower = RelicMath.RoundHalfUp(virtualPower * result.PowerMultiplier);
                     else if (result.PowerDelta != 0)
                         virtualPower += result.PowerDelta;
 
@@ -254,6 +255,11 @@ namespace HeroTower.Player
                         weaponEquipped = true;
                         PlayClaimItemSfx();
                         _player.SetWeapon(itemData.weaponData);
+                        EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
+                        {
+                            WeaponItem = itemData,
+                            Source = WeaponSource.Map
+                        });
                     }
                     else if (itemData.IsSkin)
                     {
@@ -955,7 +961,9 @@ namespace HeroTower.Player
                 });
             }
 
-            enemy.OnDefeated(false);
+            // Spec D25: Ambush là kill không điểm — chỉ cộng Energy.
+            using (RelicManager.UseKillSource(KillSource.Ambush))
+                enemy.OnDefeated(false);
         }
 
         private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom, out int precomputedKeyAmount) // NEW signature — thêm 1 out param
@@ -1093,6 +1101,11 @@ namespace HeroTower.Player
                     if (reward.itemData.IsWeapon)
                     {
                         _player.SetWeapon(reward.itemData.weaponData);
+                        EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
+                        {
+                            WeaponItem = reward.itemData,
+                            Source = WeaponSource.RewardRoom
+                        });
                     }
                     else if (reward.itemData.IsSkin)
                     {

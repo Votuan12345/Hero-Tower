@@ -192,6 +192,19 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
+    // ─── Helpers: Relic Book ─────────────────────────────────────────────────
+    public int DiscoveredRelicCount => PlayerData.DiscoveredRelicCount;
+
+    public bool IsRelicDiscovered(string relicId) => PlayerData.IsRelicDiscovered(relicId);
+
+    public bool DiscoverRelic(string relicId)
+    {
+        if (!PlayerData.DiscoverRelic(relicId)) return false;
+
+        SavePlayerData();
+        return true;
+    }
+
     // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)
     {

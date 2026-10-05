@@ -7,6 +7,7 @@ using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using Spine.Unity;
 using UnityEngine;
@@ -30,7 +31,8 @@ namespace HeroTower.Entities
         public override int Power => _power;
         public bool HasConfiguredAttackHitEvents => _enemyData?.attackHitEvents != null && _enemyData.attackHitEvents.Count > 0;
         public int PowerOrbCount => _enemyData != null ? Mathf.Max(0, _enemyData.powerOrbCount) : 0;
-        
+        public EnemyEnergyTier EnergyTier => _enemyData != null ? _enemyData.energyTier : EnemyEnergyTier.I;
+
         protected MapNode _nodeParent;
         protected int _power;
         protected EnemyDataSO _enemyData;
@@ -108,8 +110,13 @@ namespace HeroTower.Entities
         }
 
         [Button("Test Enemy Dead")]
+        // Điểm hội tụ Relic Kill: gọi trước OnRemoved() (cần IsActive để chặn đếm 2 lần).
+        protected void ReportRelicKill() => RelicManager.Instance?.ReportEnemyDefeated(this);
+
         public virtual void OnDefeated(bool raiseEvent = true)
         {
+            ReportRelicKill();
+
             if (raiseEvent)
             {
                 EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent

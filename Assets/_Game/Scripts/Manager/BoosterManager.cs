@@ -7,6 +7,7 @@ using HeroTower.Events;
 using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Player;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using System;
 using System.Collections.Generic;
@@ -396,7 +397,9 @@ public class BoosterManager : Singleton<BoosterManager>
             var enemies = targetNode.Entities.OfType<EnemyEntity>().ToList();
             if (enemies.Count == 0) return;
 
-            int powerReward = enemies.Sum(enemy => enemy != null ? enemy.Power : 0);
+            int powerReward = enemies.Sum(enemy => enemy == null
+                ? 0
+                : RelicManager.Instance?.PreviewKillReward(enemy, enemy.Power, KillSource.DivineSword) ?? enemy.Power);
             string nodeId = targetNode.NodeId;
             var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
 
@@ -456,9 +459,12 @@ public class BoosterManager : Singleton<BoosterManager>
             if (dieTasks.Count > 0)
                 await UniTask.WhenAll(dieTasks);
 
-            foreach (var enemy in enemies)
-                if (enemy != null)
-                    enemy.OnDefeated(raiseEvent: false);
+            using (RelicManager.UseKillSource(KillSource.DivineSword))
+            {
+                foreach (var enemy in enemies)
+                    if (enemy != null)
+                        enemy.OnDefeated(raiseEvent: false);
+            }
 
             await player.MoveToNodeWithoutInteractionAsync(targetNode, token);
 

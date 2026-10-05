@@ -1,5 +1,6 @@
 using HeroTower.Shared;
 using HeroTower.Entities;
+using HeroTower.Relic;
 
 namespace HeroTower.Events
 {
@@ -157,4 +158,43 @@ namespace HeroTower.Events
     {
         public string ProductId;
     }
+
+    // ─── Relic Events ────────────────────────────────────────────────────────────
+
+    /// <summary>Mọi enemy bị tiêu diệt (mọi nguồn), raise từ RelicManager sau khi commit kill.</summary>
+    public struct EnemyKilledEvent
+    {
+        public EnemyEntity Enemy;
+        public KillSource Source;
+        public int BaseReward;
+        public EnemyEnergyTier EnergyTier;
+        public int PhaseIndex;
+    }
+
+    /// <summary>Player nhận Weapon từ bất kỳ nguồn nào (map, Reward Room, End Room).</summary>
+    public struct WeaponReceivedEvent
+    {
+        public ItemDataSO WeaponItem;
+        public WeaponSource Source;
+    }
+
+    public struct PhaseEnteredEvent
+    {
+        public int PhaseIndex;
+    }
+
+    public struct RunResetEvent { }
+
+    public struct RelicEnergyChangedEvent
+    {
+        public int Energy;
+        public int Max;
+    }
+
+    public struct RelicAcquiredEvent
+    {
+        public RelicDataSO Relic;
+    }
+
+    public struct RelicMaxTooltipEvent { }
 }

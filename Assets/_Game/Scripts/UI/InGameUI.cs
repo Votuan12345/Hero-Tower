@@ -21,6 +21,11 @@ namespace HeroTower.UI
         [SerializeField] private KeyDisplay rewardKeyDisplay;
         [SerializeField] private Button skipLeverFocusButton;
         [SerializeField] private BoosterBar boosterBar;
+
+        [Header("Relic")]
+        [SerializeField] private RelicTabButton relicTabButton;
+        [SerializeField] private CurrentRelicsPanel currentRelicsPanel;
+        [SerializeField] private RelicIconFlyView relicIconFlyView;
         
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
@@ -260,6 +265,9 @@ namespace HeroTower.UI
         }
 
         public KeyDisplay RewardKeyDisplay => rewardKeyDisplay;
+        public RelicTabButton RelicTabButton => relicTabButton;
+        public CurrentRelicsPanel CurrentRelicsPanel => currentRelicsPanel;
+        public RelicIconFlyView RelicIconFlyView => relicIconFlyView;
 
         private void OnLevelStarted(LevelStartedEvent evt)
         {

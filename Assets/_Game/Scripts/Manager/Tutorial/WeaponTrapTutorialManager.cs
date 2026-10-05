@@ -29,6 +29,8 @@ public class WeaponTrapTutorialManager : MonoBehaviour
     [SerializeField] private Vector2 trapHighlightPadding = new Vector2(70f, 70f);
 
     private bool _isRunning;
+
+    public bool IsRunning => _isRunning;
     private bool _weaponCollected;
 
     private void OnEnable()

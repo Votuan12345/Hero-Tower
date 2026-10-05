@@ -32,6 +32,8 @@ public class PlayerData
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
 
+    [SerializeField] private List<string> discoveredRelicIds;
+
     public bool IsSoundOn
     {
         get => SoundVolume > 0f;
@@ -153,6 +155,7 @@ public class PlayerData
         videoMeterExpiryUtcTicks = 0;
         hasRatedApp = false;
         lastRatePopupShownLevel = 0;
+        discoveredRelicIds = new List<string>();
     }
 
     public void SetCurrentLevel(int levelId)
@@ -205,6 +208,25 @@ public class PlayerData
         var entry = boosterInventory.Find(e => e.boosterId == boosterId);
         if (entry == null || entry.count <= 0) return false;
         entry.count--;
+        return true;
+    }
+
+    // ─── Relic Book ──────────────────────────────────────────────────────────
+    public int DiscoveredRelicCount => (discoveredRelicIds ??= new List<string>()).Count;
+
+    public bool IsRelicDiscovered(string relicId)
+    {
+        discoveredRelicIds ??= new List<string>();
+        return !string.IsNullOrEmpty(relicId) && discoveredRelicIds.Contains(relicId);
+    }
+
+    public bool DiscoverRelic(string relicId)
+    {
+        discoveredRelicIds ??= new List<string>();
+        if (string.IsNullOrEmpty(relicId) || discoveredRelicIds.Contains(relicId))
+            return false;
+
+        discoveredRelicIds.Add(relicId);
         return true;
     }
 

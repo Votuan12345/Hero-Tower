@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using HeroTower.Core;
+using HeroTower.Relic;
 using HeroTower.UI;
 using TMPro;
 using UnityEngine;
@@ -38,6 +40,10 @@ public class UIManager : Singleton<UIManager>
     [Header("Rate")]
     [SerializeField] private RatePopup ratePopup;
 
+    [Header("Relic")]
+    [SerializeField] private RelicChoosePopup relicChoosePopup;
+    [SerializeField] private RelicBookPanel relicBookPanel;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
@@ -45,6 +51,7 @@ public class UIManager : Singleton<UIManager>
     public KeyDisplay KeyDisplay => keyDisplay;
     public QaPanel QaPanel => qaPanel;
     public RewardCollector RewardCollector => rewardCollector;
+    public RelicChoosePopup RelicChoosePopup => relicChoosePopup;
 
     private Vector2 _currencyRectPosition;
     private RectTransform _currencyRect;
@@ -181,6 +188,31 @@ public class UIManager : Singleton<UIManager>
 
         ResetDisplay();
         treasurePopup.Show();
+    }
+
+    public bool ShowRelicChoosePopup(IReadOnlyList<RelicCardData> cards, RerollOption reroll, int coinCost,
+        Action<int> onPick, Action onReroll)
+    {
+        if (relicChoosePopup == null) return false;
+
+        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
+        relicChoosePopup.Setup(cards, reroll, coinCost, onPick, onReroll);
+        relicChoosePopup.Show();
+        return true;
+    }
+
+    public void HideRelicChoosePopup()
+    {
+        if (relicChoosePopup == null) return;
+        relicChoosePopup.Hide();
+    }
+
+    public void ShowRelicBook()
+    {
+        if (relicBookPanel == null) return;
+
+        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
+        relicBookPanel.Show();
     }
 
     public void ShowSettingPopup()

@@ -105,7 +105,15 @@ public sealed class GameManager : Singleton<GameManager>
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
+    public bool IsLevelEnded => _levelCompleted || _levelFailed;
+    public bool IsReviveInProgress { get; private set; }
+    public LevelConfigSO CurrentConfig => _currentConfig;
     public PlayerController Player => player;
+
+    public bool IsAnyIdleTutorialRunning =>
+        (leverTutorialManager != null && leverTutorialManager.IsRunning)
+        || (teleportTutorialManager != null && teleportTutorialManager.IsRunning)
+        || (weaponTrapTutorialManager != null && weaponTrapTutorialManager.IsRunning);
     #region Unity Event
 
     protected override void Awake()
@@ -305,6 +313,8 @@ public sealed class GameManager : Singleton<GameManager>
         });
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
+
+        RelicManager.Instance?.BeginRun(_currentLevelId, _currentConfig);
     }
 
     // ─── Level Flow ──────────────────────────────────────────────────────────
@@ -327,6 +337,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
+        RelicManager.Instance?.EndRun();
         GoHomeFlowAsync().Forget();
     }
 
@@ -449,29 +460,37 @@ public sealed class GameManager : Singleton<GameManager>
 
         _reviveCount++;
         _levelFailed = false;
+        IsReviveInProgress = true;
 
-        EnsureReviveCountdown();
+        try
+        {
+            EnsureReviveCountdown();
 
-        var deadState = player.StateMachine.DeadState;
-        int revivePower = deadState.RevivePower;
-        var hasPendingMovement = player.PendingMoveDestination != null;
+            var deadState = player.StateMachine.DeadState;
+            int revivePower = deadState.RevivePower;
+            var hasPendingMovement = player.PendingMoveDestination != null;
 
-        player.Revive(revivePower);
-        player.SetInputEnabled(false);
-        player.ShowRevivePowerVFX();
+            player.Revive(revivePower);
+            player.SetInputEnabled(false);
+            player.ShowRevivePowerVFX();
 
-        UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(true);
+            UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(true);
 
-        await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
+            await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
-        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
+            await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
 
-        player.ReleaseRangeAttackHold();
+            player.ReleaseRangeAttackHold();
 
-        if (hasPendingMovement)
-            player.ResumePendingMovement();
-        else
-            player.ResolveCurrentNode();
+            if (hasPendingMovement)
+                player.ResumePendingMovement();
+            else
+                player.ResolveCurrentNode();
+        }
+        finally
+        {
+            IsReviveInProgress = false;
+        }
     }
 
     private async void ExecuteReviveFromTimeoutAsync()
@@ -480,23 +499,31 @@ public sealed class GameManager : Singleton<GameManager>
 
         _reviveCount++;
         _levelFailed = false;
+        IsReviveInProgress = true;
 
-        timeUpCutscene.Cleanup();
-        cameraController?.SnapToFollowTarget();
-        cameraController?.SetInputEnabled(true);
-
-        player?.SetTimeUpLock(false);
-        UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
-        UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
-        EnsureReviveCountdown();
-
-        await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
-
-        if (_movementWasPausedForTimeout)
+        try
         {
-            _movementWasPausedForTimeout = false;
-            player?.PlayMoveVisualOnly();
-            player?.ResumeMovementInPlace();
+            timeUpCutscene.Cleanup();
+            cameraController?.SnapToFollowTarget();
+            cameraController?.SetInputEnabled(true);
+
+            player?.SetTimeUpLock(false);
+            UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
+            UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
+            EnsureReviveCountdown();
+
+            await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
+
+            if (_movementWasPausedForTimeout)
+            {
+                _movementWasPausedForTimeout = false;
+                player?.PlayMoveVisualOnly();
+                player?.ResumeMovementInPlace();
+            }
+        }
+        finally
+        {
+            IsReviveInProgress = false;
         }
     }
 
