@@ -94,7 +94,7 @@ namespace HeroTower.UI
 
             if (hiddenUIButton != null)
             {
-                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.gameObject.SetActive(QaToolController.IsEnabled);
                 hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
             }
 

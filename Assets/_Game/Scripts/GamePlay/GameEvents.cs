@@ -136,12 +136,12 @@ namespace HeroTower.Events
         public bool Hidden;
     }
 
-    public struct HackUnlockAllChangedEvent
+    public struct QaUnlockAllChangedEvent
     {
         public bool Active;
     }
 
-    public struct HackChangeLevel
+    public struct QaChangeLevelEvent
     {
         public int LevelId;
     }

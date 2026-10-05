@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class HackPanel : PopupUI
+public class QaPanel : PopupUI
 {
     [Header("Currency")]
     [SerializeField] private TMP_InputField currencyAmountInput;
@@ -36,6 +36,9 @@ public class HackPanel : PopupUI
     [SerializeField] private Button gameSkipLevelButton;
     [SerializeField] private Button gameRestartLevelButton;
 
+#if UNITY_IOS
+    private void OnEnable() => gameObject.SetActive(false);
+#else
     protected override void Awake()
     {
         base.Awake();
@@ -44,10 +47,10 @@ public class HackPanel : PopupUI
         subtractCurrencyButton?.onClick.AddListener(OnClickSubtractCurrency);
         unlockAllToggle?.onValueChanged.AddListener(OnUnlockAllToggleChanged);
 
-        setKey0Button?.onClick.AddListener(() => HackDebugController.SetKeyCollected(0));
-        setKey1Button?.onClick.AddListener(() => HackDebugController.SetKeyCollected(1));
-        setKey2Button?.onClick.AddListener(() => HackDebugController.SetKeyCollected(2));
-        setKey3Button?.onClick.AddListener(() => HackDebugController.SetKeyCollected(3));
+        setKey0Button?.onClick.AddListener(() => QaToolController.SetKeyCollected(0));
+        setKey1Button?.onClick.AddListener(() => QaToolController.SetKeyCollected(1));
+        setKey2Button?.onClick.AddListener(() => QaToolController.SetKeyCollected(2));
+        setKey3Button?.onClick.AddListener(() => QaToolController.SetKeyCollected(3));
 
         homeGoToLevelButton?.onClick.AddListener(OnClickHomeGoToLevel);
         homeSkipLevelButton?.onClick.AddListener(OnClickHomeSkipLevel);
@@ -60,13 +63,13 @@ public class HackPanel : PopupUI
 
     private void OnEnable()
     {
-        if (!HackDebugController.IsEnabled)
+        if (!QaToolController.IsEnabled)
         {
             gameObject.SetActive(false);
             return;
         }
 
-        unlockAllToggle?.SetIsOnWithoutNotify(HackDebugController.IsForceUnlockAllActive);
+        unlockAllToggle?.SetIsOnWithoutNotify(QaToolController.IsForceUnlockAllActive);
 
         RefreshLevelModeControls();
         RefreshHomeLevelInputValue();
@@ -95,11 +98,11 @@ public class HackPanel : PopupUI
         if (currencyAmountInput == null || !int.TryParse(currencyAmountInput.text, out var amount))
             return;
 
-        HackDebugController.AddCurrency(sign * Mathf.Abs(amount));
+        QaToolController.AddCurrency(sign * Mathf.Abs(amount));
     }
 
     // ─── Unlock ──────────────────────────────────────────────────────────────
-    private void OnUnlockAllToggleChanged(bool isOn) => HackDebugController.SetForceUnlockAll(isOn);
+    private void OnUnlockAllToggleChanged(bool isOn) => QaToolController.SetForceUnlockAll(isOn);
 
     // ─── Level: Home (chỉ đổi lựa chọn, người dùng tự bấm Start để vào) ───────
     private void OnClickHomeGoToLevel()
@@ -121,7 +124,7 @@ public class HackPanel : PopupUI
         homePanelRef?.SetLevelTxt(levelId);
         RefreshHomeLevelInputValue();
 
-        EventBus<HackChangeLevel>.Raise(new HackChangeLevel
+        EventBus<QaChangeLevelEvent>.Raise(new QaChangeLevelEvent
         {
             LevelId = levelId
         });
@@ -131,11 +134,11 @@ public class HackPanel : PopupUI
     private void OnClickGameGoToLevel()
     {
         if (TryParseLevelInput(gameLevelInput, out var levelId))
-            HackDebugController.GoToLevel(levelId);
+            QaToolController.GoToLevel(levelId);
     }
 
-    private void OnClickGameSkipLevel() => HackDebugController.SkipLevel();
-    private void OnClickGameRestartLevel() => HackDebugController.RestartLevel();
+    private void OnClickGameSkipLevel() => QaToolController.SkipLevel();
+    private void OnClickGameRestartLevel() => QaToolController.RestartLevel();
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
     private static bool TryParseLevelInput(TMP_InputField input, out int levelId)
@@ -164,4 +167,5 @@ public class HackPanel : PopupUI
         gameSkipLevelButton?.onClick.RemoveListener(OnClickGameSkipLevel);
         gameRestartLevelButton?.onClick.RemoveListener(OnClickGameRestartLevel);
     }
+#endif
 }

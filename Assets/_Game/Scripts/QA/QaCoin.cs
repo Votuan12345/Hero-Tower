@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class HackCoin : PopupUI
+public class QaCoin : PopupUI
 {
     [SerializeField] private Button addButton;
     [SerializeField] private Button removeButton;
@@ -12,6 +12,9 @@ public class HackCoin : PopupUI
     [SerializeField] private float  holdDelay   = 0.5f;
     [SerializeField] private float  holdInterval = 0.1f;
 
+#if UNITY_IOS
+    protected void Start() => gameObject.SetActive(false);
+#else
     protected void Start()
     {
         if (ManagerAds.ins != null && ManagerAds.ins.isMarketing)
@@ -37,4 +40,5 @@ public class HackCoin : PopupUI
     {
         DataManager.Instance.SpendCurrency(stepAmount);
     }
+#endif
 }

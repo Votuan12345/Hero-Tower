@@ -27,9 +27,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private ThemeProgressBar loadingThemeProgressBar;
     [SerializeField] private TextMeshProUGUI loadingLevelTxt;
 
-    [Header("Hack Panel")]
-    [SerializeField] private HackPanel hackPanel;
-    [SerializeField] private Button hackReentryButton;
+    [Header("QA Panel")]
+    [SerializeField] private QaPanel qaPanel;
+    [SerializeField] private Button qaReentryButton;
 
     [Header("Ads Offer")]
     [SerializeField] private RemoveAdsOfferPopup removeAdsOfferPopup;
@@ -43,7 +43,7 @@ public class UIManager : Singleton<UIManager>
     public GameObject LoadingLevel => loadingLevel;
     public CurrencyDisplay CurrencyDisplay => currencyDisplay;
     public KeyDisplay KeyDisplay => keyDisplay;
-    public HackPanel HackPanel => hackPanel;
+    public QaPanel QaPanel => qaPanel;
     public RewardCollector RewardCollector => rewardCollector;
 
     private Vector2 _currencyRectPosition;
@@ -76,14 +76,14 @@ public class UIManager : Singleton<UIManager>
         // Show
         ShowHome();
 
-        // Hack
-        if (hackReentryButton != null)
+        // QA
+        if (qaReentryButton != null)
         {
-            hackReentryButton.gameObject.SetActive(HackDebugController.IsEnabled);
-            hackReentryButton.onClick.AddListener(OnClickHackReentry);
+            qaReentryButton.gameObject.SetActive(QaToolController.IsEnabled);
+            qaReentryButton.onClick.AddListener(OnClickQaReentry);
         }
 
-        HideHackPanel();
+        HideQaPanel();
         ShowDisplayUIRoot();
     }
 
@@ -225,21 +225,21 @@ public class UIManager : Singleton<UIManager>
         disPlayUIRoot.SetActive(false);
     }
 
-    public void ShowHackPanel()
+    public void ShowQaPanel()
     {
-        if(hackPanel == null) return;
+        if(qaPanel == null) return;
         
-        hackPanel.Show();
+        qaPanel.Show();
     }
 
-    public void HideHackPanel()
+    public void HideQaPanel()
     {
-        if(hackPanel == null) return;
+        if(qaPanel == null) return;
         
-        hackPanel.Hide();
+        qaPanel.Hide();
     }
 
-    private void OnClickHackReentry() => ShowHackPanel();
+    private void OnClickQaReentry() => ShowQaPanel();
 
     public void ShowAdsOfferPopup(AdsOfferType type, Action onClosed = null)
     {

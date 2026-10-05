@@ -1025,15 +1025,16 @@ public sealed class GameManager : Singleton<GameManager>
         return result;
     }
 
-    #region ─── Hack / Marketing Debug ────────────────────────────────────────────────
-    public void HackGoToLevel(int levelId)
+    #region ─── QA / Marketing Debug ──────────────────────────────────────────────────
+#if !UNITY_IOS
+    public void QaGoToLevel(int levelId)
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         LoadLevel(Mathf.Max(0, levelId), playIntro: false);
     }
 
-    public void HackSkipLevel()
+    public void QaSkipLevel()
     {
         if (_currentConfig == null) return;
 
@@ -1044,5 +1045,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.ResetHiddenWhenLoadLevel();
         LoadLevel(_currentLevelId + 1, playIntro: false);
     }
+#endif
     #endregion
 }

@@ -2,13 +2,19 @@ using HeroTower.Core;
 using HeroTower.Events;
 using UnityEngine;
 
-public static class HackDebugController
+public static class QaToolController
 {
-    private const string ForceUnlockAllPrefKey = "Hack_ForceUnlockAll";
+#if UNITY_IOS
+    // Build iOS không chứa tool QA, chỉ giữ API đọc để các UI dùng chung vẫn compile.
+    public static bool IsEnabled => false;
+
+    public static bool IsForceUnlockAllActive => false;
+#else
+    private const string ForceUnlockAllPrefKey = "QA_ForceUnlockAll";
 
     private static bool _forceUnlockAll;
 
-    static HackDebugController()
+    static QaToolController()
     {
         _forceUnlockAll = PlayerPrefs.GetInt(ForceUnlockAllPrefKey, 0) == 1;
     }
@@ -25,14 +31,15 @@ public static class HackDebugController
         PlayerPrefs.SetInt(ForceUnlockAllPrefKey, active ? 1 : 0);
         PlayerPrefs.Save();
 
-        EventBus<HackUnlockAllChangedEvent>.Raise(new HackUnlockAllChangedEvent { Active = active });
+        EventBus<QaUnlockAllChangedEvent>.Raise(new QaUnlockAllChangedEvent { Active = active });
     }
 
     public static void AddCurrency(int delta) => DataManager.Instance?.AddCurrency(delta);
 
     public static void SetKeyCollected(int amount) => DataManager.Instance?.SetKeyCollectedDebug(amount);
 
-    public static void GoToLevel(int levelId) => GameManager.Instance?.HackGoToLevel(levelId);
-    public static void SkipLevel() => GameManager.Instance?.HackSkipLevel();
+    public static void GoToLevel(int levelId) => GameManager.Instance?.QaGoToLevel(levelId);
+    public static void SkipLevel() => GameManager.Instance?.QaSkipLevel();
     public static void RestartLevel() => GameManager.Instance?.RestartLevel();
+#endif
 }

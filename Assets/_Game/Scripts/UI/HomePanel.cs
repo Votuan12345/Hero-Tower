@@ -47,7 +47,7 @@ namespace HeroTower.UI
         [SerializeField] private float startXPosVideoMeter = -110f;
         [SerializeField] private float endXPosVideoMeter = 100.4f;
 
-        [Header("Marketing Hack")]
+        [Header("Marketing QA")]
         [SerializeField] private Button hiddenUIButton;
         [SerializeField] private List<GameObject> cleanModeHideRoots = new();
 
@@ -66,7 +66,7 @@ namespace HeroTower.UI
  
             if (hiddenUIButton != null)
             {
-                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.gameObject.SetActive(QaToolController.IsEnabled);
                 hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
             }
 
@@ -78,7 +78,7 @@ namespace HeroTower.UI
         private void OnEnable()
         {
             StartAnimation();
-            EventBus<HackChangeLevel>.Subscribe(OnHackChangeLevel);
+            EventBus<QaChangeLevelEvent>.Subscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Subscribe(HandleRemoveAdsPurchased);
 
             if (!_isSetupDemo)
@@ -102,7 +102,7 @@ namespace HeroTower.UI
             StopAnimation();
             StopTask();
 
-            EventBus<HackChangeLevel>.Unsubscribe(OnHackChangeLevel);
+            EventBus<QaChangeLevelEvent>.Unsubscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
         }
 
@@ -233,9 +233,9 @@ namespace HeroTower.UI
             }
         }
         
-        private void OnHackChangeLevel(HackChangeLevel evt)
+        private void OnQaChangeLevel(QaChangeLevelEvent evt)
         {
-            if (!HackDebugController.IsEnabled) return;
+            if (!QaToolController.IsEnabled) return;
 
             themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
             themeProgressBar.EnterProgressTween();

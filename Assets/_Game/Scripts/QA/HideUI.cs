@@ -4,13 +4,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Hack
+namespace QA
 {
     public class HideUI : MonoBehaviour
     {
         [SerializeField] private Button hideButton;
         [SerializeField] private List<GameObject> objectsToHide;
-        
+
+#if UNITY_IOS
+        private void Start() => gameObject.SetActive(false);
+#else
         private bool isHide;
 
         private void Start()
@@ -34,5 +37,6 @@ namespace Hack
             
             isHide = !isHide;
         }
+#endif
     }
 }
