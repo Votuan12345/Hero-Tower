@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5253917111957271250}
   - component: {fileID: 8225760700444838287}
   m_Layer: 0
-  m_Name: Door_1
+  m_Name: Door_Theme2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -48,7 +48,7 @@ MonoBehaviour:
   model: {fileID: 4360731488448624193}
   powerDisplay: {fileID: 0}
   renderers:
-  - {fileID: 7122310887525506642}
+  - {fileID: 2185284347750564057}
   effectFloorRenderers: []
   disableObjectsWhenDead: []
   groundRing: {fileID: 0}
@@ -61,9 +61,9 @@ MonoBehaviour:
   reachableOutlineAlpha: 0.5
   knockbackDistance: 0.15
   knockbackDuration: 0.15
-  skeletonAnimation: {fileID: 3438884807788738900}
+  skeletonAnimation: {fileID: 8619754326899660529}
   gateSortingCrossoverRadius: 1.5
---- !u!1 &6764034273463803954
+--- !u!1 &7022520360200661821
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -71,24 +71,24 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6802229641492636567}
-  - component: {fileID: 2148644176317896390}
-  - component: {fileID: 7122310887525506642}
-  - component: {fileID: 3438884807788738900}
+  - component: {fileID: 7824292758922562192}
+  - component: {fileID: 8901796367190980718}
+  - component: {fileID: 2185284347750564057}
+  - component: {fileID: 8619754326899660529}
   m_Layer: 0
-  m_Name: Right
+  m_Name: Door
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6802229641492636567
+--- !u!4 &7824292758922562192
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6764034273463803954}
+  m_GameObject: {fileID: 7022520360200661821}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 1.4566667, y: 0.31333333, z: 0}
@@ -97,21 +97,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4360731488448624193}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2148644176317896390
+--- !u!33 &8901796367190980718
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6764034273463803954}
+  m_GameObject: {fileID: 7022520360200661821}
   m_Mesh: {fileID: 0}
---- !u!23 &7122310887525506642
+--- !u!23 &2185284347750564057
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6764034273463803954}
+  m_GameObject: {fileID: 7022520360200661821}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -148,22 +148,22 @@ MeshRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -1813620069
   m_SortingLayer: 4
-  m_SortingOrder: 2
+  m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3438884807788738900
+--- !u!114 &8619754326899660529
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6764034273463803954}
+  m_GameObject: {fileID: 7022520360200661821}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d247ba06193faa74d9335f5481b2b56c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonDataAsset: {fileID: 11400000, guid: 7aba8809072bb854f8f9f6be2e249017, type: 2}
-  initialSkinName: skin_cua_full/cua_1
+  initialSkinName: skin_cua_full/cua_2
   fixPrefabOverrideViaMeshFilter: 2
   initialFlipX: 0
   initialFlipY: 0
@@ -219,9 +219,9 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 5, y: 5, z: 5}
-  m_ConstrainProportionsScale: 1
+  m_LocalScale: {x: 3, y: 3, z: 3}
+  m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6802229641492636567}
+  - {fileID: 7824292758922562192}
   m_Father: {fileID: 5253917111957271250}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
