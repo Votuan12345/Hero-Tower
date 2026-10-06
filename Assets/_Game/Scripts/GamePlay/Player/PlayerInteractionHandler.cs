@@ -107,7 +107,24 @@ namespace HeroTower.Player
                 case InteractionResultType.LeverActivated:
                     CollectLever(node);
                     break;
+
+                case InteractionResultType.PhaseExitReached:
+                    EnterPhaseExit();
+                    break;
             }
+        }
+
+        private void EnterPhaseExit()
+        {
+            _player.SpineAnimator?.PlayIdle();
+            if (GameManager.Instance != null && GameManager.Instance.TryEnterNextPhase())
+                return;
+
+            // Data sai / đang transition: không để player kẹt với input tắt (spec Multi-Phase §8.3).
+            GameLogger.LogWarning("[PlayerInteractionHandler] Phase exit reached but transition refused.");
+            _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+            _player.SetInputEnabled(true);
+            _player.RefreshReachableGroundRings();
         }
 
         public int CalculateProjectedPower(MapNode node, int startPower)
@@ -125,7 +142,8 @@ namespace HeroTower.Player
             if (result.ResultType == InteractionResultType.RewardRoomCollected)
                 return startPower;
 
-            if (result.ResultType == InteractionResultType.TeleportGateReached)
+            if (result.ResultType == InteractionResultType.TeleportGateReached
+                || result.ResultType == InteractionResultType.PhaseExitReached)
                 return startPower;
 
             var power = startPower;
@@ -332,6 +350,48 @@ namespace HeroTower.Player
             _player.SpineAnimator?.PlayIdle();
 
             var target = ResolveSingleLeverCameraTarget(lever.TriggerId);
+
+            try
+            {
+                await RunCameraFocusAsync(
+                    target.HasTarget,
+                    target.WorldPosition,
+                    token => RunLeverActivationSequenceAsync(lever, target, token),
+                    ct);
+            }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
+                }
+            }
+        }
+
+        // Multi-Phase: mở cửa thoát phase + camera lia tới cửa giống lever (có nút Skip).
+        // Không đổi state player — caller (GameManager) gọi ResumeAfterPhaseGoal sau đó.
+        public async UniTask RevealPhaseExitAsync(DoorEntity door, CancellationToken ct)
+        {
+            if (door == null) return;
+
+            door.Open();
+            await RunCameraFocusAsync(
+                true,
+                door.transform.position,
+                token => door.WaitForOpenAsync().AttachExternalCancellation(token),
+                ct);
+        }
+
+        // Pan camera tới target song song với sequence; nút Skip huỷ phần chờ và trả camera ngay.
+        // Dùng chung cho lever và cửa thoát phase. Cancellation (Skip / Home / Restart) được nuốt tại đây.
+        private async UniTask RunCameraFocusAsync(
+            bool hasTarget,
+            Vector3 worldTarget,
+            Func<CancellationToken, UniTask> sequence,
+            CancellationToken ct)
+        {
             var cameraController = GameManager.Instance?.CameraController;
             var cameraFocused = false;
 
@@ -342,16 +402,15 @@ namespace HeroTower.Player
 
             try
             {
-                if (target.HasTarget && cameraController != null)
+                if (hasTarget && cameraController != null)
                 {
                     cameraController.SetInputEnabled(false);
-                    cameraController.FocusWorldPositionAsync(target.WorldPosition, ct).Forget(); // pan song song với lever activation animation
+                    cameraController.FocusWorldPositionAsync(worldTarget, ct).Forget(); // pan song song với sequence
                     cameraFocused = true;
                     UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(true);
                 }
 
-                var sequenceTask = RunLeverActivationSequenceAsync(lever, target, ct);
-                await sequenceTask.AttachExternalCancellation(skipToken);
+                await sequence(ct).AttachExternalCancellation(skipToken);
 
                 if (cameraFocused)
                     await cameraController.ReturnToFollowAsync(skipToken);
@@ -368,15 +427,8 @@ namespace HeroTower.Player
 
                 if (cameraFocused && cameraController != null)
                 {
-                    cameraController.SnapToFollowTarget(); 
+                    cameraController.SnapToFollowTarget();
                     cameraController.SetInputEnabled(true);
-                }
-
-                if (!_player.StateMachine.IsState<PlayerDeadState>())
-                {
-                    _player.SetInputEnabled(true);
-                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
-                    _player.RefreshReachableGroundRings();
                 }
             }
         }

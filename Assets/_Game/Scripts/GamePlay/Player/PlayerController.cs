@@ -240,17 +240,27 @@ namespace HeroTower.Player
 
         private void Update() => StateMachine.OnUpdate();
 
-        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
+        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true) =>
+            ResetForNode(startNode, isPlayerFaceRight, resetLoadout: true, startPower);
+
+        // Multi-Phase: vào map phase kế, giữ Power / Weapon / Skin / God Blessing.
+        public void ContinueAtNode(MapNode startNode, bool isPlayerFaceRight = true) =>
+            ResetForNode(startNode, isPlayerFaceRight, resetLoadout: false, CurrentPower);
+
+        private void ResetForNode(MapNode startNode, bool isPlayerFaceRight, bool resetLoadout, int startPower)
         {
             CurrentNode = startNode;
             ClearProjectedPower();
-            SetStartPower(startPower);
+            if (resetLoadout) SetStartPower(startPower);
             SetTimeScale(1f);
 
             _lastAttackWasA = false;
-            CurrentWeaponData = unarmedWeaponData;
-            CurrentSkinData = defaultSkinData;
-            _isGodBlessing = false;
+            if (resetLoadout)
+            {
+                CurrentWeaponData = unarmedWeaponData;
+                CurrentSkinData = defaultSkinData;
+                _isGodBlessing = false;
+            }
             SetInputEnabled(true);
             _pendingRangeAttackers = null;
             _rangeAttackHoldActive = false;
@@ -1211,6 +1221,22 @@ namespace HeroTower.Player
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
         public void SkipLeverCameraFocus() => _interactionHandler.SkipLeverCameraFocus();
+
+        // ─── Multi-Phase ─────────────────────────────────────────────────────────
+        public UniTask RevealPhaseExitAsync(DoorEntity door, CancellationToken ct) =>
+            _interactionHandler.RevealPhaseExitAsync(door, ct);
+
+        // Sau goal phase 1/2: SaveTheGirl / EndRoom không tự về Idle → đưa về Idle + bật input để đi tới cửa.
+        public void ResumeAfterPhaseGoal()
+        {
+            ResetInteractionCts();
+            if (StateMachine.IsState<PlayerDeadState>()) return;
+
+            spineAnimator?.PlayIdle();
+            StateMachine.ChangeState(StateMachine.IdleState, force: true);
+            SetInputEnabled(true);
+            RefreshReachableGroundRings();
+        }
 
         public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData, bool playSfx = true)
         {

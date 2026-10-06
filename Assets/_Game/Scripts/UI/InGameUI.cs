@@ -75,11 +75,16 @@ namespace HeroTower.UI
             CacheLayout();
         }
 
-        private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+        private void OnEnable()
+        {
+            EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+            EventBus<PhaseStartedEvent>.Subscribe(OnPhaseStarted);
+        }
 
         private void OnDisable()
         {
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+            EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
             StopCountdown();
             StopCountdownBlink();
         }
@@ -269,10 +274,15 @@ namespace HeroTower.UI
         public CurrentRelicsPanel CurrentRelicsPanel => currentRelicsPanel;
         public RelicIconFlyView RelicIconFlyView => relicIconFlyView;
 
-        private void OnLevelStarted(LevelStartedEvent evt)
+        private void OnLevelStarted(LevelStartedEvent evt) => UpdateLevelTxt(evt.LevelId);
+
+        // Objective theo levelType của map phase hiện tại (phase 1 = config database như trước).
+        private void OnPhaseStarted(PhaseStartedEvent evt)
         {
-            UpdateObjective(evt.LevelId);
-            UpdateLevelTxt(evt.LevelId);
+            if (evt.Config != null)
+                UpdateObjective(evt.Config.levelType, evt.LevelId);
+            else
+                UpdateObjective(evt.LevelId);
         }
         
         private void CacheLayout()

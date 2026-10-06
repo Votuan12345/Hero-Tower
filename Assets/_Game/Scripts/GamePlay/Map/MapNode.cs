@@ -152,13 +152,20 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
+            RefreshSelectionCollider();
+            RefreshPowerDisplay();
+        }
+
+        // Tính lại collider chọn node khi DisablesNodeSelection của entity đổi lúc runtime
+        // (vd cửa thoát phase vừa mở → chạm được).
+        public void RefreshSelectionCollider()
+        {
             if (HasNonSelectableEntity)
                 DisableCollider();
             else if (_entities.Count > 0)
                 EnableCollider();
 
             RefreshColliderFit();
-            RefreshPowerDisplay();
         }
 
         public void RemoveEntity(IMapEntity entity)

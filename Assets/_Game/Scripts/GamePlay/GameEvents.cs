@@ -183,6 +183,24 @@ namespace HeroTower.Events
         public int PhaseIndex;
     }
 
+    // ─── Multi-Phase Events ──────────────────────────────────────────────────────
+
+    /// <summary>Mỗi map bắt đầu (phase 0 lẫn 1..N). LevelStartedEvent chỉ raise 1 lần mỗi run.</summary>
+    public struct PhaseStartedEvent
+    {
+        public int LevelId;
+        public int PhaseIndex;
+        public int PhaseCount;
+        public HeroTower.Level.LevelConfigSO Config;
+    }
+
+    /// <summary>Xong goal của phase không phải cuối (thay cho Win).</summary>
+    public struct PhaseGoalCompletedEvent
+    {
+        public int PhaseIndex;
+        public LevelResultType ResultType;
+    }
+
     public struct RunResetEvent { }
 
     public struct RelicEnergyChangedEvent

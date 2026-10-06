@@ -42,8 +42,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     public IReadOnlyList<RelicDataSO> CurrentChoices => _currentChoices;
     public bool IsPopupOpen => _popupOpen;
 
-    // Giai đoạn 1: cả level = phase 0. Multi-Phase đọc GameManager.PhaseRun.CurrentPhaseIndex.
-    public int CurrentPhase => 0;
+    public int CurrentPhase => GameManager.Instance?.PhaseRun?.CurrentPhaseIndex ?? 0;
 
     #region Unity Event
 
@@ -76,7 +75,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         Run.Reset();
         _ownedDescriptions.Clear();
         _config = config;
-        _nextPhaseMechanics = RelicMechanic.None;
+        RefreshNextPhaseMechanics();
         _previousChoices.Clear();
 
         EventBus<RunResetEvent>.Raise(new RunResetEvent());
@@ -85,12 +84,17 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         RaiseEnergyChanged();
     }
 
-    // Multi-Phase gọi từ GameManager.StartPhase (phase ≥ 1). Giai đoạn 1 chưa có caller.
+    // Gọi từ GameManager.StartPhase (phase ≥ 1). Giữ _config phase 1 (pool override theo run).
     public void EnterPhase(int phaseIndex, LevelConfigSO phaseConfig)
     {
+        RefreshNextPhaseMechanics();
         Run.NotifyPhaseEntered(phaseIndex);
         EventBus<PhaseEnteredEvent>.Raise(new PhaseEnteredEvent { PhaseIndex = phaseIndex });
     }
+
+    // Eligibility xét phase hiện tại hoặc phase kế (spec Relic D7): map phase kế chưa load → quét tĩnh.
+    private void RefreshNextPhaseMechanics() =>
+        _nextPhaseMechanics = PhaseContentScanner.Scan(GameManager.Instance?.PhaseRun?.NextConfig);
 
     public void EndRun()
     {
@@ -210,6 +214,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsLevelEnded
                && !gm.IsReviveInProgress
                && !gm.IsAnyIdleTutorialRunning
+               && !(gm.PhaseRun?.IsTransitioning ?? false)
+               && !gm.IsPhaseExitRevealRunning
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()

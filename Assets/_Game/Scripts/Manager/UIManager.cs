@@ -44,6 +44,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private RelicChoosePopup relicChoosePopup;
     [SerializeField] private RelicBookPanel relicBookPanel;
 
+    [Header("Multi-Phase")]
+    [SerializeField] private PhaseLabelUI phaseLabel;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
@@ -52,6 +55,7 @@ public class UIManager : Singleton<UIManager>
     public QaPanel QaPanel => qaPanel;
     public RewardCollector RewardCollector => rewardCollector;
     public RelicChoosePopup RelicChoosePopup => relicChoosePopup;
+    public PhaseLabelUI PhaseLabel => phaseLabel;
 
     private Vector2 _currencyRectPosition;
     private RectTransform _currencyRect;

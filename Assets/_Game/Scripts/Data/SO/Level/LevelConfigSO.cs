@@ -54,6 +54,36 @@ namespace HeroTower.Level
 
         [HideInInspector] public List<string> introCameraNodeIds = new();
 
+        // ─── Multi-Phase ─────────────────────────────────────────────────────────
+
+        [BoxGroup("Multi-Phase")]
+        [Tooltip("Chỉ đặt trên config phase 1. Rỗng = level thường.\n" +
+                 "Phase 2/3: bỏ qua playerStartPower (Power mang từ phase trước) và nextPhases.")]
+#if UNITY_EDITOR
+        [InfoBox("$PhaseErrorMessage", InfoMessageType.Error, nameof(HasPhaseError))]
+        [InfoBox("$PhaseWarningMessage", InfoMessageType.Warning, nameof(HasPhaseWarning))]
+#endif
+        public List<LevelConfigSO> nextPhases = new();
+
+#if UNITY_EDITOR
+        private bool HasPhaseError => !string.IsNullOrEmpty(PhaseErrorMessage);
+        private bool HasPhaseWarning => !string.IsNullOrEmpty(PhaseWarningMessage);
+        private string PhaseErrorMessage => JoinPhaseIssues(PhaseIssueSeverity.Error);
+        private string PhaseWarningMessage => JoinPhaseIssues(PhaseIssueSeverity.Warning);
+
+        private string JoinPhaseIssues(PhaseIssueSeverity severity)
+        {
+            var messages = new List<string>();
+            foreach (var issue in LevelPhaseValidator.Validate(this))
+            {
+                if (issue.Severity == severity)
+                    messages.Add(issue.Message);
+            }
+
+            return string.Join("\n", messages);
+        }
+#endif
+
         // ─── Spawn ───────────────────────────────────────────────────────────────
 
         [Title("Spawn Configs")] [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true)]

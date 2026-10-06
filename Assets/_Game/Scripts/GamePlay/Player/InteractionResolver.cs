@@ -21,6 +21,7 @@ namespace HeroTower.Gameplay
         RewardRoomCollected,
         TeleportGateReached,
         LeverActivated,
+        PhaseExitReached,
     }
 
     public struct InteractionResult
@@ -50,6 +51,10 @@ namespace HeroTower.Gameplay
                 return InteractionResult.Empty;
             
             int coinDelta = CollectCoinsOnNode(node);
+
+            // Cửa thoát phase đã mở không block node → kiểm trước nhánh !IsBlocked.
+            if (node.Entities.OfType<DoorEntity>().Any(d => d.IsPhaseExit && d.IsOpened))
+                return new InteractionResult { ResultType = InteractionResultType.PhaseExitReached, CoinDelta = coinDelta };
 
             if (!node.IsBlocked)
             {

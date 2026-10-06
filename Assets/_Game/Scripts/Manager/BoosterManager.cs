@@ -41,12 +41,14 @@ public class BoosterManager : Singleton<BoosterManager>
     {
         EventBus<BoosterRequestedEvent>.Subscribe(HandleBoosterRequested);
         EventBus<LevelStartedEvent>.Subscribe(HandleLevelStarted);
+        EventBus<PhaseStartedEvent>.Subscribe(HandlePhaseStarted);
     }
 
     private void OnDisable()
     {
         EventBus<BoosterRequestedEvent>.Unsubscribe(HandleBoosterRequested);
         EventBus<LevelStartedEvent>.Unsubscribe(HandleLevelStarted);
+        EventBus<PhaseStartedEvent>.Unsubscribe(HandlePhaseStarted);
     }
 
     // ─── Level Context ───────────────────────────────────────────────────────
@@ -59,6 +61,16 @@ public class BoosterManager : Singleton<BoosterManager>
     // ─── Event Handlers ──────────────────────────────────────────────────────
 
     private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
+
+    // Đổi phase: giữ God Blessing + free booster theo run, chỉ cập nhật config map và dọn hint/targeting.
+    private void HandlePhaseStarted(PhaseStartedEvent evt)
+    {
+        if (evt.PhaseIndex <= 0) return;
+
+        _currentConfig = evt.Config;
+        hintPathVisualizer?.HidePath();
+        if (IsDivineSwordActive) CancelDivineSword();
+    }
 
     private void HandleBoosterRequested(BoosterRequestedEvent evt)
     {
