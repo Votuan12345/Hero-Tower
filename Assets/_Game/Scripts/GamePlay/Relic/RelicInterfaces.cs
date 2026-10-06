@@ -20,6 +20,62 @@ namespace HeroTower.Relic
         PowerValue ModifyItemValue(PowerValue value, in ItemContext ctx);
     }
 
+    public interface IRewardRoomPowerModifier
+    {
+        PowerValue ModifyRewardRoomPower(PowerValue value, in RewardRoomContext ctx);
+    }
+
+    // Đổi Power enemy khi nhận relic (Power Sacrifice) — thuần, caller áp vào entity.
+    public interface IRelicEnemyPowerEffect
+    {
+        int ModifyEnemyPower(int power);
+    }
+
+    // delta âm = damage.
+    public interface IBombValueModifier
+    {
+        int ModifyBombDelta(int delta);
+    }
+
+    // Charged relic (Power Sacrifice, Last Resort): Resolve thuần, ConsumeCharge đổi state.
+    public interface IRelicChargedAction
+    {
+        int Charges { get; }
+        ChargedOutcome Resolve(int playerPower, int targetPower);
+        void ConsumeCharge();
+    }
+
+    public interface IRelicCountdown
+    {
+        bool IsCountdownActive { get; }
+        int CountdownRemaining { get; }
+    }
+
+    public interface IOnItemApplied
+    {
+        void OnItemApplied(in ItemAppliedContext ctx);
+    }
+
+    public interface IOnNodePowerEffect
+    {
+        void OnNodePowerEffect(in NodeContext ctx);
+    }
+
+    public interface IOnNodeInteracted
+    {
+        void OnNodeInteracted(in NodeContext ctx);
+    }
+
+    public interface IOnIdleSettled
+    {
+        RelicPowerChange OnIdleSettled(in RelicActionContext ctx);
+    }
+
+    public interface IOnRevived
+    {
+        void OnRevived();
+    }
+
     public interface IOnEnemyKilled
     {
         void OnEnemyKilled(in KillContext ctx);

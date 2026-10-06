@@ -215,4 +215,36 @@ namespace HeroTower.Events
     }
 
     public struct RelicMaxTooltipEvent { }
+
+    // Chỉ khi Charged relic được dùng (D18).
+    public struct RelicActivatedEvent
+    {
+        public RelicDataSO Relic;
+    }
+
+    public struct RelicDebtChangedEvent
+    {
+        public bool Active;
+        public int RemainingNodes;
+    }
+
+    // Raise sau khi Power của item đã áp dụng (Risk Rebound).
+    public struct ItemAppliedEvent
+    {
+        public ItemDataSO ItemData;
+        public int AppliedDelta;
+        public bool IsNegative;
+    }
+
+    // Destination do user bấm, kết quả resolve ≠ Empty (Forbidden Power).
+    public struct NodeInteractedEvent
+    {
+        public string NodeId;
+    }
+
+    // Node Item / Reward Room có Power thay đổi đã áp dụng (Lucky Step). Kill tính qua EnemyKilled.
+    public struct NodePowerEffectEvent
+    {
+        public string NodeId;
+    }
 }

@@ -23,10 +23,17 @@ public class BoosterManager : Singleton<BoosterManager>
     [SerializeField] private DivineSwordTargeting divineSwordTargeting;
     [SerializeField] private VibrationType divineSwordImpactVibration = VibrationType.Medium;
 
+    [Header("Relic Sword (Last Resort)")]
+    [Tooltip("Kiếm đỏ của relic. Để trống = dùng kiếm booster.")]
+    [SerializeField] private DivineSwordTargeting relicSwordTargeting;
+    [SerializeField, Min(0f)] private float relicSwordFadeDuration = 1f;
+    [SerializeField, Min(1)] private int relicSwordOrbCount = 3;
+
     // ─── Runtime flags ───────────────────────────────────────────────────────
     public bool IsGodBlessingActive { get; private set; }
     public bool IsGodGuidesActive { get; private set; }
     public bool IsDivineSwordActive { get; private set; }
+    public bool IsRelicSwordActive { get; private set; }
     public bool IsExecutingBooster => _isExecutingBooster;
 
     private LevelConfigSO _currentConfig;
@@ -36,6 +43,13 @@ public class BoosterManager : Singleton<BoosterManager>
     private bool _isExecutingBooster;
     private string _freeBoosterId;
     private bool _freeBoosterConsumed;
+
+    // Kiếm đang dùng chung hover/tap/execute: booster hoặc relic (Last Resort).
+    private DivineSwordTargeting _activeSword;
+    private KillSource _swordKillSource = KillSource.DivineSword;
+    private UniTaskCompletionSource _relicSwordTcs;
+
+    private DivineSwordTargeting ActiveSword => _activeSword != null ? _activeSword : divineSwordTargeting;
 
     private void OnEnable()
     {
@@ -84,6 +98,12 @@ public class BoosterManager : Singleton<BoosterManager>
         if (_isExecutingBooster)
         {
             GameLogger.Log("[BoosterManager] Booster is executing. Request ignored.");
+            return;
+        }
+
+        if (IsRelicSwordActive)
+        {
+            GameLogger.Log("[BoosterManager] Relic sword is active. Request ignored.");
             return;
         }
 
@@ -325,11 +345,71 @@ public class BoosterManager : Singleton<BoosterManager>
 
         _divineSwordData = data;
         _divineSwordHoveredNode = null;
+        _activeSword = divineSwordTargeting;
+        _swordKillSource = KillSource.DivineSword;
+        IsRelicSwordActive = false;
         IsDivineSwordActive = true;
 
-        divineSwordTargeting?.Show(player.transform.position);
+        ActiveSword?.Show(player.transform.position);
 
         GameLogger.Log("[BoosterManager] Divine Sword activated — waiting for target.");
+    }
+
+    // Last Resort (spec D27): kiếm đỏ dùng chung luồng chọn target/execute của Divine Sword.
+    // Hoàn tất khi execute xong hoặc bị huỷ. Không tiêu booster, không raise event booster.
+    public async UniTask RunRelicSwordAsync(CancellationToken ct)
+    {
+        if (player == null) return;
+
+        if (relicSwordTargeting == null)
+            GameLogger.LogWarning("[BoosterManager] relicSwordTargeting not assigned — fallback to Divine Sword object.");
+
+        _activeSword = relicSwordTargeting != null ? relicSwordTargeting : divineSwordTargeting;
+        _swordKillSource = KillSource.LastResort;
+        _divineSwordData = null;
+        _divineSwordHoveredNode = null;
+        _relicSwordTcs = new UniTaskCompletionSource();
+        IsRelicSwordActive = true;
+        IsDivineSwordActive = true;
+
+        var tcs = _relicSwordTcs;
+
+        try
+        {
+            if (_activeSword != null)
+            {
+                _activeSword.Show(player.transform.position);
+                _activeSword.SetSwordAlpha(0f);
+
+                await UniTask.WhenAll(
+                    player.PlayPowerTransferAsync(_activeSword.SwordWorldPosition, relicSwordOrbCount, ct),
+                    _activeSword.FadeInAsync(relicSwordFadeDuration, ct));
+            }
+
+            if (!IsRelicSwordActive) return;
+
+            player.SetInputEnabled(true);
+            await tcs.Task.AttachExternalCancellation(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            CancelRelicSword();
+        }
+    }
+
+    public void CancelRelicSword()
+    {
+        if (IsRelicSwordActive) CancelDivineSword();
+    }
+
+    private void EndRelicSword()
+    {
+        if (!IsRelicSwordActive) return;
+
+        IsRelicSwordActive = false;
+        _swordKillSource = KillSource.DivineSword;
+        _relicSwordTcs?.TrySetResult();
+        _relicSwordTcs = null;
     }
 
     public bool OnDivineSwordHover(MapNode node)
@@ -348,8 +428,8 @@ public class BoosterManager : Singleton<BoosterManager>
                     divineSwordMaxOffsetY = entity.DivineSwordOffsetY;
             }
 
-            divineSwordTargeting?.UpdateDivineSwordOffsetY(divineSwordMaxOffsetY);
-            divineSwordTargeting?.TweenToEnemy(
+            ActiveSword?.UpdateDivineSwordOffsetY(divineSwordMaxOffsetY);
+            ActiveSword?.TweenToEnemy(
                 node.transform.position,
                 _divineSwordData?.indicatorTweenDuration ?? 0.15f);
 
@@ -357,7 +437,7 @@ public class BoosterManager : Singleton<BoosterManager>
         }
 
         _divineSwordHoveredNode = null;
-        divineSwordTargeting?.ReturnToPlayer(player.transform.position);
+        ActiveSword?.ReturnToPlayer(player.transform.position);
         return false;
     }
 
@@ -366,7 +446,7 @@ public class BoosterManager : Singleton<BoosterManager>
         if (!IsDivineSwordActive) return;
 
         _divineSwordHoveredNode = null;
-        divineSwordTargeting?.ReturnToPlayer(player.transform.position);
+        ActiveSword?.ReturnToPlayer(player.transform.position);
     }
 
     public void OnDivineSwordTap(MapNode node)
@@ -375,16 +455,21 @@ public class BoosterManager : Singleton<BoosterManager>
 
         if (IsValidDivineSwordTarget(node))
         {
+            var isRelicSword = IsRelicSwordActive;
             ExecuteDivineSword(node);
-            EventBus<DivineSwordTargetSelectedEvent>.Raise(new DivineSwordTargetSelectedEvent
+
+            if (!isRelicSword)
             {
-                NodeId = node.NodeId
-            });
+                EventBus<DivineSwordTargetSelectedEvent>.Raise(new DivineSwordTargetSelectedEvent
+                {
+                    NodeId = node.NodeId
+                });
+            }
         }
         else
         {
             _divineSwordHoveredNode = null;
-            divineSwordTargeting?.ReturnToPlayer(player.transform.position);
+            ActiveSword?.ReturnToPlayer(player.transform.position);
             GameLogger.Log("[BoosterManager] Divine Sword: invalid target, waiting...");
         }
     }
@@ -411,7 +496,7 @@ public class BoosterManager : Singleton<BoosterManager>
 
             int powerReward = enemies.Sum(enemy => enemy == null
                 ? 0
-                : RelicManager.Instance?.PreviewKillReward(enemy, enemy.Power, KillSource.DivineSword) ?? enemy.Power);
+                : RelicManager.Instance?.PreviewKillReward(enemy, enemy.Power, _swordKillSource) ?? enemy.Power);
             string nodeId = targetNode.NodeId;
             var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
 
@@ -424,18 +509,18 @@ public class BoosterManager : Singleton<BoosterManager>
                     enemy.Power));
             }
 
-            if (divineSwordTargeting != null)
-                await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
+            if (ActiveSword != null)
+                await ActiveSword.PlayDivineSwordAsync(targetNode, token);
 
             // ─── Impact ───
             var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
                 .GetSpecialPreset(CombatFeelSequenceType.DivineSword);
 
-            if (divineSwordTargeting != null)
+            if (ActiveSword != null)
             {
-                divineSwordTargeting.PlayerSwordVFXAsync(token).Forget();
-                divineSwordTargeting.PlayDisableSwordAsync(token).Forget();
-                divineSwordTargeting.PlayerGroundVfxAsync(token).Forget();
+                ActiveSword.PlayerSwordVFXAsync(token).Forget();
+                ActiveSword.PlayDisableSwordAsync(token).Forget();
+                ActiveSword.PlayerGroundVfxAsync(token).Forget();
             }
 
             var shakeType = preset != null && preset.shakeType != CameraShakeType.None
@@ -471,7 +556,7 @@ public class BoosterManager : Singleton<BoosterManager>
             if (dieTasks.Count > 0)
                 await UniTask.WhenAll(dieTasks);
 
-            using (RelicManager.UseKillSource(KillSource.DivineSword))
+            using (RelicManager.UseKillSource(_swordKillSource))
             {
                 foreach (var enemy in enemies)
                     if (enemy != null)
@@ -500,13 +585,15 @@ public class BoosterManager : Singleton<BoosterManager>
             _divineSwordHoveredNode = null;
             _divineSwordData = null;
             _isExecutingBooster = false;
-            divineSwordTargeting?.Hide();
+            ActiveSword?.Hide();
 
             if (player.StateMachine.IsState<PlayerMovingState>())
                 player.StateMachine.ChangeState(player.StateMachine.IdleState);
 
             if (shouldEnablePlayerInput)
                 player.SetInputEnabled(true);
+
+            EndRelicSword();
         }
     }
 
@@ -532,7 +619,8 @@ public class BoosterManager : Singleton<BoosterManager>
         _divineSwordHoveredNode = null;
         _divineSwordData = null;
         _isExecutingBooster = false;
-        divineSwordTargeting?.Hide();
+        ActiveSword?.Hide();
+        EndRelicSword();
 
         GameLogger.Log("[BoosterManager] Divine Sword cancelled.");
     }
@@ -613,7 +701,8 @@ public class BoosterManager : Singleton<BoosterManager>
     {
         foreach (var e in node.Entities)
             if (e.EntityType is EntityType.Enemy
-                or EntityType.Boss)
+                or EntityType.Boss
+                or EntityType.RangeEnemy)
                 return true;
         return false;
     }

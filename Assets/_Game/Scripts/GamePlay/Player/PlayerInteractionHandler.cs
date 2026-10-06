@@ -27,10 +27,14 @@ namespace HeroTower.Player
             _player = player;
         }
 
-        public void ResolveDestinationInteraction()
+        public void ResolveDestinationInteraction(bool userInitiated)
         {
             var node = _player.CurrentNode;
             var result = InteractionResolver.Resolve(node, _player.CurrentPower, RelicManager.Instance);
+
+            // Forbidden Power (D16): chỉ node user bấm tới và có tương tác.
+            if (userInitiated && result.ResultType != InteractionResultType.Empty && node != null)
+                EventBus<NodeInteractedEvent>.Raise(new NodeInteractedEvent { NodeId = node.NodeId });
 
             _player.FaceTarget(node.transform.position);
 
@@ -212,6 +216,9 @@ namespace HeroTower.Player
             bool hasSpecialEffect = false;
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
+            ItemDataSO receivedWeapon = null;
+            bool hasPowerEffect = false;
+            var appliedItems = new List<ItemAppliedEvent>();
 
             _player.SpineAnimator.PlayIdle();
 
@@ -249,12 +256,25 @@ namespace HeroTower.Player
 
                     item.Collect();
 
+                    int powerBeforeItem = virtualPower;
                     if (result.PowerMultiplier > 0f)
                         virtualPower = RelicMath.RoundHalfUp(virtualPower * result.PowerMultiplier);
                     else if (result.PowerDelta != 0)
                         virtualPower += result.PowerDelta;
 
                     finalPower = virtualPower;
+
+                    // Skin/Armor là Buff value 0 → không phải node Power (Lucky Step D17). Weapon luôn tính.
+                    if (item.ItemType != ItemType.Key && itemData != null && (itemData.value != 0 || itemData.IsWeapon))
+                    {
+                        hasPowerEffect = true;
+                        appliedItems.Add(new ItemAppliedEvent
+                        {
+                            ItemData = itemData,
+                            AppliedDelta = virtualPower - powerBeforeItem,
+                            IsNegative = item.ItemType == ItemType.DeBuff
+                        });
+                    }
 
                     if (vfxItemData == null)
                     {
@@ -273,11 +293,8 @@ namespace HeroTower.Player
                         weaponEquipped = true;
                         PlayClaimItemSfx();
                         _player.SetWeapon(itemData.weaponData);
-                        EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
-                        {
-                            WeaponItem = itemData,
-                            Source = WeaponSource.Map
-                        });
+                        // Raise sau vòng lặp: mọi item của node đã preview xong mới commit (Weapon Upgrade/Lucky Step).
+                        receivedWeapon = itemData;
                     }
                     else if (itemData.IsSkin)
                     {
@@ -314,6 +331,8 @@ namespace HeroTower.Player
 
                 if (!shouldApplyPowerBeforeRewardAnim && finalPower != _player.CurrentPower)
                     _player.SetPower(finalPower, false, false);
+
+                RaiseItemNodeCommitEvents(appliedItems, receivedWeapon, hasPowerEffect);
             }
             catch (OperationCanceledException)
             {
@@ -327,6 +346,27 @@ namespace HeroTower.Player
                 }
             }
         }
+
+        private void RaiseItemNodeCommitEvents(List<ItemAppliedEvent> appliedItems, ItemDataSO receivedWeapon, bool hasPowerEffect)
+        {
+            foreach (var applied in appliedItems)
+                EventBus<ItemAppliedEvent>.Raise(applied);
+
+            if (receivedWeapon != null)
+            {
+                EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
+                {
+                    WeaponItem = receivedWeapon,
+                    Source = WeaponSource.Map
+                });
+            }
+
+            if (hasPowerEffect)
+                RaiseNodePowerEffect();
+        }
+
+        private void RaiseNodePowerEffect() =>
+            EventBus<NodePowerEffectEvent>.Raise(new NodePowerEffectEvent { NodeId = _player.CurrentNode?.NodeId });
 
         private void CollectLever(MapNode node)
         {
@@ -568,6 +608,7 @@ namespace HeroTower.Player
                 bool hasSpecialReward = pendingKeyAmount > 0;
                 ItemDataSO firstItemReward = null;
                 var pendingCoinAmount = 0;
+                var hadPowerEffect = false;
 
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
@@ -591,9 +632,12 @@ namespace HeroTower.Player
                         return;
                     }
 
+                    // Tính Power (preview relic) trước khi trao Weapon — commit Weapon không được đi trước preview.
+                    var nextPower = Mathf.Max(1, ApplyRewardRoomPower(reward, rewardRoomPower));
+                    hadPowerEffect |= reward.IsPowerReward;
+
                     ApplyRewardRoomEntry(reward, visibleReward.RewardIndex, ref hasSpecialReward, ref firstItemReward);
 
-                    var nextPower = Mathf.Max(1, reward.ApplyPower(rewardRoomPower));
                     if (nextPower == rewardRoomPower)
                         return;
 
@@ -622,6 +666,9 @@ namespace HeroTower.Player
 
                 rewardRoom.Collect();
                 _player.SetProjectedPower(rewardRoomPower);
+
+                if (hadPowerEffect)
+                    RaiseNodePowerEffect();
 
                 if (hasSpecialReward)
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
@@ -1127,6 +1174,25 @@ namespace HeroTower.Player
                 Reward = reward;
                 RewardIndex = rewardIndex;
             }
+        }
+
+        // Không có relic → bằng RewardRoomRewardEntry.ApplyPower (factor nguyên). Item Amplifier không áp ở đây (P7).
+        private static int ApplyRewardRoomPower(RewardRoomRewardEntry reward, int power)
+        {
+            if (!reward.IsPowerReward)
+                return reward.ApplyPower(power);
+
+            var baseValue = reward.powerMode == RewardRoomPowerMode.Multiply
+                ? PowerValue.Multiplier(Mathf.Max(1, reward.value))
+                : PowerValue.Additive(reward.value);
+
+            // Entry kiểu Power có thể còn sót itemData cũ trong serialize (field bị ShowIf ẩn).
+            var item = reward.rewardType == RewardRoomRewardType.Item ? reward.itemData : null;
+            var value = RelicManager.Instance != null
+                ? RelicManager.Instance.PreviewRewardRoomPower(item, baseValue)
+                : baseValue;
+
+            return value.ApplyTo(power);
         }
 
         private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, int rewardIndex, ref bool hasSpecialReward,

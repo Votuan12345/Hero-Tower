@@ -504,6 +504,7 @@ public sealed class GameManager : Singleton<GameManager>
         _reviveCount++;
         _levelFailed = false;
         IsReviveInProgress = true;
+        RelicManager.Instance?.NotifyRevived();
 
         try
         {
@@ -543,6 +544,7 @@ public sealed class GameManager : Singleton<GameManager>
         _reviveCount++;
         _levelFailed = false;
         IsReviveInProgress = true;
+        RelicManager.Instance?.NotifyRevived();
 
         try
         {

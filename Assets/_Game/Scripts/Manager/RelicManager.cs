@@ -20,6 +20,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     [SerializeField] private RelicDatabaseSO database;
     [SerializeField] private PlayerController player;
+    [Tooltip("Để trống = tự lấy component cùng GameObject.")]
+    [SerializeField] private RelicPowerFeedback feedback;
 
     private static KillSource _killSource = KillSource.Combat;
 
@@ -36,11 +38,30 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private RelicMechanic _nextPhaseMechanics;
     private bool _popupOpen;
 
+    // Hàng đợi Idle có khoá (spec §6.4) + trình tự relic đang chạy (Sacrifice / Debt / Last Resort).
+    private readonly List<EnemyEntity> _enemyBuffer = new();
+    private bool _idleQueueRunning;
+    private bool _sequenceRunning;
+    private CancellationTokenSource _sequenceCts;
+
     public RelicRunState Run => _run ??= CreateRun();
     public RelicDatabaseSO Database => database;
     public IReadOnlyList<RelicRuntime> OwnedRelics => Run.Owned;
     public IReadOnlyList<RelicDataSO> CurrentChoices => _currentChoices;
     public bool IsPopupOpen => _popupOpen;
+
+    public RelicPowerFeedback Feedback
+    {
+        get
+        {
+            if (feedback == null)
+                feedback = GetComponent<RelicPowerFeedback>();
+
+            return feedback;
+        }
+    }
+
+    public bool IsSequenceRunning => _sequenceRunning;
 
     public int CurrentPhase => GameManager.Instance?.PhaseRun?.CurrentPhaseIndex ?? 0;
 
@@ -53,6 +74,10 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             currentPlayer.IdleStateEntered += HandleIdleStateEntered;
 
         EventBus<WeaponReceivedEvent>.Subscribe(HandleWeaponReceived);
+        EventBus<ItemAppliedEvent>.Subscribe(HandleItemApplied);
+        EventBus<NodePowerEffectEvent>.Subscribe(HandleNodePowerEffect);
+        EventBus<NodeInteractedEvent>.Subscribe(HandleNodeInteracted);
+        EventBus<LevelFailedEvent>.Subscribe(HandleLevelFailed);
     }
 
     private void OnDisable()
@@ -62,6 +87,22 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             currentPlayer.IdleStateEntered -= HandleIdleStateEntered;
 
         EventBus<WeaponReceivedEvent>.Unsubscribe(HandleWeaponReceived);
+        EventBus<ItemAppliedEvent>.Unsubscribe(HandleItemApplied);
+        EventBus<NodePowerEffectEvent>.Unsubscribe(HandleNodePowerEffect);
+        EventBus<NodeInteractedEvent>.Unsubscribe(HandleNodeInteracted);
+        EventBus<LevelFailedEvent>.Unsubscribe(HandleLevelFailed);
+    }
+
+    // Spec D30: chết giữa kiếm đỏ → huỷ, không hoàn charge/Power.
+    private void HandleLevelFailed(LevelFailedEvent evt) => BoosterManager.Instance?.CancelRelicSword();
+
+    private void CancelSequences()
+    {
+        _sequenceCts?.Cancel();
+        _sequenceCts?.Dispose();
+        _sequenceCts = null;
+        _sequenceRunning = false;
+        BoosterManager.Instance?.CancelRelicSword();
     }
 
     #endregion
@@ -71,6 +112,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     public void BeginRun(int levelId, LevelConfigSO config)
     {
         ClosePopupIfOpen();
+        CancelSequences();
 
         Run.Reset();
         _ownedDescriptions.Clear();
@@ -82,6 +124,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         Run.NotifyPhaseEntered(0);
         EventBus<PhaseEnteredEvent>.Raise(new PhaseEnteredEvent { PhaseIndex = 0 });
         RaiseEnergyChanged();
+        RaiseDebtChanged();
     }
 
     // Gọi từ GameManager.StartPhase (phase ≥ 1). Giữ _config phase 1 (pool override theo run).
@@ -99,6 +142,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     public void EndRun()
     {
         ClosePopupIfOpen();
+        CancelSequences();
         Run.ClearPendingPopup();
     }
 
@@ -118,6 +162,11 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         return Run.PreviewItemValue(baseValue, new ItemContext(item, isWeapon, isNegative, CurrentPhase));
     }
+
+    public PowerValue PreviewRewardRoomPower(ItemDataSO item, PowerValue baseValue) =>
+        Run.PreviewRewardRoomPower(baseValue, new RewardRoomContext(item, item != null && item.IsWeapon, CurrentPhase));
+
+    public int PreviewBombDelta(int delta) => Run.PreviewBombDelta(delta);
 
     // ─── Commit ─────────────────────────────────────────────────────────────
 
@@ -155,6 +204,25 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private void HandleWeaponReceived(WeaponReceivedEvent evt) =>
         Run.CommitWeaponReceived(new WeaponContext(evt.WeaponItem, evt.Source));
 
+    private void HandleItemApplied(ItemAppliedEvent evt) =>
+        Run.CommitItemApplied(new ItemAppliedContext(evt.ItemData, evt.AppliedDelta, evt.IsNegative));
+
+    private void HandleNodePowerEffect(NodePowerEffectEvent evt) =>
+        Run.CommitNodePowerEffect(new NodeContext(evt.NodeId, CurrentPhase));
+
+    private void HandleNodeInteracted(NodeInteractedEvent evt)
+    {
+        Run.CommitNodeInteracted(new NodeContext(evt.NodeId, CurrentPhase));
+        RaiseDebtChanged();
+    }
+
+    // Gọi từ GameManager ở cả 2 luồng revive: Forbidden Power reset bộ đếm.
+    public void NotifyRevived()
+    {
+        Run.NotifyRevived();
+        RaiseDebtChanged();
+    }
+
     // ─── Eligibility ────────────────────────────────────────────────────────
 
     public int CountEligible()
@@ -182,29 +250,51 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     // ─── Popup ──────────────────────────────────────────────────────────────
 
-    private void HandleIdleStateEntered() => TryOpenPendingPopupAsync().Forget();
+    private void HandleIdleStateEntered() => RunIdleQueue();
 
-    private async UniTaskVoid TryOpenPendingPopupAsync()
+    // Spec §6.4: hàng đợi có khoá Debt → Popup → Last Resort, mỗi lượt Idle tối đa 1 việc UI.
+    public void RunIdleQueue() => RunIdleQueueAsync().Forget();
+
+    private async UniTaskVoid RunIdleQueueAsync()
     {
-        // Chờ 1 frame để tutorial (cùng lần Idle) kịp đặt cờ IsRunning trước.
-        await UniTask.Yield();
+        if (_idleQueueRunning) return;
+        _idleQueueRunning = true;
 
-        if (!CanOpenPopupNow())
-            return;
-
-        if (!RelicRoller.CanOpenPopup(CountEligible()))
+        try
         {
-            Run.ClearPendingPopup();
-            return;
+            // Chờ 1 frame để tutorial (cùng lần Idle) kịp đặt cờ IsRunning trước.
+            await UniTask.Yield();
+
+            if (!IsIdleGateOpen())
+                return;
+
+            await ApplyIdleSettledAsync();
+
+            if (!IsIdleGateOpen())
+                return;
+
+            if (Run.HasPendingPopup)
+            {
+                if (!RelicRoller.CanOpenPopup(CountEligible()))
+                {
+                    Run.ClearPendingPopup();
+                }
+                else if (Run.TryConsumePendingPopup())
+                {
+                    OpenChoosePopup();
+                    return;
+                }
+            }
+
+            TryStartLastResort();
         }
-
-        if (!Run.TryConsumePendingPopup())
-            return;
-
-        OpenChoosePopup();
+        finally
+        {
+            _idleQueueRunning = false;
+        }
     }
 
-    private bool CanOpenPopupNow()
+    public bool IsIdleGateOpen()
     {
         var gm = GameManager.Instance;
         var currentPlayer = GetPlayer();
@@ -216,11 +306,205 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsAnyIdleTutorialRunning
                && !(gm.PhaseRun?.IsTransitioning ?? false)
                && !gm.IsPhaseExitRevealRunning
+               && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
+               && !_sequenceRunning
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()
-               && !_popupOpen
-               && Run.HasPendingPopup;
+               && !_popupOpen;
+    }
+
+    // Cộng và trừ tách nhịp (D29): Debt Forbidden trừ ở Idle, có feedback, khoá input tới khi xong.
+    private async UniTask ApplyIdleSettledAsync()
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer == null) return;
+
+        int before = currentPlayer.CurrentPower;
+        int delta = Run.NotifyIdleSettled(before);
+
+        if (delta > 0)
+        {
+            currentPlayer.SetPower(before + delta);
+        }
+        else if (delta < 0)
+        {
+            var token = BeginSequence();
+            currentPlayer.SetInputEnabled(false);
+
+            try
+            {
+                currentPlayer.SetPower(before + delta);
+                RaiseDebtChanged();
+
+                if (Feedback != null)
+                    await Feedback.PlayPlayerLossAsync(before - currentPlayer.CurrentPower, token);
+            }
+            finally
+            {
+                if (EndSequence(token))
+                    RestorePlayerInput(currentPlayer);
+            }
+        }
+
+        RaiseDebtChanged();
+    }
+
+    // ─── Relic Sequences (Sacrifice / Debt / Last Resort) ───────────────────
+
+    private CancellationToken BeginSequence()
+    {
+        _sequenceCts?.Cancel();
+        _sequenceCts?.Dispose();
+        _sequenceCts = new CancellationTokenSource();
+        _sequenceRunning = true;
+        return _sequenceCts.Token;
+    }
+
+    // false = trình tự đã bị CancelSequences thay thế (Restart/Home) → không đụng state mới.
+    private bool EndSequence(CancellationToken token)
+    {
+        if (_sequenceCts == null || _sequenceCts.Token != token)
+            return false;
+
+        _sequenceCts.Dispose();
+        _sequenceCts = null;
+        _sequenceRunning = false;
+        return true;
+    }
+
+    private static void RestorePlayerInput(PlayerController currentPlayer)
+    {
+        if (currentPlayer != null && !currentPlayer.StateMachine.IsState<PlayerDeadState>())
+            currentPlayer.SetInputEnabled(true);
+    }
+
+    // Spec D26: player trừ Cost (≥ 1), enemy trên node có vòng sáng (gồm Boss) giảm theo effect.
+    private async UniTaskVoid RunAcquireLossSequenceAsync(IRelicEnemyPowerEffect enemyEffect, int playerDelta)
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer == null) return;
+
+        var token = BeginSequence();
+        currentPlayer.SetInputEnabled(false);
+
+        try
+        {
+            var tasks = new List<UniTask>();
+            var fx = Feedback;
+
+            if (playerDelta < 0)
+            {
+                int before = currentPlayer.CurrentPower;
+                int newPower = Mathf.Max(1, before + playerDelta);
+                currentPlayer.SetPower(newPower);
+
+                if (fx != null)
+                    tasks.Add(fx.PlayPlayerLossAsync(before - newPower, token));
+            }
+
+            if (enemyEffect != null)
+            {
+                foreach (var enemy in CollectReachableEnemies(currentPlayer))
+                {
+                    int oldPower = enemy.Power;
+                    int newPower = enemyEffect.ModifyEnemyPower(oldPower);
+                    if (newPower >= oldPower) continue;
+
+                    enemy.SetRuntimePower(newPower);
+                    if (fx != null)
+                        tasks.Add(fx.PlayEnemyLossAsync(enemy, oldPower - newPower, token));
+                }
+            }
+
+            if (tasks.Count > 0)
+                await UniTask.WhenAll(tasks);
+        }
+        finally
+        {
+            if (EndSequence(token))
+            {
+                RestorePlayerInput(currentPlayer);
+                currentPlayer.RefreshReachableGroundRings();
+                RunIdleQueue();
+            }
+        }
+    }
+
+    // Node có vòng sáng: MapReachability từ node hiện tại, bỏ node hiện tại, chỉ node IsInteractable.
+    private List<EnemyEntity> CollectReachableEnemies(PlayerController currentPlayer)
+    {
+        _enemyBuffer.Clear();
+
+        var map = MapController.Current;
+        if (map == null || currentPlayer.CurrentNode == null)
+            return _enemyBuffer;
+
+        var reachability = MapReachability.Build(currentPlayer.CurrentNode, map);
+        foreach (var pair in reachability.DistanceByNode)
+        {
+            var node = pair.Key;
+            if (node == null || node == currentPlayer.CurrentNode || !node.IsInteractable) continue;
+
+            foreach (var entity in node.Entities)
+            {
+                if (entity is EnemyEntity enemy && enemy.IsActive)
+                    _enemyBuffer.Add(enemy);
+            }
+        }
+
+        return _enemyBuffer;
+    }
+
+    // Spec D27: có target kề → mở kiếm đỏ; không có → giữ charge, thử lại ở lượt Idle sau.
+    private bool TryStartLastResort()
+    {
+        var charged = Run.FindPendingCharged();
+        if (charged == null) return false;
+
+        var booster = BoosterManager.Instance;
+        if (booster == null || !IsIdleGateOpen() || !booster.HasAvailableDivineSwordTarget())
+            return false;
+
+        RunLastResortAsync(charged).Forget();
+        return true;
+    }
+
+    private async UniTaskVoid RunLastResortAsync(IRelicChargedAction charged)
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer == null) return;
+
+        var token = BeginSequence();
+        currentPlayer.SetInputEnabled(false);
+
+        var inGameUI = UIManager.Instance != null ? UIManager.Instance.InGameUI : null;
+        inGameUI?.SetBoosterBarInteractable(false);
+        inGameUI?.PauseCountdown();
+
+        try
+        {
+            int before = currentPlayer.CurrentPower;
+            int newPower = Mathf.Max(1, before - charged.Resolve(before, 0).PlayerCost);
+            currentPlayer.SetPower(newPower);
+
+            // D30: charge tiêu ngay khi kích hoạt, không hoàn nếu bị huỷ.
+            charged.ConsumeCharge();
+            EventBus<RelicActivatedEvent>.Raise(new RelicActivatedEvent { Relic = (charged as RelicRuntime)?.Data });
+
+            if (Feedback != null)
+                Feedback.PlayPlayerLossAsync(before - newPower, token).Forget();
+
+            await BoosterManager.Instance.RunRelicSwordAsync(token);
+        }
+        finally
+        {
+            inGameUI?.SetBoosterBarInteractable(true);
+            inGameUI?.ResumeCountdown();
+
+            if (EndSequence(token))
+                RunIdleQueue();
+        }
     }
 
     private void OpenChoosePopup()
@@ -287,11 +571,12 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _ownedDescriptions[runtime] = FindChoiceDescription(data)
                                       ?? data.FormatDescription(currentPlayer != null ? currentPlayer.CurrentPower : 0);
 
+        int instantDelta = 0;
         if (runtime is IRelicInstantEffect instant && currentPlayer != null)
         {
-            var change = instant.Apply(new RelicActionContext(currentPlayer.CurrentPower));
-            if (change.Delta != 0)
-                currentPlayer.SetPower(currentPlayer.CurrentPower + change.Delta);
+            instantDelta = instant.Apply(new RelicActionContext(currentPlayer.CurrentPower)).Delta;
+            if (instantDelta > 0)
+                currentPlayer.SetPower(currentPlayer.CurrentPower + instantDelta);
         }
 
         Run.OnRelicChosen();
@@ -299,6 +584,14 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         EventBus<RelicAcquiredEvent>.Raise(new RelicAcquiredEvent { Relic = data });
         RaiseEnergyChanged();
+        RaiseDebtChanged();
+
+        // Spec §6.6/§6.7: trừ Power có feedback chạy thành trình tự; charged relic (Last Resort) mở kiếm đỏ nếu có target.
+        var enemyEffect = runtime as IRelicEnemyPowerEffect;
+        if (currentPlayer != null && (instantDelta < 0 || enemyEffect != null))
+            RunAcquireLossSequenceAsync(enemyEffect, instantDelta).Forget();
+        else if (runtime is IRelicChargedAction)
+            TryStartLastResort();
     }
 
     // ─── Reroll ─────────────────────────────────────────────────────────────
@@ -416,6 +709,16 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     private void RaiseEnergyChanged() =>
         EventBus<RelicEnergyChangedEvent>.Raise(new RelicEnergyChangedEvent { Energy = Run.Energy, Max = Run.MaxEnergy });
+
+    private void RaiseDebtChanged()
+    {
+        var countdown = Run.FindActiveCountdown();
+        EventBus<RelicDebtChangedEvent>.Raise(new RelicDebtChangedEvent
+        {
+            Active = countdown != null,
+            RemainingNodes = countdown?.CountdownRemaining ?? 0
+        });
+    }
 
     private string DescribeChoices()
     {

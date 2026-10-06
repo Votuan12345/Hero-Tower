@@ -111,6 +111,15 @@ namespace HeroTower.Entities
 
         [Button("Test Enemy Dead")]
         // Điểm hội tụ Relic Kill: gọi trước OnRemoved() (cần IsActive để chặn đếm 2 lần).
+        // Power Sacrifice: giảm Power enemy lúc runtime và cập nhật hiển thị.
+        public void SetRuntimePower(int power)
+        {
+            _power = Mathf.Max(1, power);
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
+            OccupiedNode?.RefreshPowerDisplay();
+        }
+
         protected void ReportRelicKill() => RelicManager.Instance?.ReportEnemyDefeated(this);
 
         public virtual void OnDefeated(bool raiseEvent = true)

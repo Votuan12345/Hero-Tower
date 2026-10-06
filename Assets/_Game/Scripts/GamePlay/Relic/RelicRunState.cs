@@ -19,6 +19,15 @@ namespace HeroTower.Relic
         private readonly List<IOnEnemyKilled> _killListeners = new();
         private readonly List<IOnWeaponReceived> _weaponListeners = new();
         private readonly List<IOnPhaseEntered> _phaseListeners = new();
+        private readonly List<IRewardRoomPowerModifier> _rewardRoomModifiers = new();
+        private readonly List<IBombValueModifier> _bombModifiers = new();
+        private readonly List<IOnItemApplied> _itemAppliedListeners = new();
+        private readonly List<IOnNodePowerEffect> _nodePowerListeners = new();
+        private readonly List<IOnNodeInteracted> _nodeInteractedListeners = new();
+        private readonly List<IOnIdleSettled> _idleSettledListeners = new();
+        private readonly List<IOnRevived> _revivedListeners = new();
+        private readonly List<IRelicChargedAction> _charged = new();
+        private readonly List<IRelicCountdown> _countdowns = new();
 
         public RelicRunState(int maxEnergy, int maxRelics, RerollBudget reroll = null)
         {
@@ -62,6 +71,15 @@ namespace HeroTower.Relic
             if (relic is IOnEnemyKilled killListener) _killListeners.Add(killListener);
             if (relic is IOnWeaponReceived weaponListener) _weaponListeners.Add(weaponListener);
             if (relic is IOnPhaseEntered phaseListener) _phaseListeners.Add(phaseListener);
+            if (relic is IRewardRoomPowerModifier roomModifier) _rewardRoomModifiers.Add(roomModifier);
+            if (relic is IBombValueModifier bombModifier) _bombModifiers.Add(bombModifier);
+            if (relic is IOnItemApplied itemApplied) _itemAppliedListeners.Add(itemApplied);
+            if (relic is IOnNodePowerEffect nodePower) _nodePowerListeners.Add(nodePower);
+            if (relic is IOnNodeInteracted nodeInteracted) _nodeInteractedListeners.Add(nodeInteracted);
+            if (relic is IOnIdleSettled idleSettled) _idleSettledListeners.Add(idleSettled);
+            if (relic is IOnRevived revived) _revivedListeners.Add(revived);
+            if (relic is IRelicChargedAction charged) _charged.Add(charged);
+            if (relic is IRelicCountdown countdown) _countdowns.Add(countdown);
 
             return true;
         }
@@ -74,6 +92,15 @@ namespace HeroTower.Relic
             _killListeners.Clear();
             _weaponListeners.Clear();
             _phaseListeners.Clear();
+            _rewardRoomModifiers.Clear();
+            _bombModifiers.Clear();
+            _itemAppliedListeners.Clear();
+            _nodePowerListeners.Clear();
+            _nodeInteractedListeners.Clear();
+            _idleSettledListeners.Clear();
+            _revivedListeners.Clear();
+            _charged.Clear();
+            _countdowns.Clear();
             Energy = 0;
             HasPendingPopup = false;
             Reroll?.Reset();
@@ -145,6 +172,46 @@ namespace HeroTower.Relic
             return value;
         }
 
+        public PowerValue PreviewRewardRoomPower(PowerValue baseValue, in RewardRoomContext ctx)
+        {
+            var value = baseValue;
+            for (int i = 0; i < _rewardRoomModifiers.Count; i++)
+                value = _rewardRoomModifiers[i].ModifyRewardRoomPower(value, ctx);
+
+            return value;
+        }
+
+        public int PreviewBombDelta(int delta)
+        {
+            int value = delta;
+            for (int i = 0; i < _bombModifiers.Count; i++)
+                value = _bombModifiers[i].ModifyBombDelta(value);
+
+            return value;
+        }
+
+        public IRelicChargedAction FindPendingCharged()
+        {
+            for (int i = 0; i < _charged.Count; i++)
+            {
+                if (_charged[i].Charges > 0)
+                    return _charged[i];
+            }
+
+            return null;
+        }
+
+        public IRelicCountdown FindActiveCountdown()
+        {
+            for (int i = 0; i < _countdowns.Count; i++)
+            {
+                if (_countdowns[i].IsCountdownActive)
+                    return _countdowns[i];
+            }
+
+            return null;
+        }
+
         // ─── Commit (chỉ listener đổi state) ─────────────────────────────────
 
         public void CommitKill(in KillContext ctx)
@@ -166,6 +233,40 @@ namespace HeroTower.Relic
         {
             for (int i = 0; i < _phaseListeners.Count; i++)
                 _phaseListeners[i].OnPhaseEntered(phaseIndex);
+        }
+
+        public void CommitItemApplied(in ItemAppliedContext ctx)
+        {
+            for (int i = 0; i < _itemAppliedListeners.Count; i++)
+                _itemAppliedListeners[i].OnItemApplied(ctx);
+        }
+
+        public void CommitNodePowerEffect(in NodeContext ctx)
+        {
+            for (int i = 0; i < _nodePowerListeners.Count; i++)
+                _nodePowerListeners[i].OnNodePowerEffect(ctx);
+        }
+
+        public void CommitNodeInteracted(in NodeContext ctx)
+        {
+            for (int i = 0; i < _nodeInteractedListeners.Count; i++)
+                _nodeInteractedListeners[i].OnNodeInteracted(ctx);
+        }
+
+        public void NotifyRevived()
+        {
+            for (int i = 0; i < _revivedListeners.Count; i++)
+                _revivedListeners[i].OnRevived();
+        }
+
+        // Power chạy nối tiếp giữa các relic; trả tổng delta để caller SetPower 1 lần.
+        public int NotifyIdleSettled(int currentPower)
+        {
+            int power = currentPower;
+            for (int i = 0; i < _idleSettledListeners.Count; i++)
+                power += _idleSettledListeners[i].OnIdleSettled(new RelicActionContext(power)).Delta;
+
+            return power - currentPower;
         }
     }
 }

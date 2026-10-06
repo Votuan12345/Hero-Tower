@@ -11,13 +11,20 @@ namespace HeroTower.Player
 {
     public static class PlayerPendingDamageQueue
     {
+        // Delta có dấu: âm = damage, dương = cộng Power (Boom Master).
         private static readonly List<int> _pending = new();
         private static bool _isProcessing;
 
         public static void Enqueue(int damage)
         {
             if (damage <= 0) return;
-            _pending.Add(damage);
+            EnqueueDelta(-damage);
+        }
+
+        public static void EnqueueDelta(int delta)
+        {
+            if (delta == 0) return;
+            _pending.Add(delta);
 
             TryProcessImmediately();
         }
@@ -71,9 +78,16 @@ namespace HeroTower.Player
                     if (player.StateMachine.IsState<PlayerDeadState>())
                         break;
 
-                    var damage = _pending[0];
+                    var delta = _pending[0];
                     _pending.RemoveAt(0);
 
+                    if (delta > 0)
+                    {
+                        player.SetPower(player.CurrentPower + delta);
+                        continue;
+                    }
+
+                    var damage = -delta;
                     var newPower = Mathf.Max(0, player.CurrentPower - damage);
                     var isKillingHit = newPower <= 0;
 

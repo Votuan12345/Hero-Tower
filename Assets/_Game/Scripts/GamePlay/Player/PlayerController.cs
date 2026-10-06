@@ -172,6 +172,7 @@ namespace HeroTower.Player
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
 
         public MapNode PendingMoveDestination => MovementModule?.PendingDestination;
+        public Transform PowerDisplayAnchor => powerDisplay != null ? powerDisplay.transform : transform;
 
         #endregion
 
@@ -370,9 +371,9 @@ namespace HeroTower.Player
                 ConfirmTapAndClearHover(hoveredNode);
 
                 if (transform.position != CurrentNode.transform.position)
-                    MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveCurrentNode).Forget();
+                    MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveTappedCurrentNode).Forget();
                 else
-                    ResolveCurrentNode();
+                    ResolveTappedCurrentNode();
 
                 return;
             }
@@ -1025,6 +1026,16 @@ namespace HeroTower.Player
                 : UniTask.CompletedTask;
         }
 
+        public UniTask PlayPowerTransferAsync(Vector3 target, int orbCount, CancellationToken ct)
+        {
+            if (powerOrbVFXController == null)
+                powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+
+            return powerOrbVFXController != null
+                ? powerOrbVFXController.PlayTransferAsync(PowerDisplayAnchor.position, target, orbCount, ct)
+                : UniTask.CompletedTask;
+        }
+
         public async UniTask PlayDieAsync(CancellationToken ct)
         {
             if (_isDying)
@@ -1101,10 +1112,13 @@ namespace HeroTower.Player
             appearanceController?.SetSkin(CurrentSkinData);
         }
 
-        public void ResolveCurrentNode()
+        // userInitiated = false: revive / tiếp tục sau revive — không tính là node user bấm (Forbidden Power).
+        public void ResolveCurrentNode(bool userInitiated = false)
         {
-            ResolveDestinationInteraction();
+            ResolveDestinationInteraction(userInitiated);
         }
+
+        private void ResolveTappedCurrentNode() => ResolveCurrentNode(true);
         #endregion
 
         // Helpers
@@ -1138,9 +1152,9 @@ namespace HeroTower.Player
         }
         #endregion
 
-        private void ResolveDestinationInteraction()
+        private void ResolveDestinationInteraction(bool userInitiated)
         {
-            _interactionHandler.ResolveDestinationInteraction();
+            _interactionHandler.ResolveDestinationInteraction(userInitiated);
         }
 
         public void ResumePendingMovement()
@@ -1181,7 +1195,7 @@ namespace HeroTower.Player
 
         internal void ResolveDestinationInteractionFromMovement()
         {
-            ResolveDestinationInteraction();
+            ResolveDestinationInteraction(true);
         }
 
         internal void ClearHoverFromMovement()

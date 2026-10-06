@@ -1,6 +1,7 @@
 using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
+using HeroTower.Relic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,23 +28,33 @@ namespace HeroTower.UI
             flyIcon.gameObject.SetActive(false);
         }
 
-        private void OnEnable() => EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicAcquired);
+        private void OnEnable()
+        {
+            EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicAcquired);
+            EventBus<RelicActivatedEvent>.Subscribe(HandleRelicActivated);
+        }
 
         private void OnDisable()
         {
             EventBus<RelicAcquiredEvent>.Unsubscribe(HandleRelicAcquired);
+            EventBus<RelicActivatedEvent>.Unsubscribe(HandleRelicActivated);
             KillSequence();
             if (flyIcon != null) flyIcon.gameObject.SetActive(false);
         }
 
-        private void HandleRelicAcquired(RelicAcquiredEvent evt)
+        private void HandleRelicAcquired(RelicAcquiredEvent evt) => PlayFly(evt.Relic);
+
+        // D18: Charged relic được dùng cũng bay icon.
+        private void HandleRelicActivated(RelicActivatedEvent evt) => PlayFly(evt.Relic);
+
+        private void PlayFly(RelicDataSO relic)
         {
-            if (flyIcon == null || evt.Relic == null) return;
+            if (flyIcon == null || relic == null) return;
 
             KillSequence();
 
             var rect = flyIcon.rectTransform;
-            flyIcon.sprite = evt.Relic.icon;
+            flyIcon.sprite = relic.icon;
             rect.position = _startPosition;
             rect.localScale = _startScale;
             flyIcon.gameObject.SetActive(true);

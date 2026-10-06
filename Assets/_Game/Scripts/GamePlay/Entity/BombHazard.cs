@@ -131,7 +131,13 @@ namespace HeroTower.Entities
 
             this.radius = radius;
 
-            if (powerText != null) powerText.SetText(ZString.Concat("-", damage));
+            if (powerText != null)
+            {
+                // Boom Master: delta dương → hiện "+d".
+                var delta = ResolveBombDelta(damage);
+                powerText.SetText(delta > 0 ? ZString.Concat("+", delta) : ZString.Concat("-", -delta));
+            }
+
             DetonateAsync(radius, damage, delaySeconds, onResolved, _bombCts.Token).Forget();
         }
 
@@ -212,9 +218,13 @@ namespace HeroTower.Entities
             var delta = player.transform.position - transform.position;
             var normalized = (delta.x * delta.x) / (radiusX * radiusX) + (delta.y * delta.y) / (radiusY * radiusY);
 
+            // Tính lại lúc nổ: relic có thể được chọn giữa countdown.
             if (normalized <= 1f)
-                PlayerPendingDamageQueue.Enqueue(damage);
+                PlayerPendingDamageQueue.EnqueueDelta(ResolveBombDelta(damage));
         }
+
+        private static int ResolveBombDelta(int damage) =>
+            RelicManager.Instance != null ? RelicManager.Instance.PreviewBombDelta(-damage) : -damage;
 
         private void PlayExplosionVfx()
         {
