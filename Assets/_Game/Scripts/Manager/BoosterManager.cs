@@ -430,7 +430,7 @@ public class BoosterManager : Singleton<BoosterManager>
 
             ActiveSword?.UpdateDivineSwordOffsetY(divineSwordMaxOffsetY);
             ActiveSword?.TweenToEnemy(
-                node.transform.position,
+                GetSwordTargetPosition(node),
                 _divineSwordData?.indicatorTweenDuration ?? 0.15f);
 
             return true;
@@ -510,7 +510,7 @@ public class BoosterManager : Singleton<BoosterManager>
             }
 
             if (ActiveSword != null)
-                await ActiveSword.PlayDivineSwordAsync(targetNode, token);
+                await ActiveSword.PlayDivineSwordAsync(GetSwordTargetPosition(targetNode), token);
 
             // ─── Impact ───
             var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
@@ -705,6 +705,20 @@ public class BoosterManager : Singleton<BoosterManager>
                 or EntityType.RangeEnemy)
                 return true;
         return false;
+    }
+
+    // Kiếm nhắm vào enemy khi node chỉ có 1 enemy/boss (entity khác không tính); từ 2 enemy/boss trở lên → giữa node.
+    private static Vector3 GetSwordTargetPosition(MapNode node)
+    {
+        EnemyEntity single = null;
+        foreach (var e in node.Entities)
+        {
+            if (e is not EnemyEntity enemy || !enemy.IsActive) continue;
+            if (single != null) return node.transform.position;
+            single = enemy;
+        }
+
+        return single != null ? single.transform.position : node.transform.position;
     }
 
     private static bool HasPrincess(MapNode node)

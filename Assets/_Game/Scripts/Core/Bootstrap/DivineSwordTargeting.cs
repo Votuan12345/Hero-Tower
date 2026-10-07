@@ -137,7 +137,7 @@ namespace HeroTower.Booster
                                     .SetLoops(-1, LoopType.Yoyo);                  
         }
 
-        public async UniTask PlayDivineSwordAsync(MapNode targetNode, CancellationToken token)
+        public async UniTask PlayDivineSwordAsync(Vector3 targetPosition, CancellationToken token)
         {
             if(swordModel == null) return;
             
@@ -155,8 +155,7 @@ namespace HeroTower.Booster
 
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSwordBooster);
             
-            var worldPos = targetNode.transform.position;
-            Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
+            Vector3 localPos = swordModel.InverseTransformPoint(targetPosition);
             
             _swordTween = swordModel.DOLocalMoveY(localPos.y + fallOffsetY, swordFallDuration)
                             .SetEase(swordFallEase);

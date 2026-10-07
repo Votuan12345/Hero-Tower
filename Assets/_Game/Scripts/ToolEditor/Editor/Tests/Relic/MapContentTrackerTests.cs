@@ -104,6 +104,41 @@ namespace HeroTower.Tests.Relic
                 PhaseContentScanner.Scan(Config(Entry(Item(ItemType.Buff, weapon: true)))));
         }
 
+        private static ItemDataSO TrapItem(bool isBomb, out GameObject prefab)
+        {
+            var so = Item(ItemType.DeBuff);
+            prefab = new GameObject("TrapPrefab");
+            var trap = prefab.AddComponent<TrapEntity>();
+            var serialized = new UnityEditor.SerializedObject(trap);
+            serialized.FindProperty("isBomb").boolValue = isBomb;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            so.prefab = prefab;
+            return so;
+        }
+
+        [Test]
+        public void BombTrap_CountsBombAndNegativeItem()
+        {
+            var data = TrapItem(true, out var prefab);
+            try
+            {
+                Assert.AreEqual(RelicMechanic.Bomb | RelicMechanic.NegativeItem | RelicMechanic.Item,
+                    PhaseContentScanner.Scan(Config(Entry(data))));
+            }
+            finally { Object.DestroyImmediate(prefab); }
+        }
+
+        [Test]
+        public void NormalTrap_NotBomb()
+        {
+            var data = TrapItem(false, out var prefab);
+            try
+            {
+                Assert.AreEqual(RelicMechanic.NegativeItem | RelicMechanic.Item, PhaseContentScanner.Scan(Config(Entry(data))));
+            }
+            finally { Object.DestroyImmediate(prefab); }
+        }
+
         [Test]
         public void NullEntries_Ignored()
         {

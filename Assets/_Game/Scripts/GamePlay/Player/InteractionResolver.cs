@@ -128,6 +128,10 @@ namespace HeroTower.Gameplay
             if (relics != null && item.ItemType != ItemType.Key)
                 value = relics.PreviewItemValue(item, value);
 
+            // Bẫy bom: modifier Item trước, rồi Boom Master đảo dấu như bom Bomber.
+            if (relics != null && IsBombTrap(item) && !value.IsMultiplier)
+                value = PowerValue.Additive(relics.PreviewBombDelta(value.Delta));
+
             return item.ItemType switch
             {
                 ItemType.Buff => new InteractionResult
@@ -160,6 +164,9 @@ namespace HeroTower.Gameplay
                 _ => InteractionResult.Empty
             };
         }
+
+        private static bool IsBombTrap(ItemEntity item) =>
+            item is TrapEntity { IsBomb: true } && item.ItemType == ItemType.DeBuff;
 
         private static PowerValue GetItemPowerValue(ItemEntity item)
         {

@@ -75,7 +75,7 @@ namespace HeroTower.Relic
                 case EnemyDataSO:
                     return RelicMechanic.Enemy;
                 case ItemDataSO item:
-                    return ClassifyItem(item, effectiveType, requireRewardedAd);
+                    return ClassifyItem(item, effectiveType, requireRewardedAd, IsBombTrapPrefab(item));
                 default:
                     return RelicMechanic.None;
             }
@@ -90,19 +90,25 @@ namespace HeroTower.Relic
                 case EnemyEntity:
                     return RelicMechanic.Enemy;
                 case ItemEntity item:
-                    return ClassifyItem(item.GetData<ItemDataSO>(), item.ItemType, item.RequireRewardedAd);
+                    return ClassifyItem(item.GetData<ItemDataSO>(), item.ItemType, item.RequireRewardedAd,
+                        item is TrapEntity { IsBomb: true });
                 default:
                     return RelicMechanic.None;
             }
         }
 
-        private static RelicMechanic ClassifyItem(ItemDataSO data, ItemType effectiveType, bool requireRewardedAd)
+        // Quét tĩnh chỉ đọc được prefab trực tiếp (prefab Addressable = null → không biết là bẫy bom).
+        private static bool IsBombTrapPrefab(ItemDataSO data) =>
+            data.prefab != null && data.prefab.TryGetComponent<TrapEntity>(out var trap) && trap.IsBomb;
+
+        private static RelicMechanic ClassifyItem(ItemDataSO data, ItemType effectiveType, bool requireRewardedAd, bool isBombTrap)
         {
             if (effectiveType == ItemType.Key)
                 return RelicMechanic.None;
 
             var result = RelicMechanic.None;
             if (effectiveType == ItemType.DeBuff) result |= RelicMechanic.NegativeItem;
+            if (effectiveType == ItemType.DeBuff && isBombTrap) result |= RelicMechanic.Bomb;
             if (data != null && data.IsWeapon) result |= RelicMechanic.Weapon;
             if (!requireRewardedAd) result |= RelicMechanic.Item;
 

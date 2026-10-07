@@ -95,5 +95,6 @@ namespace HeroTower.Relic
     {
         int PreviewKillReward(EnemyEntity enemy, int baseReward, KillSource source);
         PowerValue PreviewItemValue(ItemEntity item, PowerValue baseValue);
+        int PreviewBombDelta(int delta);
     }
 }

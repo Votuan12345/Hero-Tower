@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Cysharp.Text;
 using Cysharp.Threading.Tasks;
+using HeroTower.Core;
+using HeroTower.Events;
 using HeroTower.Map;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
@@ -15,7 +18,10 @@ namespace HeroTower.Entities
         [SerializeField] private List<MonoBehaviour> interactVisualBehaviours;
 
         [SerializeField] private bool isFloor;
-        
+
+        [Tooltip("Trap có visual bom → Boom Master đảo dấu như bom Bomber, tính mechanic Bomb.")]
+        [SerializeField] private bool isBomb;
+
         [Header("Trap Feedback")]
         [SerializeField] private AudioClip triggerSfx;
         [SerializeField] private bool shakeCamera;
@@ -27,6 +33,7 @@ namespace HeroTower.Entities
         private const int FloorSortingOffset = 800;
         
         public override bool IsDecorTarget => true;
+        public bool IsBomb => isBomb;
         
         public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
@@ -57,6 +64,38 @@ namespace HeroTower.Entities
                 }
             }
             
+        }
+
+        private void OnEnable()
+        {
+            if (!isBomb) return;
+
+            EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicChanged);
+            EventBus<RunResetEvent>.Subscribe(HandleRunReset);
+        }
+
+        protected override void OnDisable()
+        {
+            EventBus<RelicAcquiredEvent>.Unsubscribe(HandleRelicChanged);
+            EventBus<RunResetEvent>.Unsubscribe(HandleRunReset);
+
+            base.OnDisable();
+        }
+
+        private void HandleRelicChanged(RelicAcquiredEvent evt) => UpdateCurrentPowerText();
+        private void HandleRunReset(RunResetEvent evt) => UpdateCurrentPowerText();
+
+        // Bẫy bom + Boom Master: hiện "+d" giống bom Bomber.
+        protected override void UpdateCurrentPowerText()
+        {
+            if (powerDisplay != null && isBomb && ItemType == ItemType.DeBuff && Power > 0
+                && RelicManager.Instance != null && RelicManager.Instance.PreviewBombDelta(-1) > 0)
+            {
+                powerDisplay.Show(ZString.Concat("+", Power));
+                return;
+            }
+
+            base.UpdateCurrentPowerText();
         }
 
         public override async UniTask PlayInteractVisualAsync(CancellationToken ct)
