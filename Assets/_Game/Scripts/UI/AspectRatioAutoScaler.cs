@@ -1,4 +1,5 @@
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
 #endif
@@ -6,24 +7,20 @@ using UnityEditor.SceneManagement;
 namespace HeroTower.UI
 {
     /// <summary>
-    /// Shrinks this transform on screens narrower than the reference 9:16 aspect ratio,
-    /// so popups never overflow screen width. Screens equal to or wider than the
-    /// reference keep the authored scale (never scales up).
-    /// Runs in the Editor (Edit Mode and Play Mode) for fast resolution testing;
-    /// on device builds it only watches per-frame if watchForResolutionChange is on.
+    /// Shrinks this transform when the root canvas' logical size is smaller than the
+    /// CanvasScaler reference resolution, so the authored 1080x1920 layout keeps its
+    /// edge margins. Works with any Screen Match Mode / Match value (never scales up).
+    /// Device builds recalculate in OnEnable only (every popup Show re-enables the panel);
+    /// the Editor also re-applies every frame (Edit Mode and Play Mode) for resolution testing.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class AspectRatioAutoScaler : MonoBehaviour
     {
-        [SerializeField, Min(0.01f)] private float referenceAspect = 9f / 16f;
-        [SerializeField] private bool watchForResolutionChange = false;
-
         [SerializeField, HideInInspector] private Vector3 _baseScale;
         [SerializeField, HideInInspector] private bool _hasCachedBaseScale;
 
-        private int _lastScreenWidth;
-        private int _lastScreenHeight;
+        private CanvasScaler _rootScaler;
 
         private void Awake()
         {
@@ -36,22 +33,9 @@ namespace HeroTower.UI
             ApplyScale();
         }
 
-        private void Update()
-        {
-            if (!ShouldWatchResolution()) return;
-            if (Screen.width == _lastScreenWidth && Screen.height == _lastScreenHeight) return;
-
-            ApplyScale();
-        }
-
-        private bool ShouldWatchResolution()
-        {
 #if UNITY_EDITOR
-            return true;
-#else
-            return watchForResolutionChange;
+        private void Update() => ApplyScale();
 #endif
-        }
 
         private void CacheBaseScale()
         {
@@ -63,16 +47,59 @@ namespace HeroTower.UI
         private void ApplyScale()
         {
             if (!IsSafeToApply()) return;
+            if (Screen.width <= 0 || Screen.height <= 0) return;
 
-            _lastScreenWidth = Screen.width;
-            _lastScreenHeight = Screen.height;
+            var targetScale = _baseScale * CalculateFactor();
+            if (transform.localScale != targetScale)
+                transform.localScale = targetScale;
+        }
 
-            if (_lastScreenHeight <= 0) return;
+        private float CalculateFactor()
+        {
+            var scaler = GetRootCanvasScaler();
+            if (scaler == null || scaler.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize) return 1f;
 
-            var currentAspect = _lastScreenWidth / (float)_lastScreenHeight;
-            var factor = currentAspect < referenceAspect ? currentAspect / referenceAspect : 1f;
+            var referenceSize = scaler.referenceResolution;
+            if (referenceSize.x <= 0f || referenceSize.y <= 0f) return 1f;
 
-            transform.localScale = _baseScale * factor;
+            var screenSize = new Vector2(Screen.width, Screen.height);
+            var canvasSize = screenSize / GetCanvasScaleFactor(scaler, screenSize);
+
+            return Mathf.Min(1f, canvasSize.x / referenceSize.x, canvasSize.y / referenceSize.y);
+        }
+
+        private CanvasScaler GetRootCanvasScaler()
+        {
+            if (_rootScaler != null) return _rootScaler;
+
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return null;
+
+            _rootScaler = canvas.rootCanvas.GetComponent<CanvasScaler>();
+            return _rootScaler;
+        }
+
+        // Đổi cha (thường chỉ khi kéo thả trong Editor) → tìm lại CanvasScaler ở lần apply sau.
+        private void OnTransformParentChanged() => _rootScaler = null;
+
+        // Mirror công thức CanvasScaler.HandleScaleWithScreenSize để không phụ thuộc thứ tự update của Canvas.
+        private static float GetCanvasScaleFactor(CanvasScaler scaler, Vector2 screenSize)
+        {
+            var referenceSize = scaler.referenceResolution;
+
+            switch (scaler.screenMatchMode)
+            {
+                case CanvasScaler.ScreenMatchMode.Expand:
+                    return Mathf.Min(screenSize.x / referenceSize.x, screenSize.y / referenceSize.y);
+
+                case CanvasScaler.ScreenMatchMode.Shrink:
+                    return Mathf.Max(screenSize.x / referenceSize.x, screenSize.y / referenceSize.y);
+
+                default:
+                    var logWidth = Mathf.Log(screenSize.x / referenceSize.x, 2f);
+                    var logHeight = Mathf.Log(screenSize.y / referenceSize.y, 2f);
+                    return Mathf.Pow(2f, Mathf.Lerp(logWidth, logHeight, scaler.matchWidthOrHeight));
+            }
         }
 
         private bool IsSafeToApply()

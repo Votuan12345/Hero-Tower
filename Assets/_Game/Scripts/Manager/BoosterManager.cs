@@ -337,7 +337,7 @@ public class BoosterManager : Singleton<BoosterManager>
 
             divineSwordTargeting?.UpdateDivineSwordOffsetY(divineSwordMaxOffsetY);
             divineSwordTargeting?.TweenToEnemy(
-                node.transform.position,
+                GetDivineSwordTargetPosition(node),
                 _divineSwordData?.indicatorTweenDuration ?? 0.15f);
 
             return true;
@@ -410,7 +410,7 @@ public class BoosterManager : Singleton<BoosterManager>
             }
 
             if (divineSwordTargeting != null)
-                await divineSwordTargeting.PlayDivineSwordAsync(targetNode, token);
+                await divineSwordTargeting.PlayDivineSwordAsync(GetDivineSwordTargetPosition(targetNode), token);
 
             // ─── Impact ───
             var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
@@ -490,6 +490,21 @@ public class BoosterManager : Singleton<BoosterManager>
             if (shouldEnablePlayerInput)
                 player.SetInputEnabled(true);
         }
+    }
+
+    // Đúng 1 enemy/boss → nhắm vào chính enemy đó (kể cả node có thêm entity khác); từ 2 enemy/boss trở lên → tâm node.
+    private static Vector3 GetDivineSwordTargetPosition(MapNode node)
+    {
+        EnemyEntity singleEnemy = null;
+        foreach (var entity in node.BaseEntities)
+        {
+            if (entity is not EnemyEntity enemy) continue;
+            if (singleEnemy != null) return node.transform.position;
+
+            singleEnemy = enemy;
+        }
+
+        return singleEnemy != null ? singleEnemy.transform.position : node.transform.position;
     }
 
     private static UniTask PlayDivineSwordHitStopAsync(List<EnemyEntity> enemies, float duration, CancellationToken token)

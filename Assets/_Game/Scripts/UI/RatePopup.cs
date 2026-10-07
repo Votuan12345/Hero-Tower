@@ -19,7 +19,7 @@ namespace HeroTower.UI
         [Tooltip("Image vàng của từng sao, cùng thứ tự với Star Buttons.")]
         [SerializeField] private List<GameObject> starFilledImages = new();
         [Tooltip("Số sao tối thiểu để hiện nút Rate (ẩn Later).")]
-        [SerializeField, Min(1)] private int rateThreshold = 4;
+        [SerializeField, Min(1)] private int rateThreshold = 5;
 
         [Header("Star Bounce")]
         [SerializeField] private float starBounceScale = 1.25f;
