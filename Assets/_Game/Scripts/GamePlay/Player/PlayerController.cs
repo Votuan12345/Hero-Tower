@@ -173,6 +173,7 @@ namespace HeroTower.Player
 
         public MapNode PendingMoveDestination => MovementModule?.PendingDestination;
         public Transform PowerDisplayAnchor => powerDisplay != null ? powerDisplay.transform : transform;
+        public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
 
         #endregion
 

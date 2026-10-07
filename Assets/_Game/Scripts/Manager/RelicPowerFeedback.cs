@@ -35,7 +35,7 @@ public class RelicPowerFeedback : MonoBehaviour
         var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
         if (player == null) return;
 
-        SpawnVfx(player.transform);
+        SpawnVfx(player.transform.position, player.VfxSlot);
         player.ShowDamagePopup(amount);
         await DelayAsync(ct);
     }
@@ -44,7 +44,7 @@ public class RelicPowerFeedback : MonoBehaviour
     {
         if (enemy == null || amount <= 0) return;
 
-        SpawnVfx(enemy.transform);
+        SpawnVfx(enemy.transform.position, enemy.VfxSlot);
 
         if (_pool != null)
         {
@@ -56,11 +56,12 @@ public class RelicPowerFeedback : MonoBehaviour
         await DelayAsync(ct);
     }
 
-    private void SpawnVfx(Transform parent)
+    // Gắn vào vfxSlot (không bị scale theo thân to/nhỏ), vị trí giữ ở gốc entity như cũ.
+    private void SpawnVfx(Vector3 position, Transform parent)
     {
         if (debuffVfxPrefab == null) return;
 
-        var vfx = Instantiate(debuffVfxPrefab, parent.position, Quaternion.identity, parent);
+        var vfx = Instantiate(debuffVfxPrefab, position, Quaternion.identity, parent);
         Destroy(vfx, effectDuration + 0.5f);
     }
 

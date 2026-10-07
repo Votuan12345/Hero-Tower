@@ -42,6 +42,7 @@ namespace HeroTower.Entities
         private Vector3 _modelBaseScaleAbs;
         private bool _hasModelBaseScale;
         public Vector3 PowerOrbSpawnPosition => transform.position;
+        public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;
