@@ -39,5 +39,17 @@ namespace HeroTower.Relic
 
         // Mô tả không phụ thuộc Power (Relic Book).
         public virtual string GetGenericDescription() => description;
+
+        // {N} = số đếm live (runtime IRelicDescriptionCounter). Giá trị khi chưa sở hữu; −1 = mô tả không có {N}.
+        public virtual int InitialCounter => -1;
+
+        // Popup chọn relic.
+        public string FormatCardDescription(int currentPower) => ApplyCounter(FormatDescription(currentPower), InitialCounter);
+
+        // Relic Book.
+        public string FormatBookDescription() => ApplyCounter(GetGenericDescription(), InitialCounter);
+
+        public static string ApplyCounter(string text, int counter) =>
+            counter < 0 || string.IsNullOrEmpty(text) ? text : text.Replace("{N}", counter.ToString());
     }
 }

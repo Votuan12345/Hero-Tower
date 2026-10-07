@@ -11,10 +11,15 @@ namespace HeroTower.Relic
         public float[] Percents => percents;
 
         public override RelicRuntime CreateRuntime() => new PowerMasterRelic(this);
+
+        public override int InitialCounter => percents != null ? percents.Length : 0;
     }
 
-    public class PowerMasterRelic : RelicRuntime, IKillRewardModifier, IOnEnemyKilled, IOnPhaseEntered
+    public class PowerMasterRelic : RelicRuntime, IKillRewardModifier, IOnEnemyKilled, IOnPhaseEntered,
+        IRelicDescriptionCounter
     {
+        public int DescriptionCounter => Mathf.Max(0, _data.InitialCounter - _kills);
+
         private readonly PowerMasterRelicSO _data;
         private int _kills;
 

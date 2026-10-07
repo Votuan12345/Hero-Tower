@@ -26,12 +26,17 @@ namespace HeroTower.Relic
 
         public override string GetGenericDescription() =>
             string.IsNullOrEmpty(description) ? description : description.Replace("{X}", $"{borrowPercent}%");
+
+        public override int InitialCounter => nodesToRepay;
     }
 
     // Vay Power ngay; sau 5 node có tương tác khác nhau (D16), về Idle thì trả Borrowed × 3 (Power tối thiểu 1).
     public class ForbiddenPowerRelic : RelicRuntime, IRelicInstantEffect, IOnNodeInteracted, IOnIdleSettled,
-        IOnRevived, IRelicCountdown
+        IOnRevived, IRelicCountdown, IRelicDescriptionCounter
     {
+        // Số node còn lại trước khi trả nợ; đã trả = 0.
+        public int DescriptionCounter => IsCountdownActive ? _remaining : 0;
+
         private readonly ForbiddenPowerRelicSO _data;
         private readonly HashSet<string> _countedNodes = new();
         private int _remaining;

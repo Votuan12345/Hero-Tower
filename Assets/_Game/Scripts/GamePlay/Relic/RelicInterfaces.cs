@@ -25,6 +25,12 @@ namespace HeroTower.Relic
         PowerValue ModifyRewardRoomPower(PowerValue value, in RewardRoomContext ctx);
     }
 
+    // Số đếm live thay {N} trong mô tả (Current Relics panel).
+    public interface IRelicDescriptionCounter
+    {
+        int DescriptionCounter { get; }
+    }
+
     // Đổi Power enemy khi nhận relic (Power Sacrifice) — thuần, caller áp vào entity.
     public interface IRelicEnemyPowerEffect
     {

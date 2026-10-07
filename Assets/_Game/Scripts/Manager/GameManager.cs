@@ -369,6 +369,8 @@ public sealed class GameManager : Singleton<GameManager>
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
+        // Đóng popup relic / trình tự relic ngay, không đợi BeginRun sau khi fade xong.
+        RelicManager.Instance?.EndRun();
         LoadLevelFlowAsync(_currentLevelId, playIntro: false, LevelTransitionMode.QuickFade).Forget();
     }
 

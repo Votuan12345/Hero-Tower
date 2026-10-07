@@ -1,7 +1,11 @@
 using Cysharp.Text;
 using Cysharp.Threading.Tasks;
 using Game.Core;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Map;
 using HeroTower.Player;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using Spine.Unity;
 using System;
@@ -32,6 +36,14 @@ namespace HeroTower.Entities
         [SerializeField] private AudioClip explosionSfx;
         [SerializeField] private Transform modelEnemy;
 
+        [Header("Relic (Boom Master)")]
+        [Tooltip("Nen chu Power cua bom. De trong = khong doi nen.")]
+        [SerializeField] private SpriteRenderer powerBg;
+        [Tooltip("Nen khi bom cong Power (Boom Master). De trong = giu nen goc.")]
+        [SerializeField] private Sprite positiveBgSprite;
+        [Tooltip("Mau chu khi bom cong Power (Boom Master).")]
+        [SerializeField] private Color positiveTextColor = new(0.3f, 1f, 0.3f, 1f);
+
         [Header("Warning Scale")]
         [Tooltip("Ban kinh TRUC DAI (X) ma warningSprite duoc author o scale = 1. Runtime scale = explosionRadius / referenceWarningRadius. Truc Y tu suy ra theo EllipseAspectRatio.")]
         [Min(0.1f)]
@@ -50,9 +62,19 @@ namespace HeroTower.Entities
         private WorldCounter _counter;
         private const string DieAnim = "die";
         private float radius = 0f;
+        private int _damage;
+        private bool _isTracked;
+        private Sprite _defaultBgSprite;
+        private Color _defaultTextColor = Color.white;
 
         private void Awake()
         {
+            if (powerText != null)
+                _defaultTextColor = powerText.color;
+
+            if (powerBg != null)
+                _defaultBgSprite = powerBg.sprite;
+
             if (countdownText != null)
                 _counter = new WorldCounter(countdownText, tickInterval: 1f);
 
@@ -79,6 +101,8 @@ namespace HeroTower.Entities
 
         private void StopTask()
         {
+            EndTracking();
+
             if (_bombCts != null)
             {
                 _bombCts.Cancel();
@@ -131,12 +155,9 @@ namespace HeroTower.Entities
 
             this.radius = radius;
 
-            if (powerText != null)
-            {
-                // Boom Master: delta dương → hiện "+d".
-                var delta = ResolveBombDelta(damage);
-                powerText.SetText(delta > 0 ? ZString.Concat("+", delta) : ZString.Concat("-", -delta));
-            }
+            _damage = damage;
+            RefreshPowerText();
+            BeginTracking();
 
             DetonateAsync(radius, damage, delaySeconds, onResolved, _bombCts.Token).Forget();
         }
@@ -157,6 +178,7 @@ namespace HeroTower.Entities
 
                 await PlayCountdownAsync(delaySeconds, ct);
 
+                EndTracking();
                 ApplyExplosionDamage(radius, damage);
                 PlayExplosionVfx();
 
@@ -169,6 +191,48 @@ namespace HeroTower.Entities
             }
 
             onResolved?.Invoke();
+        }
+
+        // Bom dang dem nguoc: van tinh mechanic Bomb (Boom Master eligible) va doi text khi nhan relic.
+        private void BeginTracking()
+        {
+            if (_isTracked) return;
+            _isTracked = true;
+
+            EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicAcquired);
+
+            var map = MapController.Current;
+            if (map != null)
+                map.ContentTracker.Register(this, RelicMechanic.Bomb);
+        }
+
+        private void EndTracking()
+        {
+            if (!_isTracked) return;
+            _isTracked = false;
+
+            EventBus<RelicAcquiredEvent>.Unsubscribe(HandleRelicAcquired);
+
+            var map = MapController.Current;
+            if (map != null)
+                map.ContentTracker.Unregister(this);
+        }
+
+        private void HandleRelicAcquired(RelicAcquiredEvent evt) => RefreshPowerText();
+
+        // Boom Master: delta duong -> "+d" + nen positive.
+        private void RefreshPowerText()
+        {
+            var delta = ResolveBombDelta(_damage);
+
+            if (powerText != null)
+            {
+                powerText.SetText(delta > 0 ? ZString.Concat("+", delta) : ZString.Concat("-", -delta));
+                powerText.color = delta > 0 ? positiveTextColor : _defaultTextColor;
+            }
+
+            if (powerBg != null)
+                powerBg.sprite = delta > 0 && positiveBgSprite != null ? positiveBgSprite : _defaultBgSprite;
         }
 
         private void ShowPowerText()

@@ -12,11 +12,15 @@ namespace HeroTower.Relic
         public int MaxKills => maxKills;
 
         public override RelicRuntime CreateRuntime() => new PowerGrowthRelic(this);
+
+        public override int InitialCounter => maxKills;
     }
 
     // Kill thứ n (1..maxKills): reward += baseBonus · 2^(n−1).
-    public class PowerGrowthRelic : RelicRuntime, IKillRewardModifier, IOnEnemyKilled
+    public class PowerGrowthRelic : RelicRuntime, IKillRewardModifier, IOnEnemyKilled, IRelicDescriptionCounter
     {
+        public int DescriptionCounter => Mathf.Max(0, _data.MaxKills - _kills);
+
         private readonly PowerGrowthRelicSO _data;
         private int _kills;
 

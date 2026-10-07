@@ -37,6 +37,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private LevelConfigSO _config;
     private RelicMechanic _nextPhaseMechanics;
     private bool _popupOpen;
+    private int _cardPower;
 
     // Hàng đợi Idle có khoá (spec §6.4) + trình tự relic đang chạy (Sacrifice / Debt / Last Resort).
     private readonly List<EnemyEntity> _enemyBuffer = new();
@@ -568,8 +569,9 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         }
 
         var currentPlayer = GetPlayer();
-        _ownedDescriptions[runtime] = FindChoiceDescription(data)
-                                      ?? data.FormatDescription(currentPlayer != null ? currentPlayer.CurrentPower : 0);
+        // Giữ {N} trong template để Current Relics panel thay số đếm live.
+        int descriptionPower = IsInCurrentCards(data) ? _cardPower : currentPlayer != null ? currentPlayer.CurrentPower : 0;
+        _ownedDescriptions[runtime] = data.FormatDescription(descriptionPower);
 
         int instantDelta = 0;
         if (runtime is IRelicInstantEffect instant && currentPlayer != null)
@@ -663,33 +665,37 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     {
         _cardData.Clear();
         int power = GetPlayer() != null ? GetPlayer().CurrentPower : 0;
+        _cardPower = power;
 
         for (int i = 0; i < _currentChoices.Count; i++)
         {
             var relic = _currentChoices[i];
             bool isNew = DataManager.Instance != null && DataManager.Instance.DiscoverRelic(relic.relicId);
-            _cardData.Add(new RelicCardData(relic, isNew, relic.FormatDescription(power)));
+            _cardData.Add(new RelicCardData(relic, isNew, relic.FormatCardDescription(power)));
         }
     }
 
-    // Mô tả đúng như card người chơi đã thấy lúc chọn (vd Power Boost "+356").
+    // {X} giữ đúng như card lúc chọn (vd Power Boost "+356"); {N} = số đếm live của relic.
     public string GetOwnedDescription(RelicRuntime relic)
     {
-        if (relic == null) return string.Empty;
-        if (_ownedDescriptions.TryGetValue(relic, out var text)) return text;
+        if (relic == null || relic.Data == null) return string.Empty;
 
-        return relic.Data != null ? relic.Data.GetGenericDescription() : string.Empty;
+        if (!_ownedDescriptions.TryGetValue(relic, out var text))
+            text = relic.Data.GetGenericDescription();
+
+        int counter = relic is IRelicDescriptionCounter live ? live.DescriptionCounter : relic.Data.InitialCounter;
+        return RelicDataSO.ApplyCounter(text, counter);
     }
 
-    private string FindChoiceDescription(RelicDataSO data)
+    private bool IsInCurrentCards(RelicDataSO data)
     {
         for (int i = 0; i < _cardData.Count; i++)
         {
             if (_cardData[i].Relic == data)
-                return _cardData[i].Description;
+                return true;
         }
 
-        return null;
+        return false;
     }
 
     private void ClosePopupIfOpen()

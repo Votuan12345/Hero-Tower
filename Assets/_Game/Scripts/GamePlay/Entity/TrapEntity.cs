@@ -29,7 +29,8 @@ namespace HeroTower.Entities
         private bool isInitInteractVisuals;
         private bool HideShakeForce => !shakeCamera;
         private readonly List<IItemInteractVisual> _interactVisuals = new();
-        protected override bool UseRedPowerDisplayBg => true;
+        // Bẫy bom + Boom Master = cộng Power → nền xanh như item Buff.
+        protected override bool UseRedPowerDisplayBg => !IsPositiveBomb;
         private const int FloorSortingOffset = 800;
         
         public override bool IsDecorTarget => true;
@@ -82,14 +83,23 @@ namespace HeroTower.Entities
             base.OnDisable();
         }
 
-        private void HandleRelicChanged(RelicAcquiredEvent evt) => UpdateCurrentPowerText();
-        private void HandleRunReset(RunResetEvent evt) => UpdateCurrentPowerText();
+        private void HandleRelicChanged(RelicAcquiredEvent evt) => RefreshBombVisual();
+        private void HandleRunReset(RunResetEvent evt) => RefreshBombVisual();
+
+        private void RefreshBombVisual()
+        {
+            UpdateCurrentPowerText();
+            SetBgPowerDisplay();
+        }
+
+        private bool IsPositiveBomb =>
+            isBomb && ItemType == ItemType.DeBuff
+                   && RelicManager.Instance != null && RelicManager.Instance.PreviewBombDelta(-1) > 0;
 
         // Bẫy bom + Boom Master: hiện "+d" giống bom Bomber.
         protected override void UpdateCurrentPowerText()
         {
-            if (powerDisplay != null && isBomb && ItemType == ItemType.DeBuff && Power > 0
-                && RelicManager.Instance != null && RelicManager.Instance.PreviewBombDelta(-1) > 0)
+            if (powerDisplay != null && Power > 0 && IsPositiveBomb)
             {
                 powerDisplay.Show(ZString.Concat("+", Power));
                 return;

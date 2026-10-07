@@ -29,6 +29,9 @@ namespace HeroTower.UI
         {
             EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicAcquired);
             EventBus<RunResetEvent>.Subscribe(HandleRunReset);
+            EventBus<EnemyKilledEvent>.Subscribe(HandleEnemyKilled);
+            EventBus<RelicDebtChangedEvent>.Subscribe(HandleDebtChanged);
+            EventBus<PhaseEnteredEvent>.Subscribe(HandlePhaseEntered);
 
             CloseImmediate();
         }
@@ -39,6 +42,9 @@ namespace HeroTower.UI
 
             EventBus<RelicAcquiredEvent>.Unsubscribe(HandleRelicAcquired);
             EventBus<RunResetEvent>.Unsubscribe(HandleRunReset);
+            EventBus<EnemyKilledEvent>.Unsubscribe(HandleEnemyKilled);
+            EventBus<RelicDebtChangedEvent>.Unsubscribe(HandleDebtChanged);
+            EventBus<PhaseEnteredEvent>.Unsubscribe(HandlePhaseEntered);
         }
 
         public void Open()
@@ -134,6 +140,16 @@ namespace HeroTower.UI
         }
 
         private void HandleRunReset(RunResetEvent evt) => CloseImmediate();
+
+        // Số đếm {N} (Power Growth / Power Master / Forbidden Power) đổi theo kill, node, phase.
+        private void HandleEnemyKilled(EnemyKilledEvent evt) => RefreshIfOpen();
+        private void HandleDebtChanged(RelicDebtChangedEvent evt) => RefreshIfOpen();
+        private void HandlePhaseEntered(PhaseEnteredEvent evt) => RefreshIfOpen();
+
+        private void RefreshIfOpen()
+        {
+            if (_isOpen) Rebuild();
+        }
 
         private void CloseImmediate()
         {

@@ -34,7 +34,7 @@ namespace HeroTower.UI
             if (descriptionText != null)
             {
                 descriptionText.gameObject.SetActive(show);
-                descriptionText.SetText(show ? relic.GetGenericDescription() : string.Empty);
+                descriptionText.SetText(show ? relic.FormatBookDescription() : string.Empty);
             }
         }
     }
