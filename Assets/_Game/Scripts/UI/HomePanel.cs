@@ -21,7 +21,6 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform avatar;
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
-        [SerializeField] private Button relicBookButton;
         [SerializeField] private RectTransform parentButton;
         [SerializeField] private RectTransform setting;
         [SerializeField] private RectTransform removeAdsRect;
@@ -64,7 +63,6 @@ namespace HeroTower.UI
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
-            relicBookButton?.onClick.AddListener(OnClickRelicBook);
 
             if (hiddenUIButton != null)
             {
@@ -125,12 +123,6 @@ namespace HeroTower.UI
             UIManager.Instance?.ShowSettingPopup();
         }
 
-        private void OnClickRelicBook()
-        {
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-            UIManager.Instance?.ShowRelicBook();
-        }
-
         private void OnClickHiddenUI()
         {
             _isHiddenUI = !_isHiddenUI;
@@ -149,7 +141,6 @@ namespace HeroTower.UI
         {
             startButton.onClick.RemoveListener(OnClickStart);
             settingButton.onClick.RemoveListener(OnClickSetting);
-            relicBookButton?.onClick.RemoveListener(OnClickRelicBook);
             hiddenUIButton?.onClick.RemoveListener(OnClickHiddenUI);
         }
 

@@ -108,8 +108,9 @@ namespace HeroTower.UI
 
         // ─── Data ──────────────────────────────────────────────────────────
 
+        // Level dưới 2 phase (relic tắt) → coi như không có relic → tab ẩn.
         private static int OwnedCount =>
-            RelicManager.Instance != null ? RelicManager.Instance.OwnedRelics.Count : 0;
+            RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled ? RelicManager.Instance.OwnedRelics.Count : 0;
 
         private void Rebuild()
         {

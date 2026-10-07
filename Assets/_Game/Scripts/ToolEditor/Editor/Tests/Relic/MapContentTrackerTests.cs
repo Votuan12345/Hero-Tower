@@ -104,39 +104,25 @@ namespace HeroTower.Tests.Relic
                 PhaseContentScanner.Scan(Config(Entry(Item(ItemType.Buff, weapon: true)))));
         }
 
-        private static ItemDataSO TrapItem(bool isBomb, out GameObject prefab)
+        // Cờ bom ở ItemDataSO; prefab để trống như item Addressable.
+        private static ItemDataSO TrapItem(bool isBomb)
         {
             var so = Item(ItemType.DeBuff);
-            prefab = new GameObject("TrapPrefab");
-            var trap = prefab.AddComponent<TrapEntity>();
-            var serialized = new UnityEditor.SerializedObject(trap);
-            serialized.FindProperty("isBomb").boolValue = isBomb;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            so.prefab = prefab;
+            so.isBombTrap = isBomb;
             return so;
         }
 
         [Test]
-        public void BombTrap_CountsBombAndNegativeItem()
+        public void BombTrap_AddressableNoPrefab_CountsBombAndNegativeItem()
         {
-            var data = TrapItem(true, out var prefab);
-            try
-            {
-                Assert.AreEqual(RelicMechanic.Bomb | RelicMechanic.NegativeItem | RelicMechanic.Item,
-                    PhaseContentScanner.Scan(Config(Entry(data))));
-            }
-            finally { Object.DestroyImmediate(prefab); }
+            Assert.AreEqual(RelicMechanic.Bomb | RelicMechanic.NegativeItem | RelicMechanic.Item,
+                PhaseContentScanner.Scan(Config(Entry(TrapItem(true)))));
         }
 
         [Test]
         public void NormalTrap_NotBomb()
         {
-            var data = TrapItem(false, out var prefab);
-            try
-            {
-                Assert.AreEqual(RelicMechanic.NegativeItem | RelicMechanic.Item, PhaseContentScanner.Scan(Config(Entry(data))));
-            }
-            finally { Object.DestroyImmediate(prefab); }
+            Assert.AreEqual(RelicMechanic.NegativeItem | RelicMechanic.Item, PhaseContentScanner.Scan(Config(Entry(TrapItem(false)))));
         }
 
         [Test]

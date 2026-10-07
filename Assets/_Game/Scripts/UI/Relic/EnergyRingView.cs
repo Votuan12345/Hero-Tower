@@ -23,19 +23,29 @@ namespace HeroTower.UI
         private CancellationTokenSource _tooltipCts;
         private Tween _fillTween;
         private float _fill;
+        private readonly System.Collections.Generic.List<Renderer> _ringRenderers = new();
 
         private void Awake()
         {
             _block = new MaterialPropertyBlock();
             ApplyUVRect();
+
+            // Renderer của vòng (bỏ tooltip) — ẩn bằng renderer để component vẫn nhận event.
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (maxTooltip != null && r.transform.IsChildOf(maxTooltip.transform)) continue;
+                _ringRenderers.Add(r);
+            }
         }
 
         private void OnEnable()
         {
             EventBus<RelicEnergyChangedEvent>.Subscribe(HandleEnergyChanged);
             EventBus<RelicMaxTooltipEvent>.Subscribe(HandleMaxTooltip);
+            EventBus<RelicSystemStateChangedEvent>.Subscribe(HandleSystemStateChanged);
 
             if (maxTooltip != null) maxTooltip.SetActive(false);
+            SetRingVisible(RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled);
 
             var run = RelicManager.Instance != null ? RelicManager.Instance.Run : null;
             SetFillImmediate(ToFill(run != null ? run.Energy : 0, run != null ? run.MaxEnergy : 1));
@@ -45,11 +55,21 @@ namespace HeroTower.UI
         {
             EventBus<RelicEnergyChangedEvent>.Unsubscribe(HandleEnergyChanged);
             EventBus<RelicMaxTooltipEvent>.Unsubscribe(HandleMaxTooltip);
+            EventBus<RelicSystemStateChangedEvent>.Unsubscribe(HandleSystemStateChanged);
 
             _fillTween?.Kill();
             _fillTween = null;
             CancelTooltip();
             if (maxTooltip != null) maxTooltip.SetActive(false);
+        }
+
+        // GD: level dưới 2 phase không có relic → ẩn vòng.
+        private void HandleSystemStateChanged(RelicSystemStateChangedEvent evt) => SetRingVisible(evt.Enabled);
+
+        private void SetRingVisible(bool visible)
+        {
+            foreach (var r in _ringRenderers)
+                if (r != null) r.enabled = visible;
         }
 
         private void HandleEnergyChanged(RelicEnergyChangedEvent evt)

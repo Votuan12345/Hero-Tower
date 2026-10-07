@@ -203,6 +203,12 @@ namespace HeroTower.Events
 
     public struct RunResetEvent { }
 
+    // Relic chỉ bật cho level có từ 2 phase trở lên (GD). Raise ở RelicManager.BeginRun.
+    public struct RelicSystemStateChangedEvent
+    {
+        public bool Enabled;
+    }
+
     public struct RelicEnergyChangedEvent
     {
         public int Energy;

@@ -26,6 +26,8 @@ namespace HeroTower.UI
         [SerializeField] private RelicTabButton relicTabButton;
         [SerializeField] private CurrentRelicsPanel currentRelicsPanel;
         [SerializeField] private RelicIconFlyView relicIconFlyView;
+        [Tooltip("Đặt dưới InGameUI để bị khoá chung với Home/Replay khi Win/Lose.")]
+        [SerializeField] private Button relicBookButton;
         
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
@@ -79,12 +81,16 @@ namespace HeroTower.UI
         {
             EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
             EventBus<PhaseStartedEvent>.Subscribe(OnPhaseStarted);
+            EventBus<RelicSystemStateChangedEvent>.Subscribe(OnRelicSystemStateChanged);
+
+            SetRelicBookButtonVisible(RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled);
         }
 
         private void OnDisable()
         {
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
             EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
+            EventBus<RelicSystemStateChangedEvent>.Unsubscribe(OnRelicSystemStateChanged);
             StopCountdown();
             StopCountdownBlink();
         }
@@ -113,6 +119,28 @@ namespace HeroTower.UI
                 skipLeverFocusButton.gameObject.SetActive(false);
                 skipLeverFocusButton.onClick.AddListener(OnClickSkipLeverFocus);
             }
+
+            if (relicBookButton != null)
+                relicBookButton.onClick.AddListener(OnClickRelicBook);
+        }
+
+        // GD: level dưới 2 phase không có relic → ẩn nút Book.
+        private void OnRelicSystemStateChanged(RelicSystemStateChangedEvent evt) => SetRelicBookButtonVisible(evt.Enabled);
+
+        private void SetRelicBookButtonVisible(bool visible)
+        {
+            if (relicBookButton != null)
+                relicBookButton.gameObject.SetActive(visible);
+        }
+
+        // Không mở khi popup chọn relic đang hiện (tránh chồng popup).
+        private void OnClickRelicBook()
+        {
+            var relics = RelicManager.Instance;
+            if (relics == null || !relics.IsSystemEnabled || relics.IsPopupOpen) return;
+
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowRelicBook();
         }
 
         private void OnClickHome()
@@ -488,6 +516,8 @@ namespace HeroTower.UI
                 countdownRoot.SetActive(false);
         }
 
+        public bool IsCountdownPaused => _levelCountdown != null && _levelCountdown.IsPaused;
+
         public void PauseCountdown()
         {
             _levelCountdown?.Pause();
@@ -577,8 +607,11 @@ namespace HeroTower.UI
             if (skipIntroButton != null)
                 skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
 
-            if (skipLeverFocusButton != null) 
+            if (skipLeverFocusButton != null)
                 skipLeverFocusButton.onClick.RemoveListener(OnClickSkipLeverFocus);
+
+            if (relicBookButton != null)
+                relicBookButton.onClick.RemoveListener(OnClickRelicBook);
         }
         
         [Serializable]

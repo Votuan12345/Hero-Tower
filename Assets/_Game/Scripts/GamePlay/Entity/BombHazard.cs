@@ -11,7 +11,6 @@ using Spine.Unity;
 using System;
 using System.Threading;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -282,7 +281,6 @@ namespace HeroTower.Entities
             var delta = player.transform.position - transform.position;
             var normalized = (delta.x * delta.x) / (radiusX * radiusX) + (delta.y * delta.y) / (radiusY * radiusY);
 
-            // Tính lại lúc nổ: relic có thể được chọn giữa countdown.
             if (normalized <= 1f)
                 PlayerPendingDamageQueue.EnqueueDelta(ResolveBombDelta(damage));
         }

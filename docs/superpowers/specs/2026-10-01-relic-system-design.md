@@ -1,8 +1,8 @@
 # Relic System + Multi-Phase Contract — Design Spec
 
-- **Ngày:** 2026-10-02 — **Revision 6** (phase contract nối với spec Multi-Phase: tracker theo map, quét tĩnh phase kế, `EnterPhase`, Idle gate)
-- **Trạng thái:** Đã duyệt (Rev 5); Rev 6 chỉ cập nhật §7, §8, §9, §10 theo `specs/2026-10-02-multi-phase-level-design.md`. Không còn TBD.
-- **Nguồn (source of truth theo thứ tự ưu tiên):** Quyết định team đợt 4–6 > GD Q&A đợt 3 > GD Q&A đợt 2 > GD "Rule 7 – Relic system" > `Hero_War_Multi_Phase_Relic_System_GDD_v2.docx`.
+- **Ngày:** 2026-10-06 — **Revision 7** (Power Sacrifice tự động theo vùng, Last Resort dùng kiếm đỏ của booster Divine Sword, feedback trừ Power của relic, hàng đợi Idle có khoá)
+- **Trạng thái:** Rev 6 đã code (GĐ1 + GĐ3). Rev 7 chờ duyệt — thay D10, dòng 05/12 của §4.4, §6.4, §6.6, §12; thêm D26–D30 và §6.7. Không còn TBD.
+- **Nguồn (source of truth theo thứ tự ưu tiên):** Quyết định team đợt 7 (2026-10-06, Rev 7) > Quyết định team đợt 4–6 > GD Q&A đợt 3 > GD Q&A đợt 2 > GD "Rule 7 – Relic system" > `Hero_War_Multi_Phase_Relic_System_GDD_v2.docx`.
 - **Code gốc:** `Assets/_Game/Scripts` (Unity 2022.3.62f2, UniTask, DOTween, Odin, EventBus).
 
 ---
@@ -41,7 +41,7 @@
 | D7 | Eligibility stateless, nhận context; mechanic còn lại lấy từ `MapContentTracker` (không quét map). Xét **phase hiện tại hoặc phase kế tiếp**. |
 | D8 | Không có cờ `Blocked` lưu trữ — trạng thái chặn được suy ra lại ở mỗi lần nhận Energy. |
 | D9 | Instant relic (Power Boost, vay của Forbidden Power) chạy đồng bộ, không qua async flow. |
-| D10 | Power Sacrifice / Last Resort: **add relic ngay khi chọn**, giữ 1 **charge**. Có target hợp lệ → targeting **bắt buộc, không Cancel**. Không có target → giữ charge, kích hoạt lại ở lần Idle có target. |
+| D10 | *(Rev 7)* Chỉ **Last Resort** là charged relic: add relic ngay khi chọn, giữ 1 **charge**. Có target hợp lệ → kích hoạt kiếm đỏ ngay (bắt buộc, không Cancel). Không có target → giữ charge, tự kích hoạt ở lần Idle đầu tiên có target (§6.6). Power Sacrifice **không** còn là charged (D26). |
 | D11 | Event riêng cho Relic, **không tái dùng** `EnemyDefeatedEvent` / `ItemCollectedEvent`. |
 | D12 | Round sau **mỗi** modifier (0.5 làm tròn lên), kết quả cuối là số nguyên. |
 | D13 | Relic Kill = **mọi nguồn**: combat (Enemy/Range/Bomber/Boss), Divine Sword, Last Resort, **Ambush trong rương** (GD xác nhận lại, thay quyết định đợt 4). Commit kill đi qua **một điểm hội tụ duy nhất**: `EnemyEntity.OnDefeated` (§6.1). |
@@ -49,7 +49,7 @@
 | D15 | Reroll: tối đa **1 lượt Coin (200) + 2 lượt Rewarded Ads / Run**; reset khi bắt đầu Run mới. Cách tính lượt Ads thay Coin khi thiếu Coin là **config** (§7.3). |
 | D16 | Forbidden Power đếm "round" = **mỗi node có tương tác** (kết quả resolve ≠ `Empty`, gồm cả Lever/Teleport/Key) mà user bấm tới. Node trống / chỉ có Coin không tính. **Mỗi node chỉ tính 1 lần** (vd Teleport bấm lại không tính thêm). Debt trả khi player **về Idle sau tương tác thứ 5**. |
 | D17 | Lucky Step chỉ đếm node **cộng/trừ Power**: Combat thắng, Item (Buff/Debuff/Multiplier/Weapon), Reward Room có phần thưởng Power. **Không** tính Key, Coin, Lever, Teleport, node trống. x2 áp lên **lượng Power thực nhận** của node đó, stack theo thứ tự nhận với các relic khác. |
-| D18 | Icon relic bay giữa màn hình → Relic Tab khi **nhận** (mọi relic) và khi **Charged relic được dùng** (Power Sacrifice, Last Resort). Relic bị động proc không bay icon. |
+| D18 | Icon relic bay giữa màn hình → Relic Tab khi **nhận** (mọi relic) và khi **Charged relic được dùng** (*Rev 7:* chỉ Last Resort — Power Sacrifice tác dụng ngay lúc nhận nên chỉ bay 1 lần khi nhận). Relic bị động proc không bay icon. |
 | D19 | `energyTier` là data field trên `EnemyDataSO`; dev điền tay trong Unity theo Character sheet của GD. |
 | D20 | "Nhận Weapon" (Weapon Chain, Weapon Upgrade) = **mọi nguồn**: Weapon trên map, Weapon trong Reward Room, Weapon trong End Room. |
 | D21 | Kill Combo = **x2** ở kill thứ 4 (field SO, đổi được). |
@@ -57,6 +57,11 @@
 | D23 | Item **Ads** (`RequireRewardedAd`): **chỉ khi player xem Ads thành công và thực nhận** thì giá trị đi qua Item Amplifier (x1.5) và tính là node Power cho Lucky Step. Không xem / xem thất bại → không áp dụng, không đếm. Eligibility của Item Amplifier vẫn **không** tính item Ads là "còn Item" (GD Q2). |
 | D25 | **Kill không điểm** (`BaseReward = 0`, vd Ambush): **chỉ cộng Energy** theo tier. Không qua modifier, không đổi state relic nào (Kill Combo không đếm, Weapon Chain giữ buff, Power Growth/Power Master/First Blood/Risk Rebound không tính) — hiệu ứng dành cho kill **có điểm** tiếp theo. Kill có điểm (`BaseReward > 0`) đi qua đầy đủ. |
 | D24 | Weapon Upgrade: Weapon đầu tiên của phase **luôn dùng lượt** kể cả khi Power = 0 (0 cũng là điểm; data thực tế config > 0). |
+| D26 | *(Rev 7)* **Power Sacrifice tự động khi nhận:** player −`Round(P × 20%)` (Power ≥ 1); **mọi** `EnemyEntity` active (Enemy, Range, Bomber, Boss, MiniBoss) trên các node **player có thể đến** — đúng tập node đang hiện vòng sáng (`MapReachability.Build(player.CurrentNode)`, bỏ node hiện tại, chỉ node `IsInteractable`) — bị `Power = max(1, Round(Power × 50%))`. Không có enemy nào → **vẫn trừ 20%** của player (người chơi tự tính toán). Không targeting, không charge. |
+| D27 | *(Rev 7)* **Last Resort = kiếm đỏ:** dùng lại luồng booster Divine Sword (hover / tap / kiếm rơi / enemy chết / player vào node / reward / event defeat trễ / Princess) với object kiếm đỏ riêng, bước mở đầu: trừ cost → hạt bay từ số Power của player tới kiếm đỏ, kiếm fade 0 → 100% trong 1s. Kill tính `KillSource.LastResort`. Không tiêu booster/coin/ads, không raise `BoosterActivatedEvent` / `DivineSwordTargetSelectedEvent`. |
+| D28 | *(Rev 7)* Target của **cả booster Divine Sword và Last Resort**: node **kề** có đường đi hợp lệ, chứa enemy **mọi loại** (Enemy, Range Enemy, Bomber, Boss/MiniBoss). Sửa lỗi booster kiếm đang bỏ sót Range Enemy. |
+| D29 | *(Rev 7)* **Feedback trừ Power — chỉ cho relic:** mỗi lần relic trừ Power (cost Power Sacrifice, cost Last Resort, Debt Forbidden Power, enemy bị giảm 50%) → VFX debuff + chữ `−số` bay lên trên đối tượng. Phần cộng của node và phần trừ của relic là **2 nhịp riêng** (Debt Forbidden trừ ở Idle, sau khi cộng của node thứ 5 đã hiển thị xong). Bomb / Debuff / Trap / Ambush giữ nguyên hiển thị cũ. |
+| D30 | *(Rev 7)* Last Resort: charge tiêu ngay khi trả cost (bước mở đầu). Bị huỷ giữa chừng (Restart, Home, đổi phase, player chết) → **không hoàn** charge/Power. |
 
 ---
 
@@ -125,14 +130,17 @@ Backend chỉ lưu % config; UI hiển thị số nguyên đã tính từ Curren
 // Instant — sync, không fail
 interface IRelicInstantEffect { RelicPowerChange Apply(in RelicActionContext ctx); }
 
-// Charged action — Power Sacrifice, Last Resort
+// Charged action — Last Resort (Rev 7). Resolve thuần (tính cost), ConsumeCharge đổi state.
+// Luồng chọn target / kiếm đỏ nằm ở BoosterManager (D27), không nằm trong relic.
 interface IRelicChargedAction
 {
     int Charges { get; }
-    bool HasValidTarget(in RelicActionContext ctx);   // enemy kề, không Boss/Main Target
-    UniTask<RelicTargetSelection> SelectTargetAsync(RelicActionContext ctx, CancellationToken ct); // không Cancel khi có target
-    UniTask CommitAsync(RelicTargetSelection sel, RelicActionContext ctx, CancellationToken ct);    // không fail, tiêu charge
+    ChargedOutcome Resolve(int playerPower, int targetPower);
+    void ConsumeCharge();
 }
+
+// Enemy power effect — Power Sacrifice (Rev 7). Thuần: Power mới của 1 enemy.
+interface IRelicEnemyPowerEffect { int ModifyEnemyPower(int power); }
 
 // Modifier — THUẦN: đọc state, không ghi
 interface IKillRewardModifier       { int ModifyKillReward(int value, in KillContext ctx); }
@@ -166,14 +174,14 @@ interface IOnRevived          { void OnRevived(); }
 | 02 | Power Growth | Kill Mod + OnKilled | reward `+= 10·2^(n−1)`, n = 1..5, hết sau kill 5 | Enemy | |
 | 03 | Power Master | Kill Mod + OnKilled + OnPhaseEntered | kill 1/2/3 của phase: `+Round(value × 10/20/30%)` | Enemy | `value` = giá trị đang chạy trong pipeline |
 | 04 | Forbidden Power | Instant + OnNodeInteracted + OnIdleSettled + OnRevived | vay: `Borrowed = P`, `P += Borrowed`; đếm **5 node có tương tác khác nhau** (D16); về Idle sau node thứ 5: `P = max(1, P − Borrowed×3)`; Revive reset bộ đếm về 5 và xoá danh sách node đã đếm | None | UI đếm ngược dưới chân |
-| 05 | Power Sacrifice | Charged | `Cost = Round(P × 20%)` trừ trước; enemy ở **chỉ node target**: `power = Round(power × 50%)` | Enemy | Không chọn Boss/Main Target. **Không** ảnh hưởng node kề |
+| 05 | Power Sacrifice | Instant + Enemy Power Effect *(Rev 7)* | Khi nhận: `P −= Round(P × 20%)` (≥ 1); mọi enemy trên node player có thể đến: `power = max(1, Round(power × 50%))` | Enemy | D26. Gồm cả Boss. Không có enemy vẫn trừ 20% |
 | 06 | Kill Combo | Kill Mod + OnKilled | kill thứ 4: `Round(value × 2)`, reset 0 | Enemy | D21 |
 | 07 | First Blood | Kill Mod + OnKilled + OnPhaseEntered | kill đầu mỗi phase: `Round(value × 2)` | Enemy | |
 | 08 | Weapon Chain | Kill Mod + OnWeaponReceived + OnKilled | nhận Weapon (mọi nguồn, D20) → kill tiếp theo `Round(value × 1.5)` | Weapon | |
 | 09 | Risk Rebound | Kill Mod + OnItemApplied + OnKilled | Negative Item **thực sự trừ Power** → kill tiếp theo `Round(value × 2)` | NegativeItem | |
 | 10 | Boom Master | Bomb Mod | Boom vẫn nổ/effect như cũ; delta Power của Boom **đảo dấu**: `−d → +d` | Bomb | Không có `%`. Chỉ áp khi Boom thực sự tác động lên player (trong vùng nổ) |
 | 11 | Item Amplifier | Item Mod | Additive `Round(delta × 1.5)` giữ dấu; Multiplier: `factor × 1.5` | Item | Item Ads: áp dụng khi thực nhận (D23); không tính vào eligibility |
-| 12 | Last Resort | Charged | `Cost = Round(P × 50%)` trừ trước, target chết ngay, nhận reward qua kill pipeline (`Source = LastResort`) | Enemy | Không chọn Boss/Main Target |
+| 12 | Last Resort | Charged *(Rev 7)* | `Cost = Round(P × 50%)` (P còn ≥ 1) trừ khi kích hoạt → kiếm đỏ (luồng Divine Sword), target chết, nhận reward qua kill pipeline (`Source = LastResort`) | Enemy | D27, D28, D30. Gồm cả Boss |
 | 13 | Weapon Upgrade | Item Mod + RewardRoom Mod + OnWeaponReceived + OnPhaseEntered | Weapon đầu tiên mỗi phase (mọi nguồn, D20): Power nhận từ Weapon đó `Round(value × 2)` | Weapon | D24 |
 | 14 | Lucky Step | Kill Mod + Item Mod + RewardRoom Mod + OnNodePowerEffect | node cộng/trừ Power thứ 5 (D17): x2 lượng Power thực nhận (giữ dấu; Multiplier nhân vào factor), reset | None | Key/Coin/Lever/Teleport/node trống không đếm. Item Ads chỉ đếm khi thực nhận (D23) |
 
@@ -265,14 +273,14 @@ player ở Idle && !levelCompleted && !levelFailed && !reviveInProgress
 ```
 `reviveInProgress` cần thiết vì `DeadState` vào `PlayerIdleState` **trước khi** fade revive xong (Summary 18 §5).
 
-Khi gate OK, **trước** mọi việc UI: dispatch `IOnIdleSettled` (Forbidden Power trả Debt nếu đã đủ 5 node — tức thời, không UI chặn).
+*(Rev 7)* Gate thêm: không có kiếm nào đang chạy (`BoosterManager.IsDivineSwordActive` — booster hoặc kiếm đỏ), không có trình tự relic đang chạy (Power Sacrifice, Debt), và hàng đợi Idle không đang chạy (khoá — chỉ 1 lượt xử lý tại một thời điểm).
 
-Sau đó mỗi lần Idle chạy tối đa 1 việc UI, theo thứ tự **đề xuất ở mức implementation (không phải requirement GD)**:
-1. Tutorial (`LeverTutorialManager`, `TeleportTutorialManager`, `WeaponTrapTutorialManager`)
-2. Relic Choose Popup (`_pendingPopup`, kiểm tra lại eligible ≥ 3)
-3. Charged relic targeting (`Charges > 0 && HasValidTarget`)
+Mỗi lần vào Idle (sau 1 frame cho tutorial kịp đặt cờ), nếu gate OK, xử lý theo thứ tự:
+1. **Debt Forbidden Power** (`IOnIdleSettled`): nếu tới hạn → khoá input → trừ Power → chờ feedback (§6.7) xong → mở input → kiểm tra lại gate, đi tiếp bước 2.
+2. **Relic Choose Popup** (`_pendingPopup`, kiểm tra lại eligible ≥ 3) → mở rồi **dừng**.
+3. **Last Resort đang giữ charge** + có target hợp lệ (D28) → chạy kiếm đỏ (§6.6) rồi **dừng**.
 
-Việc chưa chạy được giữ nguyên trạng thái chờ, thử lại ở lần Idle sau.
+Tutorial (`LeverTutorialManager`, `TeleportTutorialManager`, `WeaponTrapTutorialManager`) tự chạy ở Idle; đang chạy thì gate đóng. Việc chưa chạy được giữ trạng thái chờ, thử lại ở lần Idle sau. Kết thúc trình tự Power Sacrifice hoặc kiếm đỏ → chạy lại hàng đợi (Energy từ kill Last Resort có thể đã tạo popup chờ).
 
 ### 6.5 Chọn relic
 1. Popup → `RelicManager.Select(data)`.
@@ -280,18 +288,33 @@ Việc chưa chạy được giữ nguyên trạng thái chờ, thử lại ở 
 3. `IRelicInstantEffect` → `Apply()` sync → `RelicManager` gọi `SetPower`.
 4. `IRelicChargedAction` → `Charges = 1` → xử lý theo §6.6.
 
-### 6.6 Charged action (D10)
+### 6.6 Last Resort — kiếm đỏ (D10, D27, D28, D30) *(Rev 7)*
 ```
-Ngay sau khi chọn relic:
-  HasValidTarget → vào targeting (giống DivineSwordTargeting), BẮT BUỘC chọn, không Cancel
-  !HasValidTarget → targeting ở trạng thái "không có target hợp lệ" với nút Cancel → giữ Charges
+Kích hoạt khi: ngay sau khi chọn relic nếu có target; hoặc bước 3 của §6.4 (charge > 0 && có target).
 
-Mỗi lần Idle (bước 3 của §6.4):
-  Charges > 0 && HasValidTarget → vào targeting BẮT BUỘC (không Cancel)
-
-Chọn target → CommitAsync → Charges = 0 → RelicActivatedEvent → icon fly
+BoosterManager.ActivateRelicSwordAsync:
+  1. Khoá input, tắt thanh Booster, pause countdown, đánh dấu kiếm đang chạy (gate §6.4 đóng, booster request bị bỏ qua).
+  2. P = max(1, P − Round(P × 50%)) + feedback trừ Power (§6.7); ConsumeCharge; RelicActivatedEvent → icon fly.
+  3. Kiếm đỏ Show ở player với alpha 0. Song song:
+       - hạt (prefab orb của PlayerPowerOrbVFXController) bay từ số Power của player → kiếm đỏ
+       - kiếm fade alpha 0 → 1 trong 1s
+     Chờ cả hai xong → kiếm hiện 100%.
+  4. Mở input → targeting y hệt booster Divine Sword (hover lia kiếm, tap node hợp lệ D28; tap sai thì chờ tiếp; không Cancel).
+  5. Execute như Divine Sword: Preview reward (KillSource.LastResort) → kiếm rơi → enemy chết
+     → OnDefeated(raiseEvent:false) trong scope LastResort → player vào node → SetPower(+reward)
+     → raise Enemy/BossDefeatedEvent trễ → Princess → SaveTheGirl.
+  6. Kết thúc: ẩn kiếm, mở thanh Booster, resume countdown, chạy lại hàng đợi Idle.
+Huỷ (Restart / Home / đổi phase / player chết): ẩn kiếm, không hoàn charge/Power (D30).
 ```
-Targeting: `timeScale = 1`, countdown pause — đồng bộ với `DivineSwordTargeting`.
+Kiếm đỏ = một instance `DivineSwordTargeting` riêng (prefab nhân bản, art/VFX đỏ do artist chỉnh), có thêm API fade alpha. Không còn `RelicTargetingController` / `RelicTargetingView`. Targeting: `timeScale = 1` như booster kiếm.
+
+### 6.7 Feedback trừ Power của relic (D29) *(Rev 7)*
+- `RelicPowerFeedback` (component cùng GameObject `RelicManager`):
+  - `UniTask PlayPlayerLossAsync(int amount)` — VFX debuff trên player + `PlayerController.ShowDamagePopup(amount)`.
+  - `UniTask PlayEnemyLossAsync(EnemyEntity enemy, int amount)` — VFX debuff tại enemy + `DamagePopupView` (pool riêng) trên đầu enemy.
+  - `debuffVfxPrefab` để trống → chỉ hiện chữ. Await xong khi hiệu ứng kết thúc (~thời lượng popup).
+- Dùng cho: cost Power Sacrifice, enemy bị giảm 50% (mỗi enemy 1 lần, cùng lúc), cost Last Resort, Debt Forbidden Power. `amount` = lượng Power thực bị trừ (sau clamp ≥ 1); 0 thì không hiện.
+- **Power Sacrifice — trình tự khi nhận:** popup đóng → khoá input → trừ player + feedback, đồng thời giảm 50% từng enemy (`EnemyEntity.SetRuntimePower`) + feedback → chờ xong → mở input, refresh vòng sáng → chạy lại hàng đợi Idle.
 
 ---
 
@@ -421,7 +444,7 @@ eligible = basePool − OwnedIds − (relic có requiredMechanic không có tron
 
 ### 11.2 Time scale
 - Choose Relic popup: `Time.timeScale = 0` như `WinPopup`/`LosePopup`/`TreasurePopup`; tween `SetUpdate(true)`; countdown pause (`InGameUI.PauseCountdown`). Không có nút Close, tap ngoài không đóng.
-- Targeting charged relic: `timeScale = 1`, countdown pause — đồng bộ với `DivineSwordTargeting`.
+- Kiếm đỏ Last Resort: `timeScale = 1`, countdown pause (§6.6). Trình tự Power Sacrifice / Debt: `timeScale = 1`, input khoá trong lúc feedback.
 
 ### 11.3 Save
 - `PlayerData`: `[SerializeField] private List<string> discoveredRelicIds;` — lưu `relicId` string, không lưu index.
@@ -439,7 +462,9 @@ eligible = basePool − OwnedIds − (relic có requiredMechanic không có tron
 | `RelicTabButton` + `CurrentRelicsPanel` | Giữa mép trái màn gameplay; tap trượt panel vào/ra; chỉ xem |
 | `EnergyRingView` | Dưới chân player, Empty → Full; tooltip MAX RELIC |
 | `RelicDebtCountdownView` | Đếm ngược Forbidden Power dưới chân (giống countdown Boom), giảm mỗi node có tương tác mới |
-| `RelicIconFlyView` | Icon relic giữa màn hình → bay về Relic Tab, khi **nhận** (mọi relic) và khi **Charged relic được dùng** |
+| `RelicIconFlyView` | Icon relic giữa màn hình → bay về Relic Tab, khi **nhận** (mọi relic) và khi **Last Resort kích hoạt** |
+| Kiếm đỏ (`DivineSwordTargeting` instance thứ 2) | *(Rev 7)* Last Resort, fade-in 1s + hạt Power bay vào (§6.6) |
+| `RelicPowerFeedback` | *(Rev 7)* VFX debuff + chữ `−số` trên player/enemy khi relic trừ Power (§6.7) |
 | `BombHazard.powerText` | Hiển thị `+d` thay `−d` khi Boom Master active |
 
 ---
@@ -453,16 +478,18 @@ Project chưa có `.asmdef` → test đặt trong thư mục `Editor/Tests` thu�
 |---|---|
 | Pipeline | Thứ tự theo lượt nhận; Round 0.5 lên mỗi bước; Preview N lần không đổi state, cùng kết quả; Preview trước Commit = giá trị thật; Multiplier stack x2·1.5·2 = x6 |
 | Kill semantic | Combat, DivineSword, LastResort cộng Energy và tăng counter đúng 1 lần; Ambush (base 0) cộng Energy nhưng không qua modifier, không đổi counter (Kill Combo không đếm, Weapon Chain giữ buff) |
-| Từng relic | Công thức + counter; reset theo `PhaseEnteredEvent`; Forbidden Power: min 1 Power, node trống không đếm, mỗi node 1 lần, trả Debt ở Idle sau node thứ 5, reset khi revive; Power Sacrifice chỉ node target; Boom Master đảo dấu; Lucky Step chỉ đếm node Combat/Item/Reward Room, x2 stack với Weapon Upgrade; Weapon Chain/Upgrade nhận Weapon từ map + Reward Room + End Room; Kill Combo x2 |
+| Từng relic | Công thức + counter; reset theo `PhaseEnteredEvent`; Forbidden Power: min 1 Power, node trống không đếm, mỗi node 1 lần, trả Debt ở Idle sau node thứ 5, reset khi revive; Power Sacrifice (Rev 7) player −20% + enemy ×50% min 1; Boom Master đảo dấu; Lucky Step chỉ đếm node Combat/Item/Reward Room, x2 stack với Weapon Upgrade; Weapon Chain/Upgrade nhận Weapon từ map + Reward Room + End Room; Kill Combo x2 |
 | Reroll config | `ReplacesCoinSlot` và `ConsumesAdSlot` đều cho đúng budget |
 | Energy gating | Cap 10, bỏ dư; eligible ≤ 2 → tooltip, không popup; eligible tăng lại → mở ở lần Energy kế; đủ 5 relic → dừng |
 | Eligibility | Override pool; loại owned; mechanic phase hiện tại + kế; loại item Ads |
 | Roller / Reroll | eligible = 3 → ẩn; ≥ 4 → khác ≥ 1; budget 1 Coin + 2 RV / Run, dùng chung giữa các popup, reset khi BeginRun; seed cố định |
-| Charged | Có target → không Cancel; không target → Cancel giữ charge; Commit tiêu charge |
+| Charged *(Rev 7)* | Last Resort: cost 50% (Power ≥ 1 do caller clamp), Resolve thuần, ConsumeCharge chỉ 1 lần. Power Sacrifice: player −20%, `ModifyEnemyPower` = max(1, Round(×50%)), không charge |
 
 ### 13.2 Thủ công trong Unity
 - Revive khi đang pending popup / khi đang có charge (Forbidden counter reset, không đếm `ResolveCurrentNode`).
-- Restart giữa lúc targeting; Home khi popup đang mở.
+- Restart / Home / player chết giữa lúc kiếm đỏ Last Resort (kiếm ẩn, không kẹt input, charge không hoàn); Home khi popup đang mở.
+- *(Rev 7)* Power Sacrifice: enemy trên mọi node có vòng sáng (gồm Boss) giảm 50% + chữ `−số`; không có enemy vẫn −20%. Last Resort: hạt bay từ số Power tới kiếm đỏ, kiếm fade 1s, sau đó giống booster kiếm; không có target → giữ charge, tự kích hoạt ở Idle có target. Booster kiếm chọn được Range Enemy.
+- *(Rev 7)* Debt Forbidden Power ở node thứ 5: thấy cộng của node trước, sau đó mới thấy `−Debt` khi về Idle.
 - Chuỗi kill khiến Energy đầy ngay trong combat (popup chỉ mở sau khi về Idle).
 - Divine Sword kill cộng Energy/counter; Ambush trong rương cộng Energy nhưng **không** đếm Kill Combo / không tiêu Weapon Chain.
 - Forbidden Power: bấm lại Teleport đã đếm không giảm countdown; Debt trừ đúng lúc về Idle.
@@ -504,6 +531,8 @@ Không còn mục mở. Mọi câu hỏi đã được chốt ở §2 (D1–D24)
 ---
 
 ## 17. Lịch sử thay đổi
+
+- **Rev 7 (team đợt 7, 2026-10-06):** Power Sacrifice tự động khi nhận, giảm 50% mọi enemy trên node player có thể đến, vẫn trừ 20% khi không có enemy (D26). Last Resort dùng kiếm đỏ của booster Divine Sword + hạt Power bay vào + fade 1s (D27, §6.6); charge không hoàn khi bị huỷ (D30). Target kiếm (booster + relic) gồm mọi loại enemy, sửa lỗi bỏ sót Range Enemy (D28). Feedback trừ Power chỉ cho relic (D29, §6.7). Hàng đợi Idle có khoá, thứ tự Debt → Popup → Last Resort (§6.4). Bỏ `RelicTargetingController` / `RelicTargetingView`.
 
 - **Rev 5 (team đợt 6):** Ambush tính là kill nhưng là kill không điểm (D25): chỉ cộng Energy, không qua modifier, không đổi state relic; `KillSource.Ambush`, base ép = 0. Bỏ cơ chế loại trừ `KillSource.None`.
 - **Rev 4 (team đợt 5):** Reroll fallback mặc định `ReplacesCoinSlot`; item Ads áp Item Amplifier + đếm Lucky Step chỉ khi thực nhận; Weapon Upgrade luôn dùng lượt kể cả Power 0. Đóng toàn bộ TBD.

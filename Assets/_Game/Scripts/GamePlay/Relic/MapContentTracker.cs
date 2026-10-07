@@ -75,7 +75,7 @@ namespace HeroTower.Relic
                 case EnemyDataSO:
                     return RelicMechanic.Enemy;
                 case ItemDataSO item:
-                    return ClassifyItem(item, effectiveType, requireRewardedAd, IsBombTrapPrefab(item));
+                    return ClassifyItem(item, effectiveType, requireRewardedAd);
                 default:
                     return RelicMechanic.None;
             }
@@ -90,25 +90,21 @@ namespace HeroTower.Relic
                 case EnemyEntity:
                     return RelicMechanic.Enemy;
                 case ItemEntity item:
-                    return ClassifyItem(item.GetData<ItemDataSO>(), item.ItemType, item.RequireRewardedAd,
-                        item is TrapEntity { IsBomb: true });
+                    return ClassifyItem(item.GetData<ItemDataSO>(), item.ItemType, item.RequireRewardedAd);
                 default:
                     return RelicMechanic.None;
             }
         }
 
-        // Quét tĩnh chỉ đọc được prefab trực tiếp (prefab Addressable = null → không biết là bẫy bom).
-        private static bool IsBombTrapPrefab(ItemDataSO data) =>
-            data.prefab != null && data.prefab.TryGetComponent<TrapEntity>(out var trap) && trap.IsBomb;
-
-        private static RelicMechanic ClassifyItem(ItemDataSO data, ItemType effectiveType, bool requireRewardedAd, bool isBombTrap)
+        private static RelicMechanic ClassifyItem(ItemDataSO data, ItemType effectiveType, bool requireRewardedAd)
         {
             if (effectiveType == ItemType.Key)
                 return RelicMechanic.None;
 
             var result = RelicMechanic.None;
             if (effectiveType == ItemType.DeBuff) result |= RelicMechanic.NegativeItem;
-            if (effectiveType == ItemType.DeBuff && isBombTrap) result |= RelicMechanic.Bomb;
+            // Cờ ở data → runtime và quét tĩnh phase kế (kể cả prefab Addressable) cho cùng kết quả.
+            if (effectiveType == ItemType.DeBuff && data != null && data.isBombTrap) result |= RelicMechanic.Bomb;
             if (data != null && data.IsWeapon) result |= RelicMechanic.Weapon;
             if (!requireRewardedAd) result |= RelicMechanic.Item;
 

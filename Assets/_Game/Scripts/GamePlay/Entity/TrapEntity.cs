@@ -19,9 +19,6 @@ namespace HeroTower.Entities
 
         [SerializeField] private bool isFloor;
 
-        [Tooltip("Trap có visual bom → Boom Master đảo dấu như bom Bomber, tính mechanic Bomb.")]
-        [SerializeField] private bool isBomb;
-
         [Header("Trap Feedback")]
         [SerializeField] private AudioClip triggerSfx;
         [SerializeField] private bool shakeCamera;
@@ -34,7 +31,8 @@ namespace HeroTower.Entities
         private const int FloorSortingOffset = 800;
         
         public override bool IsDecorTarget => true;
-        public bool IsBomb => isBomb;
+        // Cờ nằm ở ItemDataSO để quét tĩnh phase kế đọc được (prefab Addressable không đọc được).
+        public bool IsBomb => _itemData != null && _itemData.isBombTrap;
         
         public override void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
@@ -67,10 +65,9 @@ namespace HeroTower.Entities
             
         }
 
+        // Data gán ở Initialize (sau OnEnable khi lấy từ pool) → luôn subscribe, handler tự kiểm IsBomb.
         private void OnEnable()
         {
-            if (!isBomb) return;
-
             EventBus<RelicAcquiredEvent>.Subscribe(HandleRelicChanged);
             EventBus<RunResetEvent>.Subscribe(HandleRunReset);
         }
@@ -88,12 +85,14 @@ namespace HeroTower.Entities
 
         private void RefreshBombVisual()
         {
+            if (!IsBomb) return;
+
             UpdateCurrentPowerText();
             SetBgPowerDisplay();
         }
 
         private bool IsPositiveBomb =>
-            isBomb && ItemType == ItemType.DeBuff
+            IsBomb && ItemType == ItemType.DeBuff
                    && RelicManager.Instance != null && RelicManager.Instance.PreviewBombDelta(-1) > 0;
 
         // Bẫy bom + Boom Master: hiện "+d" giống bom Bomber.

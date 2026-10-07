@@ -38,6 +38,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private RelicMechanic _nextPhaseMechanics;
     private bool _popupOpen;
     private int _cardPower;
+    private bool _systemEnabled;
 
     // Hàng đợi Idle có khoá (spec §6.4) + trình tự relic đang chạy (Sacrifice / Debt / Last Resort).
     private readonly List<EnemyEntity> _enemyBuffer = new();
@@ -50,6 +51,9 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     public IReadOnlyList<RelicRuntime> OwnedRelics => Run.Owned;
     public IReadOnlyList<RelicDataSO> CurrentChoices => _currentChoices;
     public bool IsPopupOpen => _popupOpen;
+
+    // GD: relic chỉ áp dụng cho level có từ 2 phase trở lên. Tắt = không Energy, không popup, ẩn UI relic.
+    public bool IsSystemEnabled => _systemEnabled;
 
     public RelicPowerFeedback Feedback
     {
@@ -120,8 +124,10 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _config = config;
         RefreshNextPhaseMechanics();
         _previousChoices.Clear();
+        _systemEnabled = GameManager.Instance?.PhaseRun?.IsMultiPhase ?? false;
 
         EventBus<RunResetEvent>.Raise(new RunResetEvent());
+        EventBus<RelicSystemStateChangedEvent>.Raise(new RelicSystemStateChangedEvent { Enabled = _systemEnabled });
         Run.NotifyPhaseEntered(0);
         EventBus<PhaseEnteredEvent>.Raise(new PhaseEnteredEvent { PhaseIndex = 0 });
         RaiseEnergyChanged();
@@ -176,6 +182,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     // Gọi trước OnRemoved() trong OnDefeated (cần enemy.IsActive để chặn đếm 2 lần).
     public void ReportEnemyDefeated(EnemyEntity enemy)
     {
+        if (!_systemEnabled) return;
         if (enemy == null || !enemy.IsActive) return;
         if (GameManager.Instance == null || !GameManager.Instance.IsLevelActive) return;
 
@@ -300,7 +307,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         var gm = GameManager.Instance;
         var currentPlayer = GetPlayer();
 
-        return gm != null
+        return _systemEnabled
+               && gm != null
                && gm.IsLevelActive
                && !gm.IsLevelEnded
                && !gm.IsReviveInProgress
@@ -309,6 +317,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsPhaseExitRevealRunning
                && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
                && !_sequenceRunning
+               && !(UIManager.Instance != null && UIManager.Instance.IsRelicBookOpen)
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()
