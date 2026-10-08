@@ -107,13 +107,15 @@ namespace HeroTower.UI
 
         private void OnClickHome()
         {
-            GameManager.Instance.ShowAdsInter("GoHome_Level");
+            // Inter chỉ bắn ở end level (win/lose).
+            //GameManager.Instance.ShowAdsInter("GoHome_Level");
             GameManager.Instance.GoHome();
         }
 
         private void OnClickReplay()
         {
-            GameManager.Instance.ShowAdsInter("Replay_Level");
+            // Inter chỉ bắn ở end level (win/lose).
+            //GameManager.Instance.ShowAdsInter("Replay_Level");
             GameManager.Instance.RestartLevel();
         }
 

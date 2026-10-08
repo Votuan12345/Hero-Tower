@@ -33,8 +33,9 @@ public class ManagerAds : MonoBehaviour
     private UnityAction OnInterstitialClosed;
     private UnityAction<bool> OnCompleteRewardMethod;
 
-    public int firstOpenTime = 90;
-    public int timeShowAds = 30;
+    // [AdsSegment] Replaced by AdsSegmentConfig (ads_start_delay_sec / ads_interstitial_interval_sec)
+    //public int firstOpenTime = 90;
+    //public int timeShowAds = 30;
     public bool isMarketing;
     private int isFirstOpen = 0;
     private const string LoadingSceneName = "Loading";
@@ -75,6 +76,7 @@ public class ManagerAds : MonoBehaviour
 
         ins = this;
         DontDestroyOnLoad(gameObject);
+        AdsSegmentService.ConfigChanged += OnAdsSegmentConfigChanged; // [AdsSegment]
         InitAds();
     }
 
@@ -406,26 +408,28 @@ catch (Exception e)
         if (IsRemoveAds) return;
         if (isMarketing)
             return;
+        if (!AdsSegmentService.CanShowBanner) return; // [AdsSegment]
 
         //Native Banner disabled - only use MAX
-        // if (nativeBanner != null && nativeBanner.IsShowingAd)
-        //    return;
-
-        //if (ShowBannerNative())
-        //    return;
-
-        //ShowBannerMax();
-
-        if (_isBannerMaxReady)
-        {
-            ShowBannerMax();
-            return;
-        }
-
         if (nativeBanner != null && nativeBanner.IsShowingAd)
             return;
 
-        ShowBannerNative();
+        if (ShowBannerNative())
+            return;
+
+        ShowBannerMax();
+
+        // Ưu tiên Max
+        //if (_isBannerMaxReady)
+        //{
+        //    ShowBannerMax();
+        //    return;
+        //}
+
+        //if (nativeBanner != null && nativeBanner.IsShowingAd)
+        //    return;
+
+        //ShowBannerNative();
     }
 
     public void HideBanner()
@@ -471,18 +475,18 @@ catch (Exception e)
         if (IsRemoveAds) return;
         if (isMarketing )
             return;
+        if (!AdsSegmentService.CanShowInter) return; // [AdsSegment]
 
-        //// Native Interstitial disabled - only use MAX
-        //if (NativeInterReady() && ShowNativeInterstitial(placement))
-        //    return;
+        // Native Interstitial disabled - only use MAX
+        if (NativeInterReady() && ShowNativeInterstitial(placement))
+            return;
 
-        //nativeInter?.LoadAd();
+        nativeInter?.LoadAd();
 
         //ShowInterstitialMax(placement);
-
         //FirebaseAnalytics.LogEvent("SHOW_INTER");
 
-        // 1. Ưu tiên MAX
+        // sưa:
         if (CanShowInterstitialMax())
         {
             ShowInterstitialMax(placement);
@@ -491,14 +495,23 @@ catch (Exception e)
         }
         LoadInterstitialMax();
 
-        // 2. MAX không ready -> fallback Native
-        if (ShowNativeInterstitial(placement))
-        {
-            FirebaseAnalytics.LogEvent("SHOW_INTER");
-        }
+        //// 1. Ưu tiên MAX
+        //if (CanShowInterstitialMax())
+        //{
+        //    ShowInterstitialMax(placement);
+        //    FirebaseAnalytics.LogEvent("SHOW_INTER");
+        //    return;
+        //}
+        //LoadInterstitialMax();
+
+        //// 2. MAX không ready -> fallback Native
+        //if (ShowNativeInterstitial(placement))
+        //{
+        //    FirebaseAnalytics.LogEvent("SHOW_INTER");
+        //}
     }
 
-    public bool CanShowInter() =>  NativeInterReady() || CanShowInterstitialMax();
+    public bool CanShowInter() => AdsSegmentService.CanShowInter && (NativeInterReady() || CanShowInterstitialMax()); // [AdsSegment] added CanShowInter gate
 
     private void LoadRewardedAd()
     {
@@ -510,6 +523,12 @@ catch (Exception e)
         if (isMarketing)
         {
             callback?.Invoke(true);
+            return;
+        }
+
+        if (!AdsSegmentService.CanShowRewarded) // [AdsSegment]
+        {
+            callback?.Invoke(false);
             return;
         }
 
@@ -703,43 +722,46 @@ catch (Exception e)
         if (isMarketing)
             return;
 
-        if (isFirstOpen == 0)
-        {
-            isFirstOpen = 1;
-            PlayerPrefs.SetInt("isFirstOpen", 1);
-            PlayerPrefs.Save();
-            return;
-        }
-
-        //if (nativeAppOpen != null)
+        // No show app open on first open, just set the flag to true
+        //if (isFirstOpen == 0)
         //{
-        //    //Native App Open disabled -keep loading only
-        //     if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
-        //        return;
-
-        //    nativeAppOpen.LoadAd();
+        //    isFirstOpen = 1;
+        //    PlayerPrefs.SetInt("isFirstOpen", 1);
+        //    PlayerPrefs.Save();
+        //    return;
         //}
 
-        //ShowAppOpenAdMax("OnAppStateChange");
+        if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
 
-        // 1. Ưu tiên MAX
-        if (IsAppOpenAdReadyMax())
-        {
-            ShowAppOpenAdMax("OnAppStateChange");
-            return;
-        }
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-
-        // MAX chưa ready -> fallback Native
         if (nativeAppOpen != null)
         {
-            if (nativeAppOpen.IsAdLoaded &&
-                ShowNativeAppOpen("OnAppStateChange"))
-            {
+            //Native App Open disabled -keep loading only
+            if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
                 return;
-            }
+
             nativeAppOpen.LoadAd();
         }
+
+        ShowAppOpenAdMax("OnAppStateChange");
+
+        // 1. Ưu tiên MAX
+        //if (IsAppOpenAdReadyMax())
+        //{
+        //    ShowAppOpenAdMax("OnAppStateChange");
+        //    return;
+        //}
+        //MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+
+        //// MAX chưa ready -> fallback Native
+        //if (nativeAppOpen != null)
+        //{
+        //    if (nativeAppOpen.IsAdLoaded &&
+        //        ShowNativeAppOpen("OnAppStateChange"))
+        //    {
+        //        return;
+        //    }
+        //    nativeAppOpen.LoadAd();
+        //}
     }
 
     #endregion
@@ -820,6 +842,7 @@ catch (Exception e)
     {
         if (isMarketing)
             return;
+        if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
 
         if (!IsAppOpenAdReadyMax())
         {
@@ -882,8 +905,7 @@ catch (Exception e)
 
     private void InitRemoteConfig()
     {
-        FirebaseRemoteConfig.DefaultInstance
-            .FetchAndActivateAsync()
+        AdsSegmentService.FetchAndActivateAsync() // [AdsSegment] was FirebaseRemoteConfig.DefaultInstance.FetchAndActivateAsync()
             .ContinueWithOnMainThread(task =>
             {
                 if (task.IsFaulted || task.IsCanceled)
@@ -891,7 +913,7 @@ catch (Exception e)
                     Debug.LogError("Remote Config failed.");
                     return;
                 }
-                timeShowAds = GetTimeShowAds();
+                //timeShowAds = GetTimeShowAds(); // [AdsSegment] read by AdsSegmentService
 
                 InterRewardedCooldownBonus = GetInterRewardedCooldownBonus();
                 InterSkipAfterRewardedAtEndGame = GetInterSkipAfterRewarded();
@@ -905,15 +927,16 @@ catch (Exception e)
             });
     }
 
-    private int GetTimeShowAds()
-    {
-        int value = (int)FirebaseRemoteConfig.DefaultInstance.GetValue("Time_Show_Ads").LongValue;
-        if (value == 0)
-        {
-            value = 45;
-        }
-        return value;
-    }
+    // [AdsSegment] Interval now read by AdsSegmentService (ads_interstitial_interval_sec)
+    //private int GetTimeShowAds()
+    //{
+    //    int value = (int)FirebaseRemoteConfig.DefaultInstance.GetValue("Time_Show_Ads").LongValue;
+    //    if (value == 0)
+    //    {
+    //        value = 45;
+    //    }
+    //    return value;
+    //}
 
     private float GetInterRewardedCooldownBonus()
     {
@@ -1028,6 +1051,7 @@ catch (Exception e)
     public void ShowMRecAds()
     {
         if (isMarketing) return;
+        if (!AdsSegmentService.CanShowBanner) return; // [AdsSegment]
 
         MaxSdk.ShowMRec(mrecAdUnitId);
         //Debug.LogError("SHOW MREC ADS");
@@ -1152,8 +1176,28 @@ catch (Exception e)
         }
 
         if (ins == this)
+        {
+            AdsSegmentService.ConfigChanged -= OnAdsSegmentConfigChanged; // [AdsSegment]
             ins = null;
+        }
     }
+
+    #region AdsSegment
+
+    // [AdsSegment] Banner follows segment config changed mid-session (after re-fetch).
+    private void OnAdsSegmentConfigChanged()
+    {
+        if (!AdsSegmentService.CanShowBanner)
+        {
+            HideBanner();
+            return;
+        }
+
+        if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
+            ShowBanner();
+    }
+
+    #endregion
 }
 
 

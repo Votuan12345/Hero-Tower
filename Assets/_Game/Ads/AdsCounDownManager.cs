@@ -107,8 +107,8 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         _cts = new CancellationTokenSource();
 
         _remainingTime = isFirstOpenTime
-            ? ManagerAds.ins.firstOpenTime
-            : ManagerAds.ins.timeShowAds;
+            ? AdsSegmentService.Current.StartDelaySec
+            : AdsSegmentService.Current.InterstitialIntervalSec;
 
         canShowAds = false;
 

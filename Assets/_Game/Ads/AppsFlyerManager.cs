@@ -65,6 +65,7 @@ public class AppsFlyerManager : MonoBehaviour, IAppsFlyerConversionData
         // Dictionary<string, object> conversionDataDictionary = AppsFlyer.CallbackStringToDictionary(conversionData);
         // add deferred deeplink logic here
         Debug.LogError("AppsFlyer onConversionDataSuccess: " + conversionData);
+        AdsSegmentService.OnConversionData(conversionData); // [AdsSegment]
     }
 
     public void onConversionDataFail(string error)

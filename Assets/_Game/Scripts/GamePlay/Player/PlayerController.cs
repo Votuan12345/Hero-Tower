@@ -358,6 +358,7 @@ namespace HeroTower.Player
             if (hoveredNode == CurrentNode)
             {
                 ConfirmTapAndClearHover(hoveredNode);
+                GameManager.Instance?.ShowBackupAdsInter(hoveredNode);
 
                 if (transform.position != CurrentNode.transform.position)
                     MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveCurrentNode).Forget();
@@ -376,6 +377,7 @@ namespace HeroTower.Player
             }
 
             ConfirmTapAndClearHover(hoveredNode);
+            GameManager.Instance?.ShowBackupAdsInter(hoveredNode);
 
             // Trap + Bow
             if (_interactionHandler.TryBuildBowTrapApproach(path, out var approachPath, out var trap, out var trapNode))

@@ -419,8 +419,9 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void ShowAdsInter(string placement)
     {
-        if (_currentLevelId <= 0)
-            return;
+        // Bỏ chặn level 1: inter chỉ phụ thuộc thời gian chờ (ads_start_delay_sec / interval).
+        //if (_currentLevelId <= 0)
+        //    return;
 
         var adsCountDown = AdsCountDownManager.Instance;
 
@@ -431,6 +432,29 @@ public sealed class GameManager : Singleton<GameManager>
         }
 
         adsCountDown?.ShowInterAds(placement);
+    }
+
+    // Backup inter (remote ads_backup_inter_enabled): bắn thêm khi chạm node hợp lệ (inter win/lose vẫn giữ),
+    // dùng chung thời gian chờ với inter end level.
+    // Bỏ qua node có item phải xem Reward ads (node đó tự mở RV).
+    public void ShowBackupAdsInter(MapNode node)
+    {
+        if (!AdsSegmentService.IsBackupInterEnabled) return;
+        if (node == null || HasRewardedAdItem(node)) return;
+
+        AdsCountDownManager.Instance?.ShowInterAds("Backup_NodeTap");
+    }
+
+    private static bool HasRewardedAdItem(MapNode node)
+    {
+        var entities = node.Entities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (entities[i] is ItemEntity item && item.IsActive && item.RequireRewardedAd)
+                return true;
+        }
+
+        return false;
     }
 
     public EnemyEntity SpawnRewardRoomAmbushEnemy(
