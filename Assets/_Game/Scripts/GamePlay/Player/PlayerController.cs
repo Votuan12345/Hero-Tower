@@ -76,6 +76,9 @@ namespace HeroTower.Player
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
 
+        [Tooltip("VFX debuff relic đặt sẵn trong vfxSlot (để tắt), chỉnh tay vừa model. Trống = RelicPowerFeedback tự tạo.")]
+        [SerializeField] private GameObject relicDebuffVfx;
+
         [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
                  "Dung cho WeaponAttackVFXEvent.attachToBowAnchor.")]
         [SerializeField] private Transform bowVfxAnchor;
@@ -174,6 +177,8 @@ namespace HeroTower.Player
         public MapNode PendingMoveDestination => MovementModule?.PendingDestination;
         public Transform PowerDisplayAnchor => powerDisplay != null ? powerDisplay.transform : transform;
         public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
+        public bool IsPowerAnimating => _powerTween != null && _powerTween.IsActive() && _powerTween.IsPlaying();
+        public GameObject RelicDebuffVfx => relicDebuffVfx;
 
         #endregion
 

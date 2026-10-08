@@ -21,6 +21,8 @@ namespace HeroTower.Entities
         [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
                  "Dung cho EnemyAttackVFXConfig.attachToBowAnchor.")]
         [SerializeField] private Transform bowVfxAnchor;
+        [Tooltip("VFX debuff relic đặt sẵn trong vfxSlot (để tắt), chỉnh tay vừa model. Trống = RelicPowerFeedback tự tạo.")]
+        [SerializeField] private GameObject relicDebuffVfx;
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
         
         [Header("Hit Reaction")]
@@ -43,6 +45,7 @@ namespace HeroTower.Entities
         private bool _hasModelBaseScale;
         public Vector3 PowerOrbSpawnPosition => transform.position;
         public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
+        public GameObject RelicDebuffVfx => relicDebuffVfx;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;

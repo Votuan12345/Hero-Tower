@@ -35,34 +35,51 @@ public class RelicPowerFeedback : MonoBehaviour
         var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
         if (player == null) return;
 
-        SpawnVfx(player.transform.position, player.VfxSlot);
+        var preset = PlayVfx(player.RelicDebuffVfx, player.transform.position, player.VfxSlot);
         player.ShowDamagePopup(amount);
         await DelayAsync(ct);
+        HidePreset(preset);
     }
 
     public async UniTask PlayEnemyLossAsync(EnemyEntity enemy, int amount, CancellationToken ct)
     {
         if (enemy == null || amount <= 0) return;
 
-        SpawnVfx(enemy.transform.position, enemy.VfxSlot);
+        var preset = PlayVfx(enemy.RelicDebuffVfx, enemy.transform.position, enemy.VfxSlot);
 
         if (_pool != null)
         {
-            var position = enemy.transform.position + Vector3.up * enemy.GetDisplayHeight() + enemyPopupOffset;
+            var position = enemy.transform.position + Vector3.up * enemy.GetDisplayHeight();
             var instance = _pool.Get();
             instance.Play(amount, position, () => _pool.Release(instance));
         }
 
         await DelayAsync(ct);
+        HidePreset(preset);
     }
 
-    // Gắn vào vfxSlot (không bị scale theo thân to/nhỏ), vị trí giữ ở gốc entity như cũ.
-    private void SpawnVfx(Vector3 position, Transform parent)
+    // Ưu tiên VFX đặt sẵn trong vfxSlot của prefab (chỉnh tay vừa từng model) → bật lại từ đầu, trả về để tắt sau.
+    // Chưa đặt sẵn → tạo từ debuffVfxPrefab tại gốc entity như cũ, trả về null.
+    private GameObject PlayVfx(GameObject preset, Vector3 position, Transform parent)
     {
-        if (debuffVfxPrefab == null) return;
+        if (preset != null)
+        {
+            preset.SetActive(false);
+            preset.SetActive(true);
+            return preset;
+        }
+
+        if (debuffVfxPrefab == null) return null;
 
         var vfx = Instantiate(debuffVfxPrefab, position, Quaternion.identity, parent);
         Destroy(vfx, effectDuration + 0.5f);
+        return null;
+    }
+
+    private static void HidePreset(GameObject preset)
+    {
+        if (preset != null)
+            preset.SetActive(false);
     }
 
     private UniTask DelayAsync(CancellationToken ct) =>

@@ -22,6 +22,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     [SerializeField] private PlayerController player;
     [Tooltip("Để trống = tự lấy component cùng GameObject.")]
     [SerializeField] private RelicPowerFeedback feedback;
+    [Tooltip("Chờ thêm sau khi số Power của player chạy xong (cho vfxPowerUp) rồi mới mở popup relic.")]
+    [SerializeField, Min(0f)] private float popupOpenDelay = 0.3f;
 
     private static KillSource _killSource = KillSource.Combat;
 
@@ -287,10 +289,17 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                 {
                     Run.ClearPendingPopup();
                 }
-                else if (Run.TryConsumePendingPopup())
+                else
                 {
-                    OpenChoosePopup();
-                    return;
+                    // Gate đóng trong lúc chờ (hết giờ, Restart…) → giữ cờ chờ, mở ở lần Idle hợp lệ sau.
+                    if (!await WaitPowerFeedbackAsync())
+                        return;
+
+                    if (Run.TryConsumePendingPopup())
+                    {
+                        OpenChoosePopup();
+                        return;
+                    }
                 }
             }
 
@@ -300,6 +309,32 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         {
             _idleQueueRunning = false;
         }
+    }
+
+    // Popup dừng game (timeScale 0) → chờ số Power chạy xong + VFX một nhịp rồi mới mở, khoá input trong lúc chờ.
+    private async UniTask<bool> WaitPowerFeedbackAsync()
+    {
+        var currentPlayer = GetPlayer();
+        if (currentPlayer == null || !currentPlayer.IsPowerAnimating)
+            return true;
+
+        var token = BeginSequence();
+        currentPlayer.SetInputEnabled(false);
+
+        await UniTask.WaitUntil(() => !currentPlayer.IsPowerAnimating, cancellationToken: token)
+            .SuppressCancellationThrow();
+
+        if (!token.IsCancellationRequested && popupOpenDelay > 0f)
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(popupOpenDelay), cancellationToken: token)
+                .SuppressCancellationThrow();
+        }
+
+        if (!EndSequence(token))
+            return false;
+
+        RestorePlayerInput(currentPlayer);
+        return IsIdleGateOpen();
     }
 
     public bool IsIdleGateOpen()
