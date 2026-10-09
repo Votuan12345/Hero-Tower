@@ -79,6 +79,7 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     private LoseReason _currentLoseReason;
+    private float _levelPlayStartTime = -1f;
     private bool _movementWasPausedForTimeout;
 
     private const float TimeUpIdleFailsafeSeconds = 10f;
@@ -283,6 +284,7 @@ public sealed class GameManager : Singleton<GameManager>
         _movementWasPausedForTimeout = false;
         _currentLoseReason = LoseReason.EnemyOrTrap;
         PlayerPendingDamageQueue.Clear();
+        _levelPlayStartTime = -1f;
         player?.SetTimeUpLock(false);
         UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
 
@@ -305,6 +307,7 @@ public sealed class GameManager : Singleton<GameManager>
         });
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
+        FirebaseAnalytics.LogEvent("level_tj_start", new Parameter("level_id", _currentLevelId + 1));
     }
 
     // ─── Level Flow ──────────────────────────────────────────────────────────
@@ -666,6 +669,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (_currentConfig == null)
             return;
 
+        _levelPlayStartTime = Time.realtimeSinceStartup;
         UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
     }
 
@@ -727,6 +731,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts = new CancellationTokenSource();
 
         FirebaseAnalytics.LogEvent("Level_fail_" + (_currentLevelId + 1));
+        LogLevelTjFail();
         LoseFlowAsync(_gameStateFlowCts.Token).Forget();
     }
 
@@ -818,6 +823,7 @@ public sealed class GameManager : Singleton<GameManager>
 
             EventBus<LevelTimeExpiredEvent>.Raise(new LevelTimeExpiredEvent { LevelId = _currentLevelId });
             FirebaseAnalytics.LogEvent("Level_timeout_" + (_currentLevelId + 1));
+            LogLevelTjFail();
 
             ShowAdsInter("Lose_Level");
             ShowLosePopup();
@@ -882,6 +888,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts = new CancellationTokenSource();
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
+        LogLevelTjComplete();
         LogAppsFlyerLevelAchieved(_currentLevelId + 1);
         WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
@@ -979,6 +986,37 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+    // ─── TapJoy Analytics ────────────────────────────────────────────────────
+    public void LogRewardedAdCompleteForLevel(string placement)
+    {
+        if (_currentConfig == null) return;
+
+        FirebaseAnalytics.LogEvent("rewarded_ad_complete",
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("level_type", _currentConfig.levelType.ToString()),
+            new Parameter("placement", string.IsNullOrEmpty(placement) ? "unknown" : placement));
+    }
+
+    private void LogLevelTjComplete()
+    {
+        FirebaseAnalytics.LogEvent("level_tj_complete",
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("duration", GetLevelPlayDurationSec()));
+    }
+
+    private void LogLevelTjFail()
+    {
+        FirebaseAnalytics.LogEvent("level_tj_fail",
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("duration", GetLevelPlayDurationSec()));
+    }
+
+    private long GetLevelPlayDurationSec()
+    {
+        if (_levelPlayStartTime < 0f) return 0;
+        return Mathf.RoundToInt(Time.realtimeSinceStartup - _levelPlayStartTime);
+    }
+
     private static void LogAppsFlyerLevelAchieved(int level)
     {
         AppsFlyer.sendEvent("af_level_achieved", new Dictionary<string, string>

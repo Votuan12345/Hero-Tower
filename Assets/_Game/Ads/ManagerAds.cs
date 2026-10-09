@@ -32,6 +32,7 @@ public class ManagerAds : MonoBehaviour
     [Header("Other")] private bool receivedRewardComplete = false;
     private UnityAction OnInterstitialClosed;
     private UnityAction<bool> OnCompleteRewardMethod;
+    private string _rewardedPlaceId = ""; // [TapJoyEvent]
 
     // [AdsSegment] Replaced by AdsSegmentConfig (ads_start_delay_sec / ads_interstitial_interval_sec)
     //public int firstOpenTime = 90;
@@ -305,6 +306,7 @@ catch (Exception e)
     {
         // The rewarded ad displayed and the user should receive the reward.
         receivedRewardComplete = true;
+        GameManager.Instance?.LogRewardedAdCompleteForLevel(_rewardedPlaceId); // [TapJoyEvent]
         CompleteRewardedVideo(true);
     }
     private void InitEvents()
@@ -541,6 +543,7 @@ catch (Exception e)
 
         receivedRewardComplete = false;
         OnCompleteRewardMethod = callback;
+        _rewardedPlaceId = placeId; // [TapJoyEvent]
         isAdsShowing = true;
         HideBanner();
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
