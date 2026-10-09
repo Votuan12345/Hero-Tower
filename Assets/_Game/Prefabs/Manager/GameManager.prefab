@@ -47,12 +47,16 @@ MonoBehaviour:
   enableLog: 0
   nodeEffectController: {fileID: 0}
   cameraController: {fileID: 0}
-  levelDatabase: {fileID: 11400000, guid: a0d1999760b3af740aee3e0fd18b6fb7, type: 2}
+  levelDatabaseNormal: {fileID: 11400000, guid: 22b2af9ed43ec8b43809ab0ca36e2dc3,
+    type: 2}
+  levelDatabaseTapJoy: {fileID: 11400000, guid: a0d1999760b3af740aee3e0fd18b6fb7,
+    type: 2}
   player: {fileID: 0}
   gameplayTutorialManager: {fileID: 0}
   boosterTutorialManager: {fileID: 0}
   teleportTutorialManager: {fileID: 0}
   weaponTrapTutorialManager: {fileID: 0}
+  leverTutorialManager: {fileID: 0}
   mapParent: {fileID: 0}
   entityRoot: {fileID: 0}
   winPopupDelay: 2
@@ -67,9 +71,11 @@ MonoBehaviour:
     meteorImpactDelay: 0.75
     meteorLocalScale: {x: 2.5, y: 2.5, z: 2.5}
     meteorLocalRotation: {x: -35, y: 0, z: 0}
+  offerPopupDelayAfterWinShown: 1.5
   rewardCollector: {fileID: 0}
   coinRewardPrefab: {fileID: 802890685445732404, guid: 59f8e1b8bea58b643861f209738a47a1,
     type: 3}
+  keyRewardPrefab: {fileID: 0}
   playerAttackFeelDatabase: {fileID: 11400000, guid: 77330101dc763db4fae4ea5bd8dd8c29,
     type: 2}
   enemyAttackFeelDatabase: {fileID: 11400000, guid: 6b2c0656b8be002418b7a5c9e5e127d1,

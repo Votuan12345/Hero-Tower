@@ -1,4 +1,5 @@
 using System;
+using HeroTower.Level;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AppsFlyerSDK;
@@ -9,6 +10,7 @@ using UnityEngine;
 public static class AdsSegmentService
 {
     public const string CampaignProperty = "Campaign_Name";
+    public const int MaxUserPropertyLength = 36;
 
     private const string CampaignPrefsKey = "AdsSegment_Campaign";
     private const string ConfigPrefsKey = "AdsSegment_Config";
@@ -55,15 +57,20 @@ public static class AdsSegmentService
         try
         {
             var rc = FirebaseRemoteConfig.DefaultInstance;
-            await rc.SetDefaultsAsync(AdsSegmentConfig.CreateDefault().ToRemoteDefaults());
+            var defaults = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
+            defaults[LevelSetSelector.RemoteKey] = LevelSetSelector.NormalValue; // [LevelSet]
+            await rc.SetDefaultsAsync(defaults);
 
             string campaign = SavedCampaign;
             if (!string.IsNullOrEmpty(campaign))
-                FirebaseAnalytics.SetUserProperty(CampaignProperty, campaign);
+                FirebaseAnalytics.SetUserProperty(CampaignProperty, ToUserPropertyValue(campaign));
 
+            // [LevelSet] Fresh = this fetch carries Campaign_Name (saved) or attribution was already known.
+            bool fresh = LevelSetSelector.IsRemoteFresh(!string.IsNullOrEmpty(campaign), LevelSetService.IsAttributionDone);
             await rc.FetchAsync(TimeSpan.Zero);
             await rc.ActivateAsync();
-            ApplyFromRemoteConfig();
+            bool fetchSucceeded = rc.Info.LastFetchStatus == LastFetchStatus.Success; // [LevelSet] failed fetch = old values
+            ApplyFromRemoteConfig(LevelSetSelector.IsFetchUsableForLock(fresh, fetchSucceeded));
         }
         finally
         {
@@ -79,6 +86,23 @@ public static class AdsSegmentService
 
     public static void OnConversionData(string json)
     {
+        bool refetch = HandleConversionData(json, out bool payloadValid);
+
+        // [LevelSet] Notify before the refetch starts, so that fetch counts as fresh.
+        // A malformed payload is a failure (stay unresolved), not organic.
+        if (payloadValid)
+            LevelSetService.NotifyAttributionSuccess(SavedCampaign);
+        else
+            LevelSetService.NotifyAttributionFailed();
+
+        if (refetch)
+            RefetchAsync();
+    }
+
+    // Returns true when a refetch should start now.
+    private static bool HandleConversionData(string json, out bool payloadValid)
+    {
+        payloadValid = false;
         Dictionary<string, object> data;
         try
         {
@@ -87,29 +111,50 @@ public static class AdsSegmentService
         catch (Exception e)
         {
             Debug.LogWarning($"[AdsSegment] Invalid conversion data: {e.Message}");
-            return;
+            return false;
         }
 
+        if (data == null || data.Count == 0)
+        {
+            Debug.LogWarning("[AdsSegment] Empty conversion data");
+            return false;
+        }
+
+        payloadValid = true;
+
         if (!TryExtractCampaign(data, out string campaign))
-            return;
+            return false;
 
         var action = DecideCampaignAction(SavedCampaign, campaign, _firebaseReady, _fetchInProgress);
         if (action == CampaignAction.Ignore)
-            return;
+            return false;
 
         PlayerPrefs.SetString(CampaignPrefsKey, campaign);
         PlayerPrefs.Save();
         Debug.Log($"[AdsSegment] Campaign saved: {campaign} ({action})");
 
         if (action == CampaignAction.SaveOnly)
-            return;
+            return false;
 
-        FirebaseAnalytics.SetUserProperty(CampaignProperty, campaign);
+        FirebaseAnalytics.SetUserProperty(CampaignProperty, ToUserPropertyValue(campaign));
 
         if (action == CampaignAction.SaveSetAndMarkRefetch)
+        {
             _refetchPending = true;
-        else
-            RefetchAsync();
+            return false;
+        }
+
+        return true;
+    }
+
+    // Firebase Analytics drops user property values longer than 36 chars. The prefix keeps "TJ" for the RC condition.
+    public static string ToUserPropertyValue(string campaign)
+    {
+        if (string.IsNullOrWhiteSpace(campaign))
+            return "";
+
+        string value = campaign.Trim();
+        return value.Length > MaxUserPropertyLength ? value.Substring(0, MaxUserPropertyLength) : value;
     }
 
     public static bool TryExtractCampaign(IDictionary<string, object> data, out string campaign)
@@ -185,9 +230,10 @@ public static class AdsSegmentService
         }
     }
 
-    private static void ApplyFromRemoteConfig()
+    private static void ApplyFromRemoteConfig(bool freshForLevelSet)
     {
         var rc = FirebaseRemoteConfig.DefaultInstance;
+        LevelSetService.ApplyRemote(rc.GetValue(LevelSetSelector.RemoteKey).StringValue, freshForLevelSet); // [LevelSet]
         var config = AdsSegmentConfig.Parse(key => rc.GetValue(key).StringValue);
         string json = config.ToJson();
 

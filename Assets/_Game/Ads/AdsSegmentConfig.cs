@@ -13,11 +13,11 @@ public class AdsSegmentConfig
     public const string KeyIntervalSec = "ads_interstitial_interval_sec";
     public const string KeyBackupInterEnabled = "ads_backup_inter_enabled";
 
-    public const bool DefaultAdsEnabled = false;
-    public const bool DefaultInterstitialEnabled = false;
+    public const bool DefaultAdsEnabled = true;
+    public const bool DefaultInterstitialEnabled = true;
     public const bool DefaultRewardedEnabled = true;
     public const int DefaultStartDelaySec = 90;
-    public const int DefaultIntervalSec = 45;
+    public const int DefaultIntervalSec = 120;
     public const bool DefaultBackupInterEnabled = false;
 
     public bool AdsEnabled = DefaultAdsEnabled;
@@ -26,7 +26,7 @@ public class AdsSegmentConfig
     public int StartDelaySec = DefaultStartDelaySec;
     public int InterstitialIntervalSec = DefaultIntervalSec;
 
-    // Backup inter: true → inter bắn khi chạm node (thay cho inter end level).
+    // Backup inter: true → thêm inter khi chạm node (inter end level vẫn giữ).
     public bool BackupInterEnabled = DefaultBackupInterEnabled;
 
     public bool AllowsAppOpen => AdsEnabled;

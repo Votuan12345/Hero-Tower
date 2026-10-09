@@ -33,6 +33,8 @@ public class ManagerAds : MonoBehaviour
     private UnityAction OnInterstitialClosed;
     private UnityAction<bool> OnCompleteRewardMethod;
     private string _rewardedPlaceId = ""; // [TapJoyEvent]
+    private int _rewardedShowId; // [AdsSegment] guards the closed-without-reward completion
+    private bool _rewardedFinished = true; // [AdsSegment]
 
     // [AdsSegment] Replaced by AdsSegmentConfig (ads_start_delay_sec / ads_interstitial_interval_sec)
     //public int firstOpenTime = 90;
@@ -300,11 +302,20 @@ catch (Exception e)
         isAdsShowing = false;
         ShowBanner();
         LoadRewardedAd();
+
+        if (!receivedRewardComplete && !_rewardedFinished) // [AdsSegment] closed early: still finish the flow
+            StartCoroutine(CompleteRewardedIfNoReward(_rewardedShowId));
     }
 
     private void OnRewardedAdReceivedRewardEvent(string adUnitId, MaxSdk.Reward reward, MaxSdkBase.AdInfo adInfo)
     {
         // The rewarded ad displayed and the user should receive the reward.
+        if (_rewardedFinished) // [AdsSegment] reward after the closed-early timeout already reported failure
+        {
+            Debug.LogWarning("[AdsSegment] Rewarded reward arrived after completion, ignored");
+            return;
+        }
+
         receivedRewardComplete = true;
         GameManager.Instance?.LogRewardedAdCompleteForLevel(_rewardedPlaceId); // [TapJoyEvent]
         CompleteRewardedVideo(true);
@@ -542,6 +553,8 @@ catch (Exception e)
         }
 
         receivedRewardComplete = false;
+        _rewardedShowId++; // [AdsSegment]
+        _rewardedFinished = false; // [AdsSegment]
         OnCompleteRewardMethod = callback;
         _rewardedPlaceId = placeId; // [TapJoyEvent]
         isAdsShowing = true;
@@ -555,6 +568,7 @@ catch (Exception e)
 
     private void CompleteRewardedVideo(bool success)
     {
+        _rewardedFinished = true; // [AdsSegment]
         var callback = OnCompleteRewardMethod;
         OnCompleteRewardMethod = null;
         callback?.Invoke(success);
@@ -725,14 +739,15 @@ catch (Exception e)
         if (isMarketing)
             return;
 
-        // No show app open on first open, just set the flag to true
-        //if (isFirstOpen == 0)
-        //{
-        //    isFirstOpen = 1;
-        //    PlayerPrefs.SetInt("isFirstOpen", 1);
-        //    PlayerPrefs.Save();
-        //    return;
-        //}
+        // [AdsSegment] First open: always mark; Normal scenario skips it, TapJoy shows it.
+        if (isFirstOpen == 0)
+        {
+            isFirstOpen = 1;
+            PlayerPrefs.SetInt("isFirstOpen", 1);
+            PlayerPrefs.Save();
+            if (AdsScenario.SkipAppOpenOnFirstOpen(AdsScenario.Current))
+                return;
+        }
 
         if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
 
@@ -947,7 +962,7 @@ catch (Exception e)
             .GetValue("Inter_Rewarded_Cooldown_Bonus")
             .DoubleValue;
 
-        return value > 0 ? (float)value : 20f;
+        return value > 0 ? (float)value : 0f; // [AdsSegment] was 20f: RC value 0 must mean no bonus
     }
 
     private bool GetInterSkipAfterRewarded()
@@ -1198,6 +1213,22 @@ catch (Exception e)
 
         if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
             ShowBanner();
+    }
+
+    // [AdsSegment] MAX raises Hidden without ReceivedReward when the user closes early.
+    // Wait briefly in case the reward event arrives after Hidden, then report failure
+    // so the caller's callback and the inter countdown are not left hanging.
+    private const float RewardedLateRewardGraceSec = 1.5f;
+
+    private System.Collections.IEnumerator CompleteRewardedIfNoReward(int showId)
+    {
+        yield return new WaitForSecondsRealtime(RewardedLateRewardGraceSec);
+
+        if (showId != _rewardedShowId || receivedRewardComplete || _rewardedFinished)
+            yield break;
+
+        Debug.Log("[AdsSegment] Rewarded closed without reward");
+        CompleteRewardedVideo(false);
     }
 
     #endregion

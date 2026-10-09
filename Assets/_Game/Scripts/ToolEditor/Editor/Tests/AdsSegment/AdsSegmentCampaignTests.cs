@@ -70,5 +70,23 @@ namespace HeroTower.Tests.AdsSegment
         {
             Assert.AreEqual(A.SaveSetAndRefetch, AdsSegmentService.DecideCampaignAction(null, "TJ_01", true, false));
         }
+
+        [Test]
+        public void ToUserPropertyValue_TruncatesRealTapJoyCampaign()
+        {
+            var v = AdsSegmentService.ToUserPropertyValue("TJ_CPE_DR_com.count.conquer.hero.power_AND");
+            Assert.AreEqual("TJ_CPE_DR_com.count.conquer.hero.pow", v);
+            Assert.AreEqual(36, v.Length);
+        }
+
+        [Test]
+        public void ToUserPropertyValue_ShortAndEdge()
+        {
+            Assert.AreEqual("TJ_US_01", AdsSegmentService.ToUserPropertyValue("  TJ_US_01 "));
+            Assert.AreEqual("", AdsSegmentService.ToUserPropertyValue(null));
+            Assert.AreEqual("", AdsSegmentService.ToUserPropertyValue("   "));
+            var exact = new string('A', 36);
+            Assert.AreEqual(exact, AdsSegmentService.ToUserPropertyValue(exact));
+        }
     }
 }

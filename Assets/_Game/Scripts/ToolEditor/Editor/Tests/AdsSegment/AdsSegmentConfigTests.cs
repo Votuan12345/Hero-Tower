@@ -12,11 +12,11 @@ namespace HeroTower.Tests.AdsSegment
         public void Default_Values()
         {
             var c = AdsSegmentConfig.CreateDefault();
-            Assert.IsFalse(c.AdsEnabled);
-            Assert.IsFalse(c.InterstitialEnabled);
+            Assert.IsTrue(c.AdsEnabled);
+            Assert.IsTrue(c.InterstitialEnabled);
             Assert.IsTrue(c.RewardedEnabled);
             Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(45, c.InterstitialIntervalSec);
+            Assert.AreEqual(120, c.InterstitialIntervalSec);
             Assert.IsFalse(c.BackupInterEnabled);
         }
 
@@ -58,7 +58,7 @@ namespace HeroTower.Tests.AdsSegment
             Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "TRUE" }).AdsEnabled);
             Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = " 1 " }).AdsEnabled);
             Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_rewarded_enabled"] = "0" }).RewardedEnabled);
-            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "yes" }).AdsEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "yes" }).AdsEnabled, "invalid -> default true");
             Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_rewarded_enabled"] = "abc" }).RewardedEnabled);
         }
 
@@ -67,11 +67,11 @@ namespace HeroTower.Tests.AdsSegment
         {
             var c = ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "-5", ["ads_interstitial_interval_sec"] = "0" });
             Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(45, c.InterstitialIntervalSec);
+            Assert.AreEqual(120, c.InterstitialIntervalSec);
 
             c = ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "abc", ["ads_interstitial_interval_sec"] = "1.5" });
             Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(45, c.InterstitialIntervalSec);
+            Assert.AreEqual(120, c.InterstitialIntervalSec);
 
             Assert.AreEqual(0, ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "0" }).StartDelaySec);
         }
@@ -123,11 +123,11 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(6, d.Count);
             Assert.AreEqual(false, d["ads_backup_inter_enabled"]);
             Assert.AreEqual(false, d["ads_backup_inter_enabled"]);
-            Assert.AreEqual(false, d["ads_enabled"]);
-            Assert.AreEqual(false, d["ads_interstitial_enabled"]);
+            Assert.AreEqual(true, d["ads_enabled"]);
+            Assert.AreEqual(true, d["ads_interstitial_enabled"]);
             Assert.AreEqual(true, d["ads_rewarded_enabled"]);
             Assert.AreEqual(90L, d["ads_start_delay_sec"]);
-            Assert.AreEqual(45L, d["ads_interstitial_interval_sec"]);
+            Assert.AreEqual(120L, d["ads_interstitial_interval_sec"]);
         }
     }
 }

@@ -190,8 +190,8 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
 
-    // Video Meter offer giờ tính theo session (AdsOfferManager), không còn theo ngày.
-    //public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
+    // Video Meter offer: Normal theo ngày (cờ này), TapJoy theo session (AdsOfferManager).
+    public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
     // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)

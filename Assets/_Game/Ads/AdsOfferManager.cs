@@ -13,7 +13,7 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
     private bool _hasPendingRemoveAdsOffer;
     private bool _hasPendingVideoMeterOffer;
 
-    // Video Meter tính theo session (mở lại game thì reset).
+    // Video Meter kịch bản TapJoy tính theo session (mở lại game thì reset).
     private int _interShownThisSession;
     private bool _hasShownVideoMeterThisSession;
 
@@ -45,7 +45,17 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
             _hasPendingRemoveAdsOffer = true;
         }
 
-        if (AdsOfferRule.ShouldOfferVideoMeter(level, _interShownThisSession, _hasShownVideoMeterThisSession, playerData.HasRemoveAds))
+        // Video Meter: Normal tính theo ngày, TapJoy tính theo session.
+        var scenario = AdsScenario.Current;
+        if (scenario == AdsScenarioType.Normal)
+        {
+            if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, newCount, playerData.HasShownVideoMeterOfferToday, playerData.HasRemoveAds))
+            {
+                dataManager.MarkVideoMeterOfferShownToday();
+                _hasPendingVideoMeterOffer = true;
+            }
+        }
+        else if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, _interShownThisSession, _hasShownVideoMeterThisSession, playerData.HasRemoveAds))
         {
             _hasShownVideoMeterThisSession = true;
             _hasPendingVideoMeterOffer = true;
