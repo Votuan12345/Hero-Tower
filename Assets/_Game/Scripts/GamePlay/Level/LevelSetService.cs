@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HeroTower.Level
 {
-    // Level set per install: Unresolved (Normal, tentative) → Locked Normal / TapJoy.
+    // Level set per install: Unresolved (Normal, tentative) → Locked Normal / TapJoy, decided by the AppsFlyer campaign (no RC).
     // A lock is saved at once but only becomes Active at the next level checkpoint.
     public static class LevelSetService
     {
@@ -11,14 +11,16 @@ namespace HeroTower.Level
 #if UNITY_EDITOR
         public const string EditorOverrideKey = "LevelSet_EditorOverride";
 #endif
+#if QA_SEGMENT
+        public const string QaOverrideKey = "LevelSet_QaOverride";
+        private static bool _qaForceApply;
+#endif
 
         private static bool _initialized;
         private static LevelSet? _locked;
         private static LevelSet _active;
         private static bool _attributionDone;
-        private static bool _hasCampaign;
-        private static bool _freshRemoteReceived;
-        private static string _freshRemoteRaw;
+        private static string _campaign;
         private static int _lastLoadedProgressId = -1;
 
         public static LevelSet Active
@@ -46,7 +48,10 @@ namespace HeroTower.Level
         {
             EnsureInit();
             _attributionDone = true;
-            _hasCampaign = !string.IsNullOrEmpty(savedCampaign);
+            _campaign = savedCampaign;
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log($"Attribution RESOLVED ({(!string.IsNullOrEmpty(_campaign) ? "campaign=" + _campaign : "organic / no campaign")})");
+#endif
             TryLock("attribution");
         }
 
@@ -55,34 +60,31 @@ namespace HeroTower.Level
         {
             EnsureInit();
             Debug.Log("[LevelSet] Attribution failed, still unresolved");
-        }
-
-        public static void ApplyRemote(string raw, bool fresh)
-        {
-            EnsureInit();
-
-            if (!string.IsNullOrWhiteSpace(raw) && !LevelSetSelector.IsValid(raw))
-                Debug.LogWarning($"[LevelSet] Invalid level_set '{raw}', treated as normal");
-
-            if (!fresh)
-                return;
-
-            _freshRemoteReceived = true;
-            _freshRemoteRaw = raw;
-            TryLock("remote");
+#if QA_SEGMENT
+            if (!_attributionDone)
+                QaSegmentDebugLog.AfCallback = "FAIL (still unresolved)";
+            QaSegmentDebugLog.Log("AF callback FAIL → still unresolved, no lock");
+#endif
         }
 
         public static void ApplyAtCheckpoint(int progressId)
         {
             EnsureInit();
 
-            if (LevelSetSelector.ShouldApplyAtCheckpoint(_lastLoadedProgressId, progressId))
-            {
-                var next = _locked ?? LevelSet.Normal;
-                if (next != _active)
-                    Debug.Log($"[LevelSet] Switched to {next} at level {progressId + 1}");
-                _active = next;
-            }
+            LevelSet? qaOverride = null;
+            bool forceApply = false;
+#if QA_SEGMENT
+            qaOverride = QaOverride;
+            forceApply = _qaForceApply;
+            _qaForceApply = false;
+#endif
+            var next = LevelSetSelector.ResolveCheckpoint(_active, _locked, qaOverride, forceApply, _lastLoadedProgressId, progressId);
+            if (next != _active)
+                Debug.Log($"[LevelSet] Switched to {next} at level {progressId + 1}");
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log($"Load level {progressId + 1}: set={next} (locked={(_locked?.ToString() ?? "none")}{(qaOverride.HasValue ? ", QA override" : "")})");
+#endif
+            _active = next;
 
             _lastLoadedProgressId = progressId;
         }
@@ -96,9 +98,7 @@ namespace HeroTower.Level
             _locked = null;
             _active = LevelSet.Normal;
             _attributionDone = false;
-            _hasCampaign = false;
-            _freshRemoteReceived = false;
-            _freshRemoteRaw = null;
+            _campaign = null;
             _lastLoadedProgressId = -1;
 
             string saved = PlayerPrefs.GetString(SavedPrefsKey, "");
@@ -108,14 +108,19 @@ namespace HeroTower.Level
                 _active = _locked.Value;
             }
 
-            // Campaign saved on an earlier launch: Campaign_Name is set before every fetch.
-            if (!string.IsNullOrEmpty(AdsSegmentService.SavedCampaign))
+            // Campaign saved on an earlier launch counts as attribution done.
+            string savedCampaign = AdsSegmentService.SavedCampaign;
+            if (!string.IsNullOrEmpty(savedCampaign))
             {
                 _attributionDone = true;
-                _hasCampaign = true;
+                _campaign = savedCampaign;
             }
 
             Debug.Log($"[LevelSet] Startup: {(_locked.HasValue ? "Locked " + _locked.Value : "Unresolved")}");
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log($"Startup: {(_locked.HasValue ? "Locked " + _locked.Value : "Unresolved")}, savedCampaign={(!string.IsNullOrEmpty(_campaign) ? _campaign : "-")}");
+#endif
+            TryLock("saved campaign");
         }
 
         private static void TryLock(string source)
@@ -123,11 +128,14 @@ namespace HeroTower.Level
             if (_locked.HasValue)
                 return;
 
-            if (!LevelSetSelector.TryResolve(_attributionDone, _hasCampaign, _freshRemoteReceived, _freshRemoteRaw, out var set))
+            if (!LevelSetSelector.TryResolve(_attributionDone, _campaign, out var set))
                 return;
 
             _locked = set;
-            Debug.Log($"[LevelSet] Locked: {set} ({source})");
+            Debug.Log($"[LevelSet] Locked: {set} ({source}, campaign={(!string.IsNullOrEmpty(_campaign) ? _campaign : "-")})");
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log($"LOCKED {set} (source={source}, campaign={(!string.IsNullOrEmpty(_campaign) ? _campaign : "-")}, rule contains \"{LevelSetSelector.TapJoyCampaignMarker}\")");
+#endif
 
             if (TryGetEditorOverride(out _))
                 return;
@@ -150,6 +158,31 @@ namespace HeroTower.Level
             set = LevelSet.Normal;
             return false;
         }
+
+#if QA_SEGMENT
+        // QA build override (QaSegmentOverlay). Saved in its own key, never touches the real lock; applies on the next level load.
+        public static LevelSet? QaOverride
+        {
+            get
+            {
+                string raw = PlayerPrefs.GetString(QaOverrideKey, "");
+                return LevelSetSelector.IsValid(raw) ? LevelSetSelector.Parse(raw) : (LevelSet?)null;
+            }
+        }
+
+        public static void SetQaOverride(LevelSet? set)
+        {
+            if (set.HasValue)
+                PlayerPrefs.SetString(QaOverrideKey, LevelSetSelector.ToStoredValue(set.Value));
+            else
+            {
+                PlayerPrefs.DeleteKey(QaOverrideKey);
+                _qaForceApply = true;
+            }
+            PlayerPrefs.Save();
+            Debug.Log($"[LevelSet] QA override: {(set.HasValue ? set.Value.ToString() : "Auto")} (next level load)");
+        }
+#endif
 
 #if UNITY_EDITOR
         public static void EditorResetForTests()

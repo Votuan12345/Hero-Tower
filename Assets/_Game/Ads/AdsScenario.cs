@@ -42,4 +42,10 @@ public static class AdsScenario
     {
         return type == AdsScenarioType.TapJoy || progressLevelId >= 1;
     }
+
+    // [EndCard] Native EndCard (sau Inter / Reward) chỉ có ở TapJoy; theo ads_enabled (không có key riêng), không show cho user đã mua Remove Ads.
+    public static bool AllowsEndCard(AdsScenarioType type, bool adsEnabled, bool removeAds)
+    {
+        return type == AdsScenarioType.TapJoy && adsEnabled && !removeAds;
+    }
 }

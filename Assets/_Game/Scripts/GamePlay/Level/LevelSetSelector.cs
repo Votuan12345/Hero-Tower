@@ -10,9 +10,11 @@ namespace HeroTower.Level
 
     public static class LevelSetSelector
     {
-        public const string RemoteKey = "level_set";
         public const string NormalValue = "normal";
         public const string TapJoyValue = "tapjoy";
+
+        // MKT rule: campaign contains "TJ" (case-sensitive, same as the RC condition SEGMENT_TJ_ADS_ON).
+        public const string TapJoyCampaignMarker = "TJ";
 
         public static LevelSet Parse(string raw)
         {
@@ -39,40 +41,42 @@ namespace HeroTower.Level
             return set == LevelSet.TapJoy ? TapJoyValue : NormalValue;
         }
 
-        // No campaign (organic): Normal right after attribution, no RC needed.
-        // Campaign: wait for an RC value fetched with Campaign_Name set; anything but "tapjoy" is Normal.
-        public static bool TryResolve(bool attributionDone, bool hasCampaign, bool freshRemoteReceived, string freshRemoteRaw, out LevelSet set)
+        // Checked on the Campaign_Name value (36-char cut) so the level set and the RC ads condition see the same string.
+        public static bool IsTapJoyCampaign(string campaign)
+        {
+            string value = AdsSegmentService.ToUserPropertyValue(campaign);
+            return value.IndexOf(TapJoyCampaignMarker, StringComparison.Ordinal) >= 0;
+        }
+
+        // Lock right after AppsFlyer attribution, no Remote Config: TJ campaign → TapJoy, anything else (other / organic) → Normal.
+        public static bool TryResolve(bool attributionDone, string campaign, out LevelSet set)
         {
             set = LevelSet.Normal;
             if (!attributionDone)
                 return false;
 
-            if (!hasCampaign)
-                return true;
-
-            if (!freshRemoteReceived)
-                return false;
-
-            set = Parse(freshRemoteRaw);
+            if (IsTapJoyCampaign(campaign))
+                set = LevelSet.TapJoy;
             return true;
-        }
-
-        // A fetch is fresh when Campaign_Name was already set (saved campaign) or attribution was known when it started.
-        public static bool IsRemoteFresh(bool campaignPropertySetAtFetchStart, bool attributionDoneAtFetchStart)
-        {
-            return campaignPropertySetAtFetchStart || attributionDoneAtFetchStart;
-        }
-
-        // A fetch can finish without throwing yet fail (offline, throttled): values are the old active ones, never lock on them.
-        public static bool IsFetchUsableForLock(bool fresh, bool fetchSucceeded)
-        {
-            return fresh && fetchSucceeded;
         }
 
         // Switch sets only on a new level or the first level of the session, never on restart / revive.
         public static bool ShouldApplyAtCheckpoint(int lastLoadedProgressId, int progressId)
         {
             return lastLoadedProgressId < 0 || lastLoadedProgressId != progressId;
+        }
+
+        // Set to use for the level being loaded. A QA override applies on any load (restart too);
+        // forceApply = the override was just cleared, so return to the real lock on any load as well.
+        public static LevelSet ResolveCheckpoint(LevelSet active, LevelSet? locked, LevelSet? qaOverride, bool forceApply, int lastLoadedProgressId, int progressId)
+        {
+            if (qaOverride.HasValue)
+                return qaOverride.Value;
+
+            if (forceApply || ShouldApplyAtCheckpoint(lastLoadedProgressId, progressId))
+                return locked ?? LevelSet.Normal;
+
+            return active;
         }
     }
 }

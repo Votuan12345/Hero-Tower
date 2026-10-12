@@ -34,7 +34,28 @@ public static class AdsSegmentService
 
     public static event Action ConfigChanged;
 
-    public static AdsSegmentConfig Current =>
+#if QA_SEGMENT
+    private const string QaConfigPrefsKey = "AdsSegment_QaConfig";
+    private static AdsSegmentConfig _qaConfig;
+    private static bool _qaConfigLoaded;
+#endif
+
+    // Effective config (QA build: the QA override wins over Remote Config).
+    public static AdsSegmentConfig Current
+    {
+        get
+        {
+#if QA_SEGMENT
+            var qa = QaConfig;
+            if (qa != null)
+                return qa;
+#endif
+            return RemoteCurrent;
+        }
+    }
+
+    // Last config from Remote Config (saved for second-0 use).
+    private static AdsSegmentConfig RemoteCurrent =>
         _current ??= AdsSegmentConfig.FromJson(PlayerPrefs.GetString(ConfigPrefsKey, null));
 
     public static string SavedCampaign => PlayerPrefs.GetString(CampaignPrefsKey, "");
@@ -58,20 +79,36 @@ public static class AdsSegmentService
         {
             var rc = FirebaseRemoteConfig.DefaultInstance;
             var defaults = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            defaults[LevelSetSelector.RemoteKey] = LevelSetSelector.NormalValue; // [LevelSet]
             await rc.SetDefaultsAsync(defaults);
 
             string campaign = SavedCampaign;
             if (!string.IsNullOrEmpty(campaign))
+            {
                 FirebaseAnalytics.SetUserProperty(CampaignProperty, ToUserPropertyValue(campaign));
+#if QA_SEGMENT
+                QaSegmentDebugLog.FirebaseCampaignName = ToUserPropertyValue(campaign);
+                QaSegmentDebugLog.Log($"Firebase set Campaign_Name={ToUserPropertyValue(campaign)} (saved, before fetch)");
+#endif
+            }
 
-            // [LevelSet] Fresh = this fetch carries Campaign_Name (saved) or attribution was already known.
-            bool fresh = LevelSetSelector.IsRemoteFresh(!string.IsNullOrEmpty(campaign), LevelSetService.IsAttributionDone);
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log($"RC fetch start (Campaign_Name={(!string.IsNullOrEmpty(campaign) ? ToUserPropertyValue(campaign) : "not set")})");
+#endif
             await rc.FetchAsync(TimeSpan.Zero);
             await rc.ActivateAsync();
-            bool fetchSucceeded = rc.Info.LastFetchStatus == LastFetchStatus.Success; // [LevelSet] failed fetch = old values
-            ApplyFromRemoteConfig(LevelSetSelector.IsFetchUsableForLock(fresh, fetchSucceeded));
+#if QA_SEGMENT
+            QaSegmentDebugLog.RemoteFetchInfo = $"status={rc.Info.LastFetchStatus}";
+            QaSegmentDebugLog.Log($"RC done: {QaSegmentDebugLog.RemoteFetchInfo}");
+#endif
+            ApplyFromRemoteConfig();
         }
+#if QA_SEGMENT
+        catch (Exception e)
+        {
+            QaSegmentDebugLog.Log($"RC fetch EXCEPTION: {e.Message}");
+            throw;
+        }
+#endif
         finally
         {
             _fetchInProgress = false;
@@ -88,7 +125,7 @@ public static class AdsSegmentService
     {
         bool refetch = HandleConversionData(json, out bool payloadValid);
 
-        // [LevelSet] Notify before the refetch starts, so that fetch counts as fresh.
+        // [LevelSet] Level set locks here from the campaign (no RC); the refetch below is for ads config only.
         // A malformed payload is a failure (stay unresolved), not organic.
         if (payloadValid)
             LevelSetService.NotifyAttributionSuccess(SavedCampaign);
@@ -111,21 +148,41 @@ public static class AdsSegmentService
         catch (Exception e)
         {
             Debug.LogWarning($"[AdsSegment] Invalid conversion data: {e.Message}");
+#if QA_SEGMENT
+            QaSegmentDebugLog.AfCallback = "INVALID payload";
+            QaSegmentDebugLog.Log($"AF callback INVALID: {e.Message}");
+#endif
             return false;
         }
 
         if (data == null || data.Count == 0)
         {
             Debug.LogWarning("[AdsSegment] Empty conversion data");
+#if QA_SEGMENT
+            QaSegmentDebugLog.AfCallback = "EMPTY payload";
+            QaSegmentDebugLog.Log("AF callback EMPTY payload");
+#endif
             return false;
         }
 
         payloadValid = true;
+#if QA_SEGMENT
+        QaSegmentDebugLog.AfCallback = QaSegmentDebugLog.DescribeConversion(data);
+        QaSegmentDebugLog.Log($"AF callback: {QaSegmentDebugLog.AfCallback}");
+#endif
 
         if (!TryExtractCampaign(data, out string campaign))
+        {
+#if QA_SEGMENT
+            QaSegmentDebugLog.Log("No valid campaign (organic / empty) → Campaign_Name not set");
+#endif
             return false;
+        }
 
         var action = DecideCampaignAction(SavedCampaign, campaign, _firebaseReady, _fetchInProgress);
+#if QA_SEGMENT
+        QaSegmentDebugLog.Log($"Campaign action: {action}");
+#endif
         if (action == CampaignAction.Ignore)
             return false;
 
@@ -137,6 +194,10 @@ public static class AdsSegmentService
             return false;
 
         FirebaseAnalytics.SetUserProperty(CampaignProperty, ToUserPropertyValue(campaign));
+#if QA_SEGMENT
+        QaSegmentDebugLog.FirebaseCampaignName = ToUserPropertyValue(campaign);
+        QaSegmentDebugLog.Log($"Firebase set Campaign_Name={ToUserPropertyValue(campaign)} (from AF callback)");
+#endif
 
         if (action == CampaignAction.SaveSetAndMarkRefetch)
         {
@@ -147,7 +208,8 @@ public static class AdsSegmentService
         return true;
     }
 
-    // Firebase Analytics drops user property values longer than 36 chars. The prefix keeps "TJ" for the RC condition.
+    // Firebase Analytics drops user property values longer than 36 chars. The prefix keeps "TJ" for the RC condition
+    // (LevelSetSelector.IsTapJoyCampaign checks this same value).
     public static string ToUserPropertyValue(string campaign)
     {
         if (string.IsNullOrWhiteSpace(campaign))
@@ -188,6 +250,40 @@ public static class AdsSegmentService
 
         return fetchInProgress ? CampaignAction.SaveSetAndMarkRefetch : CampaignAction.SaveSetAndRefetch;
     }
+
+#if QA_SEGMENT
+    // QA build override (QaSegmentOverlay). Saved in its own key; Remote Config keeps updating the real config underneath.
+    public static AdsSegmentConfig QaConfig
+    {
+        get
+        {
+            if (!_qaConfigLoaded)
+            {
+                _qaConfigLoaded = true;
+                string json = PlayerPrefs.GetString(QaConfigPrefsKey, "");
+                _qaConfig = string.IsNullOrWhiteSpace(json) ? null : AdsSegmentConfig.FromJson(json);
+            }
+            return _qaConfig;
+        }
+    }
+
+    public static AdsSegmentConfig RemoteConfigValue => RemoteCurrent;
+
+    public static void SetQaConfig(AdsSegmentConfig config)
+    {
+        _qaConfigLoaded = true;
+        _qaConfig = config;
+
+        if (config != null)
+            PlayerPrefs.SetString(QaConfigPrefsKey, config.ToJson());
+        else
+            PlayerPrefs.DeleteKey(QaConfigPrefsKey);
+        PlayerPrefs.Save();
+
+        Debug.Log($"[AdsSegment] QA config: {(config != null ? config.ToJson() : "off (Remote Config)")}");
+        ConfigChanged?.Invoke();
+    }
+#endif
 
 #if UNITY_EDITOR
     // Editor-only test hooks (Tools/Ads Segment Debug). Override is not saved to PlayerPrefs.
@@ -230,21 +326,24 @@ public static class AdsSegmentService
         }
     }
 
-    private static void ApplyFromRemoteConfig(bool freshForLevelSet)
+    private static void ApplyFromRemoteConfig()
     {
         var rc = FirebaseRemoteConfig.DefaultInstance;
-        LevelSetService.ApplyRemote(rc.GetValue(LevelSetSelector.RemoteKey).StringValue, freshForLevelSet); // [LevelSet]
         var config = AdsSegmentConfig.Parse(key => rc.GetValue(key).StringValue);
         string json = config.ToJson();
 
         Debug.Log($"[AdsSegment] Config: {json}, campaign={SavedCampaign}");
 
-        if (json == Current.ToJson())
+        if (json == RemoteCurrent.ToJson())
             return;
 
         _current = config;
         PlayerPrefs.SetString(ConfigPrefsKey, json);
         PlayerPrefs.Save();
+#if QA_SEGMENT
+        if (QaConfig != null)
+            return; // QA override still wins, nothing changed for listeners
+#endif
         ConfigChanged?.Invoke();
     }
 }

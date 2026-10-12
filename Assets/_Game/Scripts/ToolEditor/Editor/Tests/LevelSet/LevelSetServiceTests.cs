@@ -74,31 +74,34 @@ namespace HeroTower.Tests.LevelSetSelection
         }
 
         [Test]
-        public void Campaign_StaleRemoteIgnored_FreshLocks()
+        public void TjCampaign_LocksTapJoyAtOnce()
         {
             LevelSetService.NotifyAttributionSuccess("TJ_X");
-            LevelSetService.ApplyRemote("normal", false);
-            Assert.IsFalse(LevelSetService.IsLocked);
-            LevelSetService.ApplyRemote("tapjoy", true);
             Assert.AreEqual(LevelSet.TapJoy, LevelSetService.Locked);
+            Assert.AreEqual("tapjoy", PlayerPrefs.GetString(SavedKey));
         }
 
         [Test]
-        public void SavedCampaign_FreshRemoteLocksWithoutCallback()
+        public void OtherCampaign_LocksNormal()
+        {
+            LevelSetService.NotifyAttributionSuccess("FB_X");
+            Assert.AreEqual(LevelSet.Normal, LevelSetService.Locked);
+        }
+
+        [Test]
+        public void SavedCampaign_LocksOnStartupWithoutCallback()
         {
             PlayerPrefs.SetString(CampaignKey, "TJ_X");
             LevelSetService.EditorResetForTests();
-            LevelSetService.ApplyRemote("tapjoy", true);
             Assert.AreEqual(LevelSet.TapJoy, LevelSetService.Locked);
         }
 
         [Test]
-        public void Locked_IgnoresLaterRemote()
+        public void Locked_IgnoresLaterAttribution()
         {
             PlayerPrefs.SetString(SavedKey, "tapjoy");
             LevelSetService.EditorResetForTests();
-            LevelSetService.NotifyAttributionSuccess("TJ_X");
-            LevelSetService.ApplyRemote("normal", true);
+            LevelSetService.NotifyAttributionSuccess("FB_X");
             Assert.AreEqual(LevelSet.TapJoy, LevelSetService.Locked);
             Assert.AreEqual("tapjoy", PlayerPrefs.GetString(SavedKey));
         }
@@ -123,8 +126,7 @@ namespace HeroTower.Tests.LevelSetSelection
         public void Lock_AppliesOnlyAtNewLevel()
         {
             LevelSetService.ApplyAtCheckpoint(1);           // playing level 2 as Normal (tentative)
-            LevelSetService.NotifyAttributionSuccess("TJ_X");
-            LevelSetService.ApplyRemote("tapjoy", true);    // locked mid-level
+            LevelSetService.NotifyAttributionSuccess("TJ_X"); // locked mid-level
             Assert.AreEqual(LevelSet.Normal, LevelSetService.Active);
             LevelSetService.ApplyAtCheckpoint(1);           // restart same level
             Assert.AreEqual(LevelSet.Normal, LevelSetService.Active);

@@ -42,5 +42,14 @@ namespace HeroTower.Tests.AdsSegment
             Assert.IsTrue(AdsScenario.AllowsInterAtLevel(AdsScenarioType.Normal, 1));
             Assert.IsTrue(AdsScenario.AllowsInterAtLevel(AdsScenarioType.TapJoy, 0));
         }
+
+        [Test]
+        public void EndCard_OnlyTapJoyWithAdsOnAndNoRemoveAds()
+        {
+            Assert.IsTrue(AdsScenario.AllowsEndCard(AdsScenarioType.TapJoy, true, false));
+            Assert.IsFalse(AdsScenario.AllowsEndCard(AdsScenarioType.Normal, true, false), "Normal never has end cards");
+            Assert.IsFalse(AdsScenario.AllowsEndCard(AdsScenarioType.TapJoy, false, false), "ads_enabled=false");
+            Assert.IsFalse(AdsScenario.AllowsEndCard(AdsScenarioType.TapJoy, true, true), "Remove Ads bought");
+        }
     }
 }

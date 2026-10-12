@@ -54,6 +54,18 @@ public class ManagerAds : MonoBehaviour
     [SerializeField] private NativeAppOpenObject nativeAppOpen;
     [SerializeField] private string nativeAppOpenAdUnitId;
 
+    // [EndCard] ===== Native EndCard (chỉ user TapJoy) — logic ở Ads/AdsEndCardFlow.cs =====
+    // Mỗi endcard là 1 NativeInterstitialObject trên GameObject RIÊNG (bridge gửi callback theo tên GameObject → tên không được trùng).
+    [Header("Native EndCard Inter (TapJoy) - show ngay sau khi đóng Inter Max / Native")]
+    [SerializeField] private NativeInterstitialObject nativeEndCardInter; // [EndCard]
+    [SerializeField] private string nativeEndCardInterAdUnitId; // [EndCard]
+    [Header("Native EndCard Reward (TapJoy) - show ngay sau khi đóng Reward Max")]
+    [SerializeField] private NativeInterstitialObject nativeEndCardReward; // [EndCard]
+    [SerializeField] private string nativeEndCardRewardAdUnitId; // [EndCard]
+    [Header("EndCard Black Screen - che game giữa quảng cáo chính và EndCard (để TẮT sẵn, nằm dưới ManagerAds)")]
+    [SerializeField] private GameObject endCardBlackScreen; // [EndCard]
+    private AdsEndCardFlow _endCardFlow; // [EndCard]
+
     private bool _adsInitialized;
     private bool _appStateSubscribed;
     private bool _maxEventsInitialized;
@@ -134,6 +146,7 @@ catch (Exception e)
 
             InitializeNativeBanner();
             InitializeNativeInter();
+            InitializeNativeEndCard(); // [EndCard]
             InitializeNativeAppOpen();
             ApplyNativeRemoteConfigFromCache();
         });
@@ -226,6 +239,7 @@ catch (Exception e)
         MaxSdkBase.AdInfo adInfo)
     {
         // Interstitial ad failed to display. AppLovin recommends that you load the next ad.
+        _endCardFlow?.Cancel(); // [EndCard] inter lỗi → tắt màn đen, không có endcard
         isAdsShowing = false;
         LoadInterstitialMax();
         ShowBanner();
@@ -238,10 +252,13 @@ catch (Exception e)
     private void OnInterstitialHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
         // Interstitial ad is hidden. Pre-load the next ad.
-        isAdsShowing = false;
+        // [EndCard] TapJoy: show Native EndCard Inter ngay. Đang show → giữ isAdsShowing = true (chặn AOA) và chưa ShowBanner;
+        // AdsEndCardFlow gọi onFinished (isAdsShowing = false + ShowBanner) khi endcard đóng / lỗi / timeout.
+        bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Inter); // [EndCard]
+        isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
         LoadInterstitialMax();
         CompleteInterstitial();
-        ShowBanner();
+        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
     }
 
 
@@ -283,6 +300,7 @@ catch (Exception e)
         MaxSdkBase.AdInfo adInfo)
     {
         // Edit
+        _endCardFlow?.Cancel(); // [EndCard] reward lỗi → tắt màn đen, không có endcard
         receivedRewardComplete = false;
         CompleteRewardedVideo(false);
         isAdsShowing = false;
@@ -299,8 +317,11 @@ catch (Exception e)
     private void OnRewardedAdHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
         // Rewarded ad is hidden. Pre-load the next ad
-        isAdsShowing = false;
-        ShowBanner();
+        // [EndCard] TapJoy: show Native EndCard Reward ngay (kể cả đóng sớm không nhận thưởng). Đang show → giữ isAdsShowing = true
+        // và chưa ShowBanner; AdsEndCardFlow onFinished làm khi endcard đóng. Callback thưởng không đổi (vẫn chạy lúc nhận thưởng).
+        bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Reward); // [EndCard]
+        isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
+        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
         LoadRewardedAd();
 
         if (!receivedRewardComplete && !_rewardedFinished) // [AdsSegment] closed early: still finish the flow
@@ -424,25 +445,25 @@ catch (Exception e)
         if (!AdsSegmentService.CanShowBanner) return; // [AdsSegment]
 
         //Native Banner disabled - only use MAX
-        if (nativeBanner != null && nativeBanner.IsShowingAd)
-            return;
-
-        if (ShowBannerNative())
-            return;
-
-        ShowBannerMax();
-
-        // Ưu tiên Max
-        //if (_isBannerMaxReady)
-        //{
-        //    ShowBannerMax();
-        //    return;
-        //}
-
         //if (nativeBanner != null && nativeBanner.IsShowingAd)
         //    return;
 
-        //ShowBannerNative();
+        //if (ShowBannerNative())
+        //    return;
+
+        //ShowBannerMax();
+
+        //Ưu tiên Max
+        if (_isBannerMaxReady)
+        {
+            ShowBannerMax();
+            return;
+        }
+
+        if (nativeBanner != null && nativeBanner.IsShowingAd)
+            return;
+
+        ShowBannerNative();
     }
 
     public void HideBanner()
@@ -472,6 +493,7 @@ catch (Exception e)
         isAdsShowing = true;
         HideBanner();
 
+        _endCardFlow?.Arm(AdsEndCardType.Inter, IsRemoveAds); // [EndCard] TapJoy + endcard đã load → bật màn đen trước khi show
         MaxSdk.ShowInterstitial(interstitialAdUnitId, placement);
         FirebaseAnalytics.LogEvent("SHOW_INTER_MAX");
     }
@@ -490,25 +512,12 @@ catch (Exception e)
             return;
         if (!AdsSegmentService.CanShowInter) return; // [AdsSegment]
 
-        // Native Interstitial disabled - only use MAX
-        if (NativeInterReady() && ShowNativeInterstitial(placement))
-            return;
+        // 1. Native Interstitial disabled - only use MAX
+        //if (NativeInterReady() && ShowNativeInterstitial(placement))
+        //    return;
 
-        nativeInter?.LoadAd();
+        //nativeInter?.LoadAd();
 
-        //ShowInterstitialMax(placement);
-        //FirebaseAnalytics.LogEvent("SHOW_INTER");
-
-        // sưa:
-        if (CanShowInterstitialMax())
-        {
-            ShowInterstitialMax(placement);
-            FirebaseAnalytics.LogEvent("SHOW_INTER");
-            return;
-        }
-        LoadInterstitialMax();
-
-        //// 1. Ưu tiên MAX
         //if (CanShowInterstitialMax())
         //{
         //    ShowInterstitialMax(placement);
@@ -517,11 +526,20 @@ catch (Exception e)
         //}
         //LoadInterstitialMax();
 
-        //// 2. MAX không ready -> fallback Native
-        //if (ShowNativeInterstitial(placement))
-        //{
-        //    FirebaseAnalytics.LogEvent("SHOW_INTER");
-        //}
+        // 2. Ưu tiên MAX
+        if (CanShowInterstitialMax())
+        {
+            ShowInterstitialMax(placement);
+            FirebaseAnalytics.LogEvent("SHOW_INTER");
+            return;
+        }
+        LoadInterstitialMax();
+
+        // 2. MAX không ready -> fallback Native
+        if (ShowNativeInterstitial(placement))
+        {
+            FirebaseAnalytics.LogEvent("SHOW_INTER");
+        }
     }
 
     public bool CanShowInter() => AdsSegmentService.CanShowInter && (NativeInterReady() || CanShowInterstitialMax()); // [AdsSegment] added CanShowInter gate
@@ -559,6 +577,7 @@ catch (Exception e)
         _rewardedPlaceId = placeId; // [TapJoyEvent]
         isAdsShowing = true;
         HideBanner();
+        _endCardFlow?.Arm(AdsEndCardType.Reward, IsRemoveAds); // [EndCard] TapJoy + endcard đã load → bật màn đen trước khi show
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
 
@@ -751,35 +770,35 @@ catch (Exception e)
 
         if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
 
-        if (nativeAppOpen != null)
-        {
-            //Native App Open disabled -keep loading only
-            if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
-                return;
-
-            nativeAppOpen.LoadAd();
-        }
-
-        ShowAppOpenAdMax("OnAppStateChange");
-
-        // 1. Ưu tiên MAX
-        //if (IsAppOpenAdReadyMax())
-        //{
-        //    ShowAppOpenAdMax("OnAppStateChange");
-        //    return;
-        //}
-        //MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-
-        //// MAX chưa ready -> fallback Native
+        // 1. Ưu tiên Native App Open
         //if (nativeAppOpen != null)
         //{
-        //    if (nativeAppOpen.IsAdLoaded &&
-        //        ShowNativeAppOpen("OnAppStateChange"))
-        //    {
+        //    //Native App Open disabled -keep loading only
+        //    if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
         //        return;
-        //    }
+
         //    nativeAppOpen.LoadAd();
         //}
+        //ShowAppOpenAdMax("OnAppStateChange");
+
+        // 2. Ưu tiên MAX
+        if (IsAppOpenAdReadyMax())
+        {
+            ShowAppOpenAdMax("OnAppStateChange");
+            return;
+        }
+        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+
+        // MAX chưa ready -> fallback Native
+        if (nativeAppOpen != null)
+        {
+            if (nativeAppOpen.IsAdLoaded &&
+                ShowNativeAppOpen("OnAppStateChange"))
+            {
+                return;
+            }
+            nativeAppOpen.LoadAd();
+        }
     }
 
     #endregion
@@ -795,6 +814,17 @@ catch (Exception e)
         }
 
         nativeInter.Init(nativeInterAdUnitId);
+    }
+
+    // [EndCard] Tạo flow + init 2 Native EndCard. Chuỗi endcard kết thúc → trả trạng thái như lúc quảng cáo chính vừa đóng ở luồng cũ.
+    private void InitializeNativeEndCard()
+    {
+        _endCardFlow = new AdsEndCardFlow(this, nativeEndCardInter, nativeEndCardReward, endCardBlackScreen, () =>
+        {
+            isAdsShowing = false;
+            ShowBanner();
+        });
+        _endCardFlow.Init(nativeEndCardInterAdUnitId, nativeEndCardRewardAdUnitId);
     }
 
     public bool NativeInterReady()
@@ -813,19 +843,23 @@ catch (Exception e)
         isAdsShowing = true;
         HideBanner();
 
+        _endCardFlow?.Arm(AdsEndCardType.Inter, IsRemoveAds); // [EndCard] Native + Native: bật màn đen trước khi show
         bool result = nativeInter.ShowAd(
             placement,
             randomizeCloseButtonPosition: false,
             onAdOpened: () => FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE"),
             onAdClosed: () =>
             {
-                isAdsShowing = false;
-                ShowBanner();
+                // [EndCard] như Max Inter: endcard đang show → giữ isAdsShowing = true, chưa ShowBanner
+                bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Inter); // [EndCard]
+                isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
+                if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
                 nativeInter.LoadAd();
             });
 
         if (!result)
         {
+            _endCardFlow?.Cancel(); // [EndCard] native inter show lỗi → tắt màn đen
             isAdsShowing = false;
             ShowBanner();
         }
@@ -982,6 +1016,7 @@ catch (Exception e)
 
             nativeBanner?.ApplyConfig(config);
             nativeInter?.ApplyConfig(config);
+            _endCardFlow?.ApplyConfig(config); // [EndCard]
             nativeAppOpen?.ApplyConfig(config);
         }
         catch (Exception e)
