@@ -211,8 +211,6 @@ public class UIManager : Singleton<UIManager>
         relicChoosePopup.Hide();
     }
 
-    public bool IsRelicBookOpen => relicBookPanel != null && relicBookPanel.IsOpen;
-
     public void ShowRelicBook()
     {
         if (relicBookPanel == null) return;

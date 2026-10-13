@@ -352,7 +352,6 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsPhaseExitRevealRunning
                && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
                && !_sequenceRunning
-               && !(UIManager.Instance != null && UIManager.Instance.IsRelicBookOpen)
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()
