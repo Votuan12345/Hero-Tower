@@ -102,7 +102,6 @@ public class BatchAddSuffixTool : EditorWindow
             string path = AssetDatabase.GetAssetPath(obj);
 
             // Assets in Project: rename the actual asset file/folder.
-            // This also handles Prefab and ScriptableObject assets.
             if (!string.IsNullOrEmpty(path))
             {
                 if (!processedAssetPaths.Add(path))
@@ -140,7 +139,6 @@ public class BatchAddSuffixTool : EditorWindow
                 continue;
             }
 
-            // Scene GameObjects, including objects in Prefab Mode.
             if (obj is GameObject go &&
                 go.scene.IsValid() &&
                 go.scene.isLoaded)

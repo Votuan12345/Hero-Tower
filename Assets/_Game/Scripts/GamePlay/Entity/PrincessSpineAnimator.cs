@@ -21,7 +21,6 @@ namespace HeroTower.Entities
         private const string AnimDie = "die";
         private const string AnimTied_Up = "tied_up";
 
-        // Rope
         private const string AnimRopeTiedUp = "rope_tied_up";
         private const string AnimRopeUntie = "rope_untie";
 

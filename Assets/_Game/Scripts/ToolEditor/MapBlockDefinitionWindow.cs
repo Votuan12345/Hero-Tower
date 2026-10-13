@@ -316,7 +316,6 @@ public class MapBlockDefinitionWindow : EditorWindow
         GUI.DrawTextureWithTexCoords(drawRect, _sprite.texture, uv);
         GUI.color = oldColor;
 
-        // Anchor marker on top of sprite overlay
         Handles.color = new Color(1f, 0.35f, 0.35f, 1f);
         Handles.DrawSolidDisc(anchorCanvas, Vector3.forward, 3.5f);
         Handles.DrawAAPolyLine(2f,

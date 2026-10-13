@@ -40,7 +40,6 @@ namespace HeroTower.Entities
         
         public T GetData<T>() where T : EntityDataSO => _itemData as T;
 
-        // ─── Init ────────────────────────────────────────────────────────────────
 
         public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,
             bool requireRewardedAd = false)
@@ -115,7 +114,6 @@ namespace HeroTower.Entities
             adsObject.transform.localPosition = p;
         }
 
-        // ─── Collection ──────────────────────────────────────────────────────────
 
         public virtual void Collect()
         {

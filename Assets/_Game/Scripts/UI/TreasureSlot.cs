@@ -33,7 +33,6 @@ namespace HeroTower.UI
         private TreasurePrize _prize;
         private Sprite coinIcon;
         
-        // ─────────────────────────────────────────────────
         public void Init(Sprite coinIcon)
         {
             this.coinIcon = coinIcon;

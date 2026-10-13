@@ -16,18 +16,15 @@ namespace HeroTower.Level
         [HorizontalGroup("Row"), LabelWidth(70)]
         public bool faceRight = true;
         
-        // ─── Entities ────────────────────────────────────────────────────────────
 
         [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true, NumberOfItemsPerPage = 3)]
         [ValidateInput(nameof(ValidateEntityCount), "Tối đa 3 entity per node!")]
         public List<EntityEntry> entities = new();
 
-        // ─── Offsets ─────────────────────────────────────────────────────────────
 
         [Tooltip("Offset vị trí từng entity so với tâm node.\nNên khớp số phần tử với entities.")]
         public List<Vector2> offsets = new() { Vector2.zero };
 
-        // ─── TotalPower Display ──────────────────────────────────────────────────
 
         [ShowInInspector, ReadOnly, LabelText("Total Power")]
         [Tooltip("Tổng power của tất cả entity trong node này.")]
@@ -43,11 +40,9 @@ namespace HeroTower.Level
             }
         }
 
-        // ─── Helpers ─────────────────────────────────────────────────────────────
 
         public int GetEffectivePower() => TotalPower;
 
-        // ─── Validation Helpers ──────────────────────────────────────────────────
 
         private bool ValidateEntityCount(List<EntityEntry> list) =>
             list == null || list.Count <= 3;

@@ -18,9 +18,6 @@ namespace Game.Core
 
     public static class SpineAnimationUtility
     {
-        // ─────────────────────────────────────────────────────────────────────
-        // Animation
-        // ─────────────────────────────────────────────────────────────────────
 
         public static UniTask PlayOneShotAsync(
             SkeletonAnimation skeleton,
@@ -214,9 +211,6 @@ namespace Game.Core
                    skeleton.Data.FindAnimation(animName) != null;
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // Reset
-        // ─────────────────────────────────────────────────────────────────────
 
         public static void ResetForReuse(
             SkeletonAnimation skeleton)
@@ -257,9 +251,6 @@ namespace Game.Core
             skeleton.A = 1f;
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // Alpha
-        // ─────────────────────────────────────────────────────────────────────
 
         public static void SetAlpha(
             SkeletonAnimation skeleton,
@@ -291,9 +282,6 @@ namespace Game.Core
             skeleton.A = alpha;
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // Color
-        // ─────────────────────────────────────────────────────────────────────
 
         public static Color GetColor(
             Skeleton skeleton)
@@ -318,9 +306,6 @@ namespace Game.Core
             skeleton.A = color.a;
         }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // Hit Flash
-        // ─────────────────────────────────────────────────────────────────────
 
         public static UniTask PlayHitFlashAsync(
             SpineHitFlashState state,

@@ -60,7 +60,6 @@ public class BoosterBar : MonoBehaviour
 
             slot.gameObject.SetActive(true);
             slot.Setup(allBoosters[i], evt.LevelId);
-            //slot.ShowImmediate();
             slot.PrepareEnterTweenHidden(enterOffsetY);
         }
 

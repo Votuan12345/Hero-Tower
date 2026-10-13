@@ -180,7 +180,6 @@ namespace HeroTower.Booster
             return partners;
         }
 
-        // ─── Power Simulation ────────────────────────────────────────────────
 
         private static int SimulatePowerChange(int power, MapNode node, WeaponType weapon)
         {
@@ -230,7 +229,6 @@ namespace HeroTower.Booster
             return Mathf.Max(1, power);
         }
 
-        // ─── Weapon Simulation ─────────────────────────────────────────
 
         private static WeaponType SimulateWeaponChange(WeaponType currentWeapon, MapNode node, bool weaponLocked)
         {
@@ -241,7 +239,7 @@ namespace HeroTower.Booster
             {
                 if (entity is ItemEntity item)
                 {
-                    if (item.RequireRewardedAd) continue; // ignore ads
+                    if (item.RequireRewardedAd) continue;
 
                     var itemData = item.GetData<ItemDataSO>();
                     if (itemData != null && itemData.IsWeapon)
@@ -271,7 +269,6 @@ namespace HeroTower.Booster
             return currentWeapon;
         }
 
-        // ─── Entry Gate Checks ───────────────────────────────────────────────
 
         private static bool CanEnterNode(MapNode node, int currentPower, WeaponType weapon)
         {
@@ -395,7 +392,6 @@ namespace HeroTower.Booster
             return candidate.Power > currentBest.Power;           
         }
 
-        // ─── Lever → Door/Fog Trigger Simulation ──────────────────────────────
 
         private static HashSet<int> BuildAlreadyActivatedTriggers(MapController mapController)
         {
@@ -460,7 +456,6 @@ namespace HeroTower.Booster
             return true;
         }
 
-        // ─── Range Enemy Attack Simulation ─────────────────────────────────────
 
         private static List<RangeEnemyEntity> BuildRangeEnemyLookup(MapController mapController)
         {
@@ -499,7 +494,7 @@ namespace HeroTower.Booster
 
                 if (hopDistance < 1 || hopDistance > radius) continue; // hop 0 = melee, xử lý riêng qua CanEnterNode
 
-                newPower -= enemy.RangeAttackDamage; // trước là enemy.Power
+                newPower -= enemy.RangeAttackDamage;
             }
 
             return newPower > 0;

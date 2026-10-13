@@ -12,7 +12,6 @@ namespace HeroTower.Map
         [BoxGroup("Config")][SerializeField] private float clusterStep = 1f;
         [BoxGroup("Config")][SerializeField] private PowerDisplay powerDisplay;
 
-        // ─── Runtime State ───────────────────────────────────────────────────────
         private readonly List<IMapEntity> _entities = new();
         private List<MapNode> _neighbors = new();
         private readonly List<BaseEntity> baseEntities = new();
@@ -32,7 +31,6 @@ namespace HeroTower.Map
         public void ResetVisited() => IsVisited = false;
 
         public bool CanVisit => !IsVisited || HasGateTeleport();
-        // ─── Public API ──────────────────────────────────────────────────────────
 
         public string NodeId => nodeId;
         public float ClusterStep => clusterStep;
@@ -135,14 +133,12 @@ namespace HeroTower.Map
             return false;
         }
 
-        // ─── Initialization  ──────────────────────────────
 
         public void SetupNeighbors(List<MapNode> neighbors)
         {
             _neighbors = neighbors;
         }
 
-        // ─── Entity Management ───────────────────────────────────────────────────
 
         public void AddEntity(IMapEntity entity)
         {
@@ -309,7 +305,6 @@ namespace HeroTower.Map
                 nodeDisplay?.Hide();
             }
 
-            // Set Bg power display
             var isRedBg = entities.Any(e => e is EnemyEntity or TrapEntity);
             if (isRedBg) nodeDisplay?.SetSpriteRed();
             else nodeDisplay?.SetSpriteBlue();
@@ -345,7 +340,6 @@ namespace HeroTower.Map
 
             return false;
         }
-        // ─── Editor ──────────────────────────────────────────────────────────────
 
 #if UNITY_EDITOR
         [BoxGroup("Config")]

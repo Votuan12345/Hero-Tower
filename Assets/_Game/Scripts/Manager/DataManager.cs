@@ -10,22 +10,18 @@ using AppsFlyerSDK;
 
 public class DataManager : Singleton<DataManager>
 {
-    // ─── File paths ──────────────────────────────────────────────────────────
     private string _playerFilePath;
 
-    // ─── Config SOs ──────────────────────────────────────────────────────────
     [Header("Config")] 
     [SerializeField] private ItemUnlockDatabaseSO itemUnlockDatabase;
     [SerializeField] private BoosterDatabaseSO boosterDatabase;
     
-    // ─── Runtime Data ────────────────────────────────────────────────────────
     public PlayerData PlayerData { get; private set; }
     public ItemUnlockDatabaseSO ItemUnlockDatabase => itemUnlockDatabase;
     public BoosterDatabaseSO BoosterDatabase => boosterDatabase;
     
     protected string BasePath => Application.persistentDataPath;
 
-    // ─── Lifecycle ───────────────────────────────────────────────────────────
     protected override void Awake()
     {
         base.Awake();
@@ -40,18 +36,15 @@ public class DataManager : Singleton<DataManager>
         LoadPlayerData();
     }
 
-    // ─── Load ────────────────────────────────────────────────────────────────
     private void LoadPlayerData()
     {
         PlayerData = JsonDataHandler.LoadBase64<PlayerData>(_playerFilePath) ?? new PlayerData();
     }
 
-    // ─── Save ────────────────────────────────────────────────────────────────
     public void SavePlayerData() => JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
 
     private void SaveAll() => SavePlayerData();
 
-    // ─── Auto Save ───────────────────────────────────────────────────────────
     private void OnApplicationFocus(bool focus)
     {
         if (!focus) SaveAll();
@@ -59,13 +52,11 @@ public class DataManager : Singleton<DataManager>
 
     private void OnApplicationQuit() => SaveAll();
 
-    // ─── Helpers: Progress ───────────────────────────────────────────────────
     public void SetCurrentLevel(int levelId)
     {
         PlayerData.SetCurrentLevel(levelId);
     }
 
-    // ─── Helpers: Economy ────────────────────────────────────────────────────
     public void AddCurrency(int amount)
     {
         var old = PlayerData.Currency;
@@ -172,7 +163,6 @@ public class DataManager : Singleton<DataManager>
         PlayerData.IsFirstTreasurePopupDone = true;
     }
 
-    // ─── Helpers: Ads Offer (Remove Ads / Video Meter) ──────────────────────
     public void CompleteRemoveAdsPurchase(int bonusCoin)
     {
         if (PlayerData.HasRemoveAds) return;
@@ -193,7 +183,6 @@ public class DataManager : Singleton<DataManager>
     // Video Meter offer: Normal theo ngày (cờ này), TapJoy theo session (AdsOfferManager).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
-    // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)
     {
         PlayerData.MarkRatePopupShown(level);

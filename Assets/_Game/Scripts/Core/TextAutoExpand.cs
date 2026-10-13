@@ -55,9 +55,6 @@ public class TextAutoExpand : MonoBehaviour
     private bool IsUI => _uiText != null;
     private bool Is3D => _worldText != null;
 
-    // =========================================================
-    // Unity Lifecycle
-    // =========================================================
 
     private void Reset()
     {
@@ -95,9 +92,6 @@ public class TextAutoExpand : MonoBehaviour
         _refreshQueued = false;
     }
 
-    // =========================================================
-    // Editor
-    // =========================================================
 
 #if UNITY_EDITOR
 
@@ -142,9 +136,6 @@ public class TextAutoExpand : MonoBehaviour
 
 #endif
 
-    // =========================================================
-    // Public API
-    // =========================================================
 
     [ContextMenu("Refresh")]
     public void Refresh()
@@ -200,9 +191,6 @@ public class TextAutoExpand : MonoBehaviour
         Refresh();
     }
 
-    // =========================================================
-    // References
-    // =========================================================
 
     private void CacheReferences()
     {
@@ -227,9 +215,6 @@ public class TextAutoExpand : MonoBehaviour
         }
     }
 
-    // =========================================================
-    // Text Changed
-    // =========================================================
 
     private void SubscribeTextChanged()
     {
@@ -258,9 +243,6 @@ public class TextAutoExpand : MonoBehaviour
         QueueRefresh();
     }
 
-    // =========================================================
-    // Configuration
-    // =========================================================
 
     private void ConfigureText()
     {
@@ -272,9 +254,6 @@ public class TextAutoExpand : MonoBehaviour
         TargetText.autoSizeTextContainer = false;
     }
 
-    // =========================================================
-    // Initial State
-    // =========================================================
 
     private void CaptureInitialState()
     {
@@ -299,9 +278,6 @@ public class TextAutoExpand : MonoBehaviour
         }
     }
 
-    // =========================================================
-    // Measure
-    // =========================================================
 
     private float MeasureTextWidth()
     {
@@ -319,9 +295,6 @@ public class TextAutoExpand : MonoBehaviour
         return preferredSize.x;
     }
 
-    // =========================================================
-    // UI
-    // =========================================================
 
     private void ApplyUI(float targetWidth)
     {
@@ -352,9 +325,6 @@ public class TextAutoExpand : MonoBehaviour
         _rectTransform.anchoredPosition = position;
     }
 
-    // =========================================================
-    // TMP 3D
-    // =========================================================
 
     private void Apply3D(float targetWidth)
     {
@@ -385,9 +355,6 @@ public class TextAutoExpand : MonoBehaviour
         transform.localPosition = position;
     }
 
-    // =========================================================
-    // Position
-    // =========================================================
 
     private float CalculatePositionOffset(
         float targetWidth,
@@ -399,15 +366,12 @@ public class TextAutoExpand : MonoBehaviour
         switch (expansionMode)
         {
             case ExpansionMode.Left:
-                // Keep right edge fixed.
                 return -expansion * (1f - pivotX);
 
             case ExpansionMode.Center:
-                // Keep center fixed.
                 return expansion * (0.5f - pivotX);
 
             case ExpansionMode.Right:
-                // Keep left edge fixed.
                 return expansion * pivotX;
 
             default:

@@ -31,7 +31,6 @@ public class ThemeDatabaseSO : ScriptableObject
         }
     }
 
-    // ─── API ─────────────────────────────────────────────────────────────────
 
     public ThemeDataSO Get(EnemyTheme enemyTheme)
     {

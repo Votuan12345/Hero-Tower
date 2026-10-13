@@ -86,7 +86,6 @@ namespace Spine.Unity.Examples {
 				referenceRenderer = this.transform.parent.GetComponentInParent<MeshRenderer>();
 			}
 
-			// subscribe to OnMeshAndMaterialsUpdated
 			SkeletonAnimation skeletonRenderer = referenceRenderer.GetComponent<SkeletonAnimation>();
 			if (skeletonRenderer) {
 				skeletonRenderer.OnMeshAndMaterialsUpdated -= UpdateOnCallback;

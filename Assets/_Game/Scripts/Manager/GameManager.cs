@@ -193,7 +193,6 @@ public sealed class GameManager : Singleton<GameManager>
         }
     }
 
-    // ─── Level Loading ──────────────────────────────────────────────────────
     public void LoadLevel(int levelId, bool playIntro = true)
     {
         LoadLevelFlowAsync(levelId, playIntro, LevelTransitionMode.LoadingScreen).Forget();
@@ -333,7 +332,6 @@ public sealed class GameManager : Singleton<GameManager>
         LogLevelStartEvent();
     }
 
-    // ─── Level Flow ──────────────────────────────────────────────────────────
     public void NextLevel()
     {
         LoadLevel(_currentLevelId + 1);
@@ -413,7 +411,6 @@ public sealed class GameManager : Singleton<GameManager>
         return levelConfig.mapType;
     }
 
-    // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
         var nextLevel = _currentLevelId + 1;
@@ -700,7 +697,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
     }
 
-    // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
@@ -894,7 +890,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetInteractableGodBlessingBooster(true);
     }
 
-    // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)
     {
         if (_levelCompleted || _levelFailed) return;
@@ -1012,8 +1007,6 @@ public sealed class GameManager : Singleton<GameManager>
         return RatePopupRule.IsDue(completedLevel, playerData.LastRatePopupShownLevel, playerData.HasRatedApp);
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
-    // ─── TapJoy Analytics ────────────────────────────────────────────────────
     public void LogRewardedAdCompleteForLevel(string placement)
     {
         if (_currentConfig == null) return;

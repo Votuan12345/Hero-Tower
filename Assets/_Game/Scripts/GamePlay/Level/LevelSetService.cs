@@ -39,6 +39,9 @@ namespace HeroTower.Level
 
         public static bool IsLocked => Locked.HasValue;
 
+        // Raised once, when the install gets locked (AF attribution or saved campaign). Already locked at startup → check Locked instead.
+        public static event System.Action<LevelSet> OnLocked;
+
         public static bool IsAttributionDone
         {
             get { EnsureInit(); return _attributionDone; }
@@ -136,6 +139,7 @@ namespace HeroTower.Level
 #if QA_SEGMENT
             QaSegmentDebugLog.Log($"LOCKED {set} (source={source}, campaign={(!string.IsNullOrEmpty(_campaign) ? _campaign : "-")}, rule contains \"{LevelSetSelector.TapJoyCampaignMarker}\")");
 #endif
+            OnLocked?.Invoke(set);
 
             if (TryGetEditorOverride(out _))
                 return;

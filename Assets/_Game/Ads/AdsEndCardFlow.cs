@@ -1,18 +1,9 @@
 using System;
 using System.Collections;
 using Firebase.Analytics;
+using HeroTower.Level;
 using UnityEngine;
 
-// [EndCard] Native EndCard — chỉ user TapJoy (AdsScenario.AllowsEndCard).
-//
-// Luồng (ManagerAds gọi vào, mỗi chỗ gọi có tag // [EndCard]):
-//   1. Arm(type)                 — NGAY TRƯỚC khi show Inter / Reward. Đủ điều kiện + endcard đã load → bật màn đen.
-//   2. TryShowAfterMainAd(type)  — khi Inter / Reward ĐÓNG. true = endcard đang show, ManagerAds phải chờ onFinished
-//                                  (giữ isAdsShowing = true, chưa ShowBanner). false = luồng cũ như trước.
-//   3. Cancel()                  — Inter / Reward show LỖI → tắt màn đen, không show endcard.
-//   onFinished (ManagerAds)      — endcard đóng / show lỗi / quá OpenTimeoutSec mà chưa mở → isAdsShowing = false + ShowBanner.
-//
-// Màn đen chỉ bật khi chắc chắn có endcard theo sau, và luôn tắt khi chuỗi kết thúc (kể cả lỗi / timeout).
 public enum AdsEndCardType
 {
     Inter,
@@ -21,7 +12,6 @@ public enum AdsEndCardType
 
 public class AdsEndCardFlow
 {
-    // Quảng cáo chính đã đóng mà endcard chưa mở sau ngần này giây → tắt màn đen, trả game lại cho user.
     public const float OpenTimeoutSec = 3f;
 
     private readonly MonoBehaviour _host;
@@ -29,6 +19,11 @@ public class AdsEndCardFlow
     private readonly NativeInterstitialObject _rewardEndCard;
     private readonly GameObject _blackScreen;
     private readonly Action _onFinished;
+
+    private string _interAdUnitId;
+    private string _rewardAdUnitId;
+    private bool _objectsInitialized;
+    private bool _waitingForLock;
 
     private AdsEndCardType? _armed;
     private bool _showing;
@@ -51,18 +46,66 @@ public class AdsEndCardFlow
 
     public void Init(string interEndCardAdUnitId, string rewardEndCardAdUnitId)
     {
-        InitObject(_interEndCard, interEndCardAdUnitId, "Inter");
-        InitObject(_rewardEndCard, rewardEndCardAdUnitId, "Reward");
+        _interAdUnitId = interEndCardAdUnitId;
+        _rewardAdUnitId = rewardEndCardAdUnitId;
+
+        var locked = LevelSetService.Locked;
+        if (locked == LevelSet.TapJoy)
+        {
+            InitObjects("locked TapJoy at startup");
+            return;
+        }
+
+        if (!locked.HasValue)
+        {
+            _waitingForLock = true;
+            LevelSetService.OnLocked += OnLevelSetLocked;
+        }
+        Debug.Log($"[EndCard] Not loading ({(locked.HasValue ? "locked " + locked.Value : "unresolved, waiting for lock")})");
     }
 
-    // Cùng config native (rocket_native_config) với Native Inter.
+    public void Dispose()
+    {
+        StopWaitingForLock();
+        Cancel();
+    }
+
+    private void OnLevelSetLocked(LevelSet set)
+    {
+        StopWaitingForLock();
+        if (_host == null)
+            return;
+
+        if (set == LevelSet.TapJoy)
+            InitObjects("locked TapJoy");
+    }
+
+    private void StopWaitingForLock()
+    {
+        if (!_waitingForLock)
+            return;
+
+        _waitingForLock = false;
+        LevelSetService.OnLocked -= OnLevelSetLocked;
+    }
+
+    private void InitObjects(string reason)
+    {
+        if (_objectsInitialized)
+            return;
+
+        _objectsInitialized = true;
+        Debug.Log($"[EndCard] Init + load ({reason})");
+        InitObject(_interEndCard, _interAdUnitId, "Inter");
+        InitObject(_rewardEndCard, _rewardAdUnitId, "Reward");
+    }
+
     public void ApplyConfig(string config)
     {
         _interEndCard?.ApplyConfig(config);
         _rewardEndCard?.ApplyConfig(config);
     }
 
-    // Gọi NGAY TRƯỚC khi show Inter / Reward. true = đã bật màn đen, endcard sẽ show khi quảng cáo chính đóng.
     public bool Arm(AdsEndCardType type, bool removeAds)
     {
         Cancel();
@@ -72,7 +115,12 @@ public class AdsEndCardFlow
         if (!allowed || !IsReady(endCard))
         {
             if (allowed)
-                endCard?.LoadAd(); // TapJoy nhưng endcard chưa load: load cho lần sau, lần này không bật màn đen
+            {
+                if (_objectsInitialized)
+                    endCard?.LoadAd();
+                else
+                    InitObjects("TapJoy scenario at Arm");
+            }
             return false;
         }
 
@@ -83,7 +131,6 @@ public class AdsEndCardFlow
         return true;
     }
 
-    // Gọi khi Inter / Reward ĐÓNG. true = endcard đang show → chờ onFinished. false = không có endcard, chạy luồng cũ.
     public bool TryShowAfterMainAd(AdsEndCardType type)
     {
         if (_armed != type || _showing)
@@ -112,7 +159,6 @@ public class AdsEndCardFlow
         return true;
     }
 
-    // Quảng cáo chính show lỗi (hoặc huỷ chuỗi): tắt màn đen, không gọi onFinished (ManagerAds tự chạy luồng cũ).
     public void Cancel()
     {
         StopTimeout();
@@ -133,7 +179,6 @@ public class AdsEndCardFlow
         FirebaseAnalytics.LogEvent(type == AdsEndCardType.Inter ? "SHOW_ENDCARD_INTER" : "SHOW_ENDCARD_REWARD");
     }
 
-    // Kết thúc chuỗi: endcard đóng hoặc timeout. Chỉ chạy một lần cho mỗi lần Arm.
     private void Finish(int id, string reason)
     {
         if (id != _sequenceId || !_showing)

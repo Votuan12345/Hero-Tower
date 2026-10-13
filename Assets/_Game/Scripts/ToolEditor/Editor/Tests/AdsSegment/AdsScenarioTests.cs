@@ -51,5 +51,13 @@ namespace HeroTower.Tests.AdsSegment
             Assert.IsFalse(AdsScenario.AllowsEndCard(AdsScenarioType.TapJoy, false, false), "ads_enabled=false");
             Assert.IsFalse(AdsScenario.AllowsEndCard(AdsScenarioType.TapJoy, true, true), "Remove Ads bought");
         }
+
+        [Test]
+        public void InterRewardedCooldownBonus_NormalUsesRemote_TapJoyZero()
+        {
+            Assert.AreEqual(20f, AdsScenario.InterRewardedCooldownBonus(AdsScenarioType.Normal, 20f));
+            Assert.AreEqual(0f, AdsScenario.InterRewardedCooldownBonus(AdsScenarioType.Normal, 0f));
+            Assert.AreEqual(0f, AdsScenario.InterRewardedCooldownBonus(AdsScenarioType.TapJoy, 20f), "TapJoy never gets the bonus");
+        }
     }
 }

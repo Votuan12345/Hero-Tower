@@ -20,7 +20,6 @@ public class RewardUI : MonoBehaviour
 
     private void Start()
     {
-        //currentMoney = DataManager.Instance.PlayerData.Money;
 
         coinCollector.OnRewardCollected += SetMoneyCollectedTxt;
         SetMoneyCollectedTxt(0);

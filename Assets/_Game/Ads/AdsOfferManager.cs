@@ -13,7 +13,6 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
     private bool _hasPendingRemoveAdsOffer;
     private bool _hasPendingVideoMeterOffer;
 
-    // Video Meter kịch bản TapJoy tính theo session (mở lại game thì reset).
     private int _interShownThisSession;
     private bool _hasShownVideoMeterThisSession;
 
@@ -28,7 +27,6 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
     private void OnEnable() => EventBus<RemoveAdsPurchasedEvent>.Subscribe(HandleRemoveAdsPurchased);
     private void OnDisable() => EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
 
-    // newCount = số inter đã show trong ngày (DataManager.RegisterInterstitialShownToday).
     public void NotifyInterstitialShownCount(int newCount)
     {
         _interShownThisSession++;
@@ -45,7 +43,6 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
             _hasPendingRemoveAdsOffer = true;
         }
 
-        // Video Meter: Normal tính theo ngày, TapJoy tính theo session.
         var scenario = AdsScenario.Current;
         if (scenario == AdsScenarioType.Normal)
         {

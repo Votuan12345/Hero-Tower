@@ -45,9 +45,6 @@ public sealed class WorldCounter : IDisposable
 
     private float Now => timeMode == TimeMode.Scaled ? Time.time : Time.unscaledTime;
 
-    // =================================================
-    // Start
-    // =================================================
     public UniTask Start(
         float startValue,
         float targetValue,
@@ -100,9 +97,6 @@ public sealed class WorldCounter : IDisposable
         return Start(startValue, targetValue, mode, unit, prefix, suffix, onTick, onCompleted);
     }
 
-    // =================================================
-    // Pause / Resume
-    // =================================================
     public void Pause()
     {
         if (!isRunning || isPaused)
@@ -121,9 +115,6 @@ public sealed class WorldCounter : IDisposable
         isPaused = false;
     }
 
-    // =================================================
-    // Core Loop
-    // =================================================
     private async UniTask Run(CancellationToken token)
     {
         UpdateText();
@@ -180,9 +171,6 @@ public sealed class WorldCounter : IDisposable
             : currentValue >= targetValue;
     }
 
-    // =================================================
-    // Text
-    // =================================================
     private void UpdateText()
     {
         if (text == null)
@@ -255,9 +243,6 @@ public sealed class WorldCounter : IDisposable
     }
 
 
-    // =================================================
-    // Stop / Dispose
-    // =================================================
     public void Stop()
     {
         if (cts != null)

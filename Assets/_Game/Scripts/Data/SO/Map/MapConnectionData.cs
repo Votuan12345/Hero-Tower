@@ -18,7 +18,6 @@ namespace HeroTower.Map
         [Tooltip("World-space waypoints từ fromId đến toId. Bake từ Editor Tool.")]
         public List<Vector3> waypoints = new();
 
-        /// <summary>Connection này có nối 2 node đó không (không phân biệt chiều).</summary>
         public bool Connects(string a, string b) =>
             (fromId == a && toId == b) || (fromId == b && toId == a);
 
@@ -34,7 +33,6 @@ namespace HeroTower.Map
             return result;
         }
 
-        /// <summary>Node còn lại của connection khi biết 1 đầu.</summary>
         public string GetOtherEnd(string knownId) =>
             knownId == fromId ? toId : fromId;
     }

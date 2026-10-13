@@ -24,11 +24,7 @@ public enum SaveCompressionMode { None, Auto, Always }
 /// </summary>
 public static class JsonDataHandler
 {
-    // ==========================
-    // Global Compression Config
-    // ==========================
 
-    /// <summary>Default compression mode used when no override is passed.</summary>
     public static SaveCompressionMode DefaultCompression = SaveCompressionMode.Auto;
 
     /// <summary>
@@ -38,9 +34,6 @@ public static class JsonDataHandler
     /// </summary>
     public static int CompressionThreshold = 8192;
 
-    // ==========================
-    // Global Pretty Print Config
-    // ==========================
 
     /// <summary>
     /// Controls JSON formatting.
@@ -58,9 +51,6 @@ public static class JsonDataHandler
     private const string PREFIX_COMPRESSED = "C|";
     private const string PREFIX_RAW        = "R|";
 
-    // ==========================
-    // Directory Helper
-    // ==========================
 
     private static void EnsureDirectory(string filePath)
     {
@@ -69,9 +59,6 @@ public static class JsonDataHandler
             Directory.CreateDirectory(dir);
     }
 
-    // ==========================
-    // Safe Write Helper
-    // ==========================
 
     /// <summary>
     /// Writes content to a .tmp file first, then replaces the target file atomically.
@@ -86,9 +73,6 @@ public static class JsonDataHandler
         File.Move(tempPath, filePath);
     }
 
-    // ==========================
-    // Plain JSON
-    // ==========================
 
     public static void SavePlain<T>(T data, string filePath)
     {
@@ -117,9 +101,6 @@ public static class JsonDataHandler
         }
     }
 
-    // ==========================
-    // Base64 + Checksum + optional Compression
-    // ==========================
 
     /// <summary>
     /// Save data as Base64 with optional checksum and compression.
@@ -156,7 +137,6 @@ public static class JsonDataHandler
                 finalBytes = rawBytes;
             }
 
-            // Safe-write: .tmp → replace original
             SafeWriteText(filePath, prefix + Convert.ToBase64String(finalBytes));
         }
         catch (Exception e)
@@ -178,7 +158,6 @@ public static class JsonDataHandler
         {
             string raw = File.ReadAllText(filePath);
 
-            // --- Detect compression via prefix ---
             byte[] bytes;
 
             if (raw.StartsWith(PREFIX_COMPRESSED))
@@ -198,7 +177,6 @@ public static class JsonDataHandler
 
             string combined = Encoding.UTF8.GetString(bytes);
 
-            // --- Checksum ---
             if (useChecksum)
             {
                 string[] parts = combined.Split('|', 2);
@@ -231,9 +209,6 @@ public static class JsonDataHandler
         }
     }
 
-    // ==========================
-    // Compression Logic
-    // ==========================
 
     /// <summary>
     /// Decide whether to compress based on mode (override or global) and data size.
@@ -268,9 +243,6 @@ public static class JsonDataHandler
         return output.ToArray();
     }
 
-    // ==========================
-    // SHA256 Checksum
-    // ==========================
 
     private static string ComputeChecksum(string input)
     {
@@ -279,9 +251,6 @@ public static class JsonDataHandler
         return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
     }
 
-    // ==========================
-    // Delete Data
-    // ==========================
 
     public static void DeleteData(string filePath)
     {

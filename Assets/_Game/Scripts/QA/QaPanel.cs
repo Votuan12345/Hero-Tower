@@ -89,7 +89,6 @@ public class QaPanel : PopupUI
         homeLevelInput.SetTextWithoutNotify((DataManager.Instance.PlayerData.CurrentLevelId + 1).ToString());
     }
 
-    // ─── Currency ────────────────────────────────────────────────────────────
     private void OnClickAddCurrency() => ApplyCurrencyDelta(1);
     private void OnClickSubtractCurrency() => ApplyCurrencyDelta(-1);
 
@@ -101,10 +100,8 @@ public class QaPanel : PopupUI
         QaToolController.AddCurrency(sign * Mathf.Abs(amount));
     }
 
-    // ─── Unlock ──────────────────────────────────────────────────────────────
     private void OnUnlockAllToggleChanged(bool isOn) => QaToolController.SetForceUnlockAll(isOn);
 
-    // ─── Level: Home (chỉ đổi lựa chọn, người dùng tự bấm Start để vào) ───────
     private void OnClickHomeGoToLevel()
     {
         if (TryParseLevelInput(homeLevelInput, out var levelId))
@@ -130,7 +127,6 @@ public class QaPanel : PopupUI
         });
     }
 
-    // ─── Level: Game (đang chơi, nhảy/skip ngay lập tức) ──────────────────────
     private void OnClickGameGoToLevel()
     {
         if (TryParseLevelInput(gameLevelInput, out var levelId))
@@ -140,7 +136,6 @@ public class QaPanel : PopupUI
     private void OnClickGameSkipLevel() => QaToolController.SkipLevel();
     private void OnClickGameRestartLevel() => QaToolController.RestartLevel();
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
     private static bool TryParseLevelInput(TMP_InputField input, out int levelId)
     {
         levelId = 0;

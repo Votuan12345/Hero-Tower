@@ -31,7 +31,6 @@ namespace HeroTower.Level
         [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true)]
         [SerializeField] private List<ItemUnlockEntry> entries = new();
 
-        // ─── Cache ───────────────────────────────────────────────────────────────
         private Dictionary<string, ItemUnlockEntry> _map;
         private List<ItemUnlockEntry> _progressList;
 
@@ -39,7 +38,6 @@ namespace HeroTower.Level
 
         public void Build()
         {
-            // Build lookup map
             _map = new Dictionary<string, ItemUnlockEntry>();
             foreach (var entry in entries)
             {
@@ -63,7 +61,6 @@ namespace HeroTower.Level
             _progressList.Sort((a, b) => a.unlockAtLevel.CompareTo(b.unlockAtLevel));
         }
 
-        // ─── API: Lookup ──────────────────────────────────────────────────────────
         public int GetUnlockLevel(string itemId)
         {
             if (_map == null) Build();
@@ -86,7 +83,6 @@ namespace HeroTower.Level
                 if (e.ShowProgress) yield return e;
         }
 
-        // ─── API: Progress UI ─────────────────────────────────────────────────────
         
         public ItemUnlockEntry GetCurrentProgressItem(int currentLevel)
         {

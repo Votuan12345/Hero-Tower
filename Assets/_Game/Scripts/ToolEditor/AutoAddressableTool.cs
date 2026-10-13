@@ -88,16 +88,12 @@ public class AutoAddressableTool : EditorWindow
     }
 
 
-    // -------------------------
-    // GROUP SELECTION UI
-    // -------------------------
     private void DrawGroupSelectionSection()
     {
         GUILayout.Label("1. Select Target Group", EditorStyles.boldLabel);
 
         int groupCount = _cachedGroups.Count;
 
-        // SAFE SELECTED INDEX
         if (groupCount == 0)
         {
             selectedGroupIndex = 0;
@@ -112,7 +108,6 @@ public class AutoAddressableTool : EditorWindow
 
         GUILayout.Space(5);
 
-        // CREATE GROUP UI
         GUILayout.BeginHorizontal();
         newGroupName = EditorGUILayout.TextField("New Group Name:", newGroupName);
 
@@ -134,7 +129,6 @@ public class AutoAddressableTool : EditorWindow
         }
         GUILayout.EndHorizontal();
 
-        // DELETE GROUP UI
         if (GUILayout.Button("Delete Selected Group (if empty)", GUILayout.Height(24)))
         {
             groupCount = _cachedGroups.Count;
@@ -176,9 +170,6 @@ public class AutoAddressableTool : EditorWindow
         Repaint();
     }
 
-    // -------------------------
-    // ADDRESS MODE
-    // -------------------------
     private void DrawAddressModeSection()
     {
         GUILayout.Label("2. Address Generation", EditorStyles.boldLabel);
@@ -193,9 +184,6 @@ public class AutoAddressableTool : EditorWindow
         );
     }
 
-    // -------------------------
-    // PREVIEW SELECTED ASSETS
-    // -------------------------
     private void DrawSelectedAssetsPreview()
     {
         GUILayout.Label("3. Selected Assets", EditorStyles.boldLabel);
@@ -223,9 +211,6 @@ public class AutoAddressableTool : EditorWindow
     }
 
 
-    // -------------------------
-    // APPLY BUTTON
-    // -------------------------
     private void DrawApplyButton()
     {
         bool hasSelection = Selection.objects.Length > 0;
@@ -247,9 +232,6 @@ public class AutoAddressableTool : EditorWindow
     }
 
 
-    // -------------------------
-    // DUPLICATE CHECK UI
-    // -------------------------
     private void DrawDuplicateCheckSection()
     {
         GUILayout.Label("Diagnostics", EditorStyles.boldLabel);
@@ -261,9 +243,6 @@ public class AutoAddressableTool : EditorWindow
     }
 
 
-    // -------------------------
-    // APPLY LOGIC
-    // -------------------------
     private void ProcessSelectedAssets()
     {
         if (_cachedGroups.Count == 0) return;
@@ -417,9 +396,6 @@ public class AutoAddressableTool : EditorWindow
     }
 
 
-    // -------------------------
-    // DUPLICATE CHECK LOGIC
-    // -------------------------
     /// <summary>
     /// Read-only scan across every group/entry in the project. Never mutates
     /// Address, Group, or Entry data — purely reports what it finds. Independent

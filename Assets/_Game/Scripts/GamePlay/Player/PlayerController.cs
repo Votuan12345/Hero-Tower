@@ -140,11 +140,9 @@ namespace HeroTower.Player
         private bool _rangeAttackHoldActive;
         private UnityEngine.Camera _mainCamera;
 
-        // Weapon
         public WeaponType CurrentWeapon => CurrentWeaponData?.weaponType ?? WeaponType.Unarmed;
         private bool _lastAttackWasA = false;
 
-        // CancellationToken cho combat sequence
         private CancellationTokenSource _interactionCts;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
@@ -296,7 +294,6 @@ namespace HeroTower.Player
         {
             if (!_inputEnabled || finger.IsOverGui || _lockedForTimeUp) return;
 
-            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
@@ -314,7 +311,6 @@ namespace HeroTower.Player
                 return;
             }
 
-            // Normal mode
             var normalNode = GetNodeAtScreenPos(finger.ScreenPosition);
             if (normalNode == null) return;
             if (normalNode == CurrentNode && !CanRetapCurrentNode(normalNode)) return;
@@ -331,7 +327,6 @@ namespace HeroTower.Player
         {
             if (!_inputEnabled || finger.IsOverGui || _lockedForTimeUp) return;
 
-            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 if (!StateMachine.IsState<PlayerIdleState>()) return;
@@ -342,7 +337,6 @@ namespace HeroTower.Player
                 return;
             }
 
-            // Normal mode
             if (!StateMachine.IsState<PlayerIdleState>()) return;
             if (_hoveredNode == null) return;
             var hoveredNode = _hoveredNode;
@@ -379,7 +373,6 @@ namespace HeroTower.Player
             ConfirmTapAndClearHover(hoveredNode);
             GameManager.Instance?.ShowBackupAdsInter(hoveredNode);
 
-            // Trap + Bow
             if (_interactionHandler.TryBuildBowTrapApproach(path, out var approachPath, out var trap, out var trapNode))
             {
                 if (approachPath.Count > 1)
@@ -404,7 +397,6 @@ namespace HeroTower.Player
                 return;
             }
 
-            // Normal Movement
             MovementModule?.StartNormalTapMovement(path);
         }
 
@@ -412,7 +404,6 @@ namespace HeroTower.Player
         {
             if (!_inputEnabled || _lockedForTimeUp) return;
 
-            // Divine Sword mode
             if (IsDivineSwordMode)
             {
                 BoosterManager.Instance.OnDivineSwordHoverEnd();
@@ -420,12 +411,10 @@ namespace HeroTower.Player
                 return;
             }
 
-            // Normal mode
             ClearHover();
         }
         #endregion
 
-        // Movement
         #region Movement
         public void FaceTarget(Vector3 targetPosition)
         {
@@ -490,7 +479,6 @@ namespace HeroTower.Player
         }
         #endregion
 
-        // Private API
         #region Private API
         private void SetStartPower(int startPower)
         {
@@ -530,7 +518,6 @@ namespace HeroTower.Player
         }
         #endregion
 
-        // Public API
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
         public bool IsLockedForTimeUp => _lockedForTimeUp;
@@ -1080,7 +1067,6 @@ namespace HeroTower.Player
             appearanceController?.SetWeapon(CurrentWeaponData);
             spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
 
-            // Swap VFX
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
         }
 
@@ -1098,7 +1084,6 @@ namespace HeroTower.Player
         }
         #endregion
 
-        // Helpers
 
         private MapNode GetNodeAtScreenPos(Vector2 screenPos)
         {

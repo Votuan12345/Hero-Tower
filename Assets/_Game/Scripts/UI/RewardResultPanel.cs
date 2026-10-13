@@ -26,7 +26,6 @@ namespace HeroTower.UI
         [Header("Interaction")]
         [SerializeField] private Button tapAnywhereButton; 
 
-        // ─────────────────────────────────────────────────
         public async UniTask ShowAndWaitAsync(TreasurePrize prize, int delayMs, CancellationToken ct)
         {
             await UniTask.Delay(delayMs, ignoreTimeScale: true, cancellationToken: ct);
@@ -42,7 +41,6 @@ namespace HeroTower.UI
                 prizeText.SetText(ZString.Concat("+", prize.coinAmount));
             }
 
-            // show
             panel.SetActive(true);
             content.localScale = Vector3.zero;
             fireworks?.Play();
@@ -53,7 +51,6 @@ namespace HeroTower.UI
                 .SetUpdate(true)
                 .WithCancellation(ct);
 
-            // wait for tap
             var tcs = new UniTaskCompletionSource();
             tapAnywhereButton.onClick.RemoveAllListeners();
             tapAnywhereButton.onClick.AddListener(() => tcs.TrySetResult());

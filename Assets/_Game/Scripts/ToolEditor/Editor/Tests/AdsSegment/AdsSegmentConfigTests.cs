@@ -15,8 +15,8 @@ namespace HeroTower.Tests.AdsSegment
             Assert.IsTrue(c.AdsEnabled);
             Assert.IsTrue(c.InterstitialEnabled);
             Assert.IsTrue(c.RewardedEnabled);
-            Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(120, c.InterstitialIntervalSec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultStartDelaySec, c.StartDelaySec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
             Assert.IsFalse(c.BackupInterEnabled);
         }
 
@@ -66,12 +66,12 @@ namespace HeroTower.Tests.AdsSegment
         public void Parse_InvalidNumbers_UseDefault()
         {
             var c = ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "-5", ["ads_interstitial_interval_sec"] = "0" });
-            Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(120, c.InterstitialIntervalSec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultStartDelaySec, c.StartDelaySec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
 
             c = ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "abc", ["ads_interstitial_interval_sec"] = "1.5" });
-            Assert.AreEqual(90, c.StartDelaySec);
-            Assert.AreEqual(120, c.InterstitialIntervalSec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultStartDelaySec, c.StartDelaySec);
+            Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
 
             Assert.AreEqual(0, ParseFrom(new Dictionary<string, string> { ["ads_start_delay_sec"] = "0" }).StartDelaySec);
         }
@@ -126,8 +126,8 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(true, d["ads_enabled"]);
             Assert.AreEqual(true, d["ads_interstitial_enabled"]);
             Assert.AreEqual(true, d["ads_rewarded_enabled"]);
-            Assert.AreEqual(90L, d["ads_start_delay_sec"]);
-            Assert.AreEqual(120L, d["ads_interstitial_interval_sec"]);
+            Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
+            Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
         }
     }
 }

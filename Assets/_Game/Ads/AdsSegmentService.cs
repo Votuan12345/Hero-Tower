@@ -40,7 +40,6 @@ public static class AdsSegmentService
     private static bool _qaConfigLoaded;
 #endif
 
-    // Effective config (QA build: the QA override wins over Remote Config).
     public static AdsSegmentConfig Current
     {
         get
@@ -54,7 +53,6 @@ public static class AdsSegmentService
         }
     }
 
-    // Last config from Remote Config (saved for second-0 use).
     private static AdsSegmentConfig RemoteCurrent =>
         _current ??= AdsSegmentConfig.FromJson(PlayerPrefs.GetString(ConfigPrefsKey, null));
 
@@ -125,8 +123,6 @@ public static class AdsSegmentService
     {
         bool refetch = HandleConversionData(json, out bool payloadValid);
 
-        // [LevelSet] Level set locks here from the campaign (no RC); the refetch below is for ads config only.
-        // A malformed payload is a failure (stay unresolved), not organic.
         if (payloadValid)
             LevelSetService.NotifyAttributionSuccess(SavedCampaign);
         else
@@ -136,7 +132,6 @@ public static class AdsSegmentService
             RefetchAsync();
     }
 
-    // Returns true when a refetch should start now.
     private static bool HandleConversionData(string json, out bool payloadValid)
     {
         payloadValid = false;
@@ -208,8 +203,6 @@ public static class AdsSegmentService
         return true;
     }
 
-    // Firebase Analytics drops user property values longer than 36 chars. The prefix keeps "TJ" for the RC condition
-    // (LevelSetSelector.IsTapJoyCampaign checks this same value).
     public static string ToUserPropertyValue(string campaign)
     {
         if (string.IsNullOrWhiteSpace(campaign))
@@ -252,7 +245,6 @@ public static class AdsSegmentService
     }
 
 #if QA_SEGMENT
-    // QA build override (QaSegmentOverlay). Saved in its own key; Remote Config keeps updating the real config underneath.
     public static AdsSegmentConfig QaConfig
     {
         get
@@ -286,7 +278,6 @@ public static class AdsSegmentService
 #endif
 
 #if UNITY_EDITOR
-    // Editor-only test hooks (Tools/Ads Segment Debug). Override is not saved to PlayerPrefs.
     public static void EditorOverrideConfig(AdsSegmentConfig config)
     {
         _current = config ?? AdsSegmentConfig.CreateDefault();
@@ -342,7 +333,7 @@ public static class AdsSegmentService
         PlayerPrefs.Save();
 #if QA_SEGMENT
         if (QaConfig != null)
-            return; // QA override still wins, nothing changed for listeners
+            return; 
 #endif
         ConfigChanged?.Invoke();
     }

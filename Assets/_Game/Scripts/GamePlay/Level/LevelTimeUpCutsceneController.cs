@@ -80,7 +80,6 @@ namespace HeroTower.Level
                 _player.PlayIdleVisualOnly();
         }
 
-        // ─── Normal ──────────────────────────────────────────────────────────
         private async UniTask PlayNormalAsync(LevelConfigSO config, CancellationToken token)
         {
             var chestNode = FindNodeWithEntity<EndRoomEntity>(out var chest);
@@ -124,7 +123,6 @@ namespace HeroTower.Level
             return timeUpAmbushDatabase.GetTier1Enemy(config.enemyTheme);
         }
 
-        // ─── Boss ────────────────────────────────────────────────────────────
         private async UniTask PlayBossAsync(CancellationToken token)
         {
             var bossNode = FindNodeWithEntity<BossEntity>(out var boss);
@@ -181,7 +179,6 @@ namespace HeroTower.Level
             }
         }
 
-        // ─── Save The Princess ───────────────────────────────────────────────
         private async UniTask PlaySaveThePrincessAsync(CancellationToken token)
         {
             var node = FindNodeWithBossAndPrincess(out var boss, out var princess);
@@ -240,7 +237,6 @@ namespace HeroTower.Level
             return maxDelay;
         }
 
-        // ─── Helpers ─────────────────────────────────────────────────────
         private static MapNode FindNodeWithEntity<T>(out T entity) where T : class
         {
             entity = null;

@@ -28,7 +28,6 @@ public static class MoneyFormatter
             unitIndex++;
         }
 
-        // Auto-detect format based on decimal value
         if (format == "auto")
         {
             format = (money % 1 == 0) ? "0" : "0.0";

@@ -45,7 +45,6 @@ namespace HeroTower.UI
         private bool _isInit;
         private int _startCoinValue;
 
-        // ─────────────────────────────────────────────────
         private void Start()
         {
             continueButton.onClick.AddListener(OnClickContinue);
@@ -112,7 +111,6 @@ namespace HeroTower.UI
             Time.timeScale = 1;
         }
 
-        // ─────────────────────────────────────────────────
         private void OnSlotTapped(TreasureSlot slot)
         {
             if (_isRevealing || slot.IsRevealed || !_canClick) return;
@@ -262,7 +260,6 @@ namespace HeroTower.UI
                 .SetTarget(interactionDimGroup);
         }
 
-        // ─────────────────────────────────────────────────
         private void GrantPrize(TreasurePrize prize)
         {
             if (prize.IsBooster)
@@ -331,7 +328,6 @@ namespace HeroTower.UI
             return DataManager.Instance?.UseKeyCollected(1) == true;
         }
 
-        // ─────────────────────────────────────────────────
         private void StopAll()
         {
             if (_cts == null) return;

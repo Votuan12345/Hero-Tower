@@ -182,7 +182,6 @@ public class PlayerData
         currency = Mathf.Max(0, amount);
     }
 
-    // ─── Booster Inventory ───────────────────────────────────────────────────
     public int GetBoosterCount(string boosterId)
     {
         var entry = boosterInventory.Find(e => e.boosterId == boosterId);
@@ -231,7 +230,6 @@ public class PlayerData
         return true;
     }
 
-    // ─── Ads Offer (Remove Ads / Video Meter) ───────────────────────────────
     private const int VideoMeterAdsPerBatch = 3;
     private const int VideoMeterMinutesPerBatch = 3;
     private const int VideoMeterMaxMinutes = 12;
@@ -272,7 +270,6 @@ public class PlayerData
         hasShownVideoMeterOfferToday = true;
     }
 
-    // ─── Rate Popup ──────────────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)
     {
         lastRatePopupShownLevel = level;

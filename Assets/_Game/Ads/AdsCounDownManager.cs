@@ -22,7 +22,6 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     private bool _isRewardedShowing;
     private float _rewardedCooldownBonusPending;
 
-    // Cooldown hiện tại (để áp lại khi Remote Config về giữa session).
     private bool _cooldownIsFirst;
     private float _cooldownTotal;
 
@@ -93,7 +92,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         if (!canShowAds) return;
         if (ManagerAds.ins == null) return;
         if (ManagerAds.ins.isMarketing) return;
-        // Remove Ads / Video Meter: ShowInterside không hiện, nên không đếm và không reset cooldown.
+
         if (DataManager.Instance?.IsAdsRemoved == true) return;
 
         if (ManagerAds.ins.CanShowInter())
@@ -260,7 +259,6 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     {
         _isRewardedShowing = true;
 
-        // Dừng countdown hiện tại.
         Stop();
     }
 
@@ -274,7 +272,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
             if (ManagerAds.ins != null)
             {
-                _remainingTime += ManagerAds.ins.InterRewardedCooldownBonus;
+                _remainingTime += AdsScenario.InterRewardedCooldownBonus(AdsScenario.Current, ManagerAds.ins.InterRewardedCooldownBonus);
             }
         }
 
@@ -354,8 +352,6 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
             : AdsSegmentService.Current.InterstitialIntervalSec;
     }
 
-    // Lần cài đầu cooldown chạy bằng default trước khi Remote Config về.
-    // Config mới → giữ thời gian đã trôi, tính lại phần còn lại theo giá trị mới (vd ads_start_delay_sec = 0).
     private void HandleAdsConfigChanged()
     {
         if (canShowAds || !_isStarted)

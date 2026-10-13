@@ -32,7 +32,6 @@ public class ItemUnlockProgressUI : MonoBehaviour
     private Vector3 _initialIconScale;
     private bool _isUnlockedItems;
 
-    // ─── Public API ──────────────────────────────────────────────────────────
     public void Prepare(int currentLevel, ItemUnlockDatabaseSO database)
     {
         CacheInitialIconScale();
@@ -93,7 +92,6 @@ public class ItemUnlockProgressUI : MonoBehaviour
             await AnimateToProgress(_targetProgress, token);
     }
 
-    // ─── Internal ────────────────────────────────────────────────────────────
 
     private async UniTask AnimateToProgress(float targetProgress, CancellationToken token)
     {
@@ -129,7 +127,6 @@ public class ItemUnlockProgressUI : MonoBehaviour
 
     private async UniTask AnimateToUnlocked(CancellationToken token)
     {
-        // Animate fill lên 100%
         await progressBar
             .DOFillAmount(0f, animDuration)
             .SetEase(Ease.OutCubic)
@@ -146,7 +143,6 @@ public class ItemUnlockProgressUI : MonoBehaviour
         progressText.SetText("UNLOCKED!");
         SetParticleActive(magicStar, true);
 
-        // Pulse icon
         itemIcon.transform.DOKill();
         await itemIcon.transform
             .DOPunchScale(Vector3.one * 0.4f, 0.3f, vibrato: 6)

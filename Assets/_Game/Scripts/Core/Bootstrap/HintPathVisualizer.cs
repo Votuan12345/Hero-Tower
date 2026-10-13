@@ -28,7 +28,6 @@ namespace HeroTower.Map
         private readonly List<PathSegment> _segments = new();
         private bool _isPlaying;
 
-        // ─── Public API ──────────────────────────────────────────────────────────
 
         public void Setup(
             float arrowSpacing, int minArrows, int maxArrows,
@@ -76,7 +75,6 @@ namespace HeroTower.Map
             _segments.Clear();
         }
 
-        // ─── Update ──────────────────────────────────────────────────────────────
 
         private void Update()
         {
@@ -101,7 +99,6 @@ namespace HeroTower.Map
                 }
             }
         }
-        // ─── Spawn ───────────────────────────────────────────────────────────────
 
         private void SpawnArrows(PathSegment segment, int count)
         {
@@ -125,7 +122,6 @@ namespace HeroTower.Map
             }
         }
 
-        // ─── Path Sampling ───────────────────────────────────────────────────────
 
         private static void BuildCumulativeLengths(PathSegment segment)
         {

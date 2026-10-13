@@ -33,7 +33,6 @@ namespace HeroTower.Player
             }
         }
 
-        // ─── Tap Confirmed (OnFingerTap — xác nhận di chuyển) ───────────────────
         
         public void ShowTapConfirmEffect(MapNode node)
         {

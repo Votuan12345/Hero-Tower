@@ -23,7 +23,6 @@ public class MultiplierSliderUI : MonoBehaviour
         private float _sliderT;
         private int _currentSlotIndex = -1;
 
-        // ─────────────────────────────────────────
         public void Play()
         {
             if (slots == null || slots.Length == 0 || indicator == null)
@@ -66,7 +65,6 @@ public class MultiplierSliderUI : MonoBehaviour
             _tween = null;
         }
 
-        // ─────────────────────────────────────────
         private void UpdateIndicatorPosition()
         {
             if (slots == null || slots.Length < 2 || indicator == null)
@@ -113,7 +111,6 @@ public class MultiplierSliderUI : MonoBehaviour
             }
         }
 
-        // ─────────────────────────────────────────
         private void OnDisable() => Stop();
         private void OnDestroy() => Stop();
         

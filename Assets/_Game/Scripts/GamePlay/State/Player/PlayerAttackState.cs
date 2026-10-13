@@ -67,7 +67,6 @@ namespace HeroTower.Player
             ExecuteAsync(player.InteractionToken).Forget();
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
         private async UniTaskVoid ExecuteAsync(CancellationToken ct)
         {
             try
@@ -76,7 +75,6 @@ namespace HeroTower.Player
                 enemies.AddRange(_targetNode.Entities.OfType<EnemyEntity>());
                 bool isBoss = enemies.Count == 1 && enemies[0] is BossEntity;
 
-                // ── Boss Roar ─────────────────────────────────────────────────────
                 foreach (var e in enemies)
                 {
                     e.FaceTarget(player.transform.position);
@@ -173,7 +171,6 @@ namespace HeroTower.Player
             sm.ChangeState(sm.IdleState);
         }
 
-        // ─────────────────────────────────────────────────────────────────────────
         private void ApplyPower(bool isVFX = true, bool isSFX = true)
         {
             if (_powerApplied)

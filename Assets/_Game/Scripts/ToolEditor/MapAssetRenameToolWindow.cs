@@ -111,7 +111,6 @@ namespace HeroTower.Editor
                 return;
             }
 
-            // mới
             var graphMatches = FindAssets<MapGraphSO>("t:MapGraphSO",
                 g => g.MapPrefabEditor != null && g.MapPrefabEditor.gameObject == entry.prefab
                      && HasCleanTrailingNumber(g.name));
@@ -263,7 +262,7 @@ namespace HeroTower.Editor
         private static void RenameOne(Object asset, string newName, ref int renamedCount, ref int failedCount)
         {
             if (asset == null) return;
-            if (asset.name == newName) return; // already correct, skip silently
+            if (asset.name == newName) return;
 
             var path = AssetDatabase.GetAssetPath(asset);
             var error = AssetDatabase.RenameAsset(path, newName);

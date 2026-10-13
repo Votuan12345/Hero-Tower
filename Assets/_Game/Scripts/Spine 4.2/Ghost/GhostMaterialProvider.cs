@@ -3,31 +3,10 @@ using UnityEngine;
 
 namespace GhostTrail
 {
-    /// <summary>
-    /// Caches materials used by Ghosts, maintaining a one-to-one mapping between each original
-    /// character material and its corresponding ghost material.
-    ///
-    /// ==== WHY CACHE WITH A Dictionary INSTEAD OF `new Material(...)` EVERY SPAWN ====
-    /// A Spine character typically uses only one or two materials (depending on atlas pages or
-    /// blend modes), and that set does NOT change between dashes. Therefore, throughout the entire
-    /// lifetime of the game, only that many ghost materials are ever needed. Each one is created
-    /// exactly ONCE and then reused forever, resulting in zero allocations during gameplay after
-    /// the initial warm-up (the first dash).
-    ///
-    /// Per-instance alpha is NOT written directly to the Material (doing so would break the SRP
-    /// Batcher / GPU instancing because every ghost would require its own Material instance).
-    /// Instead, alpha is applied through a MaterialPropertyBlock in GhostRenderer, allowing
-    /// multiple Ghosts to share the SAME Material instance while still rendering with different
-    /// alpha values.
-    /// </summary>
     public static class GhostMaterialProvider
     {
         private static readonly Dictionary<Material, Material> Cache = new Dictionary<Material, Material>();
 
-        /// <summary>
-        /// Returns (or creates if necessary) the ghost material corresponding to an original
-        /// character material.
-        /// </summary>
         /// <param name="sourceMaterial">The original material currently used by the character.</param>
         /// <param name="ghostShader">
         /// Custom shader used by the ghost (e.g. "Spine/Special/SkeletonGhost" included in the
@@ -58,10 +37,6 @@ namespace GhostTrail
             return ghostMaterial;
         }
 
-        /// <summary>
-        /// Releases all cached materials. Call this when unloading a scene or completely switching
-        /// to a different character.
-        /// </summary>
         public static void ClearCache()
         {
             foreach (Material material in Cache.Values)

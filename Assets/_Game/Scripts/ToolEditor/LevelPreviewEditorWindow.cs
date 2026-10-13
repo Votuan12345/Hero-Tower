@@ -13,13 +13,11 @@ namespace HeroTower.Editor
 {
     public class LevelPreviewEditorWindow : EditorWindow
     {
-        // ─── Constants ───────────────────────────────────────────────────────────
 
         private const float LabelOffset = 0.3f;
         private const float HandleSize = 0.12f;
         private const string PreviewRootName = "__HT_LEVEL_ENTITY_PREVIEW__";
 
-        // ─── State ───────────────────────────────────────────────────────────────
 
         private float _minScaleCollider = 3f;
         private LevelConfigSO _config;
@@ -37,17 +35,14 @@ namespace HeroTower.Editor
         private int _previewConfigHash;
         private bool _showExplosionRadius = true;
 
-        // ─── Colors ──────────────────────────────────────────────────────────────
 
         private static readonly Color ColorHandle = new(0.2f, 1f, 0.4f, 1f);
 
-        // ─── Open Window ─────────────────────────────────────────────────────────
 
         [MenuItem("HeroTower/Level Preview Editor")]
         public static void ShowWindow() =>
             GetWindow<LevelPreviewEditorWindow>("Level Preview");
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void OnEnable() => SceneView.duringSceneGui += OnSceneGUI;
         private void OnDisable()
@@ -56,7 +51,6 @@ namespace HeroTower.Editor
             ClearPrefabPreview();
         }
 
-        // ─── Inspector GUI ───────────────────────────────────────────────────────
 
         private void OnGUI()
         {
@@ -110,7 +104,6 @@ namespace HeroTower.Editor
         {
             EditorGUILayout.LabelField("Display Options", EditorStyles.boldLabel);
 
-            // Toggle buttons
             EditorGUILayout.BeginHorizontal();
             var newPower = GUILayout.Toggle(_showPowerLabels, "Power", "Button");
             var newHandles = GUILayout.Toggle(_showOffsetHandles, "Handles", "Button");
@@ -304,7 +297,6 @@ namespace HeroTower.Editor
             EditorGUILayout.EndVertical();
         }
 
-        // ─── Scene View GUI ──────────────────────────────────────────────────────
 
         private void DrawPreviewFollowButtons()
         {
@@ -355,11 +347,9 @@ namespace HeroTower.Editor
 
                 var nodePos = node.transform.position;
 
-                // ── Stop offset ring (edit-time, tính từ SO data) ────────────────
                 if (_showStopOffset)
                     DrawStopOffsetRingEditTime(cfg, node, nodePos);
 
-                // ── Entity power + handles ───────────────────────────────────────
                 for (int i = 0; i < cfg.entities.Count; i++)
                 {
                     var entry = cfg.entities[i];
@@ -405,14 +395,12 @@ namespace HeroTower.Editor
 
             if (baseOffset <= 0f) return;
 
-            // Đọc clusterStep từ MapNode (public property vừa expose)
             float clusterStep = node != null ? node.ClusterStep : 0.15f;
             float clusterBonus = Mathf.Max(0, cfg.entities.Count - 1) * clusterStep;
             float totalRadius = baseOffset + clusterBonus;
 
             Vector3 ringCenter = nodePos + Vector3.up * _stopOffsetRingOffsetY;
 
-            // Vòng tròn vàng chính
             Handles.color = new Color(1f, 0.85f, 0f, 0.7f);
             Handles.DrawWireDisc(ringCenter, Vector3.forward, totalRadius);
 
@@ -423,7 +411,6 @@ namespace HeroTower.Editor
                 Handles.DrawWireDisc(ringCenter, Vector3.forward, baseOffset);
             }
 
-            // 4 điểm cardinal
             float dotR = Mathf.Max(0.03f, totalRadius * 0.08f);
             Handles.color = new Color(1f, 0.85f, 0f, 0.45f);
             Handles.DrawSolidDisc(ringCenter + Vector3.up * totalRadius, Vector3.forward, dotR);
@@ -431,7 +418,6 @@ namespace HeroTower.Editor
             Handles.DrawSolidDisc(ringCenter + Vector3.right * totalRadius, Vector3.forward, dotR);
             Handles.DrawSolidDisc(ringCenter + Vector3.left * totalRadius, Vector3.forward, dotR);
 
-            // Label
             Handles.Label(
                 ringCenter + Vector3.right * totalRadius + Vector3.up * (dotR * 2.5f),
                 clusterBonus > 0.001f
@@ -441,7 +427,6 @@ namespace HeroTower.Editor
                 { normal = { textColor = new Color(1f, 0.9f, 0.3f) } });
         }
 
-        // ─── Other Draw Helpers ───────────────────────────────────────────────────
 
         private void DrawPowerLabel(EntityEntry entry, Vector3 spawnPos)
         {
@@ -498,7 +483,6 @@ namespace HeroTower.Editor
             Handles.color = Color.white;
         }
 
-        // ─── Helpers ─────────────────────────────────────────────────────────────
 
         private Dictionary<string, MapNode> BuildNodeLookup()
         {

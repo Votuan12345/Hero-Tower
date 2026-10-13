@@ -69,7 +69,6 @@ namespace HeroTower.UI
             LogEvent("rate_show");
         }
 
-        // ─── Stars ───────────────────────────────────────────────────────────────
 
         private void OnClickStar(int stars)
         {
@@ -147,7 +146,6 @@ namespace HeroTower.UI
             laterButton.gameObject.SetActive(!canRate);
         }
 
-        // ─── Buttons ─────────────────────────────────────────────────────────────
 
         private void OnClickRate()
         {

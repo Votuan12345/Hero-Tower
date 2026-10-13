@@ -94,11 +94,11 @@ namespace HeroTower.Player
         }
 
         private static List<RewardRoomRewardEntry> BuildVisibleRewards(
-            IReadOnlyList<RewardRoomRewardEntry> rewards, bool skipKeyView, out int precomputedKeyAmount) // NEW signature
+            IReadOnlyList<RewardRoomRewardEntry> rewards, bool skipKeyView, out int precomputedKeyAmount)
         {
             var result = new List<RewardRoomRewardEntry>();
             var mergedCoinValue = 0;
-            precomputedKeyAmount = 0; // NEW
+            precomputedKeyAmount = 0;
 
             foreach (var reward in rewards)
             {
@@ -110,7 +110,7 @@ namespace HeroTower.Player
                     continue;
                 }
 
-                if (reward.rewardType == RewardRoomRewardType.Key && skipKeyView) // NEW
+                if (reward.rewardType == RewardRoomRewardType.Key && skipKeyView)
                 {
                     precomputedKeyAmount += Mathf.Max(0, reward.value);
                     continue;

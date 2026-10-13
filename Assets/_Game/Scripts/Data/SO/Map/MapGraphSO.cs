@@ -90,7 +90,6 @@ namespace HeroTower.Map
         }
 #endif
 
-        // ─── Node Queries ────────────────────────────────────────────────────────
 
         public MapNodeData GetNodeData(string id) =>
             nodes.FirstOrDefault(n => n.id == id);
@@ -98,7 +97,6 @@ namespace HeroTower.Map
         public bool HasNode(string id) =>
             nodes.Any(n => n.id == id);
 
-        // ─── Connection Queries ──────────────────────────────────────────────────
 
         public bool HasConnection(string fromId, string toId) =>
             GetNodeData(fromId)?.neighborIds.Contains(toId) ?? false;
@@ -112,7 +110,6 @@ namespace HeroTower.Map
             return conn?.GetWaypointsFrom(fromId) ?? new List<Vector3>();
         }
 
-        // ─── Node Mutations (Editor Only) ────────────────────────────────────────
         
         public void AddOrUpdateNode(string id, Vector3 localPos)
         {
@@ -132,7 +129,6 @@ namespace HeroTower.Map
             connections.RemoveAll(c => c.fromId == id || c.toId == id);
         }
 
-        // ─── Connection Mutations (Editor Only) ──────────────────────────────────
         
         public void AddConnection(string fromId, string toId)
         {
@@ -142,7 +138,6 @@ namespace HeroTower.Map
             var to   = GetNodeData(toId);
             if (from == null || to == null) return;
 
-            // Update topology
             if (!from.neighborIds.Contains(toId)) from.neighborIds.Add(toId);
             if (!to.neighborIds.Contains(fromId)) to.neighborIds.Add(fromId);
             

@@ -53,7 +53,6 @@ namespace HeroTower.Entities
                 return Power;
             }
         }
-        // ─── Init ────────────────────────────────────────────────────────────────
         public override void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0, float stopOffsetOverride = -1f)
         {
             base.Initialize(data, node, overridePower, order, stopOffsetOverride);
@@ -91,7 +90,6 @@ namespace HeroTower.Entities
                 _worldTargetVfxInstance.SetActive(false);
         }
 
-        // ─── Detection (static, called from PlayerMovementController tren moi lan Player den node) ─
         public static List<RangeEnemyEntity> ResolveAttackersOnArrival(MapNode playerNode)
         {
             List<RangeEnemyEntity> attackers = null;
@@ -194,7 +192,6 @@ namespace HeroTower.Entities
             return int.MaxValue;
         }
 
-        // ─── Attack ──────────────────────────────────────────────────────────────
         /// <param name="groundPosition">Vi tri chan target - dung cho FaceTarget va WorldTargetVFX.</param>
         /// <param name="aimPosition">Diem ngam/diem projectile bay toi (center cua target).</param>
         public async UniTask PlayRangeAttackAsync(
@@ -290,7 +287,6 @@ namespace HeroTower.Entities
             if (moveArrow != null) moveArrow.gameObject.SetActive(show);
         }
 
-        // ─── World Target VFX (caster) mode ─────────────────────────────────────
         private async UniTask PlayCastAttackAsync(
             Vector3 targetPosition,
             Func<CancellationToken, UniTask> onArrived,
@@ -312,7 +308,6 @@ namespace HeroTower.Entities
                 animator.PlayIdle();
         }
 
-        // NEW
         private async UniTask PlayCastProjectileAttackAsync(
             Vector3 targetPosition,
             Func<CancellationToken, UniTask> onArrived,
