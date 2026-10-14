@@ -12,6 +12,7 @@ public class DataManager : Singleton<DataManager>
 {
     // ─── File paths ──────────────────────────────────────────────────────────
     private string _playerFilePath;
+    private string _relicFilePath;
 
     // ─── Config SOs ──────────────────────────────────────────────────────────
     [Header("Config")] 
@@ -20,6 +21,7 @@ public class DataManager : Singleton<DataManager>
     
     // ─── Runtime Data ────────────────────────────────────────────────────────
     public PlayerData PlayerData { get; private set; }
+    public RelicSaveData RelicData { get; private set; }
     public ItemUnlockDatabaseSO ItemUnlockDatabase => itemUnlockDatabase;
     public BoosterDatabaseSO BoosterDatabase => boosterDatabase;
     
@@ -32,12 +34,14 @@ public class DataManager : Singleton<DataManager>
         DontDestroyOnLoad(gameObject);
 
         _playerFilePath = Path.Combine(BasePath, "playerData.json");
+        _relicFilePath = Path.Combine(BasePath, "relicData.json");
         Init();
     }
 
     private void Init()
     {
         LoadPlayerData();
+        LoadRelicData();
     }
 
     // ─── Load ────────────────────────────────────────────────────────────────
@@ -46,10 +50,21 @@ public class DataManager : Singleton<DataManager>
         PlayerData = JsonDataHandler.LoadBase64<PlayerData>(_playerFilePath) ?? new PlayerData();
     }
 
+    private void LoadRelicData()
+    {
+        RelicData = JsonDataHandler.LoadBase64<RelicSaveData>(_relicFilePath) ?? new RelicSaveData();
+    }
+
     // ─── Save ────────────────────────────────────────────────────────────────
     public void SavePlayerData() => JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
 
-    private void SaveAll() => SavePlayerData();
+    public void SaveRelicData() => JsonDataHandler.SaveBase64(RelicData, _relicFilePath);
+
+    private void SaveAll()
+    {
+        SavePlayerData();
+        SaveRelicData();
+    }
 
     // ─── Auto Save ───────────────────────────────────────────────────────────
     private void OnApplicationFocus(bool focus)
@@ -193,15 +208,31 @@ public class DataManager : Singleton<DataManager>
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
     // ─── Helpers: Relic Book ─────────────────────────────────────────────────
-    public int DiscoveredRelicCount => PlayerData.DiscoveredRelicCount;
+    public int DiscoveredRelicCount => RelicData.DiscoveredCount;
 
-    public bool IsRelicDiscovered(string relicId) => PlayerData.IsRelicDiscovered(relicId);
+    public bool HasUnseenRelic => RelicData.HasUnseen;
 
-    public bool DiscoverRelic(string relicId)
+    public bool IsRelicDiscovered(string relicId) => RelicData.IsDiscovered(relicId);
+
+    public RelicRecord GetRelicRecord(string relicId) => RelicData.GetRecord(relicId);
+
+    // Chọn relic lần đầu: lưu level/phase lúc chọn, đánh dấu NEW.
+    public bool DiscoverRelic(string relicId, int levelId, int phaseIndex)
     {
-        if (!PlayerData.DiscoverRelic(relicId)) return false;
+        if (!RelicData.Discover(relicId, levelId, phaseIndex)) return false;
 
-        SavePlayerData();
+        SaveRelicData();
+        EventBus<RelicBookSeenChangedEvent>.Raise(new RelicBookSeenChangedEvent { HasUnseen = RelicData.HasUnseen });
+        return true;
+    }
+
+    // Nhấn xem trong Relic Book: tắt NEW + cập nhật noti nút Book.
+    public bool MarkRelicSeen(string relicId)
+    {
+        if (!RelicData.MarkSeen(relicId)) return false;
+
+        SaveRelicData();
+        EventBus<RelicBookSeenChangedEvent>.Raise(new RelicBookSeenChangedEvent { HasUnseen = RelicData.HasUnseen });
         return true;
     }
 
@@ -254,7 +285,9 @@ public class DataManager : Singleton<DataManager>
                 "Delete Save", "Xóa toàn bộ save data?", "Yes", "No"))
         {
             JsonDataHandler.DeleteData(_playerFilePath);
+            JsonDataHandler.DeleteData(_relicFilePath);
             PlayerData = new PlayerData();
+            RelicData = new RelicSaveData();
             Debug.Log("[DataManager] Save data deleted.");
         }
     }
@@ -264,6 +297,7 @@ public class DataManager : Singleton<DataManager>
     private void ReloadFromDisk()
     {
         LoadPlayerData();
+        LoadRelicData();
         Debug.Log($"[DataManager] Reloaded. Level={PlayerData.CurrentLevelId}, Currency={PlayerData.Currency}");
     }
 #endif

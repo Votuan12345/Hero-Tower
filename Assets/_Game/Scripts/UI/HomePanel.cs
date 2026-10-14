@@ -21,6 +21,8 @@ namespace HeroTower.UI
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
         [SerializeField] private Button relicBookButton;
+        [Tooltip("Chấm noti trên nút Book: còn relic đã mở khoá mà chưa xem.")]
+        [SerializeField] private GameObject relicBookNoti;
         [SerializeField] private RectTransform parentButton;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
@@ -72,6 +74,8 @@ namespace HeroTower.UI
             StartAnimation();
             EventBus<QaChangeLevelEvent>.Subscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Subscribe(HandleRemoveAdsPurchased);
+            EventBus<RelicBookSeenChangedEvent>.Subscribe(HandleRelicBookSeenChanged);
+            RefreshRelicBookNoti(DataManager.Instance != null && DataManager.Instance.HasUnseenRelic);
 
             if (!_isSetupDemo)
             {
@@ -96,6 +100,7 @@ namespace HeroTower.UI
 
             EventBus<QaChangeLevelEvent>.Unsubscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
+            EventBus<RelicBookSeenChangedEvent>.Unsubscribe(HandleRelicBookSeenChanged);
         }
 
         private void OnClickStart()
@@ -115,11 +120,18 @@ namespace HeroTower.UI
             UIManager.Instance?.ShowSettingPopup();
         }
 
-        // Relic Book luôn hiện ở Home (kể cả khi chưa gặp relic nào → toàn ô "?").
+        // Relic Book luôn hiện ở Home (kể cả khi chưa mở khoá relic nào → toàn ô "?").
         private void OnClickRelicBook()
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
             UIManager.Instance?.ShowRelicBook();
+        }
+
+        private void HandleRelicBookSeenChanged(RelicBookSeenChangedEvent evt) => RefreshRelicBookNoti(evt.HasUnseen);
+
+        private void RefreshRelicBookNoti(bool hasUnseen)
+        {
+            if (relicBookNoti != null) relicBookNoti.SetActive(hasUnseen);
         }
 
         private void OnClickHiddenUI()

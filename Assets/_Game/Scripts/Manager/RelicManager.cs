@@ -350,6 +350,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsAnyIdleTutorialRunning
                && !(gm.PhaseRun?.IsTransitioning ?? false)
                && !gm.IsPhaseExitRevealRunning
+               && !(UIManager.Instance != null && UIManager.Instance.PhaseStartBanner != null
+                    && UIManager.Instance.PhaseStartBanner.IsPlaying)
                && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
                && !_sequenceRunning
                && currentPlayer != null
@@ -627,6 +629,10 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         Run.OnRelicChosen();
         ClosePopupIfOpen();
 
+        // Relic Book chỉ mở khoá relic đã chọn (lưu level/phase lúc chọn, đánh dấu New).
+        DataManager.Instance?.DiscoverRelic(data.relicId,
+            GameManager.Instance != null ? GameManager.Instance.CurrentProgressLevelId : 0, CurrentPhase);
+
         EventBus<RelicAcquiredEvent>.Raise(new RelicAcquiredEvent { Relic = data });
         RaiseEnergyChanged();
         RaiseDebtChanged();
@@ -703,7 +709,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         return new KillContext(enemy, baseReward, tier, CurrentPhase, source);
     }
 
-    // DiscoverRelic gọi trước khi render card để biết NEW! (spec §11.3).
+    // NEW! trên card = relic chưa từng được chọn (chưa mở khoá trong Book). Chỉ đọc, không ghi save.
     private void BuildCardData()
     {
         _cardData.Clear();
@@ -713,7 +719,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         for (int i = 0; i < _currentChoices.Count; i++)
         {
             var relic = _currentChoices[i];
-            bool isNew = DataManager.Instance != null && DataManager.Instance.DiscoverRelic(relic.relicId);
+            bool isNew = DataManager.Instance != null && !DataManager.Instance.IsRelicDiscovered(relic.relicId);
             _cardData.Add(new RelicCardData(relic, isNew, relic.FormatCardDescription(power)));
         }
     }
