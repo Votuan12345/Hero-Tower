@@ -21,6 +21,11 @@ namespace HeroTower.UI
         [SerializeField] private KeyDisplay rewardKeyDisplay;
         [SerializeField] private Button skipLeverFocusButton;
         [SerializeField] private BoosterBar boosterBar;
+
+        [Header("Relic")]
+        [SerializeField] private RelicTabButton relicTabButton;
+        [SerializeField] private CurrentRelicsPanel currentRelicsPanel;
+        [SerializeField] private RelicIconFlyView relicIconFlyView;
         
         [Header("Objective")]
         [SerializeField] private RectTransform objectiveRoot;
@@ -70,11 +75,16 @@ namespace HeroTower.UI
             CacheLayout();
         }
 
-        private void OnEnable() => EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+        private void OnEnable()
+        {
+            EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+            EventBus<PhaseStartedEvent>.Subscribe(OnPhaseStarted);
+        }
 
         private void OnDisable()
         {
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+            EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
             StopCountdown();
             StopCountdownBlink();
         }
@@ -94,7 +104,7 @@ namespace HeroTower.UI
 
             if (hiddenUIButton != null)
             {
-                hiddenUIButton.gameObject.SetActive(HackDebugController.IsEnabled);
+                hiddenUIButton.gameObject.SetActive(QaToolController.IsEnabled);
                 hiddenUIButton.onClick.AddListener(OnClickHiddenUI);
             }
 
@@ -260,11 +270,19 @@ namespace HeroTower.UI
         }
 
         public KeyDisplay RewardKeyDisplay => rewardKeyDisplay;
+        public RelicTabButton RelicTabButton => relicTabButton;
+        public CurrentRelicsPanel CurrentRelicsPanel => currentRelicsPanel;
+        public RelicIconFlyView RelicIconFlyView => relicIconFlyView;
 
-        private void OnLevelStarted(LevelStartedEvent evt)
+        private void OnLevelStarted(LevelStartedEvent evt) => UpdateLevelTxt(evt.LevelId);
+
+        // Objective theo levelType của map phase hiện tại (phase 1 = config database như trước).
+        private void OnPhaseStarted(PhaseStartedEvent evt)
         {
-            UpdateObjective(evt.LevelId);
-            UpdateLevelTxt(evt.LevelId);
+            if (evt.Config != null)
+                UpdateObjective(evt.Config.levelType, evt.LevelId);
+            else
+                UpdateObjective(evt.LevelId);
         }
         
         private void CacheLayout()
@@ -470,6 +488,8 @@ namespace HeroTower.UI
                 countdownRoot.SetActive(false);
         }
 
+        public bool IsCountdownPaused => _levelCountdown != null && _levelCountdown.IsPaused;
+
         public void PauseCountdown()
         {
             _levelCountdown?.Pause();
@@ -559,7 +579,7 @@ namespace HeroTower.UI
             if (skipIntroButton != null)
                 skipIntroButton.onClick.RemoveListener(OnClickSkipIntro);
 
-            if (skipLeverFocusButton != null) 
+            if (skipLeverFocusButton != null)
                 skipLeverFocusButton.onClick.RemoveListener(OnClickSkipLeverFocus);
         }
         

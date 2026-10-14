@@ -61,6 +61,8 @@ public sealed class GameManager : Singleton<GameManager>
     private CancellationTokenSource _gameStateFlowCts;
 
     private readonly RewardRoomKeyTracker _rewardRoomKeyTracker = new();
+    private PhaseRunState _phaseRun;
+    private bool _phaseGoalSequenceDone;
     private readonly LevelIntroFlow _levelIntro = new();
     private readonly LevelTransitionFlow _levelTransition = new();
 
@@ -105,7 +107,18 @@ public sealed class GameManager : Singleton<GameManager>
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
+    public bool IsLevelEnded => _levelCompleted || _levelFailed;
+    public PhaseRunState PhaseRun => _phaseRun;
+    private int CurrentPhaseIndex => _phaseRun?.CurrentPhaseIndex ?? 0;
+    public bool IsReviveInProgress { get; private set; }
+    public bool IsPhaseExitRevealRunning { get; private set; }
+    public LevelConfigSO CurrentConfig => _currentConfig;
     public PlayerController Player => player;
+
+    public bool IsAnyIdleTutorialRunning =>
+        (leverTutorialManager != null && leverTutorialManager.IsRunning)
+        || (teleportTutorialManager != null && teleportTutorialManager.IsRunning)
+        || (weaponTrapTutorialManager != null && weaponTrapTutorialManager.IsRunning);
     #region Unity Event
 
     protected override void Awake()
@@ -274,12 +287,48 @@ public sealed class GameManager : Singleton<GameManager>
             _currentConfigLevelId = config.levelId;
         }
 
+        // ─── Run (1 lần mỗi lượt chơi level) ───
+        _phaseRun = config != null ? new PhaseRunState(config) : null;
+        _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
+        _reviveCount = 0;
+
+        if (!ApplyPhaseState(config))
+        {
+            GameLogger.LogError("[GameManager] StartLevel failed: config is null.");
+            return;
+        }
+
+        EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
+        {
+            LevelId = _currentLevelId
+        });
+
+        FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
+
+        RelicManager.Instance?.BeginRun(_currentLevelId, _currentConfig);
+        RaisePhaseStarted();
+    }
+
+    // Phase 2/3 (Multi-Phase): reset state theo map, giữ state theo run.
+    private void StartPhase(LevelConfigSO config)
+    {
+        if (!ApplyPhaseState(config))
+        {
+            GameLogger.LogError("[GameManager] StartPhase failed: config is null.");
+            return;
+        }
+
+        RelicManager.Instance?.EnterPhase(CurrentPhaseIndex, config);
+        RaisePhaseStarted();
+    }
+
+    private bool ApplyPhaseState(LevelConfigSO config)
+    {
         _currentConfig = config;
         _enemyRemaining = CountEnemyTargets(config);
-        _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _levelCompleted = false;
         _levelFailed = false;
-        _reviveCount = 0;
+        _phaseGoalSequenceDone = false;
         _movementWasPausedForTimeout = false;
         _currentLoseReason = LoseReason.EnemyOrTrap;
         PlayerPendingDamageQueue.Clear();
@@ -290,21 +339,24 @@ public sealed class GameManager : Singleton<GameManager>
         RefreshGodBlessingBooster();
 
         if (_currentConfig == null)
-        {
-            GameLogger.LogError("[GameManager] StartLevel failed: config is null.");
-            return;
-        }
+            return false;
 
         UIManager.Instance?.InGameUI?.StopCountdown();
 
         levelBackgroundController?.ApplyColorTheme(_currentConfig.mapType);
+        return true;
+    }
 
-        EventBus<LevelStartedEvent>.Raise(new LevelStartedEvent
+    // Raise sau cùng: subscriber thấy toàn hệ thống (GameManager + Relic) đã ở phase mới.
+    private void RaisePhaseStarted()
+    {
+        EventBus<PhaseStartedEvent>.Raise(new PhaseStartedEvent
         {
-            LevelId = _currentLevelId
+            LevelId = _currentLevelId,
+            PhaseIndex = CurrentPhaseIndex,
+            PhaseCount = _phaseRun?.PhaseCount ?? 1,
+            Config = _currentConfig
         });
-
-        FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
     }
 
     // ─── Level Flow ──────────────────────────────────────────────────────────
@@ -317,6 +369,8 @@ public sealed class GameManager : Singleton<GameManager>
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
+        // Đóng popup relic / trình tự relic ngay, không đợi BeginRun sau khi fade xong.
+        RelicManager.Instance?.EndRun();
         LoadLevelFlowAsync(_currentLevelId, playIntro: false, LevelTransitionMode.QuickFade).Forget();
     }
 
@@ -327,6 +381,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
+        RelicManager.Instance?.EndRun();
         GoHomeFlowAsync().Forget();
     }
 
@@ -352,6 +407,7 @@ public sealed class GameManager : Singleton<GameManager>
             levelBackgroundController?.ReleaseAll();
 
             _currentConfig = null;
+            _phaseRun = null;
             _enemyRemaining = 0;
             _pendingTreasure = false;
             _levelCompleted = false;
@@ -449,29 +505,38 @@ public sealed class GameManager : Singleton<GameManager>
 
         _reviveCount++;
         _levelFailed = false;
+        IsReviveInProgress = true;
+        RelicManager.Instance?.NotifyRevived();
 
-        EnsureReviveCountdown();
+        try
+        {
+            EnsureReviveCountdown();
 
-        var deadState = player.StateMachine.DeadState;
-        int revivePower = deadState.RevivePower;
-        var hasPendingMovement = player.PendingMoveDestination != null;
+            var deadState = player.StateMachine.DeadState;
+            int revivePower = deadState.RevivePower;
+            var hasPendingMovement = player.PendingMoveDestination != null;
 
-        player.Revive(revivePower);
-        player.SetInputEnabled(false);
-        player.ShowRevivePowerVFX();
+            player.Revive(revivePower);
+            player.SetInputEnabled(false);
+            player.ShowRevivePowerVFX();
 
-        UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(true);
+            UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(true);
 
-        await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
+            await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
 
-        await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
+            await UniTask.Delay(System.TimeSpan.FromSeconds(0.25f), cancellationToken: _gameStateFlowCts?.Token ?? CancellationToken.None);
 
-        player.ReleaseRangeAttackHold();
+            player.ReleaseRangeAttackHold();
 
-        if (hasPendingMovement)
-            player.ResumePendingMovement();
-        else
-            player.ResolveCurrentNode();
+            if (hasPendingMovement)
+                player.ResumePendingMovement();
+            else
+                player.ResolveCurrentNode();
+        }
+        finally
+        {
+            IsReviveInProgress = false;
+        }
     }
 
     private async void ExecuteReviveFromTimeoutAsync()
@@ -480,29 +545,42 @@ public sealed class GameManager : Singleton<GameManager>
 
         _reviveCount++;
         _levelFailed = false;
+        IsReviveInProgress = true;
+        RelicManager.Instance?.NotifyRevived();
 
-        timeUpCutscene.Cleanup();
-        cameraController?.SnapToFollowTarget();
-        cameraController?.SetInputEnabled(true);
-
-        player?.SetTimeUpLock(false);
-        UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
-        UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
-        EnsureReviveCountdown();
-
-        await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
-
-        if (_movementWasPausedForTimeout)
+        try
         {
-            _movementWasPausedForTimeout = false;
-            player?.PlayMoveVisualOnly();
-            player?.ResumeMovementInPlace();
+            timeUpCutscene.Cleanup();
+            cameraController?.SnapToFollowTarget();
+            cameraController?.SetInputEnabled(true);
+
+            player?.SetTimeUpLock(false);
+            UIManager.Instance.InGameUI?.SetBoosterBarInteractable(true);
+            UIManager.Instance.InGameUI?.SetGameplayHudInputEnabled(true);
+            EnsureReviveCountdown();
+
+            await UIManager.Instance.FadeUI.FadeOutAsync(duration: FadeReviveDuration, delay: FadeReviveDelay);
+
+            if (_movementWasPausedForTimeout)
+            {
+                _movementWasPausedForTimeout = false;
+                player?.PlayMoveVisualOnly();
+                player?.ResumeMovementInPlace();
+            }
+        }
+        finally
+        {
+            IsReviveInProgress = false;
         }
     }
 
     private void EnsureReviveCountdown()
     {
         if (_currentConfig == null || _currentConfig.timerSeconds <= 0f)
+            return;
+
+        // Xong goal phase (đang đi tới cửa thoát) → countdown đã dừng, revive không bật lại (M10).
+        if (_phaseRun != null && _phaseRun.IsPhaseCompleted)
             return;
 
         UIManager.Instance.InGameUI?.EnsureCountdownAtLeast(MinReviveCountdownSeconds, HandleLevelTimeUp);
@@ -632,10 +710,10 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     public bool TryClaimRewardRoomKey(string nodeId, int rewardIndex) =>
-        _rewardRoomKeyTracker.TryClaim(_currentLevelId, nodeId, rewardIndex);
+        _rewardRoomKeyTracker.TryClaim(_currentLevelId, CurrentPhaseIndex, nodeId, rewardIndex);
 
     public bool HasClaimedRewardRoomKey(string nodeId, int rewardIndex) =>
-        _rewardRoomKeyTracker.HasClaimed(_currentLevelId, nodeId, rewardIndex);
+        _rewardRoomKeyTracker.HasClaimed(_currentLevelId, CurrentPhaseIndex, nodeId, rewardIndex);
 
     private void StartLevelCountdown()
     {
@@ -723,12 +801,14 @@ public sealed class GameManager : Singleton<GameManager>
     private void HandlePrincessSaved(PrincessRescuedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
+        _phaseGoalSequenceDone = true;
         TriggerLevelComplete(LevelResultType.PrincessRescued);
     }
 
     private void HandleEndRoomRescued(EndRoomRescuedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
+        _phaseGoalSequenceDone = true;
         TriggerLevelComplete(LevelResultType.EndRoomRescued);
     }
 
@@ -837,10 +917,170 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.SetInteractableGodBlessingBooster(true);
     }
 
+    // ─── Phase Flow (Multi-Phase) ────────────────────────────────────────────
+    // Không lưu tiến độ / không LevelCompleteEvent / không analytics. _levelCompleted giữ false
+    // vì player vẫn có thể chết trên đường tới cửa thoát.
+    private void CompletePhase(LevelResultType resultType)
+    {
+        if (!_phaseRun.TryCompletePhase()) return;
+
+        UIManager.Instance?.InGameUI?.StopCountdown();
+
+        EventBus<PhaseGoalCompletedEvent>.Raise(new PhaseGoalCompletedEvent
+        {
+            PhaseIndex = _phaseRun.CurrentPhaseIndex,
+            ResultType = resultType
+        });
+
+        PhaseExitRevealFlowAsync(CurrentFlowToken).Forget();
+    }
+
+    private async UniTaskVoid PhaseExitRevealFlowAsync(CancellationToken ct)
+    {
+        IsPhaseExitRevealRunning = true;
+
+        try
+        {
+            await UniTask.Yield(ct);
+
+            // Boss: event raise giữa PlayerAttackState → chờ về Idle.
+            // Princess / End Room: state không tự về Idle → dùng cờ do handler đặt.
+            var goalDone = UniTask.WaitUntil(
+                () => _phaseGoalSequenceDone
+                      || player == null
+                      || player.StateMachine.IsState<PlayerIdleState>(),
+                cancellationToken: ct);
+            var failsafe = UniTask.Delay(TimeSpan.FromSeconds(TimeUpIdleFailsafeSeconds), cancellationToken: ct);
+            await UniTask.WhenAny(goalDone, failsafe);
+
+            if (player == null || player.StateMachine.IsState<PlayerDeadState>())
+                return;
+
+            var door = FindPhaseExitDoor();
+            if (door == null)
+                GameLogger.LogError($"[GameManager] Phase {CurrentPhaseIndex + 1}: không tìm thấy cửa thoát phase (DoorDataSO.isPhaseExit).");
+            else
+                await player.RevealPhaseExitAsync(door, ct);
+
+            ct.ThrowIfCancellationRequested();
+
+            player.ResumeAfterPhaseGoal();
+            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            IsPhaseExitRevealRunning = false;
+        }
+    }
+
+    // Gọi khi player chạm cửa thoát đã mở. false = không chuyển (caller tự trả player về Idle).
+    public bool TryEnterNextPhase()
+    {
+        if (_phaseRun == null || !_phaseRun.TryBeginTransition())
+            return false;
+
+        EnterNextPhaseFlowAsync().Forget();
+        return true;
+    }
+
+    private async UniTaskVoid EnterNextPhaseFlowAsync()
+    {
+        player?.SetInputEnabled(false);
+        UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+
+        ShowAdsInter("Phase_Exit");
+
+        _gameStateFlowCts?.Cancel();
+        _gameStateFlowCts?.Dispose();
+        var flowCts = new CancellationTokenSource();
+        _gameStateFlowCts = flowCts;
+        var flowToken = flowCts.Token;
+
+        var nextConfig = _phaseRun.NextConfig;
+
+        try
+        {
+            await _levelTransition.LoadPhaseWithQuickFadeAsync(
+                nextConfig, flowToken,
+                LoadPhaseConfigAsync,
+                FinishIntroPhaseAsync,
+                () =>
+                {
+                    _levelIntro.PrepareCameraBeforeReveal(_currentConfig, true);
+                    if (_phaseRun != null)
+                        UIManager.Instance?.PhaseLabel?.Show(_phaseRun.CurrentPhaseIndex + 1, _phaseRun.PhaseCount);
+                });
+        }
+        catch (OperationCanceledException)
+        {
+            // Restart / Home huỷ giữa chừng: index chưa commit (spec §6.4).
+            _phaseRun?.CancelTransition();
+        }
+        finally
+        {
+            if (_gameStateFlowCts == flowCts && flowToken.IsCancellationRequested)
+                UIManager.Instance?.HideLoadingLevel();
+        }
+    }
+
+    private async UniTask<bool> LoadPhaseConfigAsync(LevelConfigSO nextConfig, CancellationToken flowToken)
+    {
+        if (_levelLoader == null || nextConfig == null)
+        {
+            _phaseRun?.CancelTransition();
+            return false;
+        }
+
+        var loaded = await _levelLoader.LoadConfigAsync(nextConfig, reuseMapInstance: true, PlayerSpawnMode.KeepState, flowToken);
+        if (loaded == null)
+        {
+            GameLogger.LogError($"[GameManager] Load phase '{nextConfig.name}' failed.");
+            _phaseRun?.CancelTransition();
+            return false;
+        }
+
+        if (levelBackgroundController != null)
+            await levelBackgroundController.EnsureBackgroundAsync(loaded.mapType, flowToken);
+
+        // Commit index CHỈ sau khi map phase mới load xong.
+        _phaseRun.EnterNextPhase();
+        StartPhase(loaded);
+        return true;
+    }
+
+    private static DoorEntity FindPhaseExitDoor()
+    {
+        var map = MapController.Current;
+        if (map == null) return null;
+
+        foreach (var node in map.GetAllNodes())
+        {
+            if (node == null) continue;
+
+            foreach (var entity in node.BaseEntities)
+            {
+                if (entity is DoorEntity { IsPhaseExit: true } door)
+                    return door;
+            }
+        }
+
+        return null;
+    }
+
     // ─── Win Flow ────────────────────────────────────────────────────────────
     private void TriggerLevelComplete(LevelResultType resultType)
     {
         if (_levelCompleted || _levelFailed) return;
+
+        // Multi-Phase: phase chưa phải cuối → hoàn thành phase thay vì Win.
+        if (_phaseRun != null && !_phaseRun.IsLastPhase)
+        {
+            CompletePhase(resultType);
+            return;
+        }
 
         UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(false);
 
@@ -1025,15 +1265,16 @@ public sealed class GameManager : Singleton<GameManager>
         return result;
     }
 
-    #region ─── Hack / Marketing Debug ────────────────────────────────────────────────
-    public void HackGoToLevel(int levelId)
+    #region ─── QA / Marketing Debug ──────────────────────────────────────────────────
+#if !UNITY_IOS
+    public void QaGoToLevel(int levelId)
     {
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         LoadLevel(Mathf.Max(0, levelId), playIntro: false);
     }
 
-    public void HackSkipLevel()
+    public void QaSkipLevel()
     {
         if (_currentConfig == null) return;
 
@@ -1044,5 +1285,6 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance?.InGameUI?.ResetHiddenWhenLoadLevel();
         LoadLevel(_currentLevelId + 1, playIntro: false);
     }
+#endif
     #endregion
 }

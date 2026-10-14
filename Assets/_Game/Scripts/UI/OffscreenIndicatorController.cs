@@ -100,7 +100,10 @@ namespace HeroTower.UI
         private void OnEnable()
         {
             if (showEnemyIndicators || showTeleportIndicators || showEndPointIndicators)
+            {
                 EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
+                EventBus<PhaseStartedEvent>.Subscribe(OnPhaseStarted);
+            }
 
             if (showEnemyIndicators)
             {
@@ -119,7 +122,10 @@ namespace HeroTower.UI
         private void OnDisable()
         {
             if (showEnemyIndicators || showTeleportIndicators || showEndPointIndicators)
+            {
                 EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
+                EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
+            }
 
             if (showEnemyIndicators)
             {
@@ -129,6 +135,8 @@ namespace HeroTower.UI
 
             ClearRuntimeCache();
         }
+
+        private void OnPhaseStarted(PhaseStartedEvent evt) => OnLevelStarted(default);
 
         private void OnLevelStarted(LevelStartedEvent evt)
         {

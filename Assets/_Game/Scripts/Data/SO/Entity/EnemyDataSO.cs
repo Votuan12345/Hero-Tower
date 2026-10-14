@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
@@ -19,6 +20,10 @@ namespace HeroTower.Entities
         [Min(0f)]
         [Tooltip("Hệ số lực hất khi chết (finisher deathLaunch). 0 = không bị hất (VD Bomber, Boss).")]
         public float deathLaunchMultiplier = 1f;
+
+        [Header("Relic")]
+        [Tooltip("Tier Energy khi bị tiêu diệt (I..IV = 1..4 Energy). Điền theo sheet Character của GD.")]
+        public EnemyEnergyTier energyTier = EnemyEnergyTier.I;
 
         [Header("Addressables")]
         [Tooltip("Runtime prefab loaded through Addressables for enemy/boss entities.")]

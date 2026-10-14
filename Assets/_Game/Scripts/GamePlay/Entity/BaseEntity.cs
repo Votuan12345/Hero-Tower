@@ -383,6 +383,20 @@ namespace HeroTower.Entities
             else powerDisplay.Show(Power.ToString());
         }
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor preview: gán data/override giống lúc spawn rồi chạy đúng pipeline hiển thị power của runtime.
+        /// Không register node, không tween/VFX.
+        /// </summary>
+        public virtual void ApplyEditorPowerPreview(EntityDataSO data, HeroTower.Level.EntityEntry entry)
+        {
+            _data = data;
+            _isSetPowerDisplay = true;
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
+        }
+#endif
+
         public virtual void SetPowerTextVisible(bool visible)
         {
             if (!_isSetPowerDisplay) return;

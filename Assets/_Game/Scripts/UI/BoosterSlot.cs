@@ -71,14 +71,14 @@ public class BoosterSlot : MonoBehaviour
     {
         EventBus<BoosterActivatedEvent>.Subscribe(OnBoosterActivated);
         EventBus<CurrencyChangedEvent>.Subscribe(OnCurrencyChanged);
-        EventBus<HackUnlockAllChangedEvent>.Subscribe(OnHackUnlockAllChanged);
+        EventBus<QaUnlockAllChangedEvent>.Subscribe(OnQaUnlockAllChanged);
     }
 
     private void OnDisable()
     {
         EventBus<BoosterActivatedEvent>.Unsubscribe(OnBoosterActivated);
         EventBus<CurrencyChangedEvent>.Unsubscribe(OnCurrencyChanged);
-        EventBus<HackUnlockAllChangedEvent>.Unsubscribe(OnHackUnlockAllChanged);
+        EventBus<QaUnlockAllChangedEvent>.Unsubscribe(OnQaUnlockAllChanged);
         KillVisualTween();
     }
 
@@ -395,7 +395,7 @@ public class BoosterSlot : MonoBehaviour
 
     private bool IsUnlocked()
     {
-        return HackDebugController.IsForceUnlockAllActive
+        return QaToolController.IsForceUnlockAllActive
                || (_data != null && _currentLevelId + 1 >= _data.unlockAtLevel);
     }
 
@@ -427,5 +427,5 @@ public class BoosterSlot : MonoBehaviour
         }
     }
 
-    private void OnHackUnlockAllChanged(HackUnlockAllChangedEvent evt) => RefreshView();
+    private void OnQaUnlockAllChanged(QaUnlockAllChangedEvent evt) => RefreshView();
 }

@@ -83,4 +83,12 @@ namespace HeroTower.Shared
         Medium,
         Heavy
     }
+
+    public enum EnemyEnergyTier
+    {
+        I = 1,
+        II = 2,
+        III = 3,
+        IV = 4
+    }
 }

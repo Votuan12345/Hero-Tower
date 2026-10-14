@@ -32,7 +32,30 @@ namespace HeroTower.Booster
         
         private Tween _moveTween;
         private Tween _swordTween;
-        
+        private Tween _fadeTween;
+
+        public Vector3 SwordWorldPosition => swordModel != null ? swordModel.position : transform.position;
+
+        public void SetSwordAlpha(float alpha)
+        {
+            if (swordSpriteRenderer == null) return;
+
+            _fadeTween?.Kill();
+            Color c = swordSpriteRenderer.color;
+            c.a = alpha;
+            swordSpriteRenderer.color = c;
+        }
+
+        // Kiếm relic (Last Resort): hiện dần 0 → 1.
+        public async UniTask FadeInAsync(float duration, CancellationToken token)
+        {
+            if (swordSpriteRenderer == null) return;
+
+            _fadeTween?.Kill();
+            _fadeTween = swordSpriteRenderer.DOFade(1f, duration);
+            await _fadeTween.ToUniTask(cancellationToken: token);
+        }
+
         public void Show(Vector3 playerPos)
         {
             StopTween();
@@ -114,7 +137,7 @@ namespace HeroTower.Booster
                                     .SetLoops(-1, LoopType.Yoyo);                  
         }
 
-        public async UniTask PlayDivineSwordAsync(MapNode targetNode, CancellationToken token)
+        public async UniTask PlayDivineSwordAsync(Vector3 targetPosition, CancellationToken token)
         {
             if(swordModel == null) return;
             
@@ -132,8 +155,7 @@ namespace HeroTower.Booster
 
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxSwordBooster);
             
-            var worldPos = targetNode.transform.position;
-            Vector3 localPos = swordModel.InverseTransformPoint(worldPos);
+            Vector3 localPos = swordModel.InverseTransformPoint(targetPosition);
             
             _swordTween = swordModel.DOLocalMoveY(localPos.y + fallOffsetY, swordFallDuration)
                             .SetEase(swordFallEase);
@@ -195,6 +217,9 @@ namespace HeroTower.Booster
 
             _swordTween?.Kill();
             _swordTween = null;
+
+            _fadeTween?.Kill();
+            _fadeTween = null;
         }
 
         private void OnDisable()

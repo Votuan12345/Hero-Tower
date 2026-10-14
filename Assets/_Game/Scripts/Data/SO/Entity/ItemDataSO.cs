@@ -21,6 +21,10 @@ namespace HeroTower.Entities
             "true: auto-collect when player passes through node — no tap needed.")]
         public bool autoCollect = false;
 
+        [ShowIf("@itemType == HeroTower.Shared.ItemType.DeBuff")]
+        [Tooltip("Bẫy bom → Boom Master đảo dấu như bom Bomber, tính mechanic Bomb (kể cả quét phase kế).")]
+        public bool isBombTrap;
+
         [Header("Addressables")]
         [Tooltip("Optional runtime prefab loaded through Addressables. Leave empty to use the base prefab field.")]
         public AssetReferenceGameObject addressablePrefab;

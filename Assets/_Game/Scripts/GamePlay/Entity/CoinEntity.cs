@@ -27,6 +27,16 @@ namespace HeroTower.Entities
             MapController.Current?.RegisterEntity(node, this);
         }
 
+#if UNITY_EDITOR
+        public override void ApplyEditorPowerPreview(EntityDataSO data, HeroTower.Level.EntityEntry entry)
+        {
+            _coinData = data as CoinEntityDataSO;
+            var overrideValue = entry != null ? entry.GetEffectCoinValue() : -1;
+            _value = overrideValue > 0 ? overrideValue : _coinData != null ? _coinData.coinValue : 0;
+            base.ApplyEditorPowerPreview(data, entry);
+        }
+#endif
+
         protected override void UpdateCurrentPowerText()
         {
             if (powerDisplay == null) return;

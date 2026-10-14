@@ -76,6 +76,9 @@ namespace HeroTower.Player
         [Header("Slot VFX")]
         [SerializeField] private Transform vfxSlot;
 
+        [Tooltip("VFX debuff relic đặt sẵn trong vfxSlot (để tắt), chỉnh tay vừa model. Trống = RelicPowerFeedback tự tạo.")]
+        [SerializeField] private GameObject relicDebuffVfx;
+
         [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
                  "Dung cho WeaponAttackVFXEvent.attachToBowAnchor.")]
         [SerializeField] private Transform bowVfxAnchor;
@@ -172,6 +175,10 @@ namespace HeroTower.Player
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
 
         public MapNode PendingMoveDestination => MovementModule?.PendingDestination;
+        public Transform PowerDisplayAnchor => powerDisplay != null ? powerDisplay.transform : transform;
+        public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
+        public bool IsPowerAnimating => _powerTween != null && _powerTween.IsActive() && _powerTween.IsPlaying();
+        public GameObject RelicDebuffVfx => relicDebuffVfx;
 
         #endregion
 
@@ -240,17 +247,27 @@ namespace HeroTower.Player
 
         private void Update() => StateMachine.OnUpdate();
 
-        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true)
+        public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true) =>
+            ResetForNode(startNode, isPlayerFaceRight, resetLoadout: true, startPower);
+
+        // Multi-Phase: vào map phase kế, giữ Power / Weapon / Skin / God Blessing.
+        public void ContinueAtNode(MapNode startNode, bool isPlayerFaceRight = true) =>
+            ResetForNode(startNode, isPlayerFaceRight, resetLoadout: false, CurrentPower);
+
+        private void ResetForNode(MapNode startNode, bool isPlayerFaceRight, bool resetLoadout, int startPower)
         {
             CurrentNode = startNode;
             ClearProjectedPower();
-            SetStartPower(startPower);
+            if (resetLoadout) SetStartPower(startPower);
             SetTimeScale(1f);
 
             _lastAttackWasA = false;
-            CurrentWeaponData = unarmedWeaponData;
-            CurrentSkinData = defaultSkinData;
-            _isGodBlessing = false;
+            if (resetLoadout)
+            {
+                CurrentWeaponData = unarmedWeaponData;
+                CurrentSkinData = defaultSkinData;
+                _isGodBlessing = false;
+            }
             SetInputEnabled(true);
             _pendingRangeAttackers = null;
             _rangeAttackHoldActive = false;
@@ -360,9 +377,9 @@ namespace HeroTower.Player
                 ConfirmTapAndClearHover(hoveredNode);
 
                 if (transform.position != CurrentNode.transform.position)
-                    MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveCurrentNode).Forget();
+                    MoveToNodeCenterAsync(CurrentNode, InteractionToken, ResolveTappedCurrentNode).Forget();
                 else
-                    ResolveCurrentNode();
+                    ResolveTappedCurrentNode();
 
                 return;
             }
@@ -535,6 +552,7 @@ namespace HeroTower.Player
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
         public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
+        public bool IsTimeUpLocked => _lockedForTimeUp;
         public void SetTimeScale(float timeScale) => spineAnimator?.SetTimeScale(timeScale);
         public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
         public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();
@@ -1014,6 +1032,16 @@ namespace HeroTower.Player
                 : UniTask.CompletedTask;
         }
 
+        public UniTask PlayPowerTransferAsync(Vector3 target, int orbCount, CancellationToken ct)
+        {
+            if (powerOrbVFXController == null)
+                powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
+
+            return powerOrbVFXController != null
+                ? powerOrbVFXController.PlayTransferAsync(PowerDisplayAnchor.position, target, orbCount, ct)
+                : UniTask.CompletedTask;
+        }
+
         public async UniTask PlayDieAsync(CancellationToken ct)
         {
             if (_isDying)
@@ -1090,10 +1118,13 @@ namespace HeroTower.Player
             appearanceController?.SetSkin(CurrentSkinData);
         }
 
-        public void ResolveCurrentNode()
+        // userInitiated = false: revive / tiếp tục sau revive — không tính là node user bấm (Forbidden Power).
+        public void ResolveCurrentNode(bool userInitiated = false)
         {
-            ResolveDestinationInteraction();
+            ResolveDestinationInteraction(userInitiated);
         }
+
+        private void ResolveTappedCurrentNode() => ResolveCurrentNode(true);
         #endregion
 
         // Helpers
@@ -1127,9 +1158,9 @@ namespace HeroTower.Player
         }
         #endregion
 
-        private void ResolveDestinationInteraction()
+        private void ResolveDestinationInteraction(bool userInitiated)
         {
-            _interactionHandler.ResolveDestinationInteraction();
+            _interactionHandler.ResolveDestinationInteraction(userInitiated);
         }
 
         public void ResumePendingMovement()
@@ -1170,7 +1201,7 @@ namespace HeroTower.Player
 
         internal void ResolveDestinationInteractionFromMovement()
         {
-            ResolveDestinationInteraction();
+            ResolveDestinationInteraction(true);
         }
 
         internal void ClearHoverFromMovement()
@@ -1210,6 +1241,22 @@ namespace HeroTower.Player
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
         public void SkipLeverCameraFocus() => _interactionHandler.SkipLeverCameraFocus();
+
+        // ─── Multi-Phase ─────────────────────────────────────────────────────────
+        public UniTask RevealPhaseExitAsync(DoorEntity door, CancellationToken ct) =>
+            _interactionHandler.RevealPhaseExitAsync(door, ct);
+
+        // Sau goal phase 1/2: SaveTheGirl / EndRoom không tự về Idle → đưa về Idle + bật input để đi tới cửa.
+        public void ResumeAfterPhaseGoal()
+        {
+            ResetInteractionCts();
+            if (StateMachine.IsState<PlayerDeadState>()) return;
+
+            spineAnimator?.PlayIdle();
+            StateMachine.ChangeState(StateMachine.IdleState, force: true);
+            SetInputEnabled(true);
+            RefreshReachableGroundRings();
+        }
 
         public void PlayCollectVFX(InteractionResultType type, ItemDataSO itemData, bool playSfx = true)
         {

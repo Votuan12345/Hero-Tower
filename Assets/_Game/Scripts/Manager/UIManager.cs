@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using HeroTower.Core;
+using HeroTower.Relic;
 using HeroTower.UI;
 using TMPro;
 using UnityEngine;
@@ -27,9 +29,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField] private ThemeProgressBar loadingThemeProgressBar;
     [SerializeField] private TextMeshProUGUI loadingLevelTxt;
 
-    [Header("Hack Panel")]
-    [SerializeField] private HackPanel hackPanel;
-    [SerializeField] private Button hackReentryButton;
+    [Header("QA Panel")]
+    [SerializeField] private QaPanel qaPanel;
+    [SerializeField] private Button qaReentryButton;
 
     [Header("Ads Offer")]
     [SerializeField] private RemoveAdsOfferPopup removeAdsOfferPopup;
@@ -38,13 +40,22 @@ public class UIManager : Singleton<UIManager>
     [Header("Rate")]
     [SerializeField] private RatePopup ratePopup;
 
+    [Header("Relic")]
+    [SerializeField] private RelicChoosePopup relicChoosePopup;
+    [SerializeField] private RelicBookPanel relicBookPanel;
+
+    [Header("Multi-Phase")]
+    [SerializeField] private PhaseLabelUI phaseLabel;
+
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
     public GameObject LoadingLevel => loadingLevel;
     public CurrencyDisplay CurrencyDisplay => currencyDisplay;
     public KeyDisplay KeyDisplay => keyDisplay;
-    public HackPanel HackPanel => hackPanel;
+    public QaPanel QaPanel => qaPanel;
     public RewardCollector RewardCollector => rewardCollector;
+    public RelicChoosePopup RelicChoosePopup => relicChoosePopup;
+    public PhaseLabelUI PhaseLabel => phaseLabel;
 
     private Vector2 _currencyRectPosition;
     private RectTransform _currencyRect;
@@ -76,14 +87,14 @@ public class UIManager : Singleton<UIManager>
         // Show
         ShowHome();
 
-        // Hack
-        if (hackReentryButton != null)
+        // QA
+        if (qaReentryButton != null)
         {
-            hackReentryButton.gameObject.SetActive(HackDebugController.IsEnabled);
-            hackReentryButton.onClick.AddListener(OnClickHackReentry);
+            qaReentryButton.gameObject.SetActive(QaToolController.IsEnabled);
+            qaReentryButton.onClick.AddListener(OnClickQaReentry);
         }
 
-        HideHackPanel();
+        HideQaPanel();
         ShowDisplayUIRoot();
     }
 
@@ -183,6 +194,31 @@ public class UIManager : Singleton<UIManager>
         treasurePopup.Show();
     }
 
+    public bool ShowRelicChoosePopup(IReadOnlyList<RelicCardData> cards, RerollOption reroll, int coinCost,
+        Action<int> onPick, Action onReroll)
+    {
+        if (relicChoosePopup == null) return false;
+
+        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
+        relicChoosePopup.Setup(cards, reroll, coinCost, onPick, onReroll);
+        relicChoosePopup.Show();
+        return true;
+    }
+
+    public void HideRelicChoosePopup()
+    {
+        if (relicChoosePopup == null) return;
+        relicChoosePopup.Hide();
+    }
+
+    public void ShowRelicBook()
+    {
+        if (relicBookPanel == null) return;
+
+        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
+        relicBookPanel.Show();
+    }
+
     public void ShowSettingPopup()
     {
         AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
@@ -225,21 +261,21 @@ public class UIManager : Singleton<UIManager>
         disPlayUIRoot.SetActive(false);
     }
 
-    public void ShowHackPanel()
+    public void ShowQaPanel()
     {
-        if(hackPanel == null) return;
+        if(qaPanel == null) return;
         
-        hackPanel.Show();
+        qaPanel.Show();
     }
 
-    public void HideHackPanel()
+    public void HideQaPanel()
     {
-        if(hackPanel == null) return;
+        if(qaPanel == null) return;
         
-        hackPanel.Hide();
+        qaPanel.Hide();
     }
 
-    private void OnClickHackReentry() => ShowHackPanel();
+    private void OnClickQaReentry() => ShowQaPanel();
 
     public void ShowAdsOfferPopup(AdsOfferType type, Action onClosed = null)
     {

@@ -152,13 +152,20 @@ namespace HeroTower.Map
                 baseEntities.Add(entity as BaseEntity);
             }
 
+            RefreshSelectionCollider();
+            RefreshPowerDisplay();
+        }
+
+        // Tính lại collider chọn node khi DisablesNodeSelection của entity đổi lúc runtime
+        // (vd cửa thoát phase vừa mở → chạm được).
+        public void RefreshSelectionCollider()
+        {
             if (HasNonSelectableEntity)
                 DisableCollider();
             else if (_entities.Count > 0)
                 EnableCollider();
 
             RefreshColliderFit();
-            RefreshPowerDisplay();
         }
 
         public void RemoveEntity(IMapEntity entity)
@@ -261,50 +268,58 @@ namespace HeroTower.Map
             }
         }
 
-        public void RefreshPowerDisplay()
+        public PowerDisplay PowerDisplay => powerDisplay;
+
+        public void RefreshPowerDisplay() => ApplyPowerDisplay(baseEntities, powerDisplay);
+
+        /// <summary>
+        /// Dùng chung cho runtime và LevelPreviewEditorWindow để điểm hiển thị trong preview khớp với game.
+        /// </summary>
+        public static void ApplyPowerDisplay(IReadOnlyList<BaseEntity> entities, PowerDisplay nodeDisplay)
         {
-            if (baseEntities.Count == 0)
+            if (entities.Count == 0)
             {
-                powerDisplay?.Hide();
+                nodeDisplay?.Hide();
                 return;
             }
 
-            if (baseEntities.Count == 1)
+            if (entities.Count == 1)
             {
-                var one = baseEntities[0];
+                var one = entities[0];
                 one.SetPowerTextVisible(true);
                 one.RefreshPowerTextVisual();
-                powerDisplay?.Hide();
+                nodeDisplay?.Hide();
                 return;
             }
 
-            if (IsEnemies)
+            var isEnemies = entities.All(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
+            if (isEnemies)
             {
                 var powerTextOffsetY = 0f;
-                foreach (var e in baseEntities)
+                foreach (var e in entities)
                 {
                     e.SetPowerTextVisible(false);
                     powerTextOffsetY = Mathf.Max(powerTextOffsetY, e.GetDisplayHeight());
                 }
 
                 var pos = Vector3.up * Mathf.Max(0.1f, powerTextOffsetY);
-                powerDisplay?.Show(TotalPower.ToString(), pos);
+                nodeDisplay?.Show(entities.Sum(e => e.Power).ToString(), pos);
             }
             else
             {
-                foreach (var e in baseEntities)
+                foreach (var e in entities)
                 {
                     e.SetPowerTextVisible(true);
                     e.RefreshPowerTextVisual();
                 }
 
-                powerDisplay?.Hide();
+                nodeDisplay?.Hide();
             }
 
             // Set Bg power display
-            var isRedBg = baseEntities.Any(e => e is EnemyEntity or TrapEntity);
-            if (isRedBg) powerDisplay?.SetSpriteRed();
-            else powerDisplay?.SetSpriteBlue();
+            var isRedBg = entities.Any(e => e is EnemyEntity or TrapEntity);
+            if (isRedBg) nodeDisplay?.SetSpriteRed();
+            else nodeDisplay?.SetSpriteBlue();
         }
 
         public bool HasEntityOfType(EntityType type) =>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HeroTower.Entities;
 using HeroTower.Map;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -36,6 +37,11 @@ namespace HeroTower.Level
         [BoxGroup("Map")] [Tooltip("Override enemy pool của MapGraphSO.\nĐể trống = dùng pool từ MapGraphSO.")]
         public List<EnemyDataSO> enemyPoolOverride = new();
 
+        // ─── Relic ───────────────────────────────────────────────────────────────
+
+        [BoxGroup("Relic")] [Tooltip("Optional. Thay thế pool relic mặc định của RelicDatabaseSO cho level này.\nĐể trống = dùng pool mặc định.")]
+        public RelicPoolSO relicPoolOverride;
+
         // ─── Player ──────────────────────────────────────────────────────────────
 
         [BoxGroup("Player")] [Required] [ValueDropdown("GetNodeIds")] [Tooltip("NodeId của node player xuất phát.")]
@@ -47,6 +53,36 @@ namespace HeroTower.Level
         [BoxGroup("Player")] public bool isPlayerFaceRight = true;
 
         [HideInInspector] public List<string> introCameraNodeIds = new();
+
+        // ─── Multi-Phase ─────────────────────────────────────────────────────────
+
+        [BoxGroup("Multi-Phase")]
+        [Tooltip("Chỉ đặt trên config phase 1. Rỗng = level thường.\n" +
+                 "Phase 2/3: bỏ qua playerStartPower (Power mang từ phase trước) và nextPhases.")]
+#if UNITY_EDITOR
+        [InfoBox("$PhaseErrorMessage", InfoMessageType.Error, nameof(HasPhaseError))]
+        [InfoBox("$PhaseWarningMessage", InfoMessageType.Warning, nameof(HasPhaseWarning))]
+#endif
+        public List<LevelConfigSO> nextPhases = new();
+
+#if UNITY_EDITOR
+        private bool HasPhaseError => !string.IsNullOrEmpty(PhaseErrorMessage);
+        private bool HasPhaseWarning => !string.IsNullOrEmpty(PhaseWarningMessage);
+        private string PhaseErrorMessage => JoinPhaseIssues(PhaseIssueSeverity.Error);
+        private string PhaseWarningMessage => JoinPhaseIssues(PhaseIssueSeverity.Warning);
+
+        private string JoinPhaseIssues(PhaseIssueSeverity severity)
+        {
+            var messages = new List<string>();
+            foreach (var issue in LevelPhaseValidator.Validate(this))
+            {
+                if (issue.Severity == severity)
+                    messages.Add(issue.Message);
+            }
+
+            return string.Join("\n", messages);
+        }
+#endif
 
         // ─── Spawn ───────────────────────────────────────────────────────────────
 

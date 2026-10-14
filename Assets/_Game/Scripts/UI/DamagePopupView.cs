@@ -11,7 +11,7 @@ namespace HeroTower.UI
 
         [Header("Motion")]
         [SerializeField] private float riseDistance = 1f;
-        [SerializeField] private float duration = 0.6f;
+        [SerializeField] private float duration = 1f;
         [SerializeField] private Ease moveEase = Ease.OutCubic;
 
         [Header("Fade")]

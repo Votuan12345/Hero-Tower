@@ -23,18 +23,31 @@ MonoBehaviour:
   stopOffset: 4
   interactionRadius: 4.5
   interactionCenterOffsetY: 2.1
+  sortingOverlapRangeY: 0.5
   powerTextOffsetY: 6.85
   divineSwordOffsetY: 9
   power: 1
+  deathLaunchMultiplier: 1
+  energyTier: 2
   addressablePrefab:
     m_AssetGUID: d512dc0f62bd80449bd9c9f7a8fb905f
     m_SubObjectName: 
     m_SubObjectType: 
+    m_SubObjectGUID: 
     m_EditorAssetChanged: 1
   attackHitEvents:
   - delay: 0.28
     playTargetHurt: 1
     feelType: 0
+    overrideDeathLaunch: 0
+    deathLaunch:
+      mode: 0
+      distance: 1.5
+      height: 1
+      crushScaleX: 1.3
+      crushScaleY: 0.5
+      duration: 0.35
+      ease: 6
     shotMode: 0
     multiShotCount: 3
     multiShotDurationSpread: 0.3
@@ -48,4 +61,6 @@ MonoBehaviour:
     delay: 0.25
     rotation: {x: 0, y: 0, z: -90}
     localScale: {x: 1.5, y: 1.5, z: 1.5}
+    attachToBowAnchor: 0
+    autoStopDelay: 0
   powerOrbCount: 2

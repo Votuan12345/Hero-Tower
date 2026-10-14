@@ -69,7 +69,26 @@ namespace HeroTower.Player
             var sourcePosition = source.PowerOrbSpawnPosition + Vector3.up * sourceOffsetY;
 
             for (var i = 0; i < orbCount; i++)
-                tasks.Add(PlayOrbAsync(sourcePosition, fallbackTarget, i, orbCount, ct));
+                tasks.Add(PlayOrbAsync(sourcePosition, fallbackTarget, null, i, orbCount, ct));
+
+            await UniTask.WhenAll(tasks);
+        }
+
+        // Hạt bay từ vị trí cho trước tới đích cố định (Last Resort: số Power → kiếm đỏ), không cộng targetOffsetY.
+        public async UniTask PlayTransferAsync(Vector3 from, Vector3 to, int orbCount, CancellationToken ct)
+        {
+            if (orbCount <= 0)
+                return;
+
+            if (orbPrefab == null)
+            {
+                GameLogger.LogWarning("[PlayerPowerOrbVFXController] Missing orbPrefab.");
+                return;
+            }
+
+            var tasks = new List<UniTask>(orbCount);
+            for (var i = 0; i < orbCount; i++)
+                tasks.Add(PlayOrbAsync(from, null, to, i, orbCount, ct));
 
             await UniTask.WhenAll(tasks);
         }
@@ -100,6 +119,7 @@ namespace HeroTower.Player
         private async UniTask PlayOrbAsync(
             Vector3 sourcePosition,
             Transform fallbackTarget,
+            Vector3? fixedTarget,
             int orbIndex,
             int orbCount,
             CancellationToken ct)
@@ -130,7 +150,7 @@ namespace HeroTower.Player
                 if (holdDelay > 0f)
                     await UniTask.Delay(TimeSpan.FromSeconds(holdDelay), cancellationToken: ct);
 
-                var targetPosition = GetTargetPosition(fallbackTarget);
+                var targetPosition = fixedTarget ?? GetTargetPosition(fallbackTarget);
                 var path = BuildFlyPath(liftedPosition, targetPosition);
 
                 activeTween = instanceTransform

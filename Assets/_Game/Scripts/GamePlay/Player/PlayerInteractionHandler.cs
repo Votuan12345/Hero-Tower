@@ -6,6 +6,7 @@ using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Gameplay;
 using HeroTower.Map;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using System;
 using System.Collections.Generic;
@@ -26,10 +27,14 @@ namespace HeroTower.Player
             _player = player;
         }
 
-        public void ResolveDestinationInteraction()
+        public void ResolveDestinationInteraction(bool userInitiated)
         {
             var node = _player.CurrentNode;
-            var result = InteractionResolver.Resolve(node, _player.CurrentPower);
+            var result = InteractionResolver.Resolve(node, _player.CurrentPower, RelicManager.Instance);
+
+            // Forbidden Power (D16): chỉ node user bấm tới và có tương tác.
+            if (userInitiated && result.ResultType != InteractionResultType.Empty && node != null)
+                EventBus<NodeInteractedEvent>.Raise(new NodeInteractedEvent { NodeId = node.NodeId });
 
             _player.FaceTarget(node.transform.position);
 
@@ -106,7 +111,24 @@ namespace HeroTower.Player
                 case InteractionResultType.LeverActivated:
                     CollectLever(node);
                     break;
+
+                case InteractionResultType.PhaseExitReached:
+                    EnterPhaseExit();
+                    break;
             }
+        }
+
+        private void EnterPhaseExit()
+        {
+            _player.SpineAnimator?.PlayIdle();
+            if (GameManager.Instance != null && GameManager.Instance.TryEnterNextPhase())
+                return;
+
+            // Data sai / đang transition: không để player kẹt với input tắt (spec Multi-Phase §8.3).
+            GameLogger.LogWarning("[PlayerInteractionHandler] Phase exit reached but transition refused.");
+            _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+            _player.SetInputEnabled(true);
+            _player.RefreshReachableGroundRings();
         }
 
         public int CalculateProjectedPower(MapNode node, int startPower)
@@ -114,7 +136,7 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable)
                 return startPower;
 
-            var result = InteractionResolver.Resolve(node, startPower);
+            var result = InteractionResolver.Resolve(node, startPower, RelicManager.Instance);
             if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
                 return 0;
 
@@ -124,7 +146,8 @@ namespace HeroTower.Player
             if (result.ResultType == InteractionResultType.RewardRoomCollected)
                 return startPower;
 
-            if (result.ResultType == InteractionResultType.TeleportGateReached)
+            if (result.ResultType == InteractionResultType.TeleportGateReached
+                || result.ResultType == InteractionResultType.PhaseExitReached)
                 return startPower;
 
             var power = startPower;
@@ -133,12 +156,12 @@ namespace HeroTower.Player
                 if (item == null || !item.IsActive) continue;
                 if (item.RequireRewardedAd) continue;
 
-                var itemResult = InteractionResolver.ResolveItem(item, power);
+                var itemResult = InteractionResolver.ResolveItem(item, power, RelicManager.Instance);
                 if (itemResult.IsLethal)
                     return 0;
 
                 if (itemResult.PowerMultiplier > 0f)
-                    power = Mathf.RoundToInt(power * itemResult.PowerMultiplier);
+                    power = RelicMath.RoundHalfUp(power * itemResult.PowerMultiplier);
                 else if (itemResult.PowerDelta != 0)
                     power += itemResult.PowerDelta;
             }
@@ -193,6 +216,9 @@ namespace HeroTower.Player
             bool hasSpecialEffect = false;
             InteractionResultType vfxType = InteractionResultType.BuffCollected;
             ItemDataSO vfxItemData = null;
+            ItemDataSO receivedWeapon = null;
+            bool hasPowerEffect = false;
+            var appliedItems = new List<ItemAppliedEvent>();
 
             _player.SpineAnimator.PlayIdle();
 
@@ -203,7 +229,7 @@ namespace HeroTower.Player
                     if (item == null || !item.IsActive) continue;
 
                     var itemData = item.GetData<ItemDataSO>();
-                    var result = InteractionResolver.ResolveItem(item, virtualPower);
+                    var result = InteractionResolver.ResolveItem(item, virtualPower, RelicManager.Instance);
 
                     if (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
                     {
@@ -230,12 +256,25 @@ namespace HeroTower.Player
 
                     item.Collect();
 
+                    int powerBeforeItem = virtualPower;
                     if (result.PowerMultiplier > 0f)
-                        virtualPower = Mathf.RoundToInt(virtualPower * result.PowerMultiplier);
+                        virtualPower = RelicMath.RoundHalfUp(virtualPower * result.PowerMultiplier);
                     else if (result.PowerDelta != 0)
                         virtualPower += result.PowerDelta;
 
                     finalPower = virtualPower;
+
+                    // Skin/Armor là Buff value 0 → không phải node Power (Lucky Step D17). Weapon luôn tính.
+                    if (item.ItemType != ItemType.Key && itemData != null && (itemData.value != 0 || itemData.IsWeapon))
+                    {
+                        hasPowerEffect = true;
+                        appliedItems.Add(new ItemAppliedEvent
+                        {
+                            ItemData = itemData,
+                            AppliedDelta = virtualPower - powerBeforeItem,
+                            IsNegative = item.ItemType == ItemType.DeBuff
+                        });
+                    }
 
                     if (vfxItemData == null)
                     {
@@ -254,6 +293,8 @@ namespace HeroTower.Player
                         weaponEquipped = true;
                         PlayClaimItemSfx();
                         _player.SetWeapon(itemData.weaponData);
+                        // Raise sau vòng lặp: mọi item của node đã preview xong mới commit (Weapon Upgrade/Lucky Step).
+                        receivedWeapon = itemData;
                     }
                     else if (itemData.IsSkin)
                     {
@@ -290,6 +331,8 @@ namespace HeroTower.Player
 
                 if (!shouldApplyPowerBeforeRewardAnim && finalPower != _player.CurrentPower)
                     _player.SetPower(finalPower, false, false);
+
+                RaiseItemNodeCommitEvents(appliedItems, receivedWeapon, hasPowerEffect);
             }
             catch (OperationCanceledException)
             {
@@ -303,6 +346,27 @@ namespace HeroTower.Player
                 }
             }
         }
+
+        private void RaiseItemNodeCommitEvents(List<ItemAppliedEvent> appliedItems, ItemDataSO receivedWeapon, bool hasPowerEffect)
+        {
+            foreach (var applied in appliedItems)
+                EventBus<ItemAppliedEvent>.Raise(applied);
+
+            if (receivedWeapon != null)
+            {
+                EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
+                {
+                    WeaponItem = receivedWeapon,
+                    Source = WeaponSource.Map
+                });
+            }
+
+            if (hasPowerEffect)
+                RaiseNodePowerEffect();
+        }
+
+        private void RaiseNodePowerEffect() =>
+            EventBus<NodePowerEffectEvent>.Raise(new NodePowerEffectEvent { NodeId = _player.CurrentNode?.NodeId });
 
         private void CollectLever(MapNode node)
         {
@@ -326,6 +390,48 @@ namespace HeroTower.Player
             _player.SpineAnimator?.PlayIdle();
 
             var target = ResolveSingleLeverCameraTarget(lever.TriggerId);
+
+            try
+            {
+                await RunCameraFocusAsync(
+                    target.HasTarget,
+                    target.WorldPosition,
+                    token => RunLeverActivationSequenceAsync(lever, target, token),
+                    ct);
+            }
+            finally
+            {
+                if (!_player.StateMachine.IsState<PlayerDeadState>())
+                {
+                    _player.SetInputEnabled(true);
+                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
+                    _player.RefreshReachableGroundRings();
+                }
+            }
+        }
+
+        // Multi-Phase: mở cửa thoát phase + camera lia tới cửa giống lever (có nút Skip).
+        // Không đổi state player — caller (GameManager) gọi ResumeAfterPhaseGoal sau đó.
+        public async UniTask RevealPhaseExitAsync(DoorEntity door, CancellationToken ct)
+        {
+            if (door == null) return;
+
+            door.Open();
+            await RunCameraFocusAsync(
+                true,
+                door.transform.position,
+                token => door.WaitForOpenAsync().AttachExternalCancellation(token),
+                ct);
+        }
+
+        // Pan camera tới target song song với sequence; nút Skip huỷ phần chờ và trả camera ngay.
+        // Dùng chung cho lever và cửa thoát phase. Cancellation (Skip / Home / Restart) được nuốt tại đây.
+        private async UniTask RunCameraFocusAsync(
+            bool hasTarget,
+            Vector3 worldTarget,
+            Func<CancellationToken, UniTask> sequence,
+            CancellationToken ct)
+        {
             var cameraController = GameManager.Instance?.CameraController;
             var cameraFocused = false;
 
@@ -336,16 +442,15 @@ namespace HeroTower.Player
 
             try
             {
-                if (target.HasTarget && cameraController != null)
+                if (hasTarget && cameraController != null)
                 {
                     cameraController.SetInputEnabled(false);
-                    cameraController.FocusWorldPositionAsync(target.WorldPosition, ct).Forget(); // pan song song với lever activation animation
+                    cameraController.FocusWorldPositionAsync(worldTarget, ct).Forget(); // pan song song với sequence
                     cameraFocused = true;
                     UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(true);
                 }
 
-                var sequenceTask = RunLeverActivationSequenceAsync(lever, target, ct);
-                await sequenceTask.AttachExternalCancellation(skipToken);
+                await sequence(ct).AttachExternalCancellation(skipToken);
 
                 if (cameraFocused)
                     await cameraController.ReturnToFollowAsync(skipToken);
@@ -362,15 +467,8 @@ namespace HeroTower.Player
 
                 if (cameraFocused && cameraController != null)
                 {
-                    cameraController.SnapToFollowTarget(); 
+                    cameraController.SnapToFollowTarget();
                     cameraController.SetInputEnabled(true);
-                }
-
-                if (!_player.StateMachine.IsState<PlayerDeadState>())
-                {
-                    _player.SetInputEnabled(true);
-                    _player.StateMachine.ChangeState(_player.StateMachine.IdleState);
-                    _player.RefreshReachableGroundRings();
                 }
             }
         }
@@ -510,6 +608,7 @@ namespace HeroTower.Player
                 bool hasSpecialReward = pendingKeyAmount > 0;
                 ItemDataSO firstItemReward = null;
                 var pendingCoinAmount = 0;
+                var hadPowerEffect = false;
 
                 void ApplyRevealedReward(VisibleRewardRoomReward visibleReward)
                 {
@@ -533,9 +632,12 @@ namespace HeroTower.Player
                         return;
                     }
 
+                    // Tính Power (preview relic) trước khi trao Weapon — commit Weapon không được đi trước preview.
+                    var nextPower = Mathf.Max(1, ApplyRewardRoomPower(reward, rewardRoomPower));
+                    hadPowerEffect |= reward.IsPowerReward;
+
                     ApplyRewardRoomEntry(reward, visibleReward.RewardIndex, ref hasSpecialReward, ref firstItemReward);
 
-                    var nextPower = Mathf.Max(1, reward.ApplyPower(rewardRoomPower));
                     if (nextPower == rewardRoomPower)
                         return;
 
@@ -564,6 +666,9 @@ namespace HeroTower.Player
 
                 rewardRoom.Collect();
                 _player.SetProjectedPower(rewardRoomPower);
+
+                if (hadPowerEffect)
+                    RaiseNodePowerEffect();
 
                 if (hasSpecialReward)
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
@@ -955,7 +1060,9 @@ namespace HeroTower.Player
                 });
             }
 
-            enemy.OnDefeated(false);
+            // Spec D25: Ambush là kill không điểm — chỉ cộng Energy.
+            using (RelicManager.UseKillSource(KillSource.Ambush))
+                enemy.OnDefeated(false);
         }
 
         private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom, out int precomputedKeyAmount) // NEW signature — thêm 1 out param
@@ -1069,6 +1176,25 @@ namespace HeroTower.Player
             }
         }
 
+        // Không có relic → bằng RewardRoomRewardEntry.ApplyPower (factor nguyên). Item Amplifier không áp ở đây (P7).
+        private static int ApplyRewardRoomPower(RewardRoomRewardEntry reward, int power)
+        {
+            if (!reward.IsPowerReward)
+                return reward.ApplyPower(power);
+
+            var baseValue = reward.powerMode == RewardRoomPowerMode.Multiply
+                ? PowerValue.Multiplier(Mathf.Max(1, reward.value))
+                : PowerValue.Additive(reward.value);
+
+            // Entry kiểu Power có thể còn sót itemData cũ trong serialize (field bị ShowIf ẩn).
+            var item = reward.rewardType == RewardRoomRewardType.Item ? reward.itemData : null;
+            var value = RelicManager.Instance != null
+                ? RelicManager.Instance.PreviewRewardRoomPower(item, baseValue)
+                : baseValue;
+
+            return value.ApplyTo(power);
+        }
+
         private void ApplyRewardRoomEntry(RewardRoomRewardEntry reward, int rewardIndex, ref bool hasSpecialReward,
             ref ItemDataSO firstItemReward)
         {
@@ -1093,6 +1219,11 @@ namespace HeroTower.Player
                     if (reward.itemData.IsWeapon)
                     {
                         _player.SetWeapon(reward.itemData.weaponData);
+                        EventBus<WeaponReceivedEvent>.Raise(new WeaponReceivedEvent
+                        {
+                            WeaponItem = reward.itemData,
+                            Source = WeaponSource.RewardRoom
+                        });
                     }
                     else if (reward.itemData.IsSkin)
                     {

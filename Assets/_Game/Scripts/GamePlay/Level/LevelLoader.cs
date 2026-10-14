@@ -10,6 +10,12 @@ using UnityEngine;
 
 namespace HeroTower.Level
 {
+    public enum PlayerSpawnMode
+    {
+        FreshRun,   // Initialize: Power khởi đầu, unarmed, skin mặc định
+        KeepState   // ContinueAtNode: giữ Power / Weapon / Skin (phase 2/3)
+    }
+
     public class LevelLoader
     {
         private readonly List<BaseEntity> _spawnedEntities = new();
@@ -60,9 +66,21 @@ namespace HeroTower.Level
             var config = _database.GetConfig(levelId);
             if (config == null) return null;
 
+            return await LoadConfigAsync(config, reuseMapInstance, PlayerSpawnMode.FreshRun, cancellationToken);
+        }
+
+        // Load theo config (dùng cho cả level thường lẫn phase 2/3 của Multi-Phase).
+        public async UniTask<LevelConfigSO> LoadConfigAsync(
+            LevelConfigSO config,
+            bool reuseMapInstance,
+            PlayerSpawnMode spawnMode,
+            CancellationToken cancellationToken)
+        {
+            if (config == null) return null;
+
             if (config.mapGraphSO == null)
             {
-                GameLogger.LogError($"[LevelLoader] Level {levelId+1} has no MapGraphSO.");
+                GameLogger.LogError($"[LevelLoader] Config '{config.name}' has no MapGraphSO.");
                 return null;
             }
 
@@ -89,7 +107,7 @@ namespace HeroTower.Level
             bool entityAssetsReady = await _enemyAddressableProvider.PreloadEnemyBossAsync(config, cancellationToken);
             if (!entityAssetsReady)
             {
-                GameLogger.LogError($"[LevelLoader] Failed to load enemy/boss addressables for level {levelId+1}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load enemy/boss addressables for '{config.name}'.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -102,7 +120,7 @@ namespace HeroTower.Level
             bool itemAssetsReady = await _itemAddressableProvider.PreloadItemsAsync(config, cancellationToken);
             if (!itemAssetsReady)
             {
-                GameLogger.LogError($"[LevelLoader] Failed to load item addressables for level {levelId+1}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load item addressables for '{config.name}'.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -115,7 +133,7 @@ namespace HeroTower.Level
             bool decorAssetsReady = await _decorAddressableProvider.PreloadDecorsAsync(config, cancellationToken);
             if (!decorAssetsReady)
             {
-                GameLogger.LogError($"[LevelLoader] Failed to load decor addressables for level {levelId+1}.");
+                GameLogger.LogError($"[LevelLoader] Failed to load decor addressables for '{config.name}'.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -138,7 +156,7 @@ namespace HeroTower.Level
             if (_currentMapInstance == null)
             {
                 GameLogger.LogError(
-                    $"[LevelLoader] Level {levelId+1} map graph '{config.mapGraphSO.name}' has no map prefab.");
+                    $"[LevelLoader] '{config.name}' map graph '{config.mapGraphSO.name}' has no map prefab.");
                 UnloadCurrentLevel();
                 return null;
             }
@@ -163,7 +181,7 @@ namespace HeroTower.Level
             if (startNode == null)
             {
                 GameLogger.LogError(
-                    $"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in level {levelId+1}.");
+                    $"[LevelLoader] Start node '{config.playerStartNodeId}' was not found in '{config.name}'.");
                 UnloadCurrentLevel();
                 return null;
             }
@@ -176,7 +194,10 @@ namespace HeroTower.Level
             }
             
             startNode.ClearEntities();
-            _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
+            if (spawnMode == PlayerSpawnMode.KeepState)
+                _player.ContinueAtNode(startNode, config.isPlayerFaceRight);
+            else
+                _player.Initialize(startNode, config.playerStartPower, config.isPlayerFaceRight);
 
             _currentTheme = config.enemyTheme;
             _hasCurrentTheme = true;

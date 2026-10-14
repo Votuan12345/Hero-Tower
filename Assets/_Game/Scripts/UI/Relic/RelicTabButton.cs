@@ -1,0 +1,40 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HeroTower.UI
+{
+    // Nút mở CurrentRelicsPanel. Ẩn/hiện do CurrentRelicsPanel điều khiển
+    // (chỉ hiện khi có ≥ 1 relic và panel đang đóng).
+    public class RelicTabButton : MonoBehaviour
+    {
+        [SerializeField] private Button button;
+        [SerializeField] private CurrentRelicsPanel panel;
+        [SerializeField] private RectTransform flyTarget;
+
+        public RectTransform FlyTarget => flyTarget != null ? flyTarget : (RectTransform)transform;
+
+        private void Awake()
+        {
+            if (button != null)
+                button.onClick.AddListener(HandleClick);
+        }
+
+        private void OnDestroy()
+        {
+            if (button != null)
+                button.onClick.RemoveListener(HandleClick);
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (gameObject.activeSelf != visible)
+                gameObject.SetActive(visible);
+        }
+
+        private void HandleClick()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            panel?.Open();
+        }
+    }
+}

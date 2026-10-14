@@ -131,6 +131,7 @@ public class DataManager : Singleton<DataManager>
         return UseKeyCollected(3);
     }
 
+#if !UNITY_IOS
     public void SetKeyCollectedDebug(int amount)
     {
         var old = PlayerData.KeyCollected;
@@ -140,6 +141,7 @@ public class DataManager : Singleton<DataManager>
         PlayerData.SetKeyCollected(clamped);
         RaiseKeyCountChanged(old, PlayerData.KeyCollected);
     }
+#endif
 
     public bool UseKeyCollected(int amount)
     {
@@ -189,6 +191,19 @@ public class DataManager : Singleton<DataManager>
     public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
 
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
+
+    // ─── Helpers: Relic Book ─────────────────────────────────────────────────
+    public int DiscoveredRelicCount => PlayerData.DiscoveredRelicCount;
+
+    public bool IsRelicDiscovered(string relicId) => PlayerData.IsRelicDiscovered(relicId);
+
+    public bool DiscoverRelic(string relicId)
+    {
+        if (!PlayerData.DiscoverRelic(relicId)) return false;
+
+        SavePlayerData();
+        return true;
+    }
 
     // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)

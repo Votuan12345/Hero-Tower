@@ -22,9 +22,11 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     public override int Power => 0;
 
     public bool IsOpened { get; private set; }
+    public bool IsPhaseExit { get; private set; }
     public override bool IsBlocked => base.IsBlocked && !IsOpened;
     public override bool IsHardBlocking => IsBlocked;
-    public override bool DisablesNodeSelection => true;
+    // Cửa thoát phase đã mở thì chạm được để chuyển phase; cửa thường luôn là cổng đi xuyên.
+    public override bool DisablesNodeSelection => !(IsPhaseExit && IsOpened);
     public IReadOnlyList<int> RequiredTriggerIds => _requiredTriggerIds;
 
     private UniTaskCompletionSource _openCompletionSource = new();
@@ -38,14 +40,26 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
         base.Initialize(data, stopOffsetOverride);
 
         IsOpened = false;
-        _requiredTriggerIds = requiredTriggerIds ?? new List<int>();
-        _triggerGroup = new LeverTriggerGroup(_requiredTriggerIds);
+        IsPhaseExit = data is DoorDataSO { isPhaseExit: true };
         _openCompletionSource = new UniTaskCompletionSource();
 
-        if (!_isSubscribed)
+        // Cửa thoát phase chỉ mở bằng Open() khi xong goal phase — bỏ qua lever (spec Multi-Phase §8.1).
+        if (IsPhaseExit)
         {
-            EventBus<LeverActivatedEvent>.Subscribe(HandleLeverActivated);
-            _isSubscribed = true;
+            _requiredTriggerIds = new List<int>();
+            _triggerGroup = null;
+            UnsubscribeLever();
+        }
+        else
+        {
+            _requiredTriggerIds = requiredTriggerIds ?? new List<int>();
+            _triggerGroup = new LeverTriggerGroup(_requiredTriggerIds);
+
+            if (!_isSubscribed)
+            {
+                EventBus<LeverActivatedEvent>.Subscribe(HandleLeverActivated);
+                _isSubscribed = true;
+            }
         }
 
         MapController.Current?.RegisterEntity(node, this);
@@ -55,12 +69,15 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     protected override void OnDisable()
     {
         base.OnDisable();
+        UnsubscribeLever();
+    }
 
-        if (_isSubscribed)
-        {
-            EventBus<LeverActivatedEvent>.Unsubscribe(HandleLeverActivated);
-            _isSubscribed = false;
-        }
+    private void UnsubscribeLever()
+    {
+        if (!_isSubscribed) return;
+
+        EventBus<LeverActivatedEvent>.Unsubscribe(HandleLeverActivated);
+        _isSubscribed = false;
     }
 
     private void HandleLeverActivated(LeverActivatedEvent evt) => OnLeverActivated(evt.TriggerId);
@@ -76,6 +93,11 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     {
         if (IsOpened) return;
         IsOpened = true;
+
+        // Cửa thoát phase mở → DisablesNodeSelection đổi sang false → bật lại collider node để chạm được.
+        if (IsPhaseExit)
+            OccupiedNode?.RefreshSelectionCollider();
+
         OpenAsync().Forget();
     }
 
