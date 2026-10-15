@@ -24,8 +24,8 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform root;
         [SerializeField] private RectTransform keyFlyTarget;
         [SerializeField] private bool startHiddenOffscreen = false; // chỉ bật true cho instance InGameUI
-        [SerializeField] private Vector2 hiddenAnchoredPosition; // NEW — vị trí ẩn, nhập tay
-        [SerializeField] private Vector2 shownAnchoredPosition; // NEW — vị trí hiện, nhập tay
+        [SerializeField] private Vector2 hiddenAnchoredPosition;
+        [SerializeField] private Vector2 shownAnchoredPosition;
         [SerializeField] private float enterDuration = 0.3f;
         [SerializeField] private float exitDuration = 0.25f;
         [SerializeField] private Ease enterEase = Ease.OutBack;
@@ -87,7 +87,6 @@ namespace HeroTower.UI
             }
         }
 
-        // ─── Manual mode (giống hệt CurrencyDisplay) ──────────────────────────
         public void BeginManualUpdate() => _isManualMode = true;
 
         public void ApplyManualValue(int value)
@@ -102,7 +101,6 @@ namespace HeroTower.UI
             Refresh();
         }
 
-        // ─── Enter/Exit tween (chỉ dùng cho instance InGameUI) ────────────────
         public async UniTask ShowAsync(CancellationToken ct)
         {
             CancelAutoHide();
@@ -110,7 +108,7 @@ namespace HeroTower.UI
             var rect = Rect;
             if (rect == null) return;
 
-            gameObject.SetActive(true); // bật trước khi tween vào
+            gameObject.SetActive(true);
             await MoveToAsync(rect, shownAnchoredPosition, enterDuration, enterEase, ct);
         }
 

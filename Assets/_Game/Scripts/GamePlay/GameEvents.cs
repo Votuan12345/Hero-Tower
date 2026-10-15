@@ -4,7 +4,6 @@ using HeroTower.Relic;
 
 namespace HeroTower.Events
 {
-    // ─── Entity Events ───────────────────────────────────────────────────────────
 
     /// <summary>The enemy (non-boss) has been destroyed.</summary>
     public struct EnemyDefeatedEvent
@@ -21,13 +20,11 @@ namespace HeroTower.Events
         public int PowerGained;
     }
 
-    /// <summary></summary>
     public struct PrincessRescuedEvent
     {
         public string NodeId;
     }
 
-    /// <summary></summary>
     public struct EndRoomRescuedEvent
     {
         public string NodeId;
@@ -62,7 +59,6 @@ namespace HeroTower.Events
         public int NewValue;
     }
 
-    // ─── Player Events ───────────────────────────────────────────────────────────
 
     public struct PlayerPowerChangedEvent
     {
@@ -76,13 +72,11 @@ namespace HeroTower.Events
         public bool HasCombatEntity;
     }
     
-    // ─── Vibration Events ────────────────────────────────────────────────────────────
     public struct VibrationRequestedEvent
     {
         public VibrationType Type;
     }
 
-    // ─── Level Events ────────────────────────────────────────────────────────────
 
     public struct LevelCompleteEvent
     {
@@ -102,7 +96,6 @@ namespace HeroTower.Events
         public int NewValue;
     }
     
-    // ─── Boosters Events ────────────────────────────────────────────────────────────
     
     public struct BoosterRequestedEvent
     {
@@ -124,14 +117,12 @@ namespace HeroTower.Events
         public int LevelId;
     }
 
-    // ─── Lever / Trigger Events ───────────────────────────────────────────────────
     public struct LeverActivatedEvent
     {
         public int TriggerId;
         public string NodeId;
     }
 
-    // Ads / InApp Purchase Events ───────────────────────────────────────────────────
     public struct MarketingCleanModeChangedEvent
     {
         public bool Hidden;

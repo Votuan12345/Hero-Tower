@@ -73,7 +73,6 @@ public class UIManager : Singleton<UIManager>
 
     private void Start()
     {
-        // Init
         treasurePopup.Init();
         
         if(!popupUI.activeSelf) popupUI.SetActive(true);
@@ -84,10 +83,8 @@ public class UIManager : Singleton<UIManager>
         if (fadeUI.gameObject.activeSelf) fadeUI.gameObject.SetActive(false);
         HideLoadingLevel();
         
-        // Show
         ShowHome();
 
-        // QA
         if (qaReentryButton != null)
         {
             qaReentryButton.gameObject.SetActive(QaToolController.IsEnabled);
@@ -98,7 +95,6 @@ public class UIManager : Singleton<UIManager>
         ShowDisplayUIRoot();
     }
 
-    // 
     private void SetDisplayInGame()
     {
         if (_currencyRect != null)
@@ -126,7 +122,6 @@ public class UIManager : Singleton<UIManager>
     }
 
 
-    // ─── Canvas control ──────────────────────────────────────────────────────
     public void ShowHome()
     {
         HideLoadingLevel();
@@ -157,7 +152,6 @@ public class UIManager : Singleton<UIManager>
         gameplayUI.gameObject.SetActive(true);
     }
 
-    // ─── Popups ──────────────────────────────────────────────────────────────
     public void ShowWinPopup(WinData data, Action onClosed = null, Action onShown = null, Action onMultiplyClicked = null)
     {
         winPopup.Setup(data, () =>

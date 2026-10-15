@@ -18,9 +18,6 @@ public sealed class ObjectPool<T> where T : class
     private readonly HashSet<T> activeObjects = new();
 #endif
 
-    /// <summary>
-    /// Number of inactive objects currently in pool.
-    /// </summary>
     public int CountInactive => inactivePool.Count;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -30,9 +27,6 @@ public sealed class ObjectPool<T> where T : class
 
     #region Constructors
 
-    /// <summary>
-    /// Create pool from prefab (GameObject or Component).
-    /// </summary>
     public ObjectPool(
         T prefab,
         Transform parent = null,
@@ -75,9 +69,6 @@ public sealed class ObjectPool<T> where T : class
         Prewarm(prewarm);
     }
 
-    /// <summary>
-    /// Create pool from factory method (pure C# object).
-    /// </summary>
     public ObjectPool(
         Func<T> factoryMethod,
         int prewarm = 0,

@@ -11,57 +11,45 @@ using System.Linq;
 /// </summary>
 public class BuildTool : EditorWindow
 {
-    // ─── Keystore passwords ───────────────────────────────────────────
     private string keystorePass = "123456";
     private string keyaliasPass = "123456";
 
-    // ─── APK Release settings ─────────────────────────────────────────
     private bool apk_debugEnabled = true;   // SRDebugger + GameManager.enableLog
     private bool apk_isMarketing  = false;  // ManagerAds.isMaketing
 
-    // ─── AAB Release settings ─────────────────────────────────────────
     private string currentVersion     = "";
     private int    currentVersionCode = 1;
     private bool   abb_bumpVersion    = true;
 
-    // ─── APK Development settings ─────────────────────────────────────
     private bool dev_isMarketing = false;
     private bool dev_enableLog   = true;   // GameManager.enableLog – default ON so logs show in Editor
 
-    // ─── Path Settings ────────────────────────────────────────────────
     private bool   showPathSettings = false;
 
-    // SRDebugger asset path
     private string srDebuggerPath = "Assets/StompyRobot/SRDebugger/usr/Resources/SRDebugger/Settings.asset";
 
     // ManagerAds: full scene path (e.g. Assets/Scenes/Loading.unity)
     private string managerAdsScenePath = "Assets/Scenes/Loading.unity";
 
-    // GameManager: full scene path (may be different from ManagerAds scene)
     private string gameManagerScenePath = "Assets/Scenes/Main.unity";
 
-    // ─── Path verification state ──────────────────────────────────────
     private enum VerifyState { None, OK, Fail }
     private VerifyState srVerifyState          = VerifyState.None;
     private VerifyState managerAdsVerifyState  = VerifyState.None;
     private VerifyState gameManagerVerifyState = VerifyState.None;
 
-    // ─── Dirty-scene guard ────────────────────────────────────
     private bool managerAdsSceneDirty = false;
     private bool gameManagerSceneDirty = false;
 
     // Guard flag – prevents verify re-entry caused by CloseScene triggering a GUI repaint
     private bool isVerifying = false;
 
-    // ─── Build output directory ───────────────────────────────────────
     private string buildOutputDir = "";   // set in LoadPrefs; default = <ProjectRoot>/<ProductName>/
 
-    // ─── UI state ─────────────────────────────────────────────────────
     private int selectedTab = 0;
     private readonly string[] tabNames = { "APK Release", "AAB Release", "APK Dev (Profile)" };
     private Vector2 scrollPos;
 
-    // ─── Style cache ──────────────────────────────────────────────────
     private GUIStyle headerStyle;
     private GUIStyle sectionStyle;
     private GUIStyle warningStyle;
@@ -69,16 +57,12 @@ public class BuildTool : EditorWindow
     private GUIStyle failStyle;
     private bool stylesInitialized = false;
 
-    // ─── EditorPrefs keys ─────────────────────────────────────────────
     private const string PREF_SR_PATH            = "BuildTool_SRDebuggerPath";
     private const string PREF_MANAGER_ADS_SCENE  = "BuildTool_ManagerAdsScenePath";
     private const string PREF_GAME_MANAGER_SCENE = "BuildTool_GameManagerScenePath";
     // Per-project key (hashed) so different projects don't share the same output dir
     private string PREF_OUTPUT_DIR => "BuildTool_OutputDir_" + Application.dataPath.GetHashCode();
 
-    // ══════════════════════════════════════════════════════════════════
-    // INIT
-    // ══════════════════════════════════════════════════════════════════
 
     [MenuItem("Tools/Build Tool")]
     public static void ShowWindow()
@@ -144,9 +128,6 @@ public class BuildTool : EditorWindow
         stylesInitialized = true;
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // MAIN GUI
-    // ══════════════════════════════════════════════════════════════════
 
     private void OnGUI()
     {
@@ -158,7 +139,6 @@ public class BuildTool : EditorWindow
         EditorGUILayout.Space(4);
         DrawHorizontalLine();
 
-        // ── Keystore ──────────────────────────────────────────────────
         EditorGUILayout.Space(6);
         EditorGUILayout.BeginVertical(sectionStyle);
         EditorGUILayout.LabelField("🔑 Keystore / Signing", EditorStyles.boldLabel);
@@ -186,9 +166,6 @@ public class BuildTool : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // PATH SETTINGS PANEL
-    // ══════════════════════════════════════════════════════════════════
 
     private void DrawPathSettings()
     {
@@ -200,7 +177,6 @@ public class BuildTool : EditorWindow
 
         EditorGUILayout.Space(6);
 
-        // ── SRDebugger ────────────────────────────────────────────────
         DrawSectionLabel("SRDebugger Settings Asset");
         DrawPathRow(ref srDebuggerPath, "asset", () => srVerifyState = VerifyState.None);
         DrawVerifyRow("✔ Verify SRDebugger", VerifySRDebugger, srVerifyState, null);
@@ -214,7 +190,6 @@ public class BuildTool : EditorWindow
 
         EditorGUILayout.Space(8);
 
-        // ── ManagerAds scene ──────────────────────────────────────────
         DrawSectionLabel("ManagerAds Scene Path  (.unity)");
         DrawPathRow(ref managerAdsScenePath, "unity", () => managerAdsVerifyState = VerifyState.None);
         DrawVerifyRow("✔ Verify ManagerAds", VerifyManagerAds, managerAdsVerifyState,
@@ -226,7 +201,6 @@ public class BuildTool : EditorWindow
 
         EditorGUILayout.Space(8);
 
-        // ── GameManager scene ─────────────────────────────────────────
         DrawSectionLabel("GameManager Scene Path  (.unity)");
         DrawPathRow(ref gameManagerScenePath, "unity", () => gameManagerVerifyState = VerifyState.None);
         DrawVerifyRow("✔ Verify GameManager", VerifyGameManager, gameManagerVerifyState,
@@ -239,7 +213,6 @@ public class BuildTool : EditorWindow
 
         EditorGUILayout.Space(8);
 
-        // ── Build output directory ─────────────────────────────────────
         DrawSectionLabel("Build Output Directory");
         DrawOutputDirRow();
         EditorGUILayout.HelpBox(
@@ -295,11 +268,11 @@ public class BuildTool : EditorWindow
         if (GUILayout.Button("Browse", GUILayout.Width(60)))
         {
             string picked = EditorUtility.OpenFilePanel("Select file", "Assets", fileExt);
-            if (!string.IsNullOrEmpty(picked))  // only act if user didn't cancel
+            if (!string.IsNullOrEmpty(picked))
             {
                 if (picked.StartsWith(Application.dataPath))
                     picked = "Assets" + picked.Substring(Application.dataPath.Length);
-                if (picked != pathVar)           // only reset state if path actually changed
+                if (picked != pathVar)
                 {
                     pathVar = picked;
                     onChanged?.Invoke();
@@ -330,16 +303,12 @@ public class BuildTool : EditorWindow
         EditorGUILayout.EndHorizontal();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // VERIFY METHODS
-    // ══════════════════════════════════════════════════════════════════
 
     private void VerifySRDebugger()
     {
         var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(srDebuggerPath);
         if (asset != null) { srVerifyState = VerifyState.OK; return; }
 
-        // Auto-search fallback
         string[] guids = AssetDatabase.FindAssets("t:SRDebuggerSettings");
         if (guids.Length == 0) guids = AssetDatabase.FindAssets("SRDebuggerSettings");
         if (guids.Length > 0)
@@ -437,9 +406,6 @@ public class BuildTool : EditorWindow
         finally { isVerifying = false; }
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // FILENAME HELPERS
-    // ══════════════════════════════════════════════════════════════════
 
     private void DrawFilenamePreviewInline(bool isDev, string ext)
     {
@@ -458,9 +424,6 @@ public class BuildTool : EditorWindow
         return name;
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // TAB 0 – APK Release
-    // ══════════════════════════════════════════════════════════════════
 
     private void DrawAPKReleaseTab()
     {
@@ -496,9 +459,6 @@ public class BuildTool : EditorWindow
         EditorGUILayout.EndVertical();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // TAB 1 – AAB Release
-    // ══════════════════════════════════════════════════════════════════
 
     private void DrawAABReleaseTab()
     {
@@ -531,8 +491,6 @@ public class BuildTool : EditorWindow
         DrawHorizontalLine();
         EditorGUILayout.Space(4);
 
-        // FIX 2: Use PlayerSettings.bundleVersion directly so preview always reflects
-        // the actual current value, including after a bump in the same session.
         string previewVer  = abb_bumpVersion ? BumpPatchVersion(PlayerSettings.bundleVersion) : PlayerSettings.bundleVersion;
         string previewName = $"{string.Concat(Application.productName.Split(Path.GetInvalidFileNameChars()))}_{previewVer}_{System.DateTime.Now:ddMM}";
         EditorGUILayout.LabelField($"📄 Output: {previewName}.aab", EditorStyles.miniLabel);
@@ -546,9 +504,6 @@ public class BuildTool : EditorWindow
         EditorGUILayout.EndVertical();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // TAB 2 – APK Development / Profile
-    // ══════════════════════════════════════════════════════════════════
 
     private void DrawAPKDevTab()
     {
@@ -587,9 +542,6 @@ public class BuildTool : EditorWindow
         EditorGUILayout.EndVertical();
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // BUILD IMPLEMENTATIONS
-    // ══════════════════════════════════════════════════════════════════
 
     private void BuildAPKRelease()
     {
@@ -749,9 +701,6 @@ public class BuildTool : EditorWindow
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // PATH VALIDATION BEFORE BUILD
-    // ══════════════════════════════════════════════════════════════════
 
     private bool CheckPathsBeforeBuild(bool srNeeded)
     {
@@ -793,9 +742,6 @@ public class BuildTool : EditorWindow
         return EditorUtility.DisplayDialog("Build Tool – Path Warning", msg, "Continue Build", "Cancel");
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    // HELPERS
-    // ══════════════════════════════════════════════════════════════════
 
     private void ApplyKeystorePasswords()
     {
@@ -962,7 +908,6 @@ public class BuildTool : EditorWindow
         out UnityEngine.SceneManagement.Scene scene,
         out bool wasAlreadyOpen)
     {
-        // Check if scene is already open in the Editor
         for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
         {
             var s = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
@@ -1009,7 +954,6 @@ public class BuildTool : EditorWindow
             return;
         }
 
-        // Reflection fallback
         var field = comp.GetType().GetField(fieldName,
             System.Reflection.BindingFlags.Public   |
             System.Reflection.BindingFlags.NonPublic |
@@ -1042,7 +986,6 @@ public class BuildTool : EditorWindow
     {
         string dir = buildOutputDir;
 
-        // Fallback if empty or doesn't exist
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
         {
             dir = Path.GetFullPath(Path.Combine(
@@ -1072,7 +1015,6 @@ public class BuildTool : EditorWindow
     {
         if (report.summary.result == BuildResult.Succeeded)
         {
-            // FIX 5: Open Explorer/Finder at the output file so user can find it immediately.
             EditorUtility.RevealInFinder(path);
             ShowInfo($"✅ Build Succeeded!\n\nOutput:\n{path}");
             Debug.Log($"[BuildTool] Build succeeded → {path}");

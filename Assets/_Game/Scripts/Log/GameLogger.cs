@@ -3,25 +3,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Enhanced, clean logger for Unity projects.
-/// Features:
-///     Supports runtime logging toggle in all builds
-///     Log levels (Info / Warning / Error)
-///     Log categories with colors
-///     Easy to extend (file / remote logging)
-/// </summary>
 public static class GameLogger
 {
-    // --- Settings ---
-    /// <summary>
-    /// Global toggle for logging at runtime
-    /// </summary>
     public static bool EnableLogging { get; set; } = true;
 
-    /// <summary>
-    /// Optional category colors; add more categories as needed
-    /// </summary>
     private static readonly Dictionary<string, string> CategoryColors = new Dictionary<string, string>
     {
         {"General", "#CCCCCC"},
@@ -32,7 +17,6 @@ public static class GameLogger
         {"System", "#FFFFFF"}
     };
 
-    // --- Public Logging Methods ---
     public static void Log<T>(T message, string category = "General", UnityEngine.Object context = null)
     {
         if (!EnableLogging) return;
@@ -51,7 +35,6 @@ public static class GameLogger
         Debug.LogError(FormatMessage(category, message), context);
     }
 
-    // --- Helpers ---
     private static string FormatMessage<T>(string category, T message)
     {
         using (var sb = ZString.CreateStringBuilder())
@@ -70,18 +53,12 @@ public static class GameLogger
     }
 
 
-    /// <summary>
-    /// Adds or updates a category color at runtime
-    /// </summary>
     public static void SetCategoryColor(string category, string hexColor)
     {
         if (string.IsNullOrEmpty(category) || string.IsNullOrEmpty(hexColor)) return;
         CategoryColors[category] = hexColor;
     }
 
-    /// <summary>
-    /// Clears all runtime-added categories (keeps default ones)
-    /// </summary>
     public static void ResetCategories()
     {
         CategoryColors.Clear();

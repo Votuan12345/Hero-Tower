@@ -11,7 +11,6 @@ public class RemoveMissingScripts : MonoBehaviour
 
         foreach (Transform child in GetComponentsInChildren<Transform>(true))
         {
-            // Use UnityEditor's method to remove MonoBehaviours with missing scripts
             int removedCount = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(child.gameObject);
             totalRemovedCount += removedCount;
         }

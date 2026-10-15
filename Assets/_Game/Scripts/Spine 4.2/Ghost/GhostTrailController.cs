@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace GhostTrail
 {
-    /// <summary>
-    /// The "conductor" of the system: attached to the character, tracks elapsed time using a float
-    /// accumulator in Update (NO Coroutine) and decides when to spawn the next ghost. It does not
-    /// render anything itself and does not manage object pooling details. Its only job is to
-    /// coordinate the GhostPool and read snapshot data from the character's SkeletonRenderer.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class GhostTrailController : MonoBehaviour
     {
@@ -67,27 +61,17 @@ namespace GhostTrail
             settings?.Validate();
         }
 
-        /// <summary>
-        /// Refreshes and caches the character's current material array. Renderer.sharedMaterials
-        /// ALWAYS allocates a new array every time it is accessed (Unity's default behavior). If
-        /// called every time a ghost is spawned, it would generate continuous GC allocations during
-        /// a dash. Since a character's materials usually change only when switching skins or outfits
-        /// (a rare event, not every frame), we cache them once during Awake and call this method
-        /// again only when a skin/material change occurs.
-        /// </summary>
         public void RefreshSourceMaterials()
         {
             cachedSourceMaterials = sourceMeshRenderer.sharedMaterials;
         }
 
-        /// <summary>Starts emitting afterimages (called when a dash begins).</summary>
         public void StartTrail()
         {
             isEmitting = true;
             spawnTimer = settings.SpawnInterval; // Spawn the first ghost immediately on the next frame.
         }
 
-        /// <summary>Stops emitting afterimages (called when a dash ends).</summary>
         public void StopTrail()
         {
             isEmitting = false;

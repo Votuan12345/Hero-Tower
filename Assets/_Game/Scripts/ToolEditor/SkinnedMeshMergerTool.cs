@@ -1,5 +1,4 @@
 ﻿#if UNITY_EDITOR
-// Editor/SkinnedMeshMergerTool.cs
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
@@ -7,7 +6,6 @@ using System.Linq;
 
 public class SkinnedMeshMergerTool : EditorWindow
 {
-    // ─── Settings ───
     private GameObject rigSource;
     private List<GameObject> fbxSources = new List<GameObject>();
     private string outputName   = "Character_Merged";
@@ -16,12 +14,10 @@ public class SkinnedMeshMergerTool : EditorWindow
     private bool fbxListExpanded = true;
     private Vector2 fbxListScroll;
 
-    // ─── Validation ───
     private List<string> validationErrors   = new List<string>();
     private List<string> validationWarnings = new List<string>();
     private bool validated = false;
 
-    // ─── Log ───
     private List<string> buildLog = new List<string>();
     private Vector2 logScroll;
     private bool showLog = false;
@@ -29,9 +25,6 @@ public class SkinnedMeshMergerTool : EditorWindow
     [MenuItem("Tools/Skinned Mesh Merger")]
     public static void Open() => GetWindow<SkinnedMeshMergerTool>("Skinned Mesh Merger");
 
-    // ─────────────────────────────────────────────
-    // GUI
-    // ─────────────────────────────────────────────
     private void OnGUI()
     {
         scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -114,7 +107,6 @@ public class SkinnedMeshMergerTool : EditorWindow
 
         if (!fbxListExpanded) return;
 
-        // ── Drag & Drop Zone ──
         Rect dropRect = EditorGUILayout.GetControlRect(false, 44);
         GUI.Box(dropRect, "↓  Kéo thả nhiều FBX vào đây  ↓", EditorStyles.helpBox);
 
@@ -305,9 +297,6 @@ public class SkinnedMeshMergerTool : EditorWindow
             buildLog.Clear();
     }
 
-    // ─────────────────────────────────────────────
-    // Validation
-    // ─────────────────────────────────────────────
     private void RunValidation()
     {
         validationErrors.Clear();
@@ -397,9 +386,6 @@ public class SkinnedMeshMergerTool : EditorWindow
         }
     }
 
-    // ─────────────────────────────────────────────
-    // Core Logic
-    // ─────────────────────────────────────────────
     private void BuildPrefab()
     {
         buildLog.Clear();
@@ -413,11 +399,9 @@ public class SkinnedMeshMergerTool : EditorWindow
             EnsureFolder(prefabFolder);
             Log("Folder ready.");
 
-            // 1. Tạo root
             root = new GameObject(outputName);
             Log($"Root created: '{outputName}'");
 
-            // 2. Instantiate rig → gắn vào root
             var rigInstance = (GameObject)PrefabUtility.InstantiatePrefab(rigSource);
             tempInstances.Add(rigInstance);
 
@@ -440,7 +424,6 @@ public class SkinnedMeshMergerTool : EditorWindow
             tempInstances.Remove(rigInstance); // root destroy kéo theo
             Log($"Rig '{rigInstance.name}' parented to root.");
 
-            // 3. Build bone dictionary từ rig
             var rigBones = rigInstance
                 .GetComponentsInChildren<Transform>(true)
                 .ToDictionary(t => t.name, t => t);
@@ -451,7 +434,6 @@ public class SkinnedMeshMergerTool : EditorWindow
 
             int totalSMR = 0;
 
-            // 4. Xử lý từng FBX source
             foreach (var fbx in fbxSources)
             {
                 Log($"Processing: '{fbx.name}'");
@@ -475,10 +457,8 @@ public class SkinnedMeshMergerTool : EditorWindow
                     newSMR.sharedMesh      = smr.sharedMesh;
                     newSMR.sharedMaterials = smr.sharedMaterials;
 
-                    // Remap bones → rig mới
                     newSMR.bones = RemapBones(smr.bones, rigBones, smr.gameObject.name);
 
-                    // Remap rootBone
                     newSMR.rootBone = (smr.rootBone != null
                         && rigBones.TryGetValue(smr.rootBone.name, out var rb))
                         ? rb : defaultRootBone;
@@ -490,7 +470,6 @@ public class SkinnedMeshMergerTool : EditorWindow
                 }
             }
 
-            // 5. Lưu Prefab
             string prefabPath = $"{prefabFolder}/{outputName}.prefab";
             var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             AssetDatabase.SaveAssets();
@@ -527,9 +506,6 @@ public class SkinnedMeshMergerTool : EditorWindow
         }
     }
 
-    // ─────────────────────────────────────────────
-    // Helpers
-    // ─────────────────────────────────────────────
     private Transform[] RemapBones(
         Transform[] sourceBones,
         Dictionary<string, Transform> rigBones,

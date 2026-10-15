@@ -267,7 +267,6 @@ namespace HeroTower.Map
             {
                 if (node == null) continue;
 
-                // Lấy toàn bộ PowerDisplay đang nằm trong node này.
                 // Filter thêm để tránh xóa nhầm PowerDisplay của node con nếu sau này có nested node.
                 var existingDisplays = node
                     .GetComponentsInChildren<PowerDisplay>(true)

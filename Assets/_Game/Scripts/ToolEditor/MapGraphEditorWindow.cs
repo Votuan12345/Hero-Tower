@@ -23,7 +23,6 @@ namespace HeroTower.Editor
     /// </summary>
     public class MapGraphEditorWindow : EditorWindow
     {
-        // ─── State ───────────────────────────────────────────────────────────────
 
         private MapGraphSO _targetGraph;
         private MapNode    _pendingNodeA;
@@ -33,23 +32,19 @@ namespace HeroTower.Editor
         private static MapGraphEditorWindow _instance;
         public  static bool IsConnecting => _instance != null && _instance._isConnecting;
         
-        // Waypoint editing
         private MapConnectionData _selectedConnection;
         private int               _autoGenCount = 3;
         private bool              _isDraggingWaypoint;
 
-        // ─── Open Window ─────────────────────────────────────────────────────────
 
         [MenuItem("HeroTower/Map Graph Editor")]
         public static void ShowWindow() =>
             GetWindow<MapGraphEditorWindow>("Map Graph Editor");
 
-        // ─── Scene GUI Hooks ─────────────────────────────────────────────────────
 
         private void OnEnable()  => SceneView.duringSceneGui += OnSceneGUI;
         private void OnDisable() => SceneView.duringSceneGui -= OnSceneGUI;
 
-        // ─── Inspector GUI ───────────────────────────────────────────────────────
 
         private void OnGUI()
         {
@@ -221,7 +216,6 @@ namespace HeroTower.Editor
             var conn = _selectedConnection;
             EditorGUILayout.LabelField($"Waypoints: {conn.fromId} ↔ {conn.toId}", EditorStyles.boldLabel);
 
-            // Auto-generate
             EditorGUILayout.BeginHorizontal();
             _autoGenCount = EditorGUILayout.IntSlider("Count", _autoGenCount, 0, 10);
             if (GUILayout.Button("Auto Gen", GUILayout.Width(80)))
@@ -240,7 +234,6 @@ namespace HeroTower.Editor
                 return;
             }
 
-            // List + manual edit
             EditorGUI.BeginChangeCheck();
             for (int i = 0; i < conn.waypoints.Count; i++)
             {
@@ -273,7 +266,6 @@ namespace HeroTower.Editor
             }
         }
 
-        // ─── Scene View GUI ──────────────────────────────────────────────────────
 
         private void OnSceneGUI(SceneView sceneView)
         {
@@ -306,7 +298,6 @@ namespace HeroTower.Editor
 
                 if (conn.waypoints != null && conn.waypoints.Count > 0)
                 {
-                    // Vẽ đường cong qua waypoints
                     var points = new List<Vector3> { fromNode.transform.position };
                     points.AddRange(conn.waypoints);
                     points.Add(toNode.transform.position);
@@ -426,7 +417,6 @@ namespace HeroTower.Editor
             _pendingNodeA = null;
         }
 
-        // ─── Waypoint Actions ─────────────────────────────────────────────────────
 
         private void AutoGenWaypoints(MapConnectionData conn)
         {
@@ -452,7 +442,6 @@ namespace HeroTower.Editor
             Debug.Log($"[MapEditor] Auto-generated {_autoGenCount} waypoints for {conn.fromId}↔{conn.toId}.");
         }
 
-        // ─── Bake / Sync ─────────────────────────────────────────────────────────
 
         private void BakePositions()
         {
@@ -490,7 +479,6 @@ namespace HeroTower.Editor
             Debug.Log($"[MapEditor] Synced nodes from current source. Added={added}, Updated={updated}.");
         }
 
-        // ─── Helpers ─────────────────────────────────────────────────────────────
 
         private void OpenGraphMapPrefab()
         {

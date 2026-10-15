@@ -11,7 +11,6 @@ namespace HeroTower.Entities
     {
         public event Action OnAnimationComplete;
 
-        // Gọi từ Animation Event
         public void AnimComplete() => OnAnimationComplete?.Invoke();
     }
 }

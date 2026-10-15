@@ -37,7 +37,6 @@ namespace HeroTower.Level
             _player = player;
         }
 
-        // ─── Entry points ────────────────────────────────────────────────────
         public async UniTask PlayIntroAsync(LevelConfigSO config, CancellationToken flowToken, Action onGameplayReady)
         {
             _introCts?.Cancel();
@@ -122,7 +121,6 @@ namespace HeroTower.Level
             _introCts = null;
         }
 
-        // ─── Completion ──────────────────────────────────────────────────────
         private void CompleteIntroForGameplay(bool playEnterTween, Action onGameplayReady)
         {
             if (_introCompletionHandled)
@@ -331,7 +329,7 @@ namespace HeroTower.Level
 
                 if (bossEntities == null) continue;
 
-                _activeIntroBossEntities = bossEntities; // node.IsBoss = true
+                _activeIntroBossEntities = bossEntities;
                 await _cameraController.PlayIntroPathAsync(segment, token);
                 segment.Clear();
 
@@ -414,17 +412,10 @@ namespace HeroTower.Level
             if (_activeIntroEndRoomEntities == null)
                 return;
 
-            // no disable
-            //foreach (var endRoom in _activeIntroEndRoomEntities)
-            //{
-            //    if (endRoom == null) continue;
-            //    endRoom.ShowLocationTag(false);
-            //}
 
             _activeIntroEndRoomEntities = null;
         }
 
-        // ─── Target resolution ───────────────────────────────────────────────
         private List<MapNode> BuildIntroTargetNodes(LevelConfigSO config)
         {
             var targets = new List<MapNode>();

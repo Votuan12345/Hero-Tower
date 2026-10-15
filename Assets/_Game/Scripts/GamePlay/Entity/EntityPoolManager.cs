@@ -82,7 +82,6 @@ namespace HeroTower.Level
             ClearPools(_levelAddressablePoolPrefabs);
         }
 
-        // ─────────────────────────────────────────────────
         private ObjectPool<BaseEntity> GetOrCreatePool(
             GameObject prefab,
             bool themedPool,

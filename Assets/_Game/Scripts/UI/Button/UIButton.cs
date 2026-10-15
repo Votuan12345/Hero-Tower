@@ -24,7 +24,6 @@ public class UIButton : Button
     [SerializeField]
     private Image hover;
 
-    /// <summary>Whether pointer enter/exit/down/up trigger scale feedback.</summary>
     public bool IsScale
     {
         get => isScale;
@@ -133,9 +132,6 @@ public class UIButton : Button
         transform.DOScale(_defaultScale, ReleaseScaleDuration).SetUpdate(true);
     }
 
-    /// <summary>
-    /// Sets the button's interactable state and dims <see cref="buttonImage"/> accordingly.
-    /// </summary>
     public void SetInteractable(bool isInteractable)
     {
         if (buttonImage != null)

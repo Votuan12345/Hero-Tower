@@ -19,7 +19,12 @@ public static class QaToolController
         _forceUnlockAll = PlayerPrefs.GetInt(ForceUnlockAllPrefKey, 0) == 1;
     }
 
+#if UNITY_EDITOR
+    // Editor: chạy thẳng scene không có ManagerAds vẫn dùng được QA tool.
+    public static bool IsEnabled => (ManagerAds.ins != null && ManagerAds.ins.isMarketing) || ManagerAds.ins == null;
+#else
     public static bool IsEnabled => ManagerAds.ins != null && ManagerAds.ins.isMarketing;
+#endif
 
     public static bool IsForceUnlockAllActive => _forceUnlockAll && IsEnabled;
 

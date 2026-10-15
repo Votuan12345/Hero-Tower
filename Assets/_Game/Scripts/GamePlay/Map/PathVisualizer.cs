@@ -37,7 +37,6 @@ namespace HeroTower.Map
         private float _lastPlayerProgress;
         private bool _hasPlayerProgress;
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
 
         private void Awake()
         {
@@ -79,7 +78,6 @@ namespace HeroTower.Map
         }
 #endif
 
-        // ─── Public API ──────────────────────────────────────────────────────────
 
         public void ShowPath(Vector3[] pathPoints)
         {
@@ -179,7 +177,6 @@ namespace HeroTower.Map
             }
         }
 
-        // ─── Direction ───────────────────────────────────────────────────────────
         
         private float GetClosestDistanceOnPath(Vector3 worldPos)
         {
@@ -244,7 +241,6 @@ namespace HeroTower.Map
             }
         }
 
-        // ─── Animation ───────────────────────────────────────────────────────────
 
         private void PlayDotAppear(Transform dot, int index)
         {
@@ -323,7 +319,6 @@ namespace HeroTower.Map
                 _dotDistances.RemoveAt(index);
         }
 
-        // ─── Dot Management ──────────────────────────────────────────────────────
 
         private void SpawnInitialDots()
         {
@@ -378,7 +373,6 @@ namespace HeroTower.Map
             dot.localScale = Vector3.one * dotBaseScale;
         }
 
-        // ─── Path Sampling ───────────────────────────────────────────────────────
 
         private bool TryGetNextDotSample(out Vector3 position, out float distanceOnPath)
         {

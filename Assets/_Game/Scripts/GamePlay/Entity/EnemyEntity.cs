@@ -53,7 +53,6 @@ namespace HeroTower.Entities
         private readonly Dictionary<EnemyAttackVFXConfig, GameObject> _attackVfxInstances = new();
         private readonly Dictionary<GameObject, GameObject> _weaponHitVfxInstances = new();
 
-        // ─── Init ────────────────────────────────────────────────────────────────
         public virtual void Initialize(EnemyDataSO data, MapNode node, int overridePower = -1, int order = 0, float stopOffsetOverride = -1f)
         {
             _enemyData     = data;
@@ -106,7 +105,6 @@ namespace HeroTower.Entities
             ResetCrushScale();
         }
 
-        // ─── Combat ──────────────────────────────────────────────────────────────
         public void FaceTarget(Vector3 targetPosition)
         {
             bool targetIsRight = targetPosition.x >= transform.position.x;
@@ -143,7 +141,6 @@ namespace HeroTower.Entities
             RequestDespawn();
         }
         
-        // ─── Async Anim ──────────────────────────────────────────────────────────
         [Button("Attack")]
         public virtual async UniTask PlayAttackAsync(CancellationToken ct)
         {

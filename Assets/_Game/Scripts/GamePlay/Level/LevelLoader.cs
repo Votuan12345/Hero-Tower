@@ -19,7 +19,7 @@ namespace HeroTower.Level
     public class LevelLoader
     {
         private readonly List<BaseEntity> _spawnedEntities = new();
-        private readonly LevelDatabaseSO _database;
+        private LevelDatabaseSO _database;
         private readonly PlayerController _player;
         private readonly Transform _mapParent;
         private readonly EntityPoolManager _poolManager;
@@ -51,6 +51,9 @@ namespace HeroTower.Level
             _decorAddressableProvider = new DecorAddressableProvider();
             _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider, _decorAddressableProvider);
         }
+
+        // Level set (Normal / TapJoy) can change at a level checkpoint.
+        public void SetDatabase(LevelDatabaseSO database) => _database = database;
 
         public async UniTask<LevelConfigSO> LoadLevelAsync(
             int levelId,

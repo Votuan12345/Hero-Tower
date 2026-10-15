@@ -61,7 +61,6 @@ namespace HeroTower.UI
 
         private CancellationTokenSource _cts;
 
-        // ─────────────────────────────────────────
         private void Start()
         {
             noThanksButton.onClick.AddListener(OnClickNext);
@@ -79,7 +78,6 @@ namespace HeroTower.UI
             coinText?.SetText(ZString.Concat("+", data.CoinEarned));
         }
 
-        // ─────────────────────────────────────────
         public override void Show(Action callback = null)
         {
             Time.timeScale = 0f;
@@ -98,12 +96,10 @@ namespace HeroTower.UI
             if (interactionDimGroup != null)
                 interactionDimGroup.alpha = 1f;
 
-            // Item unlock progress (unchanged)
             var db = DataManager.Instance?.ItemUnlockDatabase;
             int currentLevel = _data.LevelId + 1;
             itemUnlockProgressUI?.Prepare(currentLevel, db);
 
-            // Multiplier slider
             if (multiplierSlider != null)
             {
                 multiplierSlider.OnMultiplierChanged += OnMultiplierChanged;
@@ -119,7 +115,6 @@ namespace HeroTower.UI
             Time.timeScale = 1f;
         }
 
-        // ─────────────────────────────────────────
         protected override void OnShowComplete()
         {
             base.OnShowComplete();
@@ -158,7 +153,6 @@ namespace HeroTower.UI
             adsButtonCoinText.SetText(ZString.Concat(target));
         }
 
-        // ─────────────────────────────────────────
         private void OnClickNext()
         {
             if (!_canClick) return;
@@ -266,7 +260,6 @@ namespace HeroTower.UI
                 .SetTarget(interactionDimGroup);
         }
 
-        // ─────────────────────────────────────────
         private void StopAll()
         {
             if (_cts != null)

@@ -922,7 +922,6 @@ namespace HeroTower.Editor
                 if (dryRun)
                     continue;
 
-                // Tạo VFX mới trước.
                 // InstantiatePrefab giúp giữ nested prefab reference.
                 var newVfx = PrefabUtility.InstantiatePrefab(
                     settings.lampVfxPrefab,
@@ -936,10 +935,8 @@ namespace HeroTower.Editor
                     continue;
                 }
 
-                // Apply transform.
                 ApplyLampVfxTransform(newVfx.transform, settings);
 
-                // Apply sorting = Lamp sorting + 1.
                 ApplyLampVfxSorting(newVfx, renderer);
 
                 EditorUtility.SetDirty(newVfx);

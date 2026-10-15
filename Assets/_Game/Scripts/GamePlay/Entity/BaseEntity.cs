@@ -48,7 +48,6 @@ namespace HeroTower.Entities
         protected bool _hoverOutlineActive;
         protected Color _hoverOutlineColor;
 
-        // ─── IMapEntity ──────────────────────────────────────────────────────────
         public abstract EntityType EntityType { get; }
         public abstract int Power { get; }
         public float StopOffset { get; protected set; }
@@ -76,7 +75,6 @@ namespace HeroTower.Entities
         public virtual bool DisablesNodeSelection => false;
         public virtual bool AlwaysBelowPlayer => false;
         public virtual float SortingCrossoverRadius => 0f;
-        // ─── State ───────────────────────────────────────────────────────────────
         protected EntityDataSO _data;
         protected bool _despawnRequested;
         protected readonly List<RendererSortingGroup> _rendererSortingGroups = new();
@@ -88,7 +86,6 @@ namespace HeroTower.Entities
         public virtual bool IsActive { get; private set; }
         public virtual bool IsHardBlocking => false;
 
-        // ─── Init ────────────────────────────────────────────────────────────────
 
         public virtual void Initialize(EntityDataSO data, float stopOffsetOverride = -1f)
         {
@@ -130,7 +127,6 @@ namespace HeroTower.Entities
             model.localScale = s;
         }
 
-        // ─── Removal ─────────────────────────────────────────────────────────────
 
         /// <summary>
         /// Called when entity is removed from map (defeated/picked up).

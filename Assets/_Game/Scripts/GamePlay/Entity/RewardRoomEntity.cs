@@ -56,7 +56,7 @@ namespace HeroTower.Entities
             : System.Array.Empty<RewardRoomRewardEntry>();
 
         public bool IsEnemyAmbush => _rewardRoomData != null && _rewardRoomData.HasAmbushEnemy;
-        public bool SkipKeyRewardView => _rewardRoomData != null && _rewardRoomData.skipKeyRewardView; // NEW
+        public bool SkipKeyRewardView => _rewardRoomData != null && _rewardRoomData.skipKeyRewardView;
         public EnemyDataSO AmbushEnemyData => IsEnemyAmbush ? _rewardRoomData.ambushEnemyData : null;
         public int AmbushEnemyPower => IsEnemyAmbush ? _rewardRoomData.GetAmbushEnemyPower() : 0;
         public int AmbushPowerOverride => IsEnemyAmbush ? _rewardRoomData.ambushPowerOverride : -1;
@@ -270,7 +270,6 @@ namespace HeroTower.Entities
             _smokeVfx = null;
         }
 
-        // ─── Ambush Orb ──────────────────────────────────────────────────────────
 
         public virtual bool ShouldPlayOrbToSpawn(Vector3 spawnWorldPosition)
             => orbVisual != null

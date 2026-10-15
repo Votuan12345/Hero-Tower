@@ -48,9 +48,6 @@ public class LoadingScene : MonoBehaviour
         }
     }
 
-    // =============================================
-    // Ads
-    // =============================================
 
     private async UniTask ShowAds(CancellationToken token)
     {
@@ -62,9 +59,6 @@ public class LoadingScene : MonoBehaviour
         ManagerAds.ins.ShowAppOpen();
     }
 
-    // =============================================
-    // Loading Bar
-    // =============================================
 
     private async UniTask FillLoadingBar(float duration, CancellationToken token)
     {

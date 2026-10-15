@@ -25,7 +25,6 @@ namespace HeroTower.Level
             _decorAddressableProvider = decorAddressableProvider;
         }
 
-        // ─────────────────────────────────────────────────
         public EnemyEntity SpawnEnemy(EnemyDataSO data, MapNode node, Vector3 spawnPos,
             bool faceRight, int effectivePower = -1, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {
@@ -81,7 +80,6 @@ namespace HeroTower.Level
             return entity;
         }
 
-        // ─────────────────────────────────────────────────
         public RewardRoomEntity SpawnRewardRoom(RewardRoomDataSO data, MapNode node, Vector3 spawnPos,
             bool faceRight, int spawnIndex = 0, float stopOffsetOverride = -1f)
         {

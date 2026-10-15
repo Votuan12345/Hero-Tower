@@ -65,14 +65,12 @@ public class BoosterManager : Singleton<BoosterManager>
         EventBus<PhaseStartedEvent>.Unsubscribe(HandlePhaseStarted);
     }
 
-    // ─── Level Context ───────────────────────────────────────────────────────
     public void SetLevelContext(LevelConfigSO config, int progressLevelId = -1)
     {
         _currentConfig = config;
         PrepareFreeBooster(config, progressLevelId);
     }
 
-    // ─── Event Handlers ──────────────────────────────────────────────────────
 
     private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
 
@@ -135,7 +133,6 @@ public class BoosterManager : Singleton<BoosterManager>
             ShowAdsAndActivate(data);
     }
 
-    // ─── Activation ──────────────────────────────────────────────────────────
 
     private void UseAndActivate(BoosterDataSO data)
     {
@@ -203,7 +200,6 @@ public class BoosterManager : Singleton<BoosterManager>
         });
     }
 
-    // ─── God Blessing ────────────────────────────────────────────────────────
 
     private void ActivateGodBlessing(GodBlessingDataSO data)
     {
@@ -228,7 +224,6 @@ public class BoosterManager : Singleton<BoosterManager>
         // TODO: restore original sprite / stop VFX
     }
 
-    // ─── God Guides ──────────────────────────────────────────────────────────
 
     private void ActivateGodGuides(GodGuidesDataSO data)
     {
@@ -264,11 +259,9 @@ public class BoosterManager : Singleton<BoosterManager>
             return;
         }
         
-        // Convert node path → world path
         var worldSegments = BuildHintWorldPathSegments(startNode, hintNodes);
         if (worldSegments == null || worldSegments.Count == 0) return;
 
-        // Setup + show
         hintPathVisualizer.Setup(
             data.arrowSpacing,
             data.minArrows,
@@ -337,7 +330,6 @@ public class BoosterManager : Singleton<BoosterManager>
         return segments;
     }
 
-    // ─── Divine Sword ────────────────────────────────────────────────────────
 
     private void ActivateDivineSword(DivineSwordDataSO data)
     {
@@ -512,7 +504,6 @@ public class BoosterManager : Singleton<BoosterManager>
             if (ActiveSword != null)
                 await ActiveSword.PlayDivineSwordAsync(GetSwordTargetPosition(targetNode), token);
 
-            // ─── Impact ───
             var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
                 .GetSpecialPreset(CombatFeelSequenceType.DivineSword);
 
@@ -625,7 +616,6 @@ public class BoosterManager : Singleton<BoosterManager>
         GameLogger.Log("[BoosterManager] Divine Sword cancelled.");
     }
 
-    // ─── Reset ───────────────────────────────────────────────────────────────
 
     private void ResetAll()
     {
@@ -638,7 +628,6 @@ public class BoosterManager : Singleton<BoosterManager>
         hintPathVisualizer?.HidePath();
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
 
     private bool IsBoosterActive(string boosterId) =>
         boosterId switch

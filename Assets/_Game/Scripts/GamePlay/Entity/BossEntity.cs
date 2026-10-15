@@ -47,7 +47,6 @@ namespace HeroTower.Entities
             RequestDespawn();
         }
 
-        // ─── Boss-only Async Anim Stubs ───────────────────────────────────────────
 
         public async UniTask PlayRoarAsync(CancellationToken ct)
         {

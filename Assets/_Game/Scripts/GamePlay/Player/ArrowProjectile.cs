@@ -36,7 +36,6 @@ namespace HeroTower.Player
             return forwardGap < pointBlankDistance;
         }
 
-        // ─── Public API ──────────────────────────────────────────────────────────
         [Button]
         public async UniTask FlyToAsync(
             Vector3 targetPos,

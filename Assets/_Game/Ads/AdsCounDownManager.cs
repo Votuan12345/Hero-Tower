@@ -22,6 +22,9 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     private bool _isRewardedShowing;
     private float _rewardedCooldownBonusPending;
 
+    private bool _cooldownIsFirst;
+    private float _cooldownTotal;
+
     public bool HasWatchedRewarded => _hasWatchedRewarded;
 
 #if UNITY_EDITOR
@@ -72,6 +75,9 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         DontDestroyOnLoad(gameObject);
     }
 
+    private void OnEnable() => AdsSegmentService.ConfigChanged += HandleAdsConfigChanged;
+    private void OnDisable() => AdsSegmentService.ConfigChanged -= HandleAdsConfigChanged;
+
     private void Start()
     {
         if (_isStarted) return;
@@ -86,6 +92,8 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         if (!canShowAds) return;
         if (ManagerAds.ins == null) return;
         if (ManagerAds.ins.isMarketing) return;
+
+        if (DataManager.Instance?.IsAdsRemoved == true) return;
 
         if (ManagerAds.ins.CanShowInter())
         {
@@ -106,9 +114,9 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         Stop();
         _cts = new CancellationTokenSource();
 
-        _remainingTime = isFirstOpenTime
-            ? ManagerAds.ins.firstOpenTime
-            : ManagerAds.ins.timeShowAds;
+        _remainingTime = GetCooldownSec(isFirstOpenTime);
+        _cooldownIsFirst = isFirstOpenTime;
+        _cooldownTotal = _remainingTime;
 
         canShowAds = false;
 
@@ -251,7 +259,6 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     {
         _isRewardedShowing = true;
 
-        // Dừng countdown hiện tại.
         Stop();
     }
 
@@ -265,7 +272,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
             if (ManagerAds.ins != null)
             {
-                _remainingTime += ManagerAds.ins.InterRewardedCooldownBonus;
+                _remainingTime += AdsScenario.InterRewardedCooldownBonus(AdsScenario.Current, ManagerAds.ins.InterRewardedCooldownBonus);
             }
         }
 
@@ -336,6 +343,33 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
             _debugStatus = "Cancelled";
 #endif
         }
+    }
+
+    private static float GetCooldownSec(bool isFirstOpenTime)
+    {
+        return isFirstOpenTime
+            ? AdsSegmentService.Current.StartDelaySec
+            : AdsSegmentService.Current.InterstitialIntervalSec;
+    }
+
+    private void HandleAdsConfigChanged()
+    {
+        if (canShowAds || !_isStarted)
+            return;
+
+        float newTotal = GetCooldownSec(_cooldownIsFirst);
+        _remainingTime = RecalcRemaining(_cooldownTotal, _remainingTime, newTotal);
+        _cooldownTotal = newTotal;
+
+#if UNITY_EDITOR
+        _debugTotalTime = newTotal;
+#endif
+    }
+
+    public static float RecalcRemaining(float oldTotal, float remaining, float newTotal)
+    {
+        float elapsed = Mathf.Max(0f, oldTotal - remaining);
+        return Mathf.Max(0f, newTotal - elapsed);
     }
 
     private void Stop()

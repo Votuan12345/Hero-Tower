@@ -154,7 +154,7 @@ public class ProjectValidatorWindow : EditorWindow
 
         if (missingScriptsCount > 0)
         {
-            return new ValidationResult(path) { messageType = MessageType.Warning, message = $"Prefab has {missingScriptsCount} missing scripts." };
+            return new ValidationResult(path) { messageType = MessageType.Warning, message = $"Prefab has missing scripts." };
         }
         else
         {

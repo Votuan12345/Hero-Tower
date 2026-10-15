@@ -30,7 +30,6 @@ namespace HeroTower.Level
         [Tooltip("Thời gian giới hạn cho level (giây). <= 0: không giới hạn, ẩn UI đếm ngược.")]
         public float timerSeconds = 60f;
         
-        // ─── Map ─────────────────────────────────────────────────────────────────
 
         [BoxGroup("Map")] [Required] public MapGraphSO mapGraphSO;
 
@@ -89,7 +88,6 @@ namespace HeroTower.Level
         [Title("Spawn Configs")] [ListDrawerSettings(ShowIndexLabels = true, DraggableItems = true)]
         public List<NodeSpawnConfig> spawnConfigs = new();
 
-        // ─── API ─────────────────────────────────────────────────────────────────
 
         public IReadOnlyList<EnemyDataSO> GetEffectiveEnemyPool()
         {
@@ -317,7 +315,6 @@ namespace HeroTower.Level
                 }
             }
 
-            // Door
             foreach (var cfg in spawnConfigs)
             {
                 if (cfg.entities == null) continue;
@@ -421,7 +418,6 @@ namespace HeroTower.Level
         [OnInspectorGUI]
         private void OnEditorGUI()
         {
-            // ── Sync context cho ValueDropdown trong NodeSpawnConfig ──────────────
             NodeSpawnConfig.EditorMapGraph = mapGraphSO;
 
             if (spawnConfigs == null || spawnConfigs.Count == 0) return;
@@ -429,7 +425,6 @@ namespace HeroTower.Level
             var errors = new System.Collections.Generic.List<string>();
             var warnings = new System.Collections.Generic.List<string>();
 
-            // ── Check nodeId rỗng / trùng / node không có entity ───────────────────
             var seen = new System.Collections.Generic.HashSet<string>();
             foreach (var cfg in spawnConfigs)
             {
@@ -442,7 +437,6 @@ namespace HeroTower.Level
                     warnings.Add($"Node '{cfg.nodeId}' không có entity nào.");
             }
 
-            // Check Level Type
             if (levelType == LevelType.Normal)
             {
                 bool hasEndRoom = spawnConfigs.Exists(c =>
@@ -465,7 +459,6 @@ namespace HeroTower.Level
                     warnings.Add("Level type là SaveTheGirl nhưng không có PrincessDataSO nào!");
             }
 
-            // ── Check item unlock level ───────────────────────────────────────────
             var unlockDb = GetCachedUnlockDb();
             if (unlockDb != null)
             {
@@ -488,7 +481,6 @@ namespace HeroTower.Level
                 }
             }
 
-            // ── Check offset trùng nhau ─────────────────────────────────────────
             foreach (var cfg in spawnConfigs)
             {
                 if (cfg.offsets.Count <= 1) continue;
@@ -576,7 +568,6 @@ namespace HeroTower.Level
                     errors.Add($"Trigger Id {kvp.Key} bị dùng trùng bởi {kvp.Value} Lever!");
             }
 
-            // Door
             foreach (var cfg in spawnConfigs)
             {
                 if (cfg.entities == null) continue;
@@ -599,7 +590,6 @@ namespace HeroTower.Level
                 }
             }
 
-            // ── Draw boxes (vẽ TRƯỚC khi Odin render phần còn lại của SO) ─────────
             if (errors.Count > 0)
             {
                 var msg = $"⛔  {errors.Count} lỗi cần sửa:\n• " + string.Join("\n• ", errors);

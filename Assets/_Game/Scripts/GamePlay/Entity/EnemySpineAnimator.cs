@@ -29,13 +29,11 @@ namespace HeroTower.Entities
         public event System.Action DebugAttackEnded;
 #endif
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
         public virtual void Init()
         {
             ResetToIdle();
         }
 
-        // ─── Public API ──────────────────────────────────────────────────────────
         public virtual void PlayIdle()
         {
             SpineAnimationUtility.TryPlayLoop(mainSkeleton, AnimIdle);
@@ -133,7 +131,6 @@ namespace HeroTower.Entities
                 ct);
         }
         
-        // ─── Internal ────────────────────────────────────────────────────────────
 
         protected virtual void SetupBeforeIdleAnimation()
         {

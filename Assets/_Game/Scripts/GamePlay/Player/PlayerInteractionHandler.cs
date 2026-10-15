@@ -233,7 +233,7 @@ namespace HeroTower.Player
 
                     if (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
                     {
-                        LogItemCollect(itemData); // Log firebase
+                        LogItemCollect(itemData);
                     }
 
                     if (result.IsLethal)
@@ -521,7 +521,6 @@ namespace HeroTower.Player
                 : LeverCameraTarget.ForFog(matchedFog);
         }
 
-        // Bow + Trap
         public bool TryBuildBowTrapApproach(
             List<MapNode> path,
             out List<MapNode> approachPath,
@@ -678,7 +677,7 @@ namespace HeroTower.Player
                         ct)
                     : UniTask.CompletedTask;
 
-                UniTask KeyFlyIfAnyAsync() => pendingKeyAmount > 0 // NEW
+                UniTask KeyFlyIfAnyAsync() => pendingKeyAmount > 0
                     ? GameManager.Instance.PlayKeyRewardFlyAsync(pendingKeyAmount, rewardRoom.CoinFlyWorldPosition, ct)
                     : UniTask.CompletedTask;
 
@@ -1065,16 +1064,16 @@ namespace HeroTower.Player
                 enemy.OnDefeated(false);
         }
 
-        private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom, out int precomputedKeyAmount) // NEW signature — thêm 1 out param
+        private List<VisibleRewardRoomReward> BuildVisibleRewardRoomRewards(RewardRoomEntity rewardRoom, out int precomputedKeyAmount)
         {
             var result = new List<VisibleRewardRoomReward>();
-            precomputedKeyAmount = 0; // NEW
+            precomputedKeyAmount = 0;
 
             if (rewardRoom == null)
                 return result;
 
             var nodeId = rewardRoom.OccupiedNode?.NodeId ?? _player.CurrentNode?.NodeId;
-            var skipKeyView = rewardRoom.SkipKeyRewardView; // NEW
+            var skipKeyView = rewardRoom.SkipKeyRewardView;
             var mergedCoinValue = 0;
 
             for (var rewardIndex = 0; rewardIndex < rewardRoom.Rewards.Count; rewardIndex++)

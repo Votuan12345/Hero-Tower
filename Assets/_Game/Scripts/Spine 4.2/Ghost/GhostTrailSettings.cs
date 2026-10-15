@@ -4,19 +4,6 @@ using UnityEngine;
 
 namespace GhostTrail
 {
-    /// <summary>
-    /// Contains all configuration parameters for the Ghost Trail effect, grouped into a single
-    /// [Serializable] data class instead of scattering dozens of [SerializeField] fields directly
-    /// inside GhostTrailController.
-    ///
-    /// Benefits of keeping the settings separate:
-    /// - Keeps GhostTrailController compact, containing only component references and a single
-    ///   settings field.
-    /// - Allows the same settings to be reused across multiple characters (read-only at runtime).
-    /// - Can be easily upgraded to a ScriptableObject in the future (only the field type changes,
-    ///   while the public API remains the same), without affecting GhostInstance or GhostRenderer
-    ///   since they access the values only through these properties.
-    /// </summary>
     [Serializable]
     public sealed class GhostTrailSettings
     {
@@ -76,12 +63,6 @@ namespace GhostTrail
             return gradient;
         }
 
-        /// <summary>
-        /// Clamps all values to valid ranges. OnValidate() is NOT used here because this is a plain
-        /// [Serializable] class (it does not inherit from MonoBehaviour or ScriptableObject, so
-        /// Unity does not invoke OnValidate automatically). Instead, call this method from the
-        /// OnValidate() method of the MonoBehaviour that owns the settings field.
-        /// </summary>
         public void Validate()
         {
             spawnInterval = Mathf.Max(0.005f, spawnInterval);

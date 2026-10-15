@@ -1,4 +1,5 @@
 using System;
+using HeroTower.Level; // [LevelSet]
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -65,12 +66,14 @@ public class AppsFlyerManager : MonoBehaviour, IAppsFlyerConversionData
         // Dictionary<string, object> conversionDataDictionary = AppsFlyer.CallbackStringToDictionary(conversionData);
         // add deferred deeplink logic here
         Debug.LogError("AppsFlyer onConversionDataSuccess: " + conversionData);
+        AdsSegmentService.OnConversionData(conversionData); // [AdsSegment] (also notifies LevelSetService)
     }
 
     public void onConversionDataFail(string error)
     {
         // AppsFlyer.AFLog("didReceiveConversionDataWithError", error);
         Debug.LogError("AppsFlyer onConversionDataFail: " + error);
+        LevelSetService.NotifyAttributionFailed(); // [LevelSet] stay unresolved, never lock Normal on failure
     }
 
     public void onAppOpenAttribution(string attributionData)

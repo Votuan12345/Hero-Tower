@@ -29,7 +29,6 @@ namespace HeroTower.Booster
             }
         }
 
-        // ─── API ─────────────────────────────────────────────────────────────────
         public BoosterDataSO Get(string boosterId)
         {
             if (_map == null) Build();

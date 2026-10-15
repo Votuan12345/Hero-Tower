@@ -70,7 +70,6 @@ public class AndroidNotifications : MonoBehaviour
                 LargeIcon = "icon_0",
                 SmallIcon = "icon_1",
 
-                // Notification lặp lại mỗi 7 ngày.
                 RepeatInterval = TimeSpan.FromDays(7)
             };
 

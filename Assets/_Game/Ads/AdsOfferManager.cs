@@ -10,12 +10,11 @@ public enum AdsOfferType
 
 public class AdsOfferManager : Singleton<AdsOfferManager>
 {
-    private const int RemoveAdsOfferThreshold = 2;
-    private const int VideoMeterOfferThreshold = 3;
-    private const int MinProgressLevelId = 5;
-
     private bool _hasPendingRemoveAdsOffer;
     private bool _hasPendingVideoMeterOffer;
+
+    private int _interShownThisSession;
+    private bool _hasShownVideoMeterThisSession;
 
     public bool HasPendingOffer => _hasPendingRemoveAdsOffer || _hasPendingVideoMeterOffer;
 
@@ -30,18 +29,32 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
 
     public void NotifyInterstitialShownCount(int newCount)
     {
-        var dataManager = DataManager.Instance;
-        if (dataManager == null || dataManager.PlayerData.HasRemoveAds) return;
-        if (GameManager.Instance == null || GameManager.Instance.CurrentProgressLevelId < MinProgressLevelId) return;
+        _interShownThisSession++;
 
-        if (newCount == RemoveAdsOfferThreshold && !dataManager.PlayerData.HasShownRemoveAdsOfferToday)
+        var dataManager = DataManager.Instance;
+        if (dataManager == null || GameManager.Instance == null) return;
+
+        var playerData = dataManager.PlayerData;
+        int level = GameManager.Instance.CurrentProgressLevelId + 1;
+
+        if (AdsOfferRule.ShouldOfferRemoveAds(level, newCount, playerData.HasShownRemoveAdsOfferToday, playerData.HasRemoveAds))
         {
             dataManager.MarkRemoveAdsOfferShownToday();
             _hasPendingRemoveAdsOffer = true;
         }
-        else if (newCount == VideoMeterOfferThreshold && !dataManager.PlayerData.HasShownVideoMeterOfferToday)
+
+        var scenario = AdsScenario.Current;
+        if (scenario == AdsScenarioType.Normal)
         {
-            dataManager.MarkVideoMeterOfferShownToday();
+            if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, newCount, playerData.HasShownVideoMeterOfferToday, playerData.HasRemoveAds))
+            {
+                dataManager.MarkVideoMeterOfferShownToday();
+                _hasPendingVideoMeterOffer = true;
+            }
+        }
+        else if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, _interShownThisSession, _hasShownVideoMeterThisSession, playerData.HasRemoveAds))
+        {
+            _hasShownVideoMeterThisSession = true;
             _hasPendingVideoMeterOffer = true;
         }
     }

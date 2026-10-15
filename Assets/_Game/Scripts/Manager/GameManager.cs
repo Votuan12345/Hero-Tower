@@ -20,7 +20,8 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private bool enableLog = true;
     [SerializeField] private NodeEffectController nodeEffectController;
     [SerializeField] private CameraController cameraController;
-    [SerializeField] private LevelDatabaseSO levelDatabase;
+    [SerializeField] private LevelDatabaseSO levelDatabaseNormal;
+    [SerializeField] private LevelDatabaseSO levelDatabaseTapJoy;
     [SerializeField] private PlayerController player;
     [SerializeField] private GameplayTutorialManager gameplayTutorialManager;
     [SerializeField] private BoosterTutorialManager boosterTutorialManager;
@@ -81,7 +82,9 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     private LoseReason _currentLoseReason;
+    private float _levelPlayStartTime = -1f;
     private bool _movementWasPausedForTimeout;
+    private bool _missingTapJoyDbLogged;
 
     private const float TimeUpIdleFailsafeSeconds = 10f;
     private const float MinReviveCountdownSeconds = 30f;
@@ -96,7 +99,24 @@ public sealed class GameManager : Singleton<GameManager>
     public bool CanRevive => _reviveCount < maxRevivesPerLevel;
     public int CurrentProgressLevelId => _currentLevelId;
     public int CurrentConfigLevelId => _currentConfigLevelId;
-    public LevelDatabaseSO LevelDatabase => levelDatabase;
+    public LevelDatabaseSO LevelDatabase
+    {
+        get
+        {
+            if (LevelSetService.Active != LevelSet.TapJoy)
+                return levelDatabaseNormal;
+
+            if (levelDatabaseTapJoy != null)
+                return levelDatabaseTapJoy;
+
+            if (!_missingTapJoyDbLogged)
+            {
+                _missingTapJoyDbLogged = true;
+                GameLogger.LogError("[GameManager] TapJoy LevelDatabase missing, using Normal.");
+            }
+            return levelDatabaseNormal;
+        }
+    }
     public CameraController CameraController => cameraController;
     public CancellationToken CurrentFlowToken => _gameStateFlowCts?.Token ?? CancellationToken.None;
     public GameplayTutorialManager GameplayTutorialManager => gameplayTutorialManager;
@@ -126,7 +146,7 @@ public sealed class GameManager : Singleton<GameManager>
         base.Awake();
         DontDestroyOnLoad(gameObject);
         GameLogger.EnableLogging = enableLog;
-        _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
+        _levelLoader = new LevelLoader(LevelDatabase, player, mapParent, entityRoot);
         timeUpCutscene.Initialize(cameraController, player);
         _levelIntro.Initialize(cameraController, player);
         _levelTransition.Initialize(cameraController, player);
@@ -186,7 +206,6 @@ public sealed class GameManager : Singleton<GameManager>
         }
     }
 
-    // ─── Level Loading ──────────────────────────────────────────────────────
     public void LoadLevel(int levelId, bool playIntro = true)
     {
         LoadLevelFlowAsync(levelId, playIntro, LevelTransitionMode.LoadingScreen).Forget();
@@ -251,6 +270,13 @@ public sealed class GameManager : Singleton<GameManager>
         CancellationToken flowToken)
     {
         int progressLevelId = Mathf.Max(0, levelId);
+
+        // Level checkpoint: a level set locked meanwhile becomes active here (not on restart / revive).
+        LevelSetService.ApplyAtCheckpoint(progressLevelId);
+        if (_levelLoader == null)
+            _levelLoader = new LevelLoader(LevelDatabase, player, mapParent, entityRoot);
+        _levelLoader.SetDatabase(LevelDatabase);
+
         int configLevelId = ResolveConfigLevelId(progressLevelId);
         if (configLevelId < 0)
             return;
@@ -260,9 +286,6 @@ public sealed class GameManager : Singleton<GameManager>
         _currentLevelId = progressLevelId;
         _currentConfigLevelId = configLevelId;
         _currentConfig = null;
-
-        if (_levelLoader == null)
-            _levelLoader = new LevelLoader(levelDatabase, player, mapParent, entityRoot);
 
         var config = await _levelLoader.LoadLevelAsync(configLevelId, reuseMapInstance, flowToken);
         if (config == null) return;
@@ -291,6 +314,7 @@ public sealed class GameManager : Singleton<GameManager>
         _phaseRun = config != null ? new PhaseRunState(config) : null;
         _pendingTreasure = DataManager.Instance?.HasEnoughKeys() == true;
         _reviveCount = 0;
+        _levelPlayStartTime = -1f;
 
         if (!ApplyPhaseState(config))
         {
@@ -304,6 +328,7 @@ public sealed class GameManager : Singleton<GameManager>
         });
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
+        LogLevelStartEvent();
 
         RelicManager.Instance?.BeginRun(_currentLevelId, _currentConfig);
         RaisePhaseStarted();
@@ -359,7 +384,6 @@ public sealed class GameManager : Singleton<GameManager>
         });
     }
 
-    // ─── Level Flow ──────────────────────────────────────────────────────────
     public void NextLevel()
     {
         LoadLevel(_currentLevelId + 1);
@@ -435,13 +459,14 @@ public sealed class GameManager : Singleton<GameManager>
 
     public MapType GetMapType(int level)
     {
-        var levelConfig = levelDatabase.GetConfigForProgressLevel(level);
+        if (LevelDatabase == null) return default(MapType);
+
+        var levelConfig = LevelDatabase.GetConfigForProgressLevel(level);
 
         if (levelConfig == null) return default(MapType);
         return levelConfig.mapType;
     }
 
-    // ─── Popups — delegate sang UIManager ────────────────────────────────────
     public void ShowWinPopup()
     {
         var nextLevel = _currentLevelId + 1;
@@ -475,7 +500,8 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void ShowAdsInter(string placement)
     {
-        if (_currentLevelId <= 0)
+        // Kịch bản Normal: không bắn inter ở level 1 (inter đầu sau level 2). TapJoy: từ level 1.
+        if (!AdsScenario.AllowsInterAtLevel(AdsScenario.Current, _currentLevelId))
             return;
 
         var adsCountDown = AdsCountDownManager.Instance;
@@ -487,6 +513,31 @@ public sealed class GameManager : Singleton<GameManager>
         }
 
         adsCountDown?.ShowInterAds(placement);
+    }
+
+    // Backup inter: chỉ kịch bản TapJoy khi remote ads_backup_inter_enabled = true (Normal không có Backup).
+    // Bắn thêm khi chạm node hợp lệ (inter win/lose vẫn giữ), dùng chung thời gian chờ với inter end level.
+    // Bỏ qua node có item phải xem Reward ads (node đó tự mở RV).
+    public void ShowBackupAdsInter(MapNode node)
+    {
+        var scenario = AdsScenario.Current;
+        if (!AdsScenario.AllowsBackupInter(scenario, AdsSegmentService.IsBackupInterEnabled)) return;
+        if (!AdsScenario.AllowsInterAtLevel(scenario, _currentLevelId)) return;
+        if (node == null || HasRewardedAdItem(node)) return;
+
+        AdsCountDownManager.Instance?.ShowInterAds("Backup_NodeTap");
+    }
+
+    private static bool HasRewardedAdItem(MapNode node)
+    {
+        var entities = node.Entities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (entities[i] is ItemEntity item && item.IsActive && item.RequireRewardedAd)
+                return true;
+        }
+
+        return false;
     }
 
     public EnemyEntity SpawnRewardRoomAmbushEnemy(
@@ -720,10 +771,12 @@ public sealed class GameManager : Singleton<GameManager>
         if (_currentConfig == null)
             return;
 
+        // Multi-Phase: duration tính từ phase 1, không reset mỗi phase.
+        if (_levelPlayStartTime < 0f)
+            _levelPlayStartTime = Time.realtimeSinceStartup;
         UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
     }
 
-    // ─── Event Handlers ──────────────────────────────────────────────────────
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
     {
         if (_currentConfig == null || _levelCompleted || _levelFailed) return;
@@ -781,6 +834,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts = new CancellationTokenSource();
 
         FirebaseAnalytics.LogEvent("Level_fail_" + (_currentLevelId + 1));
+        LogLevelFailEvent();
         LoseFlowAsync(_gameStateFlowCts.Token).Forget();
     }
 
@@ -874,6 +928,7 @@ public sealed class GameManager : Singleton<GameManager>
 
             EventBus<LevelTimeExpiredEvent>.Raise(new LevelTimeExpiredEvent { LevelId = _currentLevelId });
             FirebaseAnalytics.LogEvent("Level_timeout_" + (_currentLevelId + 1));
+            LogLevelFailEvent();
 
             ShowAdsInter("Lose_Level");
             ShowLosePopup();
@@ -1093,6 +1148,7 @@ public sealed class GameManager : Singleton<GameManager>
         _gameStateFlowCts = new CancellationTokenSource();
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
+        LogLevelCompleteEvent();
         LogAppsFlyerLevelAchieved(_currentLevelId + 1);
         WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
@@ -1189,7 +1245,46 @@ public sealed class GameManager : Singleton<GameManager>
         return RatePopupRule.IsDue(completedLevel, playerData.LastRatePopupShownLevel, playerData.HasRatedApp);
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
+    public void LogRewardedAdCompleteForLevel(string placement)
+    {
+        if (_currentConfig == null) return;
+
+        FirebaseAnalytics.LogEvent("rewarded_ad_complete",
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("level_type", LevelSetSelector.ToStoredValue(LevelSetService.Active)), // normal | tapjoy
+            new Parameter("placement", string.IsNullOrEmpty(placement) ? "unknown" : placement));
+    }
+
+    private void LogLevelStartEvent()
+    {
+        if (LevelSetService.Active == LevelSet.TapJoy)
+            FirebaseAnalytics.LogEvent("level_tj_start", new Parameter("level_id", _currentLevelId + 1));
+        else
+            FirebaseAnalytics.LogEvent("level_start", new Parameter("level_id", _currentLevelId + 1));
+    }
+
+    private void LogLevelCompleteEvent()
+    {
+        string name = LevelSetService.Active == LevelSet.TapJoy ? "level_tj_complete" : "level_complete";
+        FirebaseAnalytics.LogEvent(name,
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("duration", GetLevelPlayDurationSec()));
+    }
+
+    private void LogLevelFailEvent()
+    {
+        string name = LevelSetService.Active == LevelSet.TapJoy ? "level_tj_fail" : "level_fail";
+        FirebaseAnalytics.LogEvent(name,
+            new Parameter("level_id", _currentLevelId + 1),
+            new Parameter("duration", GetLevelPlayDurationSec()));
+    }
+
+    private long GetLevelPlayDurationSec()
+    {
+        if (_levelPlayStartTime < 0f) return 0;
+        return Mathf.RoundToInt(Time.realtimeSinceStartup - _levelPlayStartTime);
+    }
+
     private static void LogAppsFlyerLevelAchieved(int level)
     {
         AppsFlyer.sendEvent("af_level_achieved", new Dictionary<string, string>
@@ -1205,13 +1300,13 @@ public sealed class GameManager : Singleton<GameManager>
 
     private int ResolveConfigLevelId(int progressLevelId)
     {
-        if (levelDatabase == null)
+        if (LevelDatabase == null)
         {
             GameLogger.LogError("[GameManager] Cannot resolve level config: LevelDatabaseSO is null.");
             return -1;
         }
 
-        int configLevelId = levelDatabase.ResolveConfigLevelId(progressLevelId);
+        int configLevelId = LevelDatabase.ResolveConfigLevelId(progressLevelId);
         if (configLevelId < 0)
             return -1;
 

@@ -227,7 +227,6 @@ namespace HeroTower.Player
                 OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
-            //float effectiveMoveSpeed = GetMoveSpeedForPath(nodePath);
             float effectiveMovementDuration = GetMoveDurationForPath(nodePath);
             GameLogger.Log("Current Move Duration: " + effectiveMovementDuration);
 

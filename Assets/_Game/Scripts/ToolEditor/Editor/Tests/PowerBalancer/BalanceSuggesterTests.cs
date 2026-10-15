@@ -1,0 +1,216 @@
+using System;
+using System.Linq;
+using HeroTower.Editor.PowerBalancer;
+using NUnit.Framework;
+using static HeroTower.Tests.PowerBalancer.BalanceTestLevels;
+
+namespace HeroTower.Tests.PowerBalancer
+{
+    public class BalanceSuggesterTests
+    {
+        private BalanceConfigSO _config;
+        private BalanceSettings _settings;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = BalanceConfigSO.CreateDefault();
+            _settings = new BalanceSettings { runs = 200, seed = 1, difficulty = BalanceDifficulty.Normal };
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_config);
+
+        private static BalanceLevel Line(int start, params (string id, BalanceEntity[] entities)[] nodes)
+        {
+            var phase = Phase();
+            var ids = new[] { "s" }.Concat(nodes.Select(n => n.id)).Concat(new[] { "end" }).ToArray();
+            foreach (var (id, entities) in nodes)
+                Add(phase, id, entities);
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, ids);
+            return MakeLevel(start, phase);
+        }
+
+        private static BalanceEntity E(BalanceLevel level, string node, int index = 0) => level.Phases[0].Nodes[node].Entities[index];
+
+        [Test]
+        public void SuggestEnemies_UsesRatioOfArrivalPower()
+        {
+            var level = Line(100, ("e", new[] { Enemy(10) }));
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(80, E(result.Level, "e").Value);
+        }
+
+        [Test]
+        public void SuggestEnemies_MultiEnemyNode_SplitsByCurrentShare()
+        {
+            var level = Line(250, ("e", new[] { Enemy(300), Enemy(100) }));
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(150, E(result.Level, "e", 0).Value);
+            Assert.AreEqual(50, E(result.Level, "e", 1).Value);
+        }
+
+        [Test]
+        public void SuggestEnemies_RespectsLock_SourceUnchanged()
+        {
+            var level = Line(100, ("a", new[] { Enemy(10) }), ("b", new[] { Enemy(20) }));
+            E(level, "a").Locked = true;
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(10, E(result.Level, "a").Value);
+            Assert.AreNotEqual(20, E(result.Level, "b").Value);
+            Assert.AreEqual(20, E(level, "b").Value);
+        }
+
+        [Test]
+        public void SuggestEnemies_GatedNodes_ReachedAcrossIterations()
+        {
+            var level = Line(10, ("e1", new[] { Enemy(100) }), ("e2", new[] { Enemy(500) }));
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.IsNotNull(result.Score, result.Note);
+            Assert.Greater(result.Reports[0].Wins, 0);
+            Assert.Less(E(result.Level, "e2").Value, 100);
+        }
+
+        [Test]
+        public void SuggestEnemies_AllLockedImpossible_KeepsDraftAndExplains()
+        {
+            var level = Line(100, ("e", new[] { Enemy(1000) }));
+            E(level, "e").Locked = true;
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(1000, E(result.Level, "e").Value);
+            Assert.IsFalse(result.ReachedTarget);
+            Assert.IsFalse(string.IsNullOrEmpty(result.Note));
+        }
+
+        [Test]
+        public void SuggestItems_BuffAndDebuffFromRatios()
+        {
+            var level = Line(100, ("b", new[] { Buff(5) }), ("d", new[] { Debuff(5) }));
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(30, E(result.Level, "b").Value);
+            Assert.AreEqual(26, E(result.Level, "d").Value);
+        }
+
+        [Test]
+        public void SuggestItems_MultiplierClampedToRange()
+        {
+            var level = Line(100, ("m", new[] { Multiplier(5) }));
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(3, E(result.Level, "m").Value);
+        }
+
+        [Test]
+        public void SuggestItems_DebuffBacksOffUntilBaselineWins()
+        {
+            _config.normal.debuffRatio = 1.2f;
+            var level = Line(100, ("d", new[] { Debuff(5) }));
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(90, E(result.Level, "d").Value);
+        }
+
+        [Test]
+        public void SuggestItems_BaselineBrokenByBuffs_KeepsSuggestionWithNote()
+        {
+            var level = Line(10, ("b", new[] { Buff(50) }), ("e", new[] { Enemy(40) }));
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(3, E(result.Level, "b").Value);
+            Assert.IsFalse(result.ReachedTarget);
+            StringAssert.Contains("Suggest Enemy", result.Note);
+        }
+
+        [Test]
+        public void SuggestRv_UsesArrivalPower()
+        {
+            var rv = Buff(30);
+            rv.IsRv = true;
+            var level = Line(100, ("rv", new[] { rv }));
+
+            var result = BalanceSuggester.SuggestRv(level, _settings, _config, null);
+
+            Assert.AreEqual(75, E(result.Level, "rv").Value);
+            Assert.AreEqual(30, E(level, "rv").Value);
+        }
+
+        [Test]
+        public void SuggestRv_OpBudgetExceeded_Throws()
+        {
+            _config.rvOpBudget = 0;
+            var rv = Buff(30);
+            rv.IsRv = true;
+            rv.RvAllowOp = true;
+            var level = Line(100, ("rv", new[] { rv }));
+
+            Assert.Throws<ArgumentException>(() => BalanceSuggester.SuggestRv(level, _settings, _config, null));
+        }
+
+        [Test]
+        public void SuggestRv_CapsNewRoutesPerItem()
+        {
+            _config.rvArrivalBonus = 20f;
+            var phase = Phase();
+            var rv = Buff(1);
+            rv.IsRv = true;
+            Add(phase, "rv", rv);
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Link(phase, "s", "rv");
+            Link(phase, "s", "end");
+            foreach (var id in new[] { "e1", "e2", "e3", "e4" })
+            {
+                Add(phase, id, Enemy(50));
+                Link(phase, "rv", id);
+            }
+
+            var level = MakeLevel(10, phase);
+
+            var result = BalanceSuggester.SuggestRv(level, _settings, _config, null);
+
+            Assert.IsFalse(result.ReachedTarget);
+            Assert.AreEqual(1, E(result.Level, "rv").Value);
+            StringAssert.Contains("hướng mới", result.Note);
+        }
+
+        [Test]
+        public void PrettyValue_TwoSignificantDigits()
+        {
+            Assert.AreEqual(1200, BalanceSuggester.PrettyValue(1234, 2, false));
+            Assert.AreEqual(990, BalanceSuggester.PrettyValue(999, 2, true));
+            Assert.AreEqual(1300, BalanceSuggester.PrettyValue(1250, 2, false));
+            Assert.AreEqual(1, BalanceSuggester.PrettyValue(1, 2, false));
+            Assert.AreEqual(47, BalanceSuggester.PrettyValue(47, 2, false));
+        }
+
+        [Test]
+        public void Prettify_KeepsLockedAndRoundsRvDown()
+        {
+            var rv = Buff(1299);
+            rv.IsRv = true;
+            var level = Line(100, ("e", new[] { Enemy(1234) }), ("l", new[] { Enemy(1234) }), ("rv", new[] { rv }));
+            E(level, "l").Locked = true;
+
+            var pretty = BalanceSuggester.Prettify(level, _config);
+
+            Assert.AreEqual(1200, E(pretty, "e").Value);
+            Assert.AreEqual(1234, E(pretty, "l").Value);
+            Assert.AreEqual(1200, E(pretty, "rv").Value);
+        }
+    }
+}

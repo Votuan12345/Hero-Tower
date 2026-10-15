@@ -45,10 +45,8 @@ namespace HeroTower.Level
         [Tooltip("1-based level where looping starts after the player passes the last authored level.")]
         private int loopStartLevel = 20;
 
-        // ─── Lifecycle ───────────────────────────────────────────────────────────
         private void OnEnable() => SyncLevelIds();
 
-        // ─── API ─────────────────────────────────────────────────────────────────
         public int TotalLevels => levels.Count;
         public int LoopStartLevel => Mathf.Max(1, loopStartLevel);
         public IReadOnlyList<LevelConfigSO> GetAll() => levels;
@@ -185,7 +183,6 @@ namespace HeroTower.Level
             return Mathf.Max(levels.Count + loopLength, loopLength * 2);
         }
 
-        // ─── Sync ────────────────────────────────────────────────────────────────
         private void SyncLevelIds()
         {
             for (int i = 0; i < levels.Count; i++)

@@ -605,7 +605,7 @@ namespace HeroTower.Editor
         private void EnsureSpriteLookupCache()
         {
             if (_cachedSpriteLookup != null && _cachedSpriteLookupSource == _themePalette) return;
-            _cachedSpriteLookup = BuildSpriteLookup(_themePalette); // đã có sẵn, tự null-safe nếu _themePalette null
+            _cachedSpriteLookup = BuildSpriteLookup(_themePalette);
             _cachedSpriteLookupSource = _themePalette;
         }
 
@@ -966,7 +966,6 @@ namespace HeroTower.Editor
             var cell = marker.cell;
             var layer = marker.layerSlot;
 
-            // Destroy exactly the clicked object first.
             Undo.DestroyObjectImmediate(marker.gameObject);
             RebuildTerrainCache();
 
@@ -1181,7 +1180,7 @@ namespace HeroTower.Editor
                 return;
 
             var lookup = BuildBlockToGroupLookup(_conversionMap);
-            var spriteLookup = BuildSpriteLookup(_themePalette); // NEW — fallback khi marker thiếu/hỏng
+            var spriteLookup = BuildSpriteLookup(_themePalette);
 
             Undo.IncrementCurrentGroup();
             var undoGroup = Undo.GetCurrentGroup();
