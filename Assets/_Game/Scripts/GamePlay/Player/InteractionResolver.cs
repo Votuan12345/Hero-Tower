@@ -1,6 +1,7 @@
 using System.Linq;
 using HeroTower.Entities;
 using HeroTower.Map;
+using HeroTower.Relic;
 using HeroTower.Shared;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace HeroTower.Gameplay
         RewardRoomCollected,
         TeleportGateReached,
         LeverActivated,
+        PhaseExitReached,
     }
 
     public struct InteractionResult
@@ -43,12 +45,16 @@ namespace HeroTower.Gameplay
 
     public static class InteractionResolver
     {
-        public static InteractionResult Resolve(MapNode node, int playerPower)
+        public static InteractionResult Resolve(MapNode node, int playerPower, IRelicModifierView relics = null)
         {
             if (node == null || !node.IsInteractable)
                 return InteractionResult.Empty;
             
             int coinDelta = CollectCoinsOnNode(node);
+
+            // Cửa thoát phase đã mở không block node → kiểm trước nhánh !IsBlocked.
+            if (node.Entities.OfType<DoorEntity>().Any(d => d.IsPhaseExit && d.IsOpened))
+                return new InteractionResult { ResultType = InteractionResultType.PhaseExitReached, CoinDelta = coinDelta };
 
             if (!node.IsBlocked)
             {
@@ -60,13 +66,13 @@ namespace HeroTower.Gameplay
             InteractionResult result;
 
             if (HasCombatTarget(node))
-                result = ResolveCombat(node, playerPower);
+                result = ResolveCombat(node, playerPower, relics);
             else if (node.Entities.OfType<TeleportGateEntity>().Any())         
                 result = new InteractionResult { ResultType = InteractionResultType.TeleportGateReached };
             else if (node.Entities.OfType<LeverEntity>().FirstOrDefault(l => l != null && l.IsActive && !l.IsActivated) is { } lever)
                 result = new InteractionResult { ResultType = InteractionResultType.LeverActivated };
             else if (node.Entities.OfType<ItemEntity>().FirstOrDefault() is { } item)
-                result = ResolveItem(item, playerPower);
+                result = ResolveItem(item, playerPower, relics);
             else if (node.Entities.OfType<RewardRoomEntity>().Any())
                 result = new InteractionResult { ResultType = InteractionResultType.RewardRoomCollected };
             else if (node.Entities.OfType<PrincessEntity>().Any())
@@ -85,15 +91,25 @@ namespace HeroTower.Gameplay
             return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         }
 
-        private static InteractionResult ResolveCombat(MapNode node, int playerPower)
+        private static InteractionResult ResolveCombat(MapNode node, int playerPower, IRelicModifierView relics)
         {
             var enemyPower = node.TotalPower;
             if (playerPower > enemyPower)
             {
+                int reward = enemyPower;
+                if (relics != null)
+                {
+                    var enemies = node.Entities.OfType<EnemyEntity>();
+                    if (enemies.Count() > 1)
+                        GameLogger.LogWarning($"[InteractionResolver] Node '{node.NodeId}' có nhiều enemy — Relic chỉ hỗ trợ 1 enemy/node.");
+
+                    reward = relics.PreviewKillReward(enemies.FirstOrDefault(), enemyPower, KillSource.Combat);
+                }
+
                 return new InteractionResult
                 {
                     ResultType = InteractionResultType.CombatWin,
-                    PowerDelta = enemyPower,
+                    PowerDelta = reward,
                     ShouldDefeatNode = true,
                     RevivePower      = enemyPower + 1
                 };
@@ -106,28 +122,37 @@ namespace HeroTower.Gameplay
             };
         }
 
-        public static InteractionResult ResolveItem(ItemEntity item, int playerPower)
+        public static InteractionResult ResolveItem(ItemEntity item, int playerPower, IRelicModifierView relics = null)
         {
+            var value = GetItemPowerValue(item);
+            if (relics != null && item.ItemType != ItemType.Key)
+                value = relics.PreviewItemValue(item, value);
+
+            // Bẫy bom: modifier Item trước, rồi Boom Master đảo dấu như bom Bomber.
+            if (relics != null && IsBombTrap(item) && !value.IsMultiplier)
+                value = PowerValue.Additive(relics.PreviewBombDelta(value.Delta));
+
             return item.ItemType switch
             {
                 ItemType.Buff => new InteractionResult
                 {
                     ResultType = InteractionResultType.BuffCollected,
-                    PowerDelta = Mathf.Abs(item.Value)
+                    PowerDelta = value.Delta
                 },
 
+                // IsLethal tính sau modifier để projected khớp Power thực nhận.
                 ItemType.DeBuff => new InteractionResult
                 {
                     ResultType = InteractionResultType.DeBuffCollected,
-                    PowerDelta = -Mathf.Abs(item.Value),                       
-                    IsLethal = playerPower - Mathf.Abs(item.Value) <= 0,
-                    RevivePower = item.Value + 1
+                    PowerDelta = value.Delta,
+                    IsLethal = playerPower + value.Delta <= 0,
+                    RevivePower = relics != null ? -value.Delta + 1 : item.Value + 1
                 },
 
                 ItemType.Multiplier => new InteractionResult
                 {
                     ResultType = InteractionResultType.MultiplierCollected,
-                    PowerMultiplier = Mathf.Abs(item.Value)                    
+                    PowerMultiplier = value.Factor
                 },
 
                 ItemType.Key => new InteractionResult
@@ -137,6 +162,21 @@ namespace HeroTower.Gameplay
                 },
 
                 _ => InteractionResult.Empty
+            };
+        }
+
+        private static bool IsBombTrap(ItemEntity item) =>
+            item is TrapEntity { IsBomb: true } && item.ItemType == ItemType.DeBuff;
+
+        private static PowerValue GetItemPowerValue(ItemEntity item)
+        {
+            int magnitude = Mathf.Abs(item.Value);
+            return item.ItemType switch
+            {
+                ItemType.Buff => PowerValue.Additive(magnitude),
+                ItemType.DeBuff => PowerValue.Additive(-magnitude),
+                ItemType.Multiplier => PowerValue.Multiplier(magnitude),
+                _ => PowerValue.Additive(0)
             };
         }
 

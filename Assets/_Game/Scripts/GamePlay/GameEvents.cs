@@ -1,5 +1,6 @@
 using HeroTower.Shared;
 using HeroTower.Entities;
+using HeroTower.Relic;
 
 namespace HeroTower.Events
 {
@@ -147,5 +148,106 @@ namespace HeroTower.Events
     public struct IAPPurchaseFailedEvent
     {
         public string ProductId;
+    }
+
+    // ─── Relic Events ────────────────────────────────────────────────────────────
+
+    /// <summary>Mọi enemy bị tiêu diệt (mọi nguồn), raise từ RelicManager sau khi commit kill.</summary>
+    public struct EnemyKilledEvent
+    {
+        public EnemyEntity Enemy;
+        public KillSource Source;
+        public int BaseReward;
+        public EnemyEnergyTier EnergyTier;
+        public int PhaseIndex;
+    }
+
+    /// <summary>Player nhận Weapon từ bất kỳ nguồn nào (map, Reward Room, End Room).</summary>
+    public struct WeaponReceivedEvent
+    {
+        public ItemDataSO WeaponItem;
+        public WeaponSource Source;
+    }
+
+    public struct PhaseEnteredEvent
+    {
+        public int PhaseIndex;
+    }
+
+    // ─── Multi-Phase Events ──────────────────────────────────────────────────────
+
+    /// <summary>Mỗi map bắt đầu (phase 0 lẫn 1..N). LevelStartedEvent chỉ raise 1 lần mỗi run.</summary>
+    public struct PhaseStartedEvent
+    {
+        public int LevelId;
+        public int PhaseIndex;
+        public int PhaseCount;
+        public HeroTower.Level.LevelConfigSO Config;
+    }
+
+    /// <summary>Xong goal của phase không phải cuối (thay cho Win).</summary>
+    public struct PhaseGoalCompletedEvent
+    {
+        public int PhaseIndex;
+        public LevelResultType ResultType;
+    }
+
+    public struct RunResetEvent { }
+
+    // Relic chỉ bật cho level có từ 2 phase trở lên (GD). Raise ở RelicManager.BeginRun.
+    public struct RelicSystemStateChangedEvent
+    {
+        public bool Enabled;
+    }
+
+    // Mở khoá relic mới / nhấn xem trong Book → cập nhật noti nút Book ở Home.
+    public struct RelicBookSeenChangedEvent
+    {
+        public bool HasUnseen;
+    }
+
+    public struct RelicEnergyChangedEvent
+    {
+        public int Energy;
+        public int Max;
+    }
+
+    public struct RelicAcquiredEvent
+    {
+        public RelicDataSO Relic;
+    }
+
+    public struct RelicMaxTooltipEvent { }
+
+    // Chỉ khi Charged relic được dùng (D18).
+    public struct RelicActivatedEvent
+    {
+        public RelicDataSO Relic;
+    }
+
+    public struct RelicDebtChangedEvent
+    {
+        public bool Active;
+        public int RemainingNodes;
+    }
+
+    // Raise sau khi Power của item đã áp dụng (Risk Rebound).
+    public struct ItemAppliedEvent
+    {
+        public ItemDataSO ItemData;
+        public int AppliedDelta;
+        public bool IsNegative;
+    }
+
+    // Destination do user bấm, kết quả resolve ≠ Empty (Forbidden Power).
+    public struct NodeInteractedEvent
+    {
+        public string NodeId;
+    }
+
+    // Node Item / Reward Room có Power thay đổi đã áp dụng (Lucky Step). Kill tính qua EnemyKilled.
+    public struct NodePowerEffectEvent
+    {
+        public string NodeId;
     }
 }

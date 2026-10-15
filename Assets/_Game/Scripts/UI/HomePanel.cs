@@ -18,13 +18,12 @@ namespace HeroTower.UI
     public class HomePanel : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private RectTransform avatar;
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
+        [SerializeField] private Button relicBookButton;
+        [Tooltip("Chấm noti trên nút Book: còn relic đã mở khoá mà chưa xem.")]
+        [SerializeField] private GameObject relicBookNoti;
         [SerializeField] private RectTransform parentButton;
-        [SerializeField] private RectTransform setting;
-        [SerializeField] private RectTransform removeAdsRect;
-        [SerializeField] private RectTransform videoMeterRect;
         [SerializeField] private TextMeshProUGUI levelTxt;
         [SerializeField] private SkeletonGraphic skeletonAnimation;
         [SerializeField] private ThemeProgressBar themeProgressBar;
@@ -38,14 +37,8 @@ namespace HeroTower.UI
         [SerializeField] private float delaySantoAnim = 10f;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private float duration = 0.3f;
-        [SerializeField] private float startXPosAvatar = -120f;
-        [SerializeField] private float endXPosAvatar = 108f;
-        [SerializeField] private float startXPosSetting = 110f;
-        [SerializeField] private float endXPosSetting = -86f;
-        [SerializeField] private float startXPosRemoveAds = 110f;
-        [SerializeField] private float endXPosRemoveAds = -99.4f;
-        [SerializeField] private float startXPosVideoMeter = -110f;
-        [SerializeField] private float endXPosVideoMeter = 100.4f;
+        [Tooltip("Các UI trượt ngang khi vào Home (avatar, setting, remove ads, video meter...).")]
+        [SerializeField] private List<SlideItem> slideItems = new();
 
         [Header("Marketing QA")]
         [SerializeField] private Button hiddenUIButton;
@@ -63,7 +56,8 @@ namespace HeroTower.UI
         {
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
- 
+            relicBookButton?.onClick.AddListener(OnClickRelicBook);
+
             if (hiddenUIButton != null)
             {
                 hiddenUIButton.gameObject.SetActive(QaToolController.IsEnabled);
@@ -80,6 +74,8 @@ namespace HeroTower.UI
             StartAnimation();
             EventBus<QaChangeLevelEvent>.Subscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Subscribe(HandleRemoveAdsPurchased);
+            EventBus<RelicBookSeenChangedEvent>.Subscribe(HandleRelicBookSeenChanged);
+            RefreshRelicBookNoti(DataManager.Instance != null && DataManager.Instance.HasUnseenRelic);
 
             if (!_isSetupDemo)
             {
@@ -104,6 +100,7 @@ namespace HeroTower.UI
 
             EventBus<QaChangeLevelEvent>.Unsubscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
+            EventBus<RelicBookSeenChangedEvent>.Unsubscribe(HandleRelicBookSeenChanged);
         }
 
         private void OnClickStart()
@@ -121,6 +118,20 @@ namespace HeroTower.UI
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
             UIManager.Instance?.ShowSettingPopup();
+        }
+
+        // Relic Book luôn hiện ở Home (kể cả khi chưa mở khoá relic nào → toàn ô "?").
+        private void OnClickRelicBook()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowRelicBook();
+        }
+
+        private void HandleRelicBookSeenChanged(RelicBookSeenChangedEvent evt) => RefreshRelicBookNoti(evt.HasUnseen);
+
+        private void RefreshRelicBookNoti(bool hasUnseen)
+        {
+            if (relicBookNoti != null) relicBookNoti.SetActive(hasUnseen);
         }
 
         private void OnClickHiddenUI()
@@ -141,6 +152,7 @@ namespace HeroTower.UI
         {
             startButton.onClick.RemoveListener(OnClickStart);
             settingButton.onClick.RemoveListener(OnClickSetting);
+            relicBookButton?.onClick.RemoveListener(OnClickRelicBook);
             hiddenUIButton?.onClick.RemoveListener(OnClickHiddenUI);
         }
 
@@ -190,27 +202,28 @@ namespace HeroTower.UI
             _sequence = DOTween.Sequence();
 
             canvasGroup.interactable = false;
-            avatar.anchoredPosition = new Vector2(startXPosAvatar, avatar.anchoredPosition.y);
-            setting.anchoredPosition = new Vector2(startXPosSetting,  avatar.anchoredPosition.y);
-            removeAdsRect.anchoredPosition = new Vector2(startXPosRemoveAds, removeAdsRect.anchoredPosition.y);
-            videoMeterRect.anchoredPosition = new Vector2(startXPosVideoMeter, videoMeterRect.anchoredPosition.y);
 
             parentButton.localScale = Vector3.one * 0.7f;
             themeProgressBar.transform.localScale = new Vector3(0.01f, 1f, 1f);
             themeProgressBar.Refresh(DataManager.Instance != null ? DataManager.Instance.PlayerData.CurrentLevelId : 0);
             
             _sequence.AppendInterval(0.35f)
-                .Append(avatar.DOAnchorPosX(endXPosAvatar, duration).SetEase(Ease.OutSine))
-                .Join(setting.DOAnchorPosX(endXPosSetting, duration).SetEase(Ease.OutSine))
-                .Join(removeAdsRect.DOAnchorPosX(endXPosRemoveAds, duration).SetEase(Ease.OutSine))
-                .Join(videoMeterRect.DOAnchorPosX(endXPosVideoMeter, duration).SetEase(Ease.OutSine))
-                .Join(parentButton.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
-                .Join(themeProgressBar.transform.DOScaleX(1f, duration).SetEase(Ease.OutBack))
-                .OnComplete(() =>
-                {
-                    themeProgressBar.EnterProgressTween();
-                    canvasGroup.interactable = true;
-                });
+                .Append(parentButton.DOScale(Vector3.one, duration).SetEase(Ease.OutBack))
+                .Join(themeProgressBar.transform.DOScaleX(1f, duration).SetEase(Ease.OutBack));
+
+            foreach (var item in slideItems)
+            {
+                if (item.target == null || !item.target.gameObject.activeInHierarchy) continue;
+
+                item.target.anchoredPosition = new Vector2(item.startX, item.target.anchoredPosition.y);
+                _sequence.Join(item.target.DOAnchorPosX(item.endX, duration).SetEase(Ease.OutSine));
+            }
+
+            _sequence.OnComplete(() =>
+            {
+                themeProgressBar.EnterProgressTween();
+                canvasGroup.interactable = true;
+            });
         }
         
         private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, AnimIdle);
@@ -279,6 +292,14 @@ namespace HeroTower.UI
                 _cts.Dispose();
                 _cts = null;
             }
+        }
+
+        [Serializable]
+        private struct SlideItem
+        {
+            public RectTransform target;
+            public float startX;
+            public float endX;
         }
     }
 }

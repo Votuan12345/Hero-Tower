@@ -61,6 +61,8 @@ namespace HeroTower.Entities
 
         public override void OnDefeated(bool raiseEvent = true)
         {
+            ReportRelicKill();
+
             if (raiseEvent)
             {
                 EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent

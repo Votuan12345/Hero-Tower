@@ -3,6 +3,7 @@ using System.Linq;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using HeroTower.Entities;
+using HeroTower.Relic;
 
 namespace HeroTower.Map
 {
@@ -17,8 +18,10 @@ namespace HeroTower.Map
 #endif
 
         private readonly Dictionary<string, MapNode> _nodeMap = new();
+        private readonly MapContentTracker _contentTracker = new();
         private MapGraphSO graphData;
 
+        public MapContentTracker ContentTracker => _contentTracker;
         public IEnumerable<FogArea> GetAllFogAreas() => fogAreas;
         public static MapController Current { get; private set; }
 
@@ -42,6 +45,7 @@ namespace HeroTower.Map
         public void Initialize(MapGraphSO graphData)
         {
             this.graphData = graphData;
+            _contentTracker.Clear();
 
             if (graphData == null)
             {
@@ -186,10 +190,12 @@ namespace HeroTower.Map
             if (node == null || entity == null) return;
             node.AddEntity(entity);
             entity.OccupiedNode = node;
+            _contentTracker.Register(entity, RelicMechanicClassifier.Classify(entity));
         }
 
         public void UnregisterEntity(IMapEntity entity)
         {
+            _contentTracker.Unregister(entity);
             if (entity?.OccupiedNode == null) return;
             entity.OccupiedNode.RemoveEntity(entity);
             entity.OccupiedNode = null;

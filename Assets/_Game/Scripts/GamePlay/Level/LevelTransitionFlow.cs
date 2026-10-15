@@ -98,6 +98,38 @@ namespace HeroTower.Level
             await FinishTransitionAsync(loaded, playIntro, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
+        // Multi-Phase: như LoadWithQuickFadeAsync nhưng load theo config phase kế, luôn chơi intro.
+        public async UniTask LoadPhaseWithQuickFadeAsync(
+            LevelConfigSO config, CancellationToken flowToken,
+            Func<LevelConfigSO, CancellationToken, UniTask<bool>> loadPhaseAsync,
+            Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync,
+            Action prepareCameraForReveal)
+        {
+            PrepareLevelTransition();
+
+            var ui = UIManager.Instance;
+            var fadeUI = ui.FadeUI;
+            ui.HideLoadingLevel();
+
+            if (fadeUI != null)
+                await fadeUI.FadeInAsync(duration: QuickFadeDuration);
+
+            flowToken.ThrowIfCancellationRequested();
+
+            ShowGameplayForLevelLoad();
+
+            float loadStartTime = Time.realtimeSinceStartup;
+            bool loaded = await loadPhaseAsync(config, flowToken);
+            float loadElapsedTime = Time.realtimeSinceStartup - loadStartTime;
+
+            GameLogger.Log("Load Phase: " + loadElapsedTime);
+
+            float fadeDelay = Mathf.Max(0f, MinQuickFadeVisibleTime - loadElapsedTime);
+            await DelayRealtimeIfNeeded(fadeDelay, flowToken);
+
+            await FinishTransitionAsync(loaded, true, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
+        }
+
         private async UniTask FinishTransitionAsync(
             bool loaded, bool playIntro, FadeUI fadeUI, float fadeDuration,
             CancellationToken flowToken,
@@ -108,6 +140,7 @@ namespace HeroTower.Level
             {
                 _player?.SetInputEnabled(true);
                 _cameraController?.SetInputEnabled(true);
+                LevelIntroFlow.SetRelicTabInteractable(true);
 
                 if (fadeUI != null)
                     await fadeUI.FadeOutAsync(duration: fadeDuration);
@@ -129,6 +162,7 @@ namespace HeroTower.Level
         {
             _player?.SetInputEnabled(false);
             _cameraController?.SetInputEnabled(false);
+            LevelIntroFlow.SetRelicTabInteractable(false);
             UIManager.Instance?.InGameUI?.SetIntroFadeMode();
         }
 

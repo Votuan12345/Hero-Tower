@@ -25,6 +25,8 @@ public class LeverTutorialManager : MonoBehaviour
 
     private bool _isRunning;
 
+    public bool IsRunning => _isRunning;
+
     private void OnEnable()
     {
         var currentPlayer = GetPlayer();

@@ -7,6 +7,7 @@ using DG.Tweening;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Map;
+using HeroTower.Shared;
 using Sirenix.OdinInspector;
 using Spine.Unity;
 using UnityEngine;
@@ -20,6 +21,8 @@ namespace HeroTower.Entities
         [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
                  "Dung cho EnemyAttackVFXConfig.attachToBowAnchor.")]
         [SerializeField] private Transform bowVfxAnchor;
+        [Tooltip("VFX debuff relic đặt sẵn trong vfxSlot (để tắt), chỉnh tay vừa model. Trống = RelicPowerFeedback tự tạo.")]
+        [SerializeField] private GameObject relicDebuffVfx;
         [SerializeField] protected EnemySpineAnimator _spineAnimator;
         
         [Header("Hit Reaction")]
@@ -30,7 +33,8 @@ namespace HeroTower.Entities
         public override int Power => _power;
         public bool HasConfiguredAttackHitEvents => _enemyData?.attackHitEvents != null && _enemyData.attackHitEvents.Count > 0;
         public int PowerOrbCount => _enemyData != null ? Mathf.Max(0, _enemyData.powerOrbCount) : 0;
-        
+        public EnemyEnergyTier EnergyTier => _enemyData != null ? _enemyData.energyTier : EnemyEnergyTier.I;
+
         protected MapNode _nodeParent;
         protected int _power;
         protected EnemyDataSO _enemyData;
@@ -40,6 +44,8 @@ namespace HeroTower.Entities
         private Vector3 _modelBaseScaleAbs;
         private bool _hasModelBaseScale;
         public Vector3 PowerOrbSpawnPosition => transform.position;
+        public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
+        public GameObject RelicDebuffVfx => relicDebuffVfx;
         private CancellationTokenSource _hurtReactionCts;
         private int _hurtReactionVersion;
         private bool _isDying;
@@ -106,8 +112,22 @@ namespace HeroTower.Entities
         }
 
         [Button("Test Enemy Dead")]
+        // Điểm hội tụ Relic Kill: gọi trước OnRemoved() (cần IsActive để chặn đếm 2 lần).
+        // Power Sacrifice: giảm Power enemy lúc runtime và cập nhật hiển thị.
+        public void SetRuntimePower(int power)
+        {
+            _power = Mathf.Max(1, power);
+            UpdateCurrentPowerText();
+            RefreshPowerTextVisual();
+            OccupiedNode?.RefreshPowerDisplay();
+        }
+
+        protected void ReportRelicKill() => RelicManager.Instance?.ReportEnemyDefeated(this);
+
         public virtual void OnDefeated(bool raiseEvent = true)
         {
+            ReportRelicKill();
+
             if (raiseEvent)
             {
                 EventBus<EnemyDefeatedEvent>.Raise(new EnemyDefeatedEvent

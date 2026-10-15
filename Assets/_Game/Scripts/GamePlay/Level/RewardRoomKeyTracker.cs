@@ -16,23 +16,24 @@ namespace HeroTower.Level
             _cachedLevelId = progressLevelId;
         }
 
-        public bool TryClaim(int levelId, string nodeId, int rewardIndex)
+        // phaseIndex: các map phase có thể trùng nodeId (spec Multi-Phase §6.6).
+        public bool TryClaim(int levelId, int phaseIndex, string nodeId, int rewardIndex)
         {
             if (string.IsNullOrWhiteSpace(nodeId) || rewardIndex < 0)
                 return false;
 
-            return _claimedKeys.Add(BuildKey(levelId, nodeId, rewardIndex));
+            return _claimedKeys.Add(BuildKey(levelId, phaseIndex, nodeId, rewardIndex));
         }
 
-        public bool HasClaimed(int levelId, string nodeId, int rewardIndex)
+        public bool HasClaimed(int levelId, int phaseIndex, string nodeId, int rewardIndex)
         {
             if (string.IsNullOrWhiteSpace(nodeId) || rewardIndex < 0)
                 return false;
 
-            return _claimedKeys.Contains(BuildKey(levelId, nodeId, rewardIndex));
+            return _claimedKeys.Contains(BuildKey(levelId, phaseIndex, nodeId, rewardIndex));
         }
 
-        private static string BuildKey(int levelId, string nodeId, int rewardIndex) =>
-            $"{levelId}:{nodeId}:{rewardIndex}";
+        private static string BuildKey(int levelId, int phaseIndex, string nodeId, int rewardIndex) =>
+            $"{levelId}:{phaseIndex}:{nodeId}:{rewardIndex}";
     }
 }

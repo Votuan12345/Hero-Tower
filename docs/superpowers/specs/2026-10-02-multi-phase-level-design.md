@@ -203,7 +203,7 @@ Ba nguồn goal (`HandleBossDefeated`, `HandlePrincessSaved`, `HandleEndRoomResc
    - `player.ResumeAfterPhaseGoal()`; `IsPhaseExitRevealRunning = false`.
    - Toàn bộ trong `try/catch OperationCanceledException` + `finally` reset cờ.
 
-Logic camera + skip được tách thành helper dùng chung với lever (`CameraFocusSequence.RunAsync(target, waitTask, ct, skipToken)` trong `Gameplay/Player/`) thay vì copy; `ActivateLeverAsync` gọi lại helper này (refactor nhỏ, hành vi lever không đổi).
+Logic camera + skip được tách thành helper dùng chung với lever thay vì copy. **Thực tế (implementation 2026-10-06):** helper là `PlayerInteractionHandler.RunCameraFocusAsync(...)` (private, dùng chung `_leverSkipCts` nên nút Skip hoạt động cho cả lever và cửa thoát), không phải file `CameraFocusSequence`; `ActivateLeverAsync` gọi lại helper này (hành vi lever không đổi). Chờ goal sequence xong dùng thêm cờ `_phaseGoalSequenceDone` (Princess / End Room không tự về Idle; Boss node có Princess).
 
 ### 6.4 `TryEnterNextPhase()` / `EnterNextPhaseFlowAsync()`
 Gọi từ `PlayerInteractionHandler` khi kết quả `PhaseExitReached` (qua `TryEnterNextPhase`, xem guard §8.3).

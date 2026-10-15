@@ -11,12 +11,14 @@ using AppsFlyerSDK;
 public class DataManager : Singleton<DataManager>
 {
     private string _playerFilePath;
+    private string _relicFilePath;
 
     [Header("Config")] 
     [SerializeField] private ItemUnlockDatabaseSO itemUnlockDatabase;
     [SerializeField] private BoosterDatabaseSO boosterDatabase;
     
     public PlayerData PlayerData { get; private set; }
+    public RelicSaveData RelicData { get; private set; }
     public ItemUnlockDatabaseSO ItemUnlockDatabase => itemUnlockDatabase;
     public BoosterDatabaseSO BoosterDatabase => boosterDatabase;
     
@@ -28,12 +30,14 @@ public class DataManager : Singleton<DataManager>
         DontDestroyOnLoad(gameObject);
 
         _playerFilePath = Path.Combine(BasePath, "playerData.json");
+        _relicFilePath = Path.Combine(BasePath, "relicData.json");
         Init();
     }
 
     private void Init()
     {
         LoadPlayerData();
+        LoadRelicData();
     }
 
     private void LoadPlayerData()
@@ -41,9 +45,21 @@ public class DataManager : Singleton<DataManager>
         PlayerData = JsonDataHandler.LoadBase64<PlayerData>(_playerFilePath) ?? new PlayerData();
     }
 
+    private void LoadRelicData()
+    {
+        RelicData = JsonDataHandler.LoadBase64<RelicSaveData>(_relicFilePath) ?? new RelicSaveData();
+    }
+
+    // ─── Save ────────────────────────────────────────────────────────────────
     public void SavePlayerData() => JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
 
-    private void SaveAll() => SavePlayerData();
+    public void SaveRelicData() => JsonDataHandler.SaveBase64(RelicData, _relicFilePath);
+
+    private void SaveAll()
+    {
+        SavePlayerData();
+        SaveRelicData();
+    }
 
     private void OnApplicationFocus(bool focus)
     {
@@ -183,6 +199,36 @@ public class DataManager : Singleton<DataManager>
     // Video Meter offer: Normal theo ngày (cờ này), TapJoy theo session (AdsOfferManager).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
+    // ─── Helpers: Relic Book ─────────────────────────────────────────────────
+    public int DiscoveredRelicCount => RelicData.DiscoveredCount;
+
+    public bool HasUnseenRelic => RelicData.HasUnseen;
+
+    public bool IsRelicDiscovered(string relicId) => RelicData.IsDiscovered(relicId);
+
+    public RelicRecord GetRelicRecord(string relicId) => RelicData.GetRecord(relicId);
+
+    // Chọn relic lần đầu: lưu level/phase lúc chọn, đánh dấu NEW.
+    public bool DiscoverRelic(string relicId, int levelId, int phaseIndex)
+    {
+        if (!RelicData.Discover(relicId, levelId, phaseIndex)) return false;
+
+        SaveRelicData();
+        EventBus<RelicBookSeenChangedEvent>.Raise(new RelicBookSeenChangedEvent { HasUnseen = RelicData.HasUnseen });
+        return true;
+    }
+
+    // Nhấn xem trong Relic Book: tắt NEW + cập nhật noti nút Book.
+    public bool MarkRelicSeen(string relicId)
+    {
+        if (!RelicData.MarkSeen(relicId)) return false;
+
+        SaveRelicData();
+        EventBus<RelicBookSeenChangedEvent>.Raise(new RelicBookSeenChangedEvent { HasUnseen = RelicData.HasUnseen });
+        return true;
+    }
+
+    // ─── Helpers: Rate Popup ─────────────────────────────────────────────────
     public void MarkRatePopupShown(int level)
     {
         PlayerData.MarkRatePopupShown(level);
@@ -231,7 +277,9 @@ public class DataManager : Singleton<DataManager>
                 "Delete Save", "Xóa toàn bộ save data?", "Yes", "No"))
         {
             JsonDataHandler.DeleteData(_playerFilePath);
+            JsonDataHandler.DeleteData(_relicFilePath);
             PlayerData = new PlayerData();
+            RelicData = new RelicSaveData();
             Debug.Log("[DataManager] Save data deleted.");
         }
     }
@@ -241,6 +289,7 @@ public class DataManager : Singleton<DataManager>
     private void ReloadFromDisk()
     {
         LoadPlayerData();
+        LoadRelicData();
         Debug.Log($"[DataManager] Reloaded. Level={PlayerData.CurrentLevelId}, Currency={PlayerData.Currency}");
     }
 #endif
