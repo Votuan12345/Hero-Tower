@@ -24,6 +24,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     [SerializeField] private RelicPowerFeedback feedback;
     [Tooltip("Chờ thêm sau khi số Power của player chạy xong (cho vfxPowerUp) rồi mới mở popup relic.")]
     [SerializeField, Min(0f)] private float popupOpenDelay = 0.3f;
+    [Tooltip("Relic Intro đầu phase 1 (level ≥2 phase). Trống = không chạy intro.")]
+    [SerializeField] private RelicIntroView introView;
 
     private static KillSource _killSource = KillSource.Combat;
 
@@ -56,6 +58,13 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     // GD: relic chỉ áp dụng cho level có từ 2 phase trở lên. Tắt = không Energy, không popup, ẩn UI relic.
     public bool IsSystemEnabled => _systemEnabled;
+
+    // Relic Intro chỉ ở phase 1 của level có relic (Restart/Skip intro vẫn chạy).
+    public bool ShouldPlayIntro(int phaseIndex) =>
+        _systemEnabled && phaseIndex == 0 && introView != null && introView.CanPlay && GetPlayer() != null;
+
+    public UniTask PlayIntroAsync(CancellationToken token) =>
+        introView != null ? introView.PlayAsync(GetPlayer(), token) : UniTask.CompletedTask;
 
     public RelicPowerFeedback Feedback
     {
@@ -130,6 +139,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         EventBus<RunResetEvent>.Raise(new RunResetEvent());
         EventBus<RelicSystemStateChangedEvent>.Raise(new RelicSystemStateChangedEvent { Enabled = _systemEnabled });
+        // Ẩn Power + vòng dưới chân ngay từ lúc load (trước khi lộ màn) nếu sẽ chạy Relic Intro; không thì đảm bảo đang bật.
+        GetPlayer()?.SetRelicIntroHidden(ShouldPlayIntro(0));
         Run.NotifyPhaseEntered(0);
         EventBus<PhaseEnteredEvent>.Raise(new PhaseEnteredEvent { PhaseIndex = 0 });
         RaiseEnergyChanged();
@@ -139,6 +150,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     // Gọi từ GameManager.StartPhase (phase ≥ 1). Giữ _config phase 1 (pool override theo run).
     public void EnterPhase(int phaseIndex, LevelConfigSO phaseConfig)
     {
+        GetPlayer()?.SetRelicIntroHidden(false);
         RefreshNextPhaseMechanics();
         Run.NotifyPhaseEntered(phaseIndex);
         EventBus<PhaseEnteredEvent>.Raise(new PhaseEnteredEvent { PhaseIndex = phaseIndex });
@@ -153,6 +165,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         ClosePopupIfOpen();
         CancelSequences();
         Run.ClearPendingPopup();
+        // Home / Restart giữa Relic Intro: bật lại Power + vòng dưới chân.
+        GetPlayer()?.SetRelicIntroHidden(false);
     }
 
     // ─── Modifier View (Preview, không đổi state) ──────────────────────────
@@ -350,6 +364,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsAnyIdleTutorialRunning
                && !(gm.PhaseRun?.IsTransitioning ?? false)
                && !gm.IsPhaseExitRevealRunning
+               && !(introView != null && introView.IsPlaying)
                && !(UIManager.Instance != null && UIManager.Instance.PhaseStartBanner != null
                     && UIManager.Instance.PhaseStartBanner.IsPlaying)
                && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)

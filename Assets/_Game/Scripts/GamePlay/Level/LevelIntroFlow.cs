@@ -53,6 +53,7 @@ namespace HeroTower.Level
             _activeIntroEndRoomEntities = null;
             _player.SetInputEnabled(false);
             _cameraController.SetInputEnabled(false);
+            SetRelicTabInteractable(false);
 
             try
             {
@@ -179,9 +180,9 @@ namespace HeroTower.Level
                         cancellationToken: token);
                 }
 
-                var playedPhaseBanner = ShouldPlayPhaseBanner();
+                var playedPhaseBanner = ShouldPlayPhaseStart();
                 if (playedPhaseBanner)
-                    await PlayPhaseBannerAsync(token);
+                    await PlayPhaseStartAsync(token);
 
                 if (gameplayTutorialManager != null
                     && gameplayTutorialManager.HasPendingTutorial(levelId))
@@ -199,6 +200,7 @@ namespace HeroTower.Level
                 inGameUI?.SetGameplayHudInputEnabled(true);
                 GameManager.Instance.CheckInteractableSwordBooster();
                 _cameraController?.SetInputEnabled(true);
+                SetRelicTabInteractable(true);
                 EnablePlayerInputIfIdle();
                 if (playedPhaseBanner)
                     RelicManager.Instance?.RunIdleQueue();
@@ -215,7 +217,7 @@ namespace HeroTower.Level
         private async UniTaskVoid EnableGameplayInputAfterIntroAsync(bool playEnterTween, Action onGameplayReady)
         {
             // Có banner phase: giữ khoá input player/camera/HUD tới khi banner ẩn.
-            var playPhaseBanner = ShouldPlayPhaseBanner();
+            var playPhaseBanner = ShouldPlayPhaseStart();
             var inGameUI = UIManager.Instance.InGameUI;
             var enterTween = inGameUI.SetIntroMode(false, playEnterTween, enableHudInputOnComplete: !playPhaseBanner);
 
@@ -231,11 +233,11 @@ namespace HeroTower.Level
 
                 if (playPhaseBanner)
                 {
-                    await PlayPhaseBannerAsync(token);
+                    await PlayPhaseStartAsync(token);
                     inGameUI?.SetGameplayHudInputEnabled(true);
                     EnableGameplayInput();
 
-                    // Idle queue relic bị chặn lúc banner chạy → chạy lại sau khi mở input.
+                    // Idle queue relic bị chặn lúc Relic Intro / banner chạy → chạy lại sau khi mở input.
                     RelicManager.Instance?.RunIdleQueue();
                 }
 
@@ -263,22 +265,32 @@ namespace HeroTower.Level
             GameManager.Instance.CheckInteractableSwordBooster();
             _cameraController.SetInputEnabled(true);
             _player.SetInputEnabled(true);
+            SetRelicTabInteractable(true);
         }
 
-        // ─── Phase Start Banner (Multi-Phase) ────────────────────────────────
-        // Level ≥2 phase: banner chạy sau intro, trước tutorial/gameplay. Level 1 phase → không hiện.
-        private static bool ShouldPlayPhaseBanner()
+        // Nút tab Relic khoá từ đầu intro tới khi vào gameplay (bấm nhầm lúc intro → panel che màn hình).
+        public static void SetRelicTabInteractable(bool interactable) =>
+            UIManager.Instance?.InGameUI?.CurrentRelicsPanel?.SetTabInteractable(interactable);
+
+        // ─── Relic Intro + Phase Start Banner (Multi-Phase) ──────────────────
+        // Level ≥2 phase: [Relic Intro (chỉ phase 1)] → banner, sau intro, trước tutorial/gameplay. Level 1 phase → không hiện.
+        private static bool ShouldPlayPhaseStart()
         {
             var phaseRun = GameManager.Instance?.PhaseRun;
-            return phaseRun != null
-                   && phaseRun.IsMultiPhase
-                   && UIManager.Instance?.PhaseStartBanner != null;
+            return phaseRun != null && phaseRun.IsMultiPhase;
         }
 
-        private static async UniTask PlayPhaseBannerAsync(CancellationToken token)
+        private static async UniTask PlayPhaseStartAsync(CancellationToken token)
         {
             var phaseRun = GameManager.Instance.PhaseRun;
-            await UIManager.Instance.PhaseStartBanner.PlayAsync(phaseRun.CurrentPhaseIndex, phaseRun.PhaseCount, token);
+            var relicManager = RelicManager.Instance;
+
+            if (relicManager != null && relicManager.ShouldPlayIntro(phaseRun.CurrentPhaseIndex))
+                await relicManager.PlayIntroAsync(token);
+
+            var banner = UIManager.Instance != null ? UIManager.Instance.PhaseStartBanner : null;
+            if (banner != null)
+                await banner.PlayAsync(phaseRun.CurrentPhaseIndex, phaseRun.PhaseCount, token);
         }
 
         // ─── Camera path ─────────────────────────────────────────────────────

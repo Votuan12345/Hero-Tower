@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8557738563022019819}
@@ -170,7 +170,7 @@ TrailRenderer:
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.5
+    widthMultiplier: 1
     widthCurve:
       serializedVersion: 2
       m_Curve:
@@ -305,6 +305,26 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 19822620, guid: 429533c98c7a35f489aa76b27537f84b, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.key1.g
+      value: 0.7606493
+      objectReference: {fileID: 0}
+    - target: {fileID: 19822620, guid: 429533c98c7a35f489aa76b27537f84b, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.key2.g
+      value: 0.5458693
+      objectReference: {fileID: 0}
+    - target: {fileID: 19822620, guid: 429533c98c7a35f489aa76b27537f84b, type: 3}
+      propertyPath: ColorModule.gradient.maxGradient.m_ColorSpace
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 19875082, guid: 429533c98c7a35f489aa76b27537f84b, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.8746814
+      objectReference: {fileID: 0}
+    - target: {fileID: 19946204, guid: 429533c98c7a35f489aa76b27537f84b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f7fd362ce8cf86d4ea5137f2ed1752d1, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
