@@ -64,6 +64,16 @@ namespace HeroTower.Map
             text.SetText(value);
         }
 
+        // Ẩn bằng renderer (không SetActive) để Show() cập nhật số giữa chừng không bật lại.
+        public void SetRenderersVisible(bool visible)
+        {
+            _renderers ??= GetComponentsInChildren<Renderer>(true);
+            foreach (var r in _renderers)
+                if (r != null) r.enabled = visible;
+        }
+
+        private Renderer[] _renderers;
+
         public void Hide()
         {
             if (text == null) return;

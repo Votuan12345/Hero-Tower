@@ -23,6 +23,8 @@ namespace HeroTower.UI
         private CancellationTokenSource _tooltipCts;
         private Tween _fillTween;
         private float _fill;
+        private bool _systemEnabled;
+        private bool _introHidden;
         private readonly System.Collections.Generic.List<Renderer> _ringRenderers = new();
 
         private void Awake()
@@ -45,7 +47,8 @@ namespace HeroTower.UI
             EventBus<RelicSystemStateChangedEvent>.Subscribe(HandleSystemStateChanged);
 
             if (maxTooltip != null) maxTooltip.SetActive(false);
-            SetRingVisible(RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled);
+            _systemEnabled = RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled;
+            RefreshRingVisible();
 
             var run = RelicManager.Instance != null ? RelicManager.Instance.Run : null;
             SetFillImmediate(ToFill(run != null ? run.Energy : 0, run != null ? run.MaxEnergy : 1));
@@ -64,10 +67,22 @@ namespace HeroTower.UI
         }
 
         // GD: level dưới 2 phase không có relic → ẩn vòng.
-        private void HandleSystemStateChanged(RelicSystemStateChangedEvent evt) => SetRingVisible(evt.Enabled);
-
-        private void SetRingVisible(bool visible)
+        private void HandleSystemStateChanged(RelicSystemStateChangedEvent evt)
         {
+            _systemEnabled = evt.Enabled;
+            RefreshRingVisible();
+        }
+
+        // Relic Intro: ẩn tạm vòng (không đè ngôi sao/VFX), bật lại khi intro xong / huỷ.
+        public void SetIntroHidden(bool hidden)
+        {
+            _introHidden = hidden;
+            RefreshRingVisible();
+        }
+
+        private void RefreshRingVisible()
+        {
+            var visible = _systemEnabled && !_introHidden;
             foreach (var r in _ringRenderers)
                 if (r != null) r.enabled = visible;
         }

@@ -1007,12 +1007,7 @@ public sealed class GameManager : Singleton<GameManager>
                 nextConfig, flowToken,
                 LoadPhaseConfigAsync,
                 FinishIntroPhaseAsync,
-                () =>
-                {
-                    _levelIntro.PrepareCameraBeforeReveal(_currentConfig, true);
-                    if (_phaseRun != null)
-                        UIManager.Instance?.PhaseLabel?.Show(_phaseRun.CurrentPhaseIndex + 1, _phaseRun.PhaseCount);
-                });
+                () => _levelIntro.PrepareCameraBeforeReveal(_currentConfig, true));
         }
         catch (OperationCanceledException)
         {

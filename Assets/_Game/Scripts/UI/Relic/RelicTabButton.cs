@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace HeroTower.UI
 {
     // Nút mở CurrentRelicsPanel. Ẩn/hiện do CurrentRelicsPanel điều khiển
-    // (chỉ hiện khi có ≥ 1 relic và panel đang đóng).
+    // (hiện khi relic system bật và panel đang đóng, kể cả chưa có relic).
     public class RelicTabButton : MonoBehaviour
     {
         [SerializeField] private Button button;
@@ -23,6 +23,11 @@ namespace HeroTower.UI
         {
             if (button != null)
                 button.onClick.RemoveListener(HandleClick);
+        }
+
+        public void SetInteractable(bool interactable)
+        {
+            if (button != null) button.interactable = interactable;
         }
 
         public void SetVisible(bool visible)

@@ -79,6 +79,12 @@ namespace HeroTower.Player
         [Tooltip("VFX debuff relic đặt sẵn trong vfxSlot (để tắt), chỉnh tay vừa model. Trống = RelicPowerFeedback tự tạo.")]
         [SerializeField] private GameObject relicDebuffVfx;
 
+        [Tooltip("VFX Relic Intro đặt sẵn trong vfxSlot (để tắt). Bật khi ngôi sao tới đầu player.")]
+        [SerializeField] private GameObject relicIntroVfx;
+
+        [Tooltip("Điểm trên đầu cho ngôi sao Relic Intro. Trống = vị trí PowerDisplay.")]
+        [SerializeField] private Transform headAnchor;
+
         [Tooltip("Transform co BoneFollower bam bone diem tu luc (tat followBoneRotation neu chi can bam vi tri). " +
                  "Dung cho WeaponAttackVFXEvent.attachToBowAnchor.")]
         [SerializeField] private Transform bowVfxAnchor;
@@ -179,6 +185,25 @@ namespace HeroTower.Player
         public Transform VfxSlot => vfxSlot != null ? vfxSlot : transform;
         public bool IsPowerAnimating => _powerTween != null && _powerTween.IsActive() && _powerTween.IsPlaying();
         public GameObject RelicDebuffVfx => relicDebuffVfx;
+        public GameObject RelicIntroVfx => relicIntroVfx;
+        public Transform HeadAnchor => headAnchor != null ? headAnchor : PowerDisplayAnchor;
+
+        private HeroTower.UI.EnergyRingView _energyRing;
+        private bool _energyRingCached;
+
+        // Relic Intro: ẩn Power + vòng Energy dưới chân (che/đè ngôi sao). Bật lại khi intro xong / huỷ / vào level mới.
+        public void SetRelicIntroHidden(bool hidden)
+        {
+            powerDisplay?.SetRenderersVisible(!hidden);
+
+            if (!_energyRingCached)
+            {
+                _energyRing = GetComponentInChildren<HeroTower.UI.EnergyRingView>(true);
+                _energyRingCached = true;
+            }
+
+            _energyRing?.SetIntroHidden(hidden);
+        }
 
         #endregion
 

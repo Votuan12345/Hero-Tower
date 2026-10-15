@@ -32,6 +32,7 @@ namespace HeroTower.UI
             EventBus<EnemyKilledEvent>.Subscribe(HandleEnemyKilled);
             EventBus<RelicDebtChangedEvent>.Subscribe(HandleDebtChanged);
             EventBus<PhaseEnteredEvent>.Subscribe(HandlePhaseEntered);
+            EventBus<RelicSystemStateChangedEvent>.Subscribe(HandleSystemStateChanged);
 
             CloseImmediate();
         }
@@ -45,16 +46,24 @@ namespace HeroTower.UI
             EventBus<EnemyKilledEvent>.Unsubscribe(HandleEnemyKilled);
             EventBus<RelicDebtChangedEvent>.Unsubscribe(HandleDebtChanged);
             EventBus<PhaseEnteredEvent>.Unsubscribe(HandlePhaseEntered);
+            EventBus<RelicSystemStateChangedEvent>.Unsubscribe(HandleSystemStateChanged);
         }
 
         public void Open()
         {
-            if (_isOpen || OwnedCount == 0) return;
+            if (_isOpen || !IsSystemEnabled) return;
 
             _isOpen = true;
             tabButton?.SetVisible(false);
             Rebuild();
             Show();
+        }
+
+        // Intro / chuyển level: khoá nút tab (bấm nhầm lúc intro mở panel che màn hình); đang mở thì đóng.
+        public void SetTabInteractable(bool interactable)
+        {
+            tabButton?.SetInteractable(interactable);
+            if (!interactable && _isOpen) Hide();
         }
 
         public override void Hide(Action callback = null)
@@ -108,9 +117,8 @@ namespace HeroTower.UI
 
         // ─── Data ──────────────────────────────────────────────────────────
 
-        // Level dưới 2 phase (relic tắt) → coi như không có relic → tab ẩn.
-        private static int OwnedCount =>
-            RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled ? RelicManager.Instance.OwnedRelics.Count : 0;
+        // Level dưới 2 phase (relic tắt) → tab ẩn. Relic bật → tab luôn hiện (kể cả chưa có relic → panel trống).
+        private static bool IsSystemEnabled => RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled;
 
         private void Rebuild()
         {
@@ -141,6 +149,7 @@ namespace HeroTower.UI
         }
 
         private void HandleRunReset(RunResetEvent evt) => CloseImmediate();
+        private void HandleSystemStateChanged(RelicSystemStateChangedEvent evt) => RefreshTabVisibility();
 
         // Số đếm {N} (Power Growth / Power Master / Forbidden Power) đổi theo kill, node, phase.
         private void HandleEnemyKilled(EnemyKilledEvent evt) => RefreshIfOpen();
@@ -164,6 +173,6 @@ namespace HeroTower.UI
             RefreshTabVisibility();
         }
 
-        private void RefreshTabVisibility() => tabButton?.SetVisible(!_isOpen && OwnedCount > 0);
+        private void RefreshTabVisibility() => tabButton?.SetVisible(!_isOpen && IsSystemEnabled);
     }
 }

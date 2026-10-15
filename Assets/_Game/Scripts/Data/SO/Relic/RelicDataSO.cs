@@ -29,6 +29,8 @@ namespace HeroTower.Relic
         public Sprite icon;
         public string displayName;
         [TextArea] public string description;
+        [Tooltip("Mô tả gọn cho item trong Relic Book (vd \"+20 Power\"). Trống → dùng mô tả đầy đủ.")]
+        [TextArea] public string shortDescription;
         public RelicCategory category;
         [Tooltip("Mechanic bắt buộc còn trong phase hiện tại hoặc phase kế. None = relic thường.")]
         public RelicMechanic requiredMechanic;
@@ -48,6 +50,10 @@ namespace HeroTower.Relic
 
         // Relic Book.
         public string FormatBookDescription() => ApplyCounter(GetGenericDescription(), InitialCounter);
+
+        // Relic Book (item trong scroll view).
+        public string FormatBookShortDescription() =>
+            string.IsNullOrEmpty(shortDescription) ? FormatBookDescription() : ApplyCounter(shortDescription, InitialCounter);
 
         public static string ApplyCounter(string text, int counter) =>
             counter < 0 || string.IsNullOrEmpty(text) ? text : text.Replace("{N}", counter.ToString());

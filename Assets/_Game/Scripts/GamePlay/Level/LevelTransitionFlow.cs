@@ -140,6 +140,7 @@ namespace HeroTower.Level
             {
                 _player?.SetInputEnabled(true);
                 _cameraController?.SetInputEnabled(true);
+                LevelIntroFlow.SetRelicTabInteractable(true);
 
                 if (fadeUI != null)
                     await fadeUI.FadeOutAsync(duration: fadeDuration);
@@ -161,6 +162,7 @@ namespace HeroTower.Level
         {
             _player?.SetInputEnabled(false);
             _cameraController?.SetInputEnabled(false);
+            LevelIntroFlow.SetRelicTabInteractable(false);
             UIManager.Instance?.InGameUI?.SetIntroFadeMode();
         }
 

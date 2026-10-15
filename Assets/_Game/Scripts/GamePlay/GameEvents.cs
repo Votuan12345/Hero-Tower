@@ -209,6 +209,12 @@ namespace HeroTower.Events
         public bool Enabled;
     }
 
+    // Mở khoá relic mới / nhấn xem trong Book → cập nhật noti nút Book ở Home.
+    public struct RelicBookSeenChangedEvent
+    {
+        public bool HasUnseen;
+    }
+
     public struct RelicEnergyChangedEvent
     {
         public int Energy;
