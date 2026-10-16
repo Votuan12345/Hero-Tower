@@ -74,6 +74,8 @@ namespace HeroTower.Editor.PowerBalancer
         public int suggestIterations = 8;
         public float enemyRatioStep = 0.05f;
         public int prettifySignificantDigits = 2;
+        [Tooltip("Làm đẹp số: số ≥ giá trị này luôn chia hết cho nó (vd 10 → 47 thành 50); số nhỏ hơn giữ nguyên. 1 = tắt.")]
+        public int prettifyMultiple = 10;
 
         [Header("RV")]
         public float rvArrivalBonus = 0.75f;

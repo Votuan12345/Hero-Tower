@@ -163,7 +163,7 @@ namespace HeroTower.Editor.PowerBalancer
 
                     rv.Value = rv.ItemType == ItemType.Multiplier
                         ? Math.Max(2, (int)Math.Ceiling(1 + bonus / Math.Max(1, arrival)))
-                        : PrettyValue(AtLeastOne(Math.Floor(bonus)), config.prettifySignificantDigits, true);
+                        : PrettyValue(AtLeastOne(Math.Floor(bonus)), config.prettifySignificantDigits, true, config.prettifyMultiple);
                 }
             }
 
@@ -176,7 +176,7 @@ namespace HeroTower.Editor.PowerBalancer
                 {
                     rv.Value = rv.ItemType == ItemType.Multiplier
                         ? Math.Max(2, 1 + (int)Math.Floor((rv.Value - 1) * scale))
-                        : PrettyValue(AtLeastOne(Math.Floor(rv.Value * scale)), config.prettifySignificantDigits, true);
+                        : PrettyValue(AtLeastOne(Math.Floor(rv.Value * scale)), config.prettifySignificantDigits, true, config.prettifyMultiple);
                 }
 
                 var reports = BalanceScenarioRunner.CompareRv(candidate, settings)
@@ -246,25 +246,29 @@ namespace HeroTower.Editor.PowerBalancer
                 if (!entity.IsNumeric || entity.Locked) continue;
                 if (entity.Kind == BalanceEntityKind.Item && entity.ItemType == ItemType.Multiplier) continue;
 
-                entity.Value = PrettyValue(entity.Value, config.prettifySignificantDigits, entity.IsRv);
+                entity.Value = PrettyValue(entity.Value, config.prettifySignificantDigits, entity.IsRv, config.prettifyMultiple);
             }
 
             return copy;
         }
 
-        // Giữ N chữ số có nghĩa. roundDown (RV) để số làm đẹp không vượt mức đã kiểm.
-        public static int PrettyValue(int value, int significantDigits, bool roundDown)
+        // Giữ N chữ số có nghĩa và luôn là bội của `multiple` (dễ tính cho người chơi); số < multiple giữ nguyên.
+        // roundDown (RV) để số làm đẹp không vượt mức đã kiểm.
+        public static int PrettyValue(int value, int significantDigits, bool roundDown, int multiple)
         {
             if (value < 1) return 1;
 
+            int step = Math.Max(1, multiple);
+            if (value < step) return value;
+
             int digits = (int)Math.Floor(Math.Log10(value)) + 1;
             int drop = digits - Math.Max(1, significantDigits);
-            if (drop <= 0) return value;
+            double unit = Math.Max(step, drop > 0 ? Math.Pow(10, drop) : 1);
+            unit = Math.Ceiling(unit / step) * step;
 
-            double unit = Math.Pow(10, drop);
             double scaled = value / unit;
             double rounded = roundDown ? Math.Floor(scaled) : RelicMath.RoundHalfUp((float)scaled);
-            return Math.Max(1, checked((int)(rounded * unit)));
+            return Math.Max(step, checked((int)(rounded * unit)));
         }
 
         private static List<BalanceScenarioReport> Analyze(BalanceLevel level, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel, out BalanceScore score)
