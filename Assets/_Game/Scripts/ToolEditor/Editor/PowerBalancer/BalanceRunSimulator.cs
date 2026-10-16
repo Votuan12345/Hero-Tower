@@ -79,6 +79,7 @@ namespace HeroTower.Editor.PowerBalancer
             public BalanceRunOptions Options;
             public BalanceConfigSO Config;
             public Random Rng;
+            public int RunSeed;
             public BalanceRelicSession Session;
             public BalanceRunResult Result;
             public BalancePhaseState State;
@@ -97,7 +98,8 @@ namespace HeroTower.Editor.PowerBalancer
                 Level = level,
                 Options = options,
                 Config = config,
-                Rng = rng,
+                // Mỗi lượt chỉ rút 1 số từ rng chung → các lượt không phụ thuộc nhau; mỗi phase lấy seed riêng từ số này.
+                RunSeed = rng.Next(),
                 Result = new BalanceRunResult(),
                 Session = new BalanceRelicSession(level.StartPower, level.Database != null ? level.Database.MaxEnergy : 10, cap)
             };
@@ -131,6 +133,8 @@ namespace HeroTower.Editor.PowerBalancer
                 // Bản sao phase: giá trị enemy có thể đổi trong lượt (Power Sacrifice).
                 var phase = source.Clone();
                 ctx.State = new BalancePhaseState(phase);
+                // Seed riêng từng phase: sửa phase trước (thêm/bớt lựa chọn) không làm lệch chuỗi random của phase sau.
+                ctx.Rng = new Random(PhaseSeed(ctx.RunSeed, phase.Index));
                 ctx.Session.EnterPhase(phase.Index);
                 bool isLast = phase.Index == ctx.Level.Phases.Count - 1;
                 bool forkRecorded = false;
@@ -242,6 +246,8 @@ namespace HeroTower.Editor.PowerBalancer
 
             result.Reason = ReasonNoGoal;
         }
+
+        public static int PhaseSeed(int runSeed, int phaseIndex) => unchecked(runSeed ^ (phaseIndex + 1) * (int)0x9E3779B1);
 
         // Thứ tự trong node: combat → item → Reward Room → phục kích → Lever. Trả lý do thua hoặc null.
         private static string Interact(Context ctx, BalanceNode node, BalanceTraceStep step)

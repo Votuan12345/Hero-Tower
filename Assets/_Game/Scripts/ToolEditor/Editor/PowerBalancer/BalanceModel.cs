@@ -52,6 +52,7 @@ namespace HeroTower.Editor.PowerBalancer
         public int RangedRadius;
         public float BombRadius;
         public int LeverTriggerId = -1;
+        public int TeleportPairId = -1;
         public List<int> RequiredTriggerIds = new();
         public List<RewardRoomRewardEntry> Rewards = new();
         public int AmbushPower;
@@ -119,7 +120,7 @@ namespace HeroTower.Editor.PowerBalancer
             return false;
         }
 
-        // InteractionResolver: combat → (Teleport bỏ qua) → Lever → Item → Reward Room → Princess → EndRoom.
+        // InteractionResolver: combat → (Teleport: đường đi, xem BalancePhaseState) → Lever → Item → Reward Room → Princess → EndRoom.
         // Mỗi lần tới chỉ xử lý 1 loại; sau combat chỉ nối Princess (PlayerAttackState). Node đã tới không chọn lại được.
         public List<BalanceEntity> Resolved()
         {

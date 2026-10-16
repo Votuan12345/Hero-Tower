@@ -54,16 +54,25 @@ namespace HeroTower.Editor.PowerBalancer
                         continue;
                     }
 
-                    if (Consumed.Contains(id))
+                    bool consumed = Consumed.Contains(id);
+                    if (!consumed && IsInteractable(node))
                     {
-                        if (traverseCleared)
-                            queue.Enqueue(id);
+                        result.Add(node);
                         continue;
                     }
 
-                    if (IsInteractable(node))
-                        result.Add(node);
-                    else
+                    // Cổng (chặn đường): tới cổng → sang đối tác; bấm lại cổng đích → về đứng ở cổng này.
+                    // Nên cả node kề cổng lẫn node kề cổng đích đều tới được, không tốn tương tác.
+                    if (node.Has(BalanceEntityKind.Teleport))
+                    {
+                        var exit = TeleportPartner(Phase, node);
+                        if (exit != null && seen.Add(exit))
+                            queue.Enqueue(exit);
+                        queue.Enqueue(id);
+                        continue;
+                    }
+
+                    if (!consumed || traverseCleared)
                         queue.Enqueue(id);
                 }
             }
@@ -116,6 +125,10 @@ namespace HeroTower.Editor.PowerBalancer
 
                         reached.Add(id);
                         queue.Enqueue(id);
+
+                        var exit = next.Has(BalanceEntityKind.Teleport) ? TeleportPartner(phase, next) : null;
+                        if (exit != null && reached.Add(exit))
+                            queue.Enqueue(exit);
                     }
                 }
 
@@ -132,7 +145,22 @@ namespace HeroTower.Editor.PowerBalancer
             return reached;
         }
 
-        // Node trống / chỉ có Ignored, Teleport (GD bỏ qua) hoặc Door đã mở thì đi xuyên, không tương tác.
+        // TeleportGateEntity.FindPartner: cổng khác cùng Pair Id trong phase; null = không có đối tác (player đứng lại ở cổng).
+        public static string TeleportPartner(BalancePhase phase, BalanceNode node)
+        {
+            var gate = node.Entities.Find(e => e.Kind == BalanceEntityKind.Teleport);
+            if (gate == null || gate.TeleportPairId < 0) return null;
+
+            foreach (var other in phase.Nodes.Values)
+            {
+                if (other != node && other.Entities.Exists(e => e.Kind == BalanceEntityKind.Teleport && e.TeleportPairId == gate.TeleportPairId))
+                    return other.Id;
+            }
+
+            return null;
+        }
+
+        // Node trống / chỉ có Ignored, Teleport (đi qua cổng, không tương tác) hoặc Door đã mở thì đi xuyên.
         private static bool IsInteractable(BalanceNode node)
         {
             foreach (var entity in node.Entities)

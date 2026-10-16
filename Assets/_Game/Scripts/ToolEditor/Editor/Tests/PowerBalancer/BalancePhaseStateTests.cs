@@ -96,15 +96,64 @@ namespace HeroTower.Tests.PowerBalancer
             CollectionAssert.AreEqual(new[] { "exit" }, Ids(state));
         }
 
+        // Cổng chặn đường nhưng tới cổng → sang đối tác, bấm lại → về đứng ở cổng: node kề cổng vẫn tới được.
         [Test]
-        public void Choices_Teleport_PassThroughOnly()
+        public void Choices_Teleport_NodesBesideGateReachable()
         {
             var phase = Phase();
-            Add(phase, "tp", Of(BalanceEntityKind.Teleport));
+            Add(phase, "tp", Gate(1));
             Add(phase, "enemy", Enemy(3));
             Chain(phase, "s", "tp", "enemy");
 
             CollectionAssert.AreEqual(new[] { "enemy" }, Ids(new BalancePhaseState(phase), false));
+        }
+
+        // Tới cổng → sang cổng cùng Pair Id, đi tiếp từ node kề của cổng đích.
+        [Test]
+        public void Choices_Teleport_ReachesPartnerSide()
+        {
+            var phase = Phase();
+            Add(phase, "a", Gate(1));
+            Add(phase, "b", Gate(1));
+            Add(phase, "c", Gate(2));
+            Add(phase, "far", Enemy(3));
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, "s", "a");
+            Chain(phase, "b", "far");
+            Chain(phase, "c", "end");
+
+            CollectionAssert.AreEqual(new[] { "far" }, Ids(new BalancePhaseState(phase), false));
+        }
+
+        // Cổng dùng lại 2 chiều: đứng bên cổng đích vẫn quay về được phía cổng nguồn.
+        [Test]
+        public void Choices_Teleport_WorksBothWays()
+        {
+            var phase = Phase();
+            Add(phase, "a", Gate(1));
+            Add(phase, "b", Gate(1));
+            Add(phase, "far", Enemy(3));
+            Add(phase, "near", Buff(1));
+            Chain(phase, "s", "a");
+            Chain(phase, "s", "near");
+            Chain(phase, "b", "far");
+            var state = new BalancePhaseState(phase) { Current = "far" };
+            state.Consumed.Add("far");
+
+            CollectionAssert.AreEqual(new[] { "near" }, Ids(state, true));
+        }
+
+        [Test]
+        public void StaticReachable_FollowsTeleport()
+        {
+            var phase = Phase();
+            Add(phase, "a", Gate(1));
+            Add(phase, "b", Gate(1));
+            Add(phase, "boss", Boss(10));
+            Chain(phase, "s", "a");
+            Chain(phase, "b", "boss");
+
+            CollectionAssert.Contains(BalancePhaseState.StaticReachable(phase), "boss");
         }
 
         [Test]
