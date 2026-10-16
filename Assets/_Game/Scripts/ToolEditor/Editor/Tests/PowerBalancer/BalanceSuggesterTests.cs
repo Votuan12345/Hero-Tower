@@ -189,7 +189,8 @@ namespace HeroTower.Tests.PowerBalancer
 
             var result = BalanceSuggester.SuggestRv(level, _settings, _config, null);
 
-            Assert.AreEqual(75, E(result.Level, "rv").Value);
+            // 75 → làm đẹp tròn xuống bội 10.
+            Assert.AreEqual(70, E(result.Level, "rv").Value);
             Assert.AreEqual(30, E(level, "rv").Value);
         }
 
@@ -218,7 +219,8 @@ namespace HeroTower.Tests.PowerBalancer
             Link(phase, "s", "end");
             foreach (var id in new[] { "e1", "e2", "e3", "e4" })
             {
-                Add(phase, id, Enemy(50));
+                // Mức RV thấp nhất sau 6 lần giảm (40) vẫn đủ hạ cả 4 enemy → luôn vượt giới hạn hướng mới.
+                Add(phase, id, Enemy(30));
                 Link(phase, "rv", id);
             }
 
@@ -234,11 +236,23 @@ namespace HeroTower.Tests.PowerBalancer
         [Test]
         public void PrettyValue_TwoSignificantDigits()
         {
-            Assert.AreEqual(1200, BalanceSuggester.PrettyValue(1234, 2, false));
-            Assert.AreEqual(990, BalanceSuggester.PrettyValue(999, 2, true));
-            Assert.AreEqual(1300, BalanceSuggester.PrettyValue(1250, 2, false));
-            Assert.AreEqual(1, BalanceSuggester.PrettyValue(1, 2, false));
-            Assert.AreEqual(47, BalanceSuggester.PrettyValue(47, 2, false));
+            Assert.AreEqual(1200, BalanceSuggester.PrettyValue(1234, 2, false, 10));
+            Assert.AreEqual(990, BalanceSuggester.PrettyValue(999, 2, true, 10));
+            Assert.AreEqual(1300, BalanceSuggester.PrettyValue(1250, 2, false, 10));
+        }
+
+        // Số ≥ 10 luôn chia hết cho 10 (dễ tính cho người chơi); số < 10 giữ nguyên để không phá level đầu.
+        [Test]
+        public void PrettyValue_MultipleOfTen_SmallKept()
+        {
+            Assert.AreEqual(50, BalanceSuggester.PrettyValue(47, 2, false, 10));
+            Assert.AreEqual(40, BalanceSuggester.PrettyValue(47, 2, true, 10));
+            Assert.AreEqual(100, BalanceSuggester.PrettyValue(95, 2, false, 10));
+            Assert.AreEqual(10, BalanceSuggester.PrettyValue(12, 2, true, 10));
+            Assert.AreEqual(7, BalanceSuggester.PrettyValue(7, 2, false, 10));
+            Assert.AreEqual(1, BalanceSuggester.PrettyValue(1, 2, false, 10));
+            Assert.AreEqual(150, BalanceSuggester.PrettyValue(153, 3, false, 10));
+            Assert.AreEqual(47, BalanceSuggester.PrettyValue(47, 2, false, 1));
         }
 
         [Test]
