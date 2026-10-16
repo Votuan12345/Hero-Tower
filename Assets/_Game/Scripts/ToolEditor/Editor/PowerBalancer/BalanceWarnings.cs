@@ -140,9 +140,9 @@ namespace HeroTower.Editor.PowerBalancer
 
         private static void Bosses(BalanceLevel level, BalanceScenarioReport baseline, BalanceSettings settings, BalanceConfigSO config, List<BalanceWarning> warnings)
         {
-            var targets = config.Get(settings.difficulty);
             foreach (var phase in level.Phases)
             {
+                var targets = config.ForPhase(phase, settings.difficulty);
                 foreach (var node in phase.Nodes.Values)
                 {
                     bool isBoss = node.Has(BalanceEntityKind.Boss) || node.HasCombat && node.IsGoal(phase.LevelType);

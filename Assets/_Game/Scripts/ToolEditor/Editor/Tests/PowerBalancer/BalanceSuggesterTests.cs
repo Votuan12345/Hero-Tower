@@ -44,6 +44,49 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(80, E(result.Level, "e").Value);
         }
 
+        // 2 phase: mỗi phase s - x - g (Princess), phase 1 có thêm cửa phase sau g.
+        private static BalanceLevel TwoPhase(int start, BalanceEntity first, BalanceEntity second,
+            BalanceDifficulty? firstDifficulty, BalanceDifficulty? secondDifficulty)
+        {
+            var p0 = Phase(0);
+            p0.Difficulty = firstDifficulty;
+            Add(p0, "x", first);
+            Add(p0, "g", Of(BalanceEntityKind.Princess));
+            Add(p0, "exit", Of(BalanceEntityKind.PhaseDoor));
+            Chain(p0, "s", "x", "g", "exit");
+            var p1 = Phase(1);
+            p1.Difficulty = secondDifficulty;
+            Add(p1, "x", second);
+            Add(p1, "g", Of(BalanceEntityKind.Princess));
+            Chain(p1, "s", "x", "g");
+            return MakeLevel(start, p0, p1);
+        }
+
+        [Test]
+        public void SuggestEnemies_PerPhaseDifficulty_UsesEachPhaseRatio()
+        {
+            _config.suggestIterations = 1;
+            _settings.includeRelics = false;
+            var level = TwoPhase(100, Enemy(10), Enemy(10), BalanceDifficulty.Easy, BalanceDifficulty.Hard);
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(60, result.Level.Phases[0].Nodes["x"].Entities[0].Value);
+            Assert.AreEqual(99, result.Level.Phases[1].Nodes["x"].Entities[0].Value);
+        }
+
+        [Test]
+        public void SuggestItems_PerPhaseDifficulty_NullFallsBackToSettings()
+        {
+            _settings.includeRelics = false;
+            var level = TwoPhase(100, Buff(5), Buff(5), BalanceDifficulty.Easy, null);
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(35, result.Level.Phases[0].Nodes["x"].Entities[0].Value);
+            Assert.AreEqual(32, result.Level.Phases[1].Nodes["x"].Entities[0].Value);
+        }
+
         [Test]
         public void SuggestEnemies_MultiEnemyNode_SplitsByCurrentShare()
         {

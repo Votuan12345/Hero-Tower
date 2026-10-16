@@ -103,6 +103,10 @@ namespace HeroTower.Editor.PowerBalancer
             _ => normal
         };
 
+        // Tỉ lệ đề xuất của 1 phase: độ khó riêng của phase, không đặt thì dùng độ khó chung của level.
+        public DifficultyTargets ForPhase(BalancePhase phase, BalanceDifficulty levelDifficulty) =>
+            Get(phase?.Difficulty ?? levelDifficulty);
+
         public static BalanceConfigSO CreateDefault() => CreateInstance<BalanceConfigSO>();
     }
 }

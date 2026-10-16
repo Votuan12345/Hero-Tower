@@ -122,6 +122,8 @@ namespace HeroTower.Editor.PowerBalancer
                 Guard(CreateDefaultConfig);
 
             EditorGUI.BeginChangeCheck();
+            EditorGUILayout.LabelField(new GUIContent("Độ khó chung của level",
+                "Mục tiêu chấm Đạt / Chưa đạt (số hướng giải tính cho cả level). Phase để \"Theo độ khó chung\" cũng lấy tỉ lệ đề xuất theo ô này."));
             settings.difficulty = (BalanceDifficulty)GUILayout.Toolbar((int)settings.difficulty, new[] { "Easy", "Normal", "Hard" });
             settings.runs = EditorGUILayout.IntSlider("Số lượt / kịch bản", settings.runs, 100, 10000);
             settings.seed = EditorGUILayout.IntField("Seed", settings.seed);
@@ -139,6 +141,8 @@ namespace HeroTower.Editor.PowerBalancer
             if (EditorGUI.EndChangeCheck())
                 ClearAnalysis();
 
+            DrawPhases();
+
             if (GUILayout.Button("Validate / Reload", GUILayout.Height(24)))
                 Guard(Reload);
 
@@ -154,11 +158,82 @@ namespace HeroTower.Editor.PowerBalancer
         {
             _issues = new BalanceIssues();
             _draft = BalanceLevelReader.Read(root, database, _issues, settings.includeRelics);
+            ApplyPhaseDifficulties();
             _fingerprint = BalanceApply.Fingerprint(root, database);
             _stale = false;
             ClearAnalysis();
             _message = _issues.HasErrors ? "Sửa lỗi đỏ trước khi phân tích." : $"Đã đọc {_draft?.Phases.Count ?? 0} phase.";
         }
+
+        // ─── Danh sách phase + độ khó riêng ──────────────────────────────────
+
+        private const string PhaseDifficultyPrefPrefix = "HeroTower.PowerBalancer.PhaseDifficulty.";
+        private static readonly string[] PhaseDifficultyOptions = { "Theo độ khó chung", "Easy", "Normal", "Hard" };
+
+        // Root + nextPhases; mỗi phase chọn độ khó riêng để lấy tỉ lệ đề xuất (nhớ theo từng LevelConfig).
+        private void DrawPhases()
+        {
+            if (root == null) return;
+
+            var phases = new PhaseRunState(root).Phases;
+            EditorGUILayout.LabelField($"Các phase của level ({phases.Count}) — độ khó dùng cho tỉ lệ đề xuất", EditorStyles.boldLabel);
+
+            for (int i = 0; i < phases.Count; i++)
+            {
+                var phaseConfig = phases[i];
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.LabelField($"Phase {i + 1}", GUILayout.Width(60));
+
+                if (phaseConfig == null)
+                {
+                    EditorGUILayout.LabelField("(config trống trong nextPhases)");
+                    EditorGUILayout.EndHorizontal();
+                    continue;
+                }
+
+                // Chỉ để xem / ping; đổi phase thì sửa nextPhases trên root.
+                EditorGUILayout.ObjectField(phaseConfig, typeof(LevelConfigSO), false);
+
+                var current = LoadPhaseDifficulty(phaseConfig);
+                int picked = EditorGUILayout.Popup(current.HasValue ? (int)current.Value + 1 : 0, PhaseDifficultyOptions, GUILayout.Width(150));
+                BalanceDifficulty? chosen = picked == 0 ? null : (BalanceDifficulty)(picked - 1);
+                if (chosen != current)
+                {
+                    SavePhaseDifficulty(phaseConfig, chosen);
+                    ApplyPhaseDifficulties();
+                    ClearAnalysis();
+                }
+
+                EditorGUILayout.EndHorizontal();
+            }
+        }
+
+        private void ApplyPhaseDifficulties()
+        {
+            if (_draft == null || root == null) return;
+
+            var phases = new PhaseRunState(root).Phases;
+            foreach (var phase in _draft.Phases)
+                phase.Difficulty = phase.Index < phases.Count ? LoadPhaseDifficulty(phases[phase.Index]) : null;
+        }
+
+        private static BalanceDifficulty? LoadPhaseDifficulty(LevelConfigSO phaseConfig)
+        {
+            int value = EditorPrefs.GetInt(PhaseDifficultyPrefKey(phaseConfig), -1);
+            return value < 0 ? null : (BalanceDifficulty)value;
+        }
+
+        private static void SavePhaseDifficulty(LevelConfigSO phaseConfig, BalanceDifficulty? difficulty)
+        {
+            string key = PhaseDifficultyPrefKey(phaseConfig);
+            if (difficulty.HasValue)
+                EditorPrefs.SetInt(key, (int)difficulty.Value);
+            else
+                EditorPrefs.DeleteKey(key);
+        }
+
+        private static string PhaseDifficultyPrefKey(LevelConfigSO phaseConfig) =>
+            PhaseDifficultyPrefPrefix + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(phaseConfig));
 
         private void ClearAnalysis()
         {

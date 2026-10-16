@@ -160,6 +160,8 @@ namespace HeroTower.Editor.PowerBalancer
         public LevelConfigSO Config;
         public LevelType LevelType;
         public string StartNodeId;
+        // Độ khó riêng của phase (lấy tỉ lệ đề xuất); null = dùng độ khó chung của level.
+        public BalanceDifficulty? Difficulty;
         public Dictionary<string, BalanceNode> Nodes = new();
 
         public BalancePhase Clone()

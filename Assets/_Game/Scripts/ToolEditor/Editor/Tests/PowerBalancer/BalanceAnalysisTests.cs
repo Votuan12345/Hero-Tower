@@ -209,6 +209,21 @@ namespace HeroTower.Tests.PowerBalancer
         }
 
         [Test]
+        public void Warnings_BossRange_UsesPhaseDifficulty()
+        {
+            var phase = Phase(type: HeroTower.Shared.LevelType.Boss);
+            phase.Difficulty = BalanceDifficulty.Easy;
+            Add(phase, "boss", Boss(60));
+            Chain(phase, "s", "boss");
+            var baseline = new BalanceScenarioReport();
+            baseline.MedianArrivalPower["0:boss"] = 100;
+
+            var warnings = Warnings(MakeLevel(100, phase), Analysis(baseline));
+
+            Assert.IsFalse(warnings.Any(w => w.Type is BalanceWarningType.BossTooEasy or BalanceWarningType.BossTooHard));
+        }
+
+        [Test]
         public void Warnings_BossTooEasy()
         {
             var phase = Phase(type: HeroTower.Shared.LevelType.Boss);
