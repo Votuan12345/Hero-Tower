@@ -20,9 +20,8 @@ namespace HeroTower.Editor.PowerBalancer
     {
         public static BalanceSuggestResult SuggestEnemies(BalanceLevel source, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel)
         {
-            var targets = config.Get(settings.difficulty);
-            double ratio = targets.enemyRatio;
-            double bossRatio = (targets.bossRatioMin + targets.bossRatioMax) / 2.0;
+            // Độ lệch chung cộng vào tỉ lệ của từng phase khi tool tự chỉnh khó hơn / dễ hơn.
+            double offset = 0;
             var current = source.Clone();
             var notes = new HashSet<string>();
 
@@ -35,7 +34,7 @@ namespace HeroTower.Editor.PowerBalancer
                 var arrival = BalanceScenarioRunner.Run(current, BalanceScenarioRunner.Baseline(settings), config, cancel);
                 var candidate = current.Clone();
                 var roundNotes = new HashSet<string>();
-                ApplyEnemyRatio(candidate, arrival.MedianArrivalPower, ratio, bossRatio, roundNotes);
+                ApplyEnemyRatio(candidate, arrival.MedianArrivalPower, config, settings.difficulty, offset, roundNotes);
 
                 var reports = Analyze(candidate, settings, config, cancel, out var score);
                 if (reports[0].Wins > 0 && (bestScore == null || score.Distance < bestScore.Distance))
@@ -52,8 +51,7 @@ namespace HeroTower.Editor.PowerBalancer
 
                 if (score.Passed) break;
 
-                ratio = Math.Max(0.05, Math.Min(2.0, ratio + config.enemyRatioStep * score.Direction));
-                bossRatio = Math.Max(0.05, Math.Min(2.0, bossRatio + config.enemyRatioStep * score.Direction));
+                offset = Math.Max(-2.0, Math.Min(2.0, offset + config.enemyRatioStep * score.Direction));
                 // Luôn đi tiếp từ bản vừa đề xuất: node nằm sau enemy mạnh chỉ lộ ra khi enemy trước đã được cân.
                 current = candidate;
             }
@@ -79,7 +77,6 @@ namespace HeroTower.Editor.PowerBalancer
 
         public static BalanceSuggestResult SuggestItems(BalanceLevel source, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel)
         {
-            var targets = config.Get(settings.difficulty);
             var arrival = BalanceScenarioRunner.Run(source, BalanceScenarioRunner.Baseline(settings), config, cancel).MedianArrivalPower;
             var candidate = source.Clone();
             var debuffs = new List<BalanceEntity>();
@@ -87,6 +84,7 @@ namespace HeroTower.Editor.PowerBalancer
 
             foreach (var node in candidate.AllNodes)
             {
+                var targets = config.ForPhase(candidate.Phases.Find(p => p.Index == node.Phase), settings.difficulty);
                 foreach (var item in node.Entities)
                 {
                     if (item.Kind != BalanceEntityKind.Item || item.IsRv || item.Locked) continue;
@@ -279,10 +277,15 @@ namespace HeroTower.Editor.PowerBalancer
             return reports;
         }
 
-        private static void ApplyEnemyRatio(BalanceLevel level, Dictionary<string, int> arrival, double ratio, double bossRatio, HashSet<string> notes)
+        private static void ApplyEnemyRatio(BalanceLevel level, Dictionary<string, int> arrival, BalanceConfigSO config,
+            BalanceDifficulty levelDifficulty, double offset, HashSet<string> notes)
         {
             foreach (var phase in level.Phases)
             {
+                var targets = config.ForPhase(phase, levelDifficulty);
+                double ratio = Math.Max(0.05, Math.Min(2.0, targets.enemyRatio + offset));
+                double bossRatio = Math.Max(0.05, Math.Min(2.0, (targets.bossRatioMin + targets.bossRatioMax) / 2.0 + offset));
+
                 foreach (var node in phase.Nodes.Values)
                 {
                     var unlocked = node.Entities.Where(e => e.IsEnemy && !e.Locked).ToList();
