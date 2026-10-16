@@ -19,10 +19,12 @@ MonoBehaviour:
   timerSeconds: 300
   mapGraphSO: {fileID: 11400000, guid: 99eedd7f39164bb40babb0a16d5e6174, type: 2}
   enemyPoolOverride: []
+  relicPoolOverride: {fileID: 0}
   playerStartNodeId: Node_1
   playerStartPower: 20
   isPlayerFaceRight: 1
   introCameraNodeIds: []
+  nextPhases: []
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -289,48 +291,10 @@ MonoBehaviour:
     offsets:
     - {x: 0.014321566, y: -0.28055763}
   - nodeId: Node_13
-    faceRight: 0
+    faceRight: 1
     entities:
-    - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 6000
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: -1
-      teleportOffset: {x: 0, y: 0}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      rangeAttackDamageOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 250
-      stopOffsetOverride: -1
-      useItemTypeOverride: 0
-      itemTypeOverride: 0
-      requireRewardedAd: 0
-      teleportPairId: -1
-      teleportOffset: {x: 0, y: 0}
-      leverTriggerId: -1
-      requiredTriggerIds: 
-      explosionRadiusOverride: -1
-      rangeAttackDamageOverride: -1
-      overrideRewardRoomContent: 0
-      rewardRoomContentModeOverride: 0
-      rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
-      rewardRoomAmbushEnemyDataOverride: {fileID: 0}
-      rewardRoomAmbushPowerOverride: -1
-      rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
-    - data: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
-      powerOverride: 250
+    - data: {fileID: 11400000, guid: 9de7485fc5f8f974799aa835759e8204, type: 2}
+      powerOverride: 0
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
@@ -349,9 +313,7 @@ MonoBehaviour:
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
     offsets:
-    - {x: -3, y: 0}
-    - {x: 3, y: -2}
-    - {x: 0.5, y: 0}
+    - {x: 0.722857, y: -1.0399971}
   - nodeId: Node_14
     faceRight: 1
     entities:

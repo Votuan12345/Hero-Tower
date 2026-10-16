@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: MapGraph_Layout_15_P2
   m_EditorClassIdentifier: 
   mapPrefabReference:
-    m_AssetGUID: c40c001d8494cb14489ee12de9b0d3f5
+    m_AssetGUID: 20a146561e068764ebd634796f31f531
     m_SubObjectName: 
     m_SubObjectType: 
     m_SubObjectGUID: 
-    m_EditorAssetChanged: 0
-  mapPrefabEditor: {fileID: 817745686147401946, guid: c40c001d8494cb14489ee12de9b0d3f5,
+    m_EditorAssetChanged: 1
+  mapPrefabEditor: {fileID: 4302602754508579815, guid: 20a146561e068764ebd634796f31f531,
     type: 3}
   nodes:
   - id: Node_7
@@ -65,6 +65,7 @@ MonoBehaviour:
     neighborIds:
     - Node_7
     - Node_9
+    - Node_12
   - id: Node_1
     localPosition: {x: -26.59, y: -24.53, z: 0}
     neighborIds:
@@ -83,7 +84,8 @@ MonoBehaviour:
     neighborIds: []
   - id: Node_12
     localPosition: {x: 10.02, y: 5.17, z: 0}
-    neighborIds: []
+    neighborIds:
+    - Node_10
   - id: Node_14
     localPosition: {x: 3.05, y: -13.91, z: 0}
     neighborIds: []
@@ -159,4 +161,8 @@ MonoBehaviour:
     waypoints:
     - {x: 5.924891, y: 21.675013, z: 0}
     - {x: 7.90779, y: 24.67794, z: 0}
+  - fromId: Node_10
+    toId: Node_12
+    waypoints:
+    - {x: 24.325203, y: 24.585955, z: 0}
   enemyPool: []
