@@ -458,6 +458,26 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(BalanceRunSimulator.ReasonOverflow, result.Reason);
         }
 
+        // Như Level_42: EndRoom chỉ tới được qua cổng Teleport.
+        [Test]
+        public void Teleport_GoalOnlyBehindGate_Wins()
+        {
+            var phase = Phase();
+            Add(phase, "b", Buff(5));
+            Add(phase, "in", Gate(3));
+            Add(phase, "out", Gate(3));
+            Add(phase, "e", Enemy(10));
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, "s", "b", "in");
+            Chain(phase, "out", "e", "end");
+
+            var result = Run(MakeLevel(10, phase));
+
+            Assert.IsTrue(result.Won, result.Reason);
+            Assert.AreEqual(25, result.FinalPower);
+            CollectionAssert.AreEqual(new[] { "0:b", "0:e", "0:end" }, result.Trace.Select(t => t.NodeKey).ToArray());
+        }
+
         [Test]
         public void SameSeed_SameResult()
         {
@@ -475,6 +495,48 @@ namespace HeroTower.Tests.PowerBalancer
             var b = Run(level, seed: 9);
 
             CollectionAssert.AreEqual(a.Trace.Select(t => t.NodeKey + t.After).ToArray(), b.Trace.Select(t => t.NodeKey + t.After).ToArray());
+        }
+
+        // Seed riêng từng phase: phase 1 thêm nhánh (rút random nhiều hơn) không làm đổi lựa chọn random ở phase 2.
+        [Test]
+        public void PhaseSeed_ChangingPhase1_KeepsPhase2Choices()
+        {
+            BalanceLevel Build(bool extraFork)
+            {
+                var first = Phase(0);
+                Add(first, "b1", Buff(1));
+                Add(first, "g", Of(BalanceEntityKind.Princess));
+                Add(first, "exit", Of(BalanceEntityKind.PhaseDoor));
+                Chain(first, "s", "b1", "g", "exit");
+                if (extraFork)
+                {
+                    Add(first, "b2", Buff(1));
+                    Add(first, "b3", Buff(1));
+                    Chain(first, "s", "b2", "g");
+                    Chain(first, "s", "b3", "g");
+                }
+
+                var second = Phase(1);
+                Add(second, "g", Of(BalanceEntityKind.Princess));
+                foreach (var id in new[] { "x", "y", "z", "w" })
+                {
+                    Add(second, id, Buff(1));
+                    Chain(second, "s", id, "g");
+                }
+
+                return MakeLevel(20, first, second);
+            }
+
+            string[] Phase2(BalanceRunResult r) => r.Trace.Where(t => t.Phase == 1).Select(t => t.NodeKey).ToArray();
+
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var plain = Run(Build(false), BalancePolicy.Random, seed);
+                var forked = Run(Build(true), BalancePolicy.Random, seed);
+
+                Assert.IsTrue(plain.Won && forked.Won, $"seed {seed}: {plain.Reason} / {forked.Reason}");
+                CollectionAssert.AreEqual(Phase2(plain), Phase2(forked), $"seed {seed}");
+            }
         }
     }
 }

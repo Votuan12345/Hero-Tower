@@ -41,6 +41,7 @@ namespace HeroTower.Tests.PowerBalancer
         public static BalanceEntity Multiplier(int factor) => new() { Kind = BalanceEntityKind.Item, ItemType = ItemType.Multiplier, Current = factor, Value = factor };
         public static BalanceEntity Of(BalanceEntityKind kind) => new() { Kind = kind };
         public static BalanceEntity Lever(int id) => new() { Kind = BalanceEntityKind.Lever, LeverTriggerId = id };
+        public static BalanceEntity Gate(int pairId) => new() { Kind = BalanceEntityKind.Teleport, TeleportPairId = pairId };
 
         public static BalanceEntity Door(params int[] required)
         {

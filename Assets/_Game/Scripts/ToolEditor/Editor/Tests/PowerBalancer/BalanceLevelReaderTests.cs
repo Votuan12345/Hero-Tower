@@ -188,6 +188,33 @@ namespace HeroTower.Tests.PowerBalancer
             CollectionAssert.AreEqual(new[] { 1 }, phase.Nodes["x"].FogTriggerIds);
         }
 
+        private EntityEntry Gate(int pairId)
+        {
+            var entry = Data<TeleportGateDataSO>();
+            entry.teleportPairId = pairId;
+            return entry;
+        }
+
+        [Test]
+        public void BuildPhase_Teleport_ReadsPairId_WarnsUnpaired()
+        {
+            var config = Config(LevelType.Normal);
+            Spawn(config, "a", Gate(1));
+            Spawn(config, "b", Gate(1));
+            Spawn(config, "c", Gate(2));
+            Spawn(config, "end", Data<EndRoomDataSO>());
+            var issues = new BalanceIssues();
+
+            var phase = BalanceLevelReader.BuildPhase(config,
+                Graph(new[] { "s", "a", "b", "c", "end" }, ("s", "a"), ("b", "end"), ("s", "c")), Map("s", "a", "b", "c", "end"), 0, issues);
+
+            CollectionAssert.IsEmpty(issues.Errors);
+            Assert.AreEqual(1, phase.Nodes["a"].Entities[0].TeleportPairId);
+            Assert.AreEqual(BalanceEntityKind.Teleport, phase.Nodes["b"].Entities[0].Kind);
+            Assert.IsTrue(issues.Warnings.Any(w => w.Contains("Pair Id 2")), string.Join("\n", issues.Warnings));
+            Assert.IsFalse(issues.Warnings.Any(w => w.Contains("Pair Id 1")), string.Join("\n", issues.Warnings));
+        }
+
         // FogArea runtime: requiredTriggerIds rỗng → LeverTriggerGroup không bao giờ thoả → luôn che.
         [Test]
         public void BuildPhase_FogWithoutTriggerIds_AlwaysFogged_Warns()
@@ -235,7 +262,24 @@ namespace HeroTower.Tests.PowerBalancer
             CollectionAssert.IsEmpty(issues.Errors);
             Assert.IsFalse(phase.Nodes.ContainsKey("ghost"));
             CollectionAssert.DoesNotContain(phase.Nodes["end"].Neighbors, "ghost");
-            Assert.IsTrue(issues.Warnings.Any());
+            Assert.IsTrue(issues.Warnings.Any(w => w.Contains("ghost")), string.Join("\n", issues.Warnings));
+        }
+
+        // Node ảo (như Level_30 Node_24+): spawn trong LevelConfig nhưng graph và Map Controller đều không có → không tính.
+        [Test]
+        public void BuildPhase_SpawnOnMissingNode_IgnoredAndNamed()
+        {
+            var config = Config(LevelType.Normal);
+            Spawn(config, "end", Data<EndRoomDataSO>());
+            Spawn(config, "Node_15", Enemy(500));
+            var issues = new BalanceIssues();
+
+            var phase = BalanceLevelReader.BuildPhase(config, Graph(new[] { "s", "end" }, ("s", "end")), Map("s", "end"), 0, issues);
+
+            CollectionAssert.IsEmpty(issues.Errors);
+            Assert.IsFalse(phase.Nodes.ContainsKey("Node_15"));
+            Assert.AreEqual(0, phase.Nodes.Values.Sum(n => n.TotalEnemyPower));
+            Assert.IsTrue(issues.Warnings.Any(w => w.Contains("Node_15")), string.Join("\n", issues.Warnings));
         }
 
         [Test]

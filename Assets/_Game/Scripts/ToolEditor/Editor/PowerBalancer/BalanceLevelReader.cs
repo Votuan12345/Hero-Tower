@@ -19,7 +19,7 @@ namespace HeroTower.Editor.PowerBalancer
 
     public static class BalanceLevelReader
     {
-        public const string TeleportLimit = "Teleport bị bỏ qua: chỉ đi theo cạnh graph, không kiểm cặp, không dịch chuyển.";
+        public const string TeleportLimit = "Teleport: tới cổng thì sang cổng cùng Pair Id như runtime (không tốn tương tác). Range Enemy không bắn khi player vừa dịch chuyển tới.";
         public const string BomberLimit = "Bomber dùng giả định trúng / né theo thiết lập, không mô phỏng thời gian và vị trí nổ.";
         public const string TimerLimit = "Timer không được mô phỏng — báo cáo chỉ xét con số.";
         public const string AutoCollectLimit = "Item autoCollect được tính như item thường (runtime hiện không dùng cờ này).";
@@ -164,10 +164,12 @@ namespace HeroTower.Editor.PowerBalancer
                 }
             }
 
-            int ignoredGraph = graphNodes.Count(n => !mapIds.Contains(n.id));
-            int ignoredSpawns = config.spawnConfigs?.Count(s => s != null && !mapIds.Contains(s.nodeId)) ?? 0;
-            if (ignoredGraph > 0 || ignoredSpawns > 0)
-                issues.Warnings.Add($"{prefix}: bỏ qua {ignoredGraph} node graph và {ignoredSpawns} spawn không có trên Map Controller (dữ liệu không bị xoá).");
+            // Node ảo: có trong graph / spawn của LevelConfig nhưng không có trên Map Controller → runtime bỏ qua (LevelLoader), tool cũng vậy.
+            var ignoredGraph = graphNodes.Where(n => !mapIds.Contains(n.id)).Select(n => n.id).ToList();
+            var ignoredSpawns = config.spawnConfigs?.Where(s => s != null && !mapIds.Contains(s.nodeId ?? "")).Select(s => s.nodeId).ToList() ?? new List<string>();
+            if (ignoredGraph.Count > 0 || ignoredSpawns.Count > 0)
+                issues.Warnings.Add($"{prefix}: bỏ qua {ignoredGraph.Count} node graph ({Ids(ignoredGraph)}) và {ignoredSpawns.Count} spawn ({Ids(ignoredSpawns)}) "
+                    + "không có trên Map Controller — không mô phỏng, không đề xuất (dữ liệu không bị xoá).");
 
             if (!phase.Nodes.ContainsKey(config.playerStartNodeId ?? ""))
                 issues.Errors.Add($"{prefix}: start node '{config.playerStartNodeId}' không có trên Map Controller.");
@@ -196,6 +198,9 @@ namespace HeroTower.Editor.PowerBalancer
             ValidatePhase(config, phase, prefix, issues);
             return phase;
         }
+
+        private static string Ids(List<string> ids) =>
+            ids.Count == 0 ? "-" : string.Join(", ", ids.OrderBy(id => id.Length).ThenBy(id => id, System.StringComparer.Ordinal));
 
         private static void ReadSpawns(LevelConfigSO config, BalancePhase phase, string prefix, BalanceIssues issues)
         {
@@ -280,6 +285,7 @@ namespace HeroTower.Editor.PowerBalancer
                     break;
 
                 case TeleportGateDataSO:
+                    entity.TeleportPairId = entry.GetEffectiveTeleportPairId();
                     issues.Limit(TeleportLimit);
                     break;
             }
@@ -383,6 +389,17 @@ namespace HeroTower.Editor.PowerBalancer
 
                 foreach (var id in node.FogTriggerIds.Where(id => !levers.Contains(id)))
                     issues.Warnings.Add($"{prefix}/{node.Id}: Fog cần Trigger Id {id} nhưng không Lever nào có — node luôn bị che.");
+            }
+
+            // Runtime ghép cổng theo Pair Id; lẻ cặp thì cổng không dịch chuyển (thừa cổng: lấy cổng gặp đầu tiên).
+            var gates = phase.Nodes.Values.SelectMany(n => n.Entities.Where(e => e.Kind == BalanceEntityKind.Teleport).Select(e => (node: n.Id, pair: e.TeleportPairId)));
+            foreach (var group in gates.GroupBy(g => g.pair))
+            {
+                string nodes = string.Join(", ", group.Select(g => g.node));
+                if (group.Key < 0)
+                    issues.Warnings.Add($"{prefix}: Teleport ở {nodes} không có Pair Id hợp lệ — không dịch chuyển.");
+                else if (group.Count() != 2)
+                    issues.Warnings.Add($"{prefix}: Teleport Pair Id {group.Key} có {group.Count()} cổng ({nodes}), cần đúng 1 cặp.");
             }
 
             if (config.timerSeconds > 0)
