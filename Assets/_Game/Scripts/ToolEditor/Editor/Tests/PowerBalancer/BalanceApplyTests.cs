@@ -212,6 +212,22 @@ namespace HeroTower.Tests.PowerBalancer
             }
         }
 
+        [Test]
+        public void Export_IncludesTargetBlock()
+        {
+            var draft = Draft();
+            var target = new BalanceTargetResult { Mode = BalanceTargetMode.Level, LevelTarget = 550000, LevelAchieved = 548000, Passed = true };
+            target.Phases.Add(new BalancePhaseTargetResult { Phase = 1, Target = 50000, Achieved = 49800, Passed = true });
+
+            string json = BalanceExport.ToJson(new BalanceSettings(), draft, null, new System.Collections.Generic.List<BalanceWarning>(), new BalanceIssues(), target);
+            string none = BalanceExport.ToJson(new BalanceSettings(), draft, null, new System.Collections.Generic.List<BalanceWarning>(), new BalanceIssues());
+
+            StringAssert.Contains("\"levelTarget\": 550000", json);
+            StringAssert.Contains("\"achieved\": 49800", json);
+            StringAssert.Contains("\"targetMode\": \"Level\"", json);
+            StringAssert.DoesNotContain("\"achieved\"", none);
+        }
+
         // Compare Bomber có danh sách riêng — không ghi đè kết quả Compare caps.
         [Test]
         public void Export_BomberAndCapReportsKeptSeparately()

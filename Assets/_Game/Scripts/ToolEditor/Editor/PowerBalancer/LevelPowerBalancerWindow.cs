@@ -177,6 +177,7 @@ namespace HeroTower.Editor.PowerBalancer
 
             var phases = new PhaseRunState(root).Phases;
             EditorGUILayout.LabelField($"Các phase của level ({phases.Count}) — độ khó dùng cho tỉ lệ đề xuất", EditorStyles.boldLabel);
+            DrawTargetSetup(phases.Count);
 
             for (int i = 0; i < phases.Count; i++)
             {
@@ -193,6 +194,7 @@ namespace HeroTower.Editor.PowerBalancer
 
                 // Chỉ để xem / ping; đổi phase thì sửa nextPhases trên root.
                 EditorGUILayout.ObjectField(phaseConfig, typeof(LevelConfigSO), false);
+                DrawPhaseTarget(i);
 
                 var current = LoadPhaseDifficulty(phaseConfig);
                 int picked = EditorGUILayout.Popup(current.HasValue ? (int)current.Value + 1 : 0, PhaseDifficultyOptions, GUILayout.Width(150));
@@ -235,8 +237,143 @@ namespace HeroTower.Editor.PowerBalancer
         private static string PhaseDifficultyPrefKey(LevelConfigSO phaseConfig) =>
             PhaseDifficultyPrefPrefix + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(phaseConfig));
 
-        private void ClearAnalysis()
+        // ─── Target Power (spec 2026-10-19) ──────────────────────────────────
+
+        private const string TargetPrefPrefix = "HeroTower.PowerBalancer.Target.";
+        private static readonly GUIContent[] TargetModeOptions =
+            { new("Không dùng"), new("Cả level"), new("Từng phase") };
+
+        private BalanceTargetMode _targetMode;
+        private long _levelTarget;
+        private readonly List<long> _phaseTargets = new();
+        private readonly List<double> _shares = new();
+        private string _targetLoadedFor;
+        private BalanceTargetResult _lastTarget;
+
+        private void DrawTargetSetup(int phaseCount)
         {
+            LoadTargets(phaseCount);
+
+            EditorGUI.BeginChangeCheck();
+            _targetMode = (BalanceTargetMode)EditorGUILayout.Popup(new GUIContent("Target Power",
+                "Tổng Power của map = Enemy + Boss + Buff không RV + Ambush (DeBuff, Multiplier, RV không tính nhưng vẫn mô phỏng)."),
+                (int)_targetMode, TargetModeOptions);
+
+            if (_targetMode == BalanceTargetMode.Level)
+            {
+                EditorGUILayout.BeginHorizontal();
+                _levelTarget = Math.Max(0, EditorGUILayout.LongField("Target cả level", _levelTarget));
+                using (new EditorGUI.DisabledScope(_draft == null))
+                {
+                    if (GUILayout.Button("Lấy tỉ lệ hiện tại", GUILayout.Width(130)))
+                        TakeCurrentShares(phaseCount);
+                }
+
+                EditorGUILayout.EndHorizontal();
+                if (_draft != null)
+                    EditorGUILayout.LabelField("Tổng hiện tại cả level", Format(_draft.Phases.Sum(BalanceTargetPower.MapTotal)));
+            }
+
+            if (EditorGUI.EndChangeCheck())
+                TargetChanged();
+        }
+
+        // Cột Target trên dòng phase: tổng map hiện tại + ô Target (Từng phase) hoặc % chia (Cả level).
+        private void DrawPhaseTarget(int index)
+        {
+            var phase = _draft?.Phases.Find(p => p.Index == index);
+            EditorGUILayout.LabelField(phase != null ? "Tổng " + Format(BalanceTargetPower.MapTotal(phase)) : "", GUILayout.Width(120));
+
+            EditorGUI.BeginChangeCheck();
+            if (_targetMode == BalanceTargetMode.PerPhase)
+                _phaseTargets[index] = Math.Max(0, EditorGUILayout.LongField(_phaseTargets[index], GUILayout.Width(90)));
+            else if (_targetMode == BalanceTargetMode.Level)
+            {
+                _shares[index] = Math.Max(0, EditorGUILayout.DoubleField(_shares[index] * 100, GUILayout.Width(50)) / 100);
+                EditorGUILayout.LabelField("%", GUILayout.Width(14));
+            }
+
+            if (EditorGUI.EndChangeCheck())
+                TargetChanged();
+        }
+
+        private void TakeCurrentShares(int phaseCount)
+        {
+            var current = BalanceTargetPower.CurrentShares(_draft);
+            for (int i = 0; i < phaseCount; i++)
+            {
+                var phaseIndex = _draft.Phases.FindIndex(p => p.Index == i);
+                _shares[i] = phaseIndex >= 0 ? current[phaseIndex] : 0;
+            }
+        }
+
+        private bool TargetReady =>
+            _targetMode == BalanceTargetMode.Level && _levelTarget > 0
+            || _targetMode == BalanceTargetMode.PerPhase && _draft != null && _draft.Phases.All(p => p.Index < _phaseTargets.Count && _phaseTargets[p.Index] > 0);
+
+        // Thứ tự theo phase của bản nháp (reader bỏ phase config trống → Index có thể nhảy).
+        private BalanceTargetInput BuildTargetInput() => new()
+        {
+            Mode = _targetMode,
+            LevelTarget = _levelTarget,
+            PhaseTargets = _draft.Phases.Select(p => _phaseTargets[p.Index]).ToList(),
+            Shares = _draft.Phases.Select(p => _shares[p.Index]).ToList()
+        };
+
+        private void UseTarget(BalanceTargetResult result)
+        {
+            _draft = result.Level;
+            ClearAnalysis();
+            _lastTarget = result;
+            _message = BalanceTargetPower.Describe(result);
+        }
+
+        private void TargetChanged()
+        {
+            SaveTargets();
+            ClearAnalysis();
+        }
+
+        private string TargetPrefKey => TargetPrefPrefix + AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(root));
+
+        // Nhớ theo từng root LevelConfig (EditorPrefs của máy): mode | target level | target từng phase | % chia.
+        private void LoadTargets(int phaseCount)
+        {
+            string key = TargetPrefKey;
+            if (_targetLoadedFor != key)
+            {
+                _targetLoadedFor = key;
+                var parts = EditorPrefs.GetString(key, "").Split('|');
+                _targetMode = parts.Length > 0 && int.TryParse(parts[0], out int mode) ? (BalanceTargetMode)mode : BalanceTargetMode.None;
+                _levelTarget = parts.Length > 1 && long.TryParse(parts[1], out long level) ? level : 0;
+                _phaseTargets.Clear();
+                _shares.Clear();
+                if (parts.Length > 2)
+                    _phaseTargets.AddRange(parts[2].Split(';').Select(s => long.TryParse(s, out long v) ? v : 0));
+                if (parts.Length > 3)
+                    _shares.AddRange(parts[3].Split(';').Select(s => double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0));
+            }
+
+            while (_phaseTargets.Count < phaseCount) _phaseTargets.Add(0);
+            while (_shares.Count < phaseCount) _shares.Add(1.0 / Math.Max(1, phaseCount));
+        }
+
+        private void SaveTargets()
+        {
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            EditorPrefs.SetString(TargetPrefKey, string.Join("|",
+                ((int)_targetMode).ToString(invariant),
+                _levelTarget.ToString(invariant),
+                string.Join(";", _phaseTargets.Select(v => v.ToString(invariant))),
+                string.Join(";", _shares.Select(v => v.ToString("R", invariant)))));
+        }
+
+        private static string Format(long value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        private void ClearAnalysis(bool keepTarget = false)
+        {
+            if (!keepTarget)
+                _lastTarget = null;
             _analysis = null;
             _warnings.Clear();
             _combos.Clear();
@@ -250,16 +387,24 @@ namespace HeroTower.Editor.PowerBalancer
             if (!_showNodes) return;
 
             bool blocked = IsStale || _issues.HasErrors;
-            EditorGUILayout.HelpBox("Thứ tự gợi ý: Suggest Item → Suggest Enemy + Boss → Suggest RV → Làm đẹp số → Analyze → Apply.", MessageType.None);
+            EditorGUILayout.HelpBox("Thứ tự gợi ý: Suggest Item → Suggest Enemy + Boss → Suggest RV → Làm đẹp số → Analyze → Apply.\n"
+                + "Dùng Target: Suggest theo Target → Suggest RV → Analyze → Apply.", MessageType.None);
 
             using (new EditorGUI.DisabledScope(blocked))
             {
                 EditorGUILayout.BeginHorizontal();
                 if (GUILayout.Button("Suggest Item thường")) Guard(() => UseSuggestion(BalanceSuggester.SuggestItems(_draft, settings, config, Cancel)));
                 if (GUILayout.Button("Suggest Enemy + Boss")) Guard(() => UseSuggestion(BalanceSuggester.SuggestEnemies(_draft, settings, config, Cancel)));
-                if (GUILayout.Button("Suggest RV")) Guard(() => UseSuggestion(BalanceSuggester.SuggestRv(_draft, settings, config, Cancel)));
+                if (GUILayout.Button("Suggest RV")) Guard(() => UseSuggestion(BalanceSuggester.SuggestRv(_draft, settings, config, Cancel), keepTarget: true));
                 if (GUILayout.Button("Làm đẹp số")) Guard(Prettify);
                 EditorGUILayout.EndHorizontal();
+
+                using (new EditorGUI.DisabledScope(!TargetReady))
+                {
+                    if (GUILayout.Button(new GUIContent("Suggest theo Target",
+                            "Cân lần lượt phase 1 → n để tổng Power của map gần Target (chọn chế độ ở khối Các phase của level).")))
+                        Guard(() => UseTarget(BalanceTargetPower.Suggest(_draft, BuildTargetInput(), settings, config, Cancel)));
+                }
             }
 
             EditorGUILayout.LabelField("Lock   Phase / Node / Loại                                   Current    Suggested", EditorStyles.boldLabel);
@@ -330,10 +475,11 @@ namespace HeroTower.Editor.PowerBalancer
             _message = "Đã làm đẹp số và Analyze lại. " + _message;
         }
 
-        private void UseSuggestion(BalanceSuggestResult result)
+        // RV không cộng vào tổng map → Suggest RV giữ kết quả Target cho Export.
+        private void UseSuggestion(BalanceSuggestResult result, bool keepTarget = false)
         {
             _draft = result.Level;
-            ClearAnalysis();
+            ClearAnalysis(keepTarget);
             _message = (result.ReachedTarget ? "Đã đạt mục tiêu. " : "") + result.Note;
         }
 
@@ -407,7 +553,7 @@ namespace HeroTower.Editor.PowerBalancer
             var path = EditorUtility.SaveFilePanel("Xuất báo cáo Power Balancer", "", "PowerBalance_" + (root != null ? root.name : "Level"), "json");
             if (string.IsNullOrEmpty(path)) return;
 
-            File.WriteAllText(path, BalanceExport.ToJson(settings, _draft, _analysis, _warnings, _issues));
+            File.WriteAllText(path, BalanceExport.ToJson(settings, _draft, _analysis, _warnings, _issues, _lastTarget));
             _message = "Đã xuất " + path;
         }
 
