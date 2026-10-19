@@ -73,15 +73,12 @@ namespace HeroTower.Tests.PowerBalancer
             return BalanceScenarioRunner.Run(level, scenario, _config, null);
         }
 
-        private BalanceScenarioReport Baseline(BalanceLevel level) =>
-            BalanceScenarioRunner.Run(level, BalanceScenarioRunner.Baseline(new BalanceSettings { runs = 20 }), _config, null);
-
         [Test]
         public void Analyze_PairedReplay_AttributesGainToRelic()
         {
             var level = BoostLevel();
 
-            var impacts = BalanceRelicAnalyzer.Analyze(level, RelicReport(level, 20), Baseline(level), _config, null);
+            var impacts = BalanceRelicAnalyzer.Analyze(level, RelicReport(level, 20), _config, null);
 
             Assert.IsNotEmpty(impacts);
             foreach (var impact in impacts.Where(i => i.Samples >= 5))
@@ -98,7 +95,7 @@ namespace HeroTower.Tests.PowerBalancer
         {
             var level = BoostLevel();
 
-            var impacts = BalanceRelicAnalyzer.Analyze(level, RelicReport(level, 3), Baseline(level), _config, null);
+            var impacts = BalanceRelicAnalyzer.Analyze(level, RelicReport(level, 3), _config, null);
 
             Assert.IsTrue(impacts.All(i => i.Tier == BalanceRelicTier.NoData));
         }

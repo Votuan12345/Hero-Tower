@@ -18,11 +18,12 @@ namespace HeroTower.Tests.PowerBalancer
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(_config);
 
-        private static BalanceRunResult Win(params string[] kills)
+        // Lượt thắng đi theo đường phase i: s > paths[i] > end.
+        private static BalanceRunResult Win(params string[] paths)
         {
             var result = new BalanceRunResult { Won = true, FinalPower = 100 };
-            foreach (var kill in kills)
-                result.Signature.AddKill(0, kill);
+            for (int p = 0; p < paths.Length; p++)
+                result.Signature.SetPath(p, new[] { "s", paths[p], "end" });
             return result;
         }
 
@@ -64,6 +65,68 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(1, report.MinorRoutes.Count);
             Assert.AreEqual(0.99, report.MainRoutes[0].Share, 1e-9);
             Assert.AreEqual(100, report.Wins);
+        }
+
+        // Hướng chính đếm theo từng phase: 2 đường P1 × 2 đường P2 = 4 tổ hợp nhưng mỗi phase chỉ 2 hướng.
+        [Test]
+        public void Summarize_PhaseRoutes_CountedPerPhase()
+        {
+            var results = new List<BalanceRunResult>();
+            foreach (var a in new[] { "a1", "a2" })
+            foreach (var b in new[] { "b1", "b2" })
+                results.AddRange(Enumerable.Range(0, 10).Select(_ => Win(a, b)));
+
+            var report = BalanceScenarioRunner.Summarize(Scenario(), results, _config);
+
+            Assert.AreEqual(4, report.MainRoutes.Count);
+            Assert.AreEqual(2, report.PhaseMainRoutes.Count);
+            Assert.AreEqual(2, report.PhaseMainRoutes[0].Count);
+            Assert.AreEqual(2, report.PhaseMainRoutes[1].Count);
+            Assert.IsTrue(report.PhaseMainRoutes[0].Any(r => r.KeyWithoutRelics == "s>a1>end"));
+        }
+
+        private BalanceScenarioReport PhaseReport(params int[] routesPerPhase)
+        {
+            var results = new List<BalanceRunResult>();
+            int combos = routesPerPhase.Max();
+            for (int r = 0; r < combos; r++)
+                results.AddRange(Enumerable.Range(0, 10).Select(_ => Win(routesPerPhase.Select((n, p) => $"p{p}r{r % n}").ToArray())));
+            return BalanceScenarioRunner.Summarize(Scenario(), results, _config);
+        }
+
+        [Test]
+        public void Evaluate_MultiPhase_EachPhaseNeedsTarget()
+        {
+            var noRelic = Array.Empty<BalanceScenarioReport>();
+
+            var ok = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, PhaseReport(3, 5, 4), noRelic, true, false);
+            var phaseShort = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, PhaseReport(4, 1, 4), noRelic, true, false);
+
+            Assert.IsTrue(ok.Passed, string.Join("; ", ok.Notes));
+            CollectionAssert.AreEqual(new[] { 3, 5, 4 }, ok.PhaseRoutes);
+            Assert.IsFalse(phaseShort.Passed);
+            Assert.AreEqual(-1, phaseShort.Direction);
+            Assert.AreEqual(1, phaseShort.BaselineRoutes);
+            Assert.IsTrue(phaseShort.Notes.Any(n => n.Contains("P2 1")), string.Join("; ", phaseShort.Notes));
+        }
+
+        // Độ khó riêng của phase quyết định mục tiêu số hướng của phase đó.
+        [Test]
+        public void Evaluate_PhaseDifficulty_UsesPhaseTargets()
+        {
+            var noRelic = Array.Empty<BalanceScenarioReport>();
+            var hard = _config.Get(BalanceDifficulty.Hard);
+            int hardMax = hard.multiPhaseRoutesMax;
+            var report = PhaseReport(3, hardMax + 1);
+
+            var levelNormal = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, report, noRelic, true, false);
+            var phase2Hard = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, report, noRelic, true, false,
+                new BalanceDifficulty?[] { null, BalanceDifficulty.Hard });
+
+            Assume.That(hardMax + 1 <= _config.Get(BalanceDifficulty.Normal).multiPhaseRoutesMax);
+            Assert.IsTrue(levelNormal.Passed, string.Join("; ", levelNormal.Notes));
+            Assert.IsFalse(phase2Hard.Passed);
+            Assert.AreEqual(1, phase2Hard.Direction);
         }
 
         [Test]
@@ -119,15 +182,50 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(0, report.P50);
         }
 
-        [Test]
-        public void RelicContributed_ExcludesRoutesAlreadyInBaseline()
+        // Kịch bản relic giả: mỗi bộ relic quyết định 10 lượt thắng, cùng một đường (đường baseline đã có).
+        private BalanceScenarioReport RelicReport(params string[] relicSets)
         {
-            var baseline = Report(2);
-            var relic = Report(3, relics: "first");
+            var results = new List<BalanceRunResult>();
+            foreach (var set in relicSets)
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    var win = Win("r0");
+                    foreach (var relic in set.Split('+'))
+                        win.Signature.AddRelic(relic);
+                    results.Add(win);
+                }
+            }
 
-            var contributed = BalanceDifficultyEvaluator.RelicContributedRoutes(baseline, new[] { relic });
+            return BalanceScenarioRunner.Summarize(Scenario(), results, _config);
+        }
 
-            Assert.AreEqual(1, contributed.Count);
+        // Spec B18 (sửa 2026-10-19): đi đường baseline đã có vẫn tính hướng nhờ relic; gom theo bộ relic quyết định.
+        [Test]
+        public void RelicContributed_GroupsByDecisiveRelic_EvenOnBaselinePath()
+        {
+            var relic = RelicReport("first", "boost", "first");
+
+            var contributed = BalanceDifficultyEvaluator.RelicContributedRoutes(new[] { relic });
+
+            Assert.AreEqual(2, contributed.Count);
+            Assert.AreEqual(20, relic.RelicRoutes.Single(r => r.Key == "R[first]").Wins);
+        }
+
+        [Test]
+        public void RelicContributed_NonDecisiveRelic_NotCounted()
+        {
+            var results = Enumerable.Range(0, 10).Select(_ => Win("r0")).ToList();
+            foreach (var win in results)
+            {
+                win.Signature.AddRelic("first");
+                win.Signature.AddRelic("noop");
+                win.Signature.SetDecisive(new[] { "first" });
+            }
+
+            var summarized = BalanceScenarioRunner.Summarize(Scenario(), results, _config);
+
+            CollectionAssert.AreEqual(new[] { "R[first]" }, summarized.RelicRoutes.Select(r => r.Key));
         }
 
         [Test]
@@ -167,11 +265,11 @@ namespace HeroTower.Tests.PowerBalancer
         public void Evaluate_NormalMultiPhase_NeedsRelicRoutes()
         {
             var baseline = Report(3);
-            var relic = Report(5, relics: "first");
+            var relic = RelicReport("first", "boost");
             var ok = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, baseline, new[] { relic }, true);
 
             var bigBaseline = Report(5);
-            var noContribution = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, bigBaseline, new[] { Report(5, relics: "first") }, true);
+            var noContribution = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, bigBaseline, new[] { Report(5) }, true);
 
             Assert.IsTrue(ok.Passed, string.Join("; ", ok.Notes));
             Assert.AreEqual(2, ok.RelicRoutes);

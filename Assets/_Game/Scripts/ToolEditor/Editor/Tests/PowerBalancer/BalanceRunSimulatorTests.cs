@@ -359,59 +359,71 @@ namespace HeroTower.Tests.PowerBalancer
         public void Signature_DecisiveRelics_OnlyDecisiveInKey()
         {
             var sig = new BalanceRouteSignature();
-            sig.AddKill(0, "e");
+            sig.SetPath(0, new[] { "s", "e" });
             sig.AddRelic("noop");
             sig.AddRelic("boost");
 
-            StringAssert.Contains("noop", sig.Key(true, 0f));
+            StringAssert.Contains("noop", sig.Key(true));
 
             sig.SetDecisive(new[] { "boost" });
 
-            StringAssert.Contains("boost", sig.Key(true, 0f));
-            StringAssert.DoesNotContain("noop", sig.Key(true, 0f));
+            StringAssert.Contains("boost", sig.Key(true));
+            StringAssert.DoesNotContain("noop", sig.Key(true));
+            StringAssert.DoesNotContain("boost", sig.Key(false));
+            Assert.AreEqual("s>e R[boost]", sig.PhaseKey(0, true));
             CollectionAssert.AreEqual(new[] { "boost" }, sig.DecisiveRelics);
         }
 
+        // Đường tới đích: lần ngược từ node cuối về Start qua node kề đã đi sớm nhất; enemy ăn thêm ngoài đường bị bỏ.
         [Test]
-        public void Signature_IgnoresOrder()
+        public void BuildPath_IgnoresSideKills()
         {
-            var a = new BalanceRouteSignature();
-            a.AddKill(0, "e1");
-            a.AddKill(0, "e2");
-            a.AddBenefit(0, "b", 50, 100);
-            var b = new BalanceRouteSignature();
-            b.AddBenefit(0, "b", 50, 100);
-            b.AddKill(0, "e2");
-            b.AddKill(0, "e1");
+            var phase = Phase();
+            Add(phase, "a", Enemy(1));
+            Add(phase, "b", Enemy(1));
+            Add(phase, "side", Enemy(1));
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, "s", "a", "end");
+            Chain(phase, "s", "b", "end");
+            Link(phase, "a", "side");
 
-            Assert.AreEqual(a.Key(true, 0f), b.Key(true, 0f));
+            var viaA = BalanceRouteSignature.BuildPath(phase, new[] { "a", "side", "end" });
+            var viaB = BalanceRouteSignature.BuildPath(phase, new[] { "b", "a", "end" });
+
+            CollectionAssert.AreEqual(new[] { "s", "a", "end" }, viaA);
+            CollectionAssert.AreEqual(new[] { "s", "b", "end" }, viaB);
         }
 
         [Test]
-        public void Signature_MergeThreshold_DropsSmallBenefit()
+        public void BuildPath_PassThroughAndTeleport()
         {
-            var a = new BalanceRouteSignature();
-            a.AddKill(0, "e");
-            a.AddBenefit(0, "tiny", 1, 100);
-            var b = new BalanceRouteSignature();
-            b.AddKill(0, "e");
+            var phase = Phase();
+            Add(phase, "empty");
+            Add(phase, "g1", Gate(1));
+            Add(phase, "g2", Gate(1));
+            Add(phase, "e", Enemy(1));
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, "s", "empty", "g1");
+            Chain(phase, "g2", "e", "end");
 
-            Assert.AreEqual(a.Key(true, 0.05f), b.Key(true, 0.05f));
-            Assert.AreNotEqual(a.Key(true, 0f), b.Key(true, 0f));
+            var path = BalanceRouteSignature.BuildPath(phase, new[] { "e", "end" });
+
+            CollectionAssert.AreEqual(new[] { "s", "empty", "g1", "g2", "e", "end" }, path);
         }
 
+        // Lượt thắng ghi đường tới đích từng phase vào chữ ký.
         [Test]
-        public void Signature_ExcludeNode_AndRelics()
+        public void Simulator_Win_SetsPhasePath()
         {
-            var a = new BalanceRouteSignature();
-            a.AddKill(0, "e");
-            a.AddBenefit(0, "rv", 80, 100);
-            a.AddRelic("first_blood");
-            var b = new BalanceRouteSignature();
-            b.AddKill(0, "e");
+            var phase = Phase();
+            Add(phase, "e", Enemy(5));
+            Add(phase, "end", Of(BalanceEntityKind.EndRoom));
+            Chain(phase, "s", "e", "end");
 
-            Assert.AreEqual(b.Key(false, 0f), a.Key(false, 0f, "0:rv"));
-            Assert.AreNotEqual(a.Key(true, 0f, "0:rv"), a.Key(false, 0f, "0:rv"));
+            var result = Run(MakeLevel(10, phase));
+
+            Assert.IsTrue(result.Won, result.Reason);
+            Assert.AreEqual("s>e>end", result.Signature.PhaseKey(0));
         }
 
         [Test]

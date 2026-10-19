@@ -88,6 +88,8 @@ namespace HeroTower.Editor.PowerBalancer
             public Dictionary<string, int> LastSeen = new();
             public int PopupIndex;
             public bool ReplayBroken;
+            // Thứ tự node đã tới (kể cả node relic đưa player tới) — dựng đường tới đích cho chữ ký hướng.
+            public List<(int phase, string id)> Visited = new();
         }
 
         public static BalanceRunResult Run(BalanceLevel level, in BalanceRunOptions options, BalanceConfigSO config, Random rng)
@@ -112,6 +114,16 @@ namespace HeroTower.Editor.PowerBalancer
             {
                 ctx.Result.Won = false;
                 ctx.Result.Reason = ReasonOverflow;
+            }
+
+            if (ctx.Result.Won)
+            {
+                foreach (var phase in level.Phases)
+                {
+                    var visited = ctx.Visited.Where(v => v.phase == phase.Index).Select(v => v.id).ToList();
+                    if (visited.Count > 0)
+                        ctx.Result.Signature.SetPath(phase.Index, BalanceRouteSignature.BuildPath(phase, visited));
+                }
             }
 
             foreach (var pair in ctx.LastSeen)
@@ -179,6 +191,7 @@ namespace HeroTower.Editor.PowerBalancer
 
                     var step = new BalanceTraceStep { Phase = phase.Index, NodeKey = node.Key, Before = ctx.Session.Power };
                     result.Trace.Add(step);
+                    ctx.Visited.Add((phase.Index, node.Id));
                     result.ArrivalPower[node.Key] = step.Before;
                     ctx.State.Current = node.Id;
 
@@ -254,7 +267,6 @@ namespace HeroTower.Editor.PowerBalancer
         {
             var session = ctx.Session;
             var result = ctx.Result;
-            int phase = node.Phase;
             var resolved = node.Resolved();
 
             if (node.HasCombat)
@@ -262,8 +274,6 @@ namespace HeroTower.Editor.PowerBalancer
                 var enemies = node.Entities.Where(e => e.IsEnemy).ToList();
                 if (!session.Combat(enemies, EnergyForTier(ctx), () => Eligible(ctx).Count, KillSource.Combat))
                     return ReasonCombatLost;
-
-                result.Signature.AddKill(phase, node.Id);
             }
 
             var items = new List<BalanceEntity>();
@@ -283,15 +293,11 @@ namespace HeroTower.Editor.PowerBalancer
 
             if (items.Count > 0)
             {
-                int before = session.Power;
                 if (!session.Items(items, node.Id, out bool sword))
                     return ReasonItemLethal;
 
                 if (items.Exists(i => i.IsWeapon))
                     ctx.HasSword = sword;
-
-                if (session.Power > before && items.Exists(i => i.ItemType != ItemType.DeBuff))
-                    result.Signature.AddBenefit(phase, node.Id, session.Power - before, before);
             }
 
             if (hasRv)
@@ -303,12 +309,9 @@ namespace HeroTower.Editor.PowerBalancer
                 {
                     case BalanceEntityKind.RewardRoom:
                     {
-                        int before = session.Power;
                         session.RewardRoom(entity, node.Id, out bool? sword);
                         if (sword.HasValue)
                             ctx.HasSword = sword.Value;
-                        if (session.Power > before)
-                            result.Signature.AddBenefit(phase, node.Id, session.Power - before, before);
                         break;
                     }
 
@@ -495,7 +498,7 @@ namespace HeroTower.Editor.PowerBalancer
             bool wasGoal = target.IsGoal(ctx.State.Phase.LevelType);
             bool princess = target.Has(BalanceEntityKind.Princess);
             target.Entities.RemoveAll(e => e.IsEnemy);
-            ctx.Result.Signature.AddKill(target.Phase, target.Id);
+            ctx.Visited.Add((target.Phase, target.Id));
             ctx.State.Current = target.Id;
             step.Effects += $" Last Resort hạ {target.Id} (player vào node).";
 

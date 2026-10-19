@@ -46,6 +46,11 @@ namespace HeroTower.Editor.PowerBalancer
         public List<int> PhaseCompletions = new();
         public List<BalanceRoute> MainRoutes = new();
         public List<BalanceRoute> MinorRoutes = new();
+        // Hướng chính / phụ của từng phase (đường tới đích, bỏ relic) — dùng để chấm độ khó theo phase.
+        public List<List<BalanceRoute>> PhaseMainRoutes = new();
+        public List<List<BalanceRoute>> PhaseMinorRoutes = new();
+        // Hướng nhờ relic: lượt thắng có relic quyết định, gom theo bộ relic quyết định (chỉ nhóm ≥ minRouteShare).
+        public List<BalanceRoute> RelicRoutes = new();
         public Dictionary<string, int> MedianFirstSeenPower = new();
         public Dictionary<string, int> MedianArrivalPower = new();
         public Dictionary<string, BalanceRvStats> Rv = new();
@@ -166,34 +171,70 @@ namespace HeroTower.Editor.PowerBalancer
                     report.LoseReasons[result.Reason ?? ""] = count + 1;
                 }
 
-                if (report.Examples.Count < MaxExamples && exampleKeys.Add(result.Won + result.Signature.Key(true, 0f)))
+                if (report.Examples.Count < MaxExamples && exampleKeys.Add(result.Won + result.Signature.Key(true)))
                     report.Examples.Add(result);
             }
 
             return report;
         }
 
-        // Spec B7 + B14: gom lượt thắng theo chữ ký; tổ hợp < minRouteShare là hướng phụ.
+        // Spec B7 + B14: gom lượt thắng theo chữ ký (cả level) và theo đường tới đích từng phase; < minRouteShare là hướng phụ.
         private static void BuildRoutes(BalanceScenarioReport report, List<BalanceRunResult> wins, BalanceConfigSO config)
         {
-            foreach (var group in wins.GroupBy(r => r.Signature.Key(true, config.routeMergeThreshold)))
+            Group(wins, r => r.Signature.Key(true), r => r.Signature.Key(false), config, report.MainRoutes, report.MinorRoutes);
+
+            int phaseCount = wins.Count == 0 ? 0 : wins.Max(r => r.Signature.Phases.DefaultIfEmpty(-1).Max()) + 1;
+            for (int p = 0; p < phaseCount; p++)
+            {
+                var main = new List<BalanceRoute>();
+                var minor = new List<BalanceRoute>();
+                int phase = p;
+                Group(wins, r => r.Signature.PhaseKey(phase, true), r => r.Signature.PhaseKey(phase), config, main, minor);
+                report.PhaseMainRoutes.Add(main);
+                report.PhaseMinorRoutes.Add(minor);
+            }
+
+            var decisive = wins.Where(r => r.Signature.DecisiveRelics.Count > 0).ToList();
+            foreach (var group in decisive.GroupBy(r => r.Signature.DecisiveKey()))
+            {
+                double share = (double)group.Count() / wins.Count;
+                if (share < config.minRouteShare) continue;
+
+                report.RelicRoutes.Add(new BalanceRoute
+                {
+                    Key = group.Key,
+                    KeyWithoutRelics = "",
+                    Wins = group.Count(),
+                    Share = share,
+                    MeanFinalPower = group.Average(r => r.FinalPower),
+                    Example = group.First()
+                });
+            }
+
+            report.RelicRoutes.Sort((a, b) => b.Wins.CompareTo(a.Wins));
+        }
+
+        private static void Group(List<BalanceRunResult> wins, Func<BalanceRunResult, string> key, Func<BalanceRunResult, string> keyWithoutRelics,
+            BalanceConfigSO config, List<BalanceRoute> main, List<BalanceRoute> minor)
+        {
+            foreach (var group in wins.GroupBy(key))
             {
                 var first = group.First();
                 var route = new BalanceRoute
                 {
                     Key = group.Key,
-                    KeyWithoutRelics = first.Signature.Key(false, config.routeMergeThreshold),
+                    KeyWithoutRelics = keyWithoutRelics(first),
                     Wins = group.Count(),
                     Share = (double)group.Count() / wins.Count,
                     MeanFinalPower = group.Average(r => r.FinalPower),
                     Example = first
                 };
 
-                (route.Share >= config.minRouteShare ? report.MainRoutes : report.MinorRoutes).Add(route);
+                (route.Share >= config.minRouteShare ? main : minor).Add(route);
             }
 
-            report.MainRoutes.Sort((a, b) => b.Wins.CompareTo(a.Wins));
-            report.MinorRoutes.Sort((a, b) => b.Wins.CompareTo(a.Wins));
+            main.Sort((a, b) => b.Wins.CompareTo(a.Wins));
+            minor.Sort((a, b) => b.Wins.CompareTo(a.Wins));
         }
 
         private static void BuildFirstSeen(BalanceScenarioReport report, List<BalanceRunResult> results)

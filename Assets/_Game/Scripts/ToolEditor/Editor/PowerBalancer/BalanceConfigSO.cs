@@ -46,7 +46,7 @@ namespace HeroTower.Editor.PowerBalancer
             enemyRatio = 0.8f, bossRatioMin = 0.75f, bossRatioMax = 0.9f, buffRatio = 0.3f, debuffRatio = 0.25f,
             multiplierMin = 2, multiplierMax = 3,
             singlePhaseRoutesMin = 3, singlePhaseRoutesMax = 5,
-            multiPhaseRoutesMin = 3, multiPhaseRoutesMax = 5, relicRoutesMin = 2, relicRoutesMax = 2,
+            multiPhaseRoutesMin = 3, multiPhaseRoutesMax = 5, relicRoutesMin = 2, relicRoutesMax = 6,
             minWinRate = 0f
         };
 
@@ -55,7 +55,7 @@ namespace HeroTower.Editor.PowerBalancer
             enemyRatio = 0.9f, bossRatioMin = 0.85f, bossRatioMax = 0.95f, buffRatio = 0.25f, debuffRatio = 0.35f,
             multiplierMin = 2, multiplierMax = 2,
             singlePhaseRoutesMin = 1, singlePhaseRoutesMax = 2,
-            multiPhaseRoutesMin = 3, multiPhaseRoutesMax = 3, relicRoutesMin = 2, relicRoutesMax = 2,
+            multiPhaseRoutesMin = 3, multiPhaseRoutesMax = 3, relicRoutesMin = 2, relicRoutesMax = 6,
             minWinRate = 0f
         };
 
@@ -64,8 +64,6 @@ namespace HeroTower.Editor.PowerBalancer
         public float minRouteShare = 0.02f;
         [Tooltip("Xác suất người chơi Sensible đi vào goal / cửa phase khi đi được an toàn.")]
         public float exitChance = 0.5f;
-        [Tooltip("Node có hiệu ứng < tỉ lệ này × Power lúc tới bị bỏ khỏi chữ ký hướng giải. 0 = không gộp.")]
-        public float routeMergeThreshold = 0.05f;
         [Tooltip("Giới hạn relic của kịch bản relic khi chấm độ khó (level ≥2 phase).")]
         public int[] relicScenarioCaps = { 3, 4 };
         public int maxStepsPerPhase = 200;

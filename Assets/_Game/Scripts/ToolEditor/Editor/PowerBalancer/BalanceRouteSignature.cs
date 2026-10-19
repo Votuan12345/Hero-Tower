@@ -4,27 +4,11 @@ using System.Text;
 
 namespace HeroTower.Editor.PowerBalancer
 {
-    // Chữ ký hướng giải (spec B7): theo phase, tập enemy đã giết + tập node có lợi đã nhận + relic đã chọn; bỏ qua thứ tự.
+    // Chữ ký hướng giải (spec B7, sửa 2026-10-19): mỗi phase là con đường tới đích (lần ngược từ node cuối về Start
+    // theo thứ tự đã đi) + relic quyết định. Enemy / item ăn thêm ngoài đường không làm đổi hướng.
     public sealed class BalanceRouteSignature
     {
-        private readonly struct Benefit
-        {
-            public readonly int Phase;
-            public readonly string NodeId;
-            public readonly int Effect;
-            public readonly int Arrival;
-
-            public Benefit(int phase, string nodeId, int effect, int arrival)
-            {
-                Phase = phase;
-                NodeId = nodeId;
-                Effect = effect;
-                Arrival = arrival;
-            }
-        }
-
-        private readonly List<(int phase, string nodeId)> _kills = new();
-        private readonly List<Benefit> _benefits = new();
+        private readonly SortedDictionary<int, List<string>> _paths = new();
         private readonly List<string> _relics = new();
 
         private List<string> _decisive;
@@ -33,42 +17,117 @@ namespace HeroTower.Editor.PowerBalancer
 
         public IReadOnlyList<string> DecisiveRelics => _decisive ?? _relics;
 
+        public IEnumerable<int> Phases => _paths.Keys;
+
         public void SetDecisive(IEnumerable<string> relicIds) => _decisive = relicIds.ToList();
 
-        public void AddKill(int phase, string nodeId) => _kills.Add((phase, nodeId));
-
-        public void AddBenefit(int phase, string nodeId, int effect, int arrivalPower) =>
-            _benefits.Add(new Benefit(phase, nodeId, effect, arrivalPower));
+        public void SetPath(int phase, IEnumerable<string> nodeIds) => _paths[phase] = nodeIds.ToList();
 
         public void AddRelic(string relicId) => _relics.Add(relicId);
 
-        public bool Contains(string nodeKey) =>
-            _kills.Any(k => k.phase + ":" + k.nodeId == nodeKey) || _benefits.Any(b => b.Phase + ":" + b.NodeId == nodeKey);
-
-        // mergeThreshold > 0: bỏ node có hiệu ứng < threshold × Power lúc tới (gộp khác biệt nhỏ).
-        public string Key(bool includeRelics, float mergeThreshold, string excludeNodeKey = null)
+        public string PhaseKey(int phase, bool includeRelics = false)
         {
-            var phases = _kills.Select(k => k.phase).Concat(_benefits.Select(b => b.Phase)).Distinct().OrderBy(p => p);
+            string path = _paths.TryGetValue(phase, out var nodes) ? string.Join(">", nodes) : "";
+            return includeRelics ? (path + " " + RelicPart()).TrimEnd() : path;
+        }
+
+        public string Key(bool includeRelics)
+        {
             var builder = new StringBuilder();
+            foreach (var pair in _paths)
+                builder.Append('P').Append(pair.Key + 1).Append(' ').Append(string.Join(">", pair.Value)).Append(' ');
 
-            foreach (int phase in phases)
-            {
-                var kills = _kills.Where(k => k.phase == phase && phase + ":" + k.nodeId != excludeNodeKey)
-                    .Select(k => k.nodeId).Distinct().OrderBy(id => id, System.StringComparer.Ordinal);
-                var benefits = _benefits.Where(b => b.Phase == phase && phase + ":" + b.NodeId != excludeNodeKey)
-                    .Where(b => mergeThreshold <= 0f || b.Effect >= mergeThreshold * b.Arrival)
-                    .Select(b => b.NodeId).Distinct().OrderBy(id => id, System.StringComparer.Ordinal);
-
-                builder.Append('P').Append(phase + 1).Append(" K[").Append(string.Join(",", kills))
-                    .Append("] B[").Append(string.Join(",", benefits)).Append("] ");
-            }
-
-            // Spec B18: chỉ relic quyết định thắng (bỏ đi thì lượt đó thua) nằm trong chữ ký.
-            var relics = DecisiveRelics;
-            if (includeRelics && relics.Count > 0)
-                builder.Append("R[").Append(string.Join(",", relics.OrderBy(r => r, System.StringComparer.Ordinal))).Append(']');
+            if (includeRelics)
+                builder.Append(RelicPart());
 
             return builder.ToString().TrimEnd();
+        }
+
+        // Bộ relic quyết định, vd "R[last_resort]"; "" = không có.
+        public string DecisiveKey() => RelicPart();
+
+        // Spec B18: chỉ relic quyết định thắng (bỏ đi thì lượt đó thua) nằm trong chữ ký.
+        private string RelicPart()
+        {
+            var relics = DecisiveRelics;
+            return relics.Count == 0 ? "" : "R[" + string.Join(",", relics.OrderBy(r => r, System.StringComparer.Ordinal)) + "]";
+        }
+
+        // Đường tới đích của 1 phase: node cuối → node kề đã đi sớm nhất → ... → Start.
+        // Node đi xuyên (trống / Ignored / Teleport / Door) lấy thứ tự của node kề sớm nhất; cổng Teleport kề đối tác.
+        public static List<string> BuildPath(BalancePhase phase, IReadOnlyList<string> visited)
+        {
+            var order = new Dictionary<string, int> { [phase.StartNodeId] = -1 };
+            for (int i = 0; i < visited.Count; i++)
+            {
+                if (!order.ContainsKey(visited[i]))
+                    order[visited[i]] = i;
+            }
+
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (var node in phase.Nodes.Values)
+                {
+                    if (order.ContainsKey(node.Id) || BalancePhaseState.IsInteractable(node)) continue;
+
+                    int best = int.MaxValue;
+                    foreach (var id in Adjacent(phase, node))
+                    {
+                        if (order.TryGetValue(id, out int index) && index < best)
+                            best = index;
+                    }
+
+                    if (best == int.MaxValue) continue;
+                    order[node.Id] = best;
+                    changed = true;
+                }
+            }
+
+            string current = visited.Count > 0 ? visited[visited.Count - 1] : phase.StartNodeId;
+            var path = new List<string> { current };
+            var used = new HashSet<string> { current };
+
+            while (current != phase.StartNodeId && phase.Nodes.TryGetValue(current, out var node))
+            {
+                string parent = null;
+                int parentOrder = int.MaxValue;
+                foreach (var id in Adjacent(phase, node))
+                {
+                    if (used.Contains(id) || !order.TryGetValue(id, out int index) || index > order[current]) continue;
+                    if (index < parentOrder || index == parentOrder && string.CompareOrdinal(id, parent) < 0)
+                    {
+                        parent = id;
+                        parentOrder = index;
+                    }
+                }
+
+                if (parent == null) break;
+                path.Add(parent);
+                used.Add(parent);
+                current = parent;
+            }
+
+            path.Reverse();
+            return path;
+        }
+
+        private static IEnumerable<string> Adjacent(BalancePhase phase, BalanceNode node)
+        {
+            var result = new HashSet<string>(node.Neighbors);
+            foreach (var other in phase.Nodes.Values)
+            {
+                if (other.Neighbors.Contains(node.Id))
+                    result.Add(other.Id);
+            }
+
+            var partner = BalancePhaseState.TeleportPartner(phase, node);
+            if (partner != null)
+                result.Add(partner);
+
+            result.RemoveWhere(id => !phase.Nodes.ContainsKey(id));
+            return result;
         }
     }
 }

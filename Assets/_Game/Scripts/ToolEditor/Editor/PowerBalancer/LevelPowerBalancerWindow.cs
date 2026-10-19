@@ -531,12 +531,13 @@ namespace HeroTower.Editor.PowerBalancer
             if (settings.includeRelics)
                 analysis.RelicReports = RunAll(BalanceScenarioRunner.RelicScenarios(_draft, settings, config));
 
-            analysis.Score = BalanceDifficultyEvaluator.Evaluate(settings.difficulty, config, analysis.Baseline, analysis.RelicReports, _draft.IsMultiPhase, settings.includeRelics);
+            analysis.Score = BalanceDifficultyEvaluator.Evaluate(settings.difficulty, config, analysis.Baseline, analysis.RelicReports, _draft.IsMultiPhase, settings.includeRelics,
+                _draft.Phases.Select(p => p.Difficulty).ToList());
 
             if (analysis.RelicReports.Count > 0)
             {
                 var widest = analysis.RelicReports.Last();
-                analysis.RelicImpacts = BalanceRelicAnalyzer.Analyze(_draft, widest, analysis.Baseline, config, Cancel);
+                analysis.RelicImpacts = BalanceRelicAnalyzer.Analyze(_draft, widest, config, Cancel);
                 _combos = BalanceRelicAnalyzer.TopCombos(widest, 5);
             }
 
@@ -594,7 +595,8 @@ namespace HeroTower.Editor.PowerBalancer
         private static void DrawReport(BalanceScenarioReport report)
         {
             EditorGUILayout.LabelField(report.Label, EditorStyles.boldLabel);
-            EditorGUILayout.LabelField($"Thắng {report.Wins}/{report.Attempts} ({report.WinRate:P0}) · Hướng chính {report.MainRoutes.Count} · phụ {report.MinorRoutes.Count}");
+            string routes = string.Join(" / ", report.PhaseMainRoutes.Select(r => r.Count));
+            EditorGUILayout.LabelField($"Thắng {report.Wins}/{report.Attempts} ({report.WinRate:P0}) · Hướng chính {(report.PhaseMainRoutes.Count > 1 ? "theo phase " : "")}{routes}");
             EditorGUILayout.LabelField($"Power cuối (lượt thắng): P10 {report.P10} · trung vị {report.P50} · P90 {report.P90}");
             for (int p = 0; p < report.PhaseEndPowerMean.Count; p++)
                 EditorGUILayout.LabelField($"   Phase {p + 1} kết thúc: {report.PhaseCompletions[p]} lượt, Power TB {report.PhaseEndPowerMean[p]:F0}");
@@ -613,10 +615,18 @@ namespace HeroTower.Editor.PowerBalancer
             _showRoutes = EditorGUILayout.Foldout(_showRoutes, "Hướng giải", true, EditorStyles.foldoutHeader);
             if (!_showRoutes) return;
 
-            foreach (var route in _analysis.Baseline.MainRoutes)
-                EditorGUILayout.LabelField($"{route.Share:P0} · Power TB {route.MeanFinalPower:F0} · {route.Key}", EditorStyles.wordWrappedLabel);
-            if (_analysis.Baseline.MinorRoutes.Count > 0)
-                EditorGUILayout.LabelField($"+ {_analysis.Baseline.MinorRoutes.Count} hướng phụ (< {config.minRouteShare:P0} lượt thắng)", EditorStyles.miniLabel);
+            // Hướng = đường tới đích của từng phase (lần ngược từ node cuối về Start).
+            var baseline = _analysis.Baseline;
+            for (int p = 0; p < baseline.PhaseMainRoutes.Count; p++)
+            {
+                if (baseline.PhaseMainRoutes.Count > 1)
+                    EditorGUILayout.LabelField($"Phase {p + 1}", EditorStyles.boldLabel);
+                foreach (var route in baseline.PhaseMainRoutes[p])
+                    EditorGUILayout.LabelField($"{route.Share:P0} · Power TB {route.MeanFinalPower:F0} · {route.Key}", EditorStyles.wordWrappedLabel);
+                int minor = p < baseline.PhaseMinorRoutes.Count ? baseline.PhaseMinorRoutes[p].Count : 0;
+                if (minor > 0)
+                    EditorGUILayout.LabelField($"+ {minor} hướng phụ (< {config.minRouteShare:P0} lượt thắng)", EditorStyles.miniLabel);
+            }
 
             _showTrace = EditorGUILayout.Foldout(_showTrace, "Trace mẫu", true);
             if (!_showTrace) return;
@@ -702,13 +712,13 @@ namespace HeroTower.Editor.PowerBalancer
             _showRv = EditorGUILayout.Foldout(_showRv, "RV", true, EditorStyles.foldoutHeader);
             if (!_showRv) return;
 
-            var baseline = new HashSet<string>(_analysis.RvReports[0].MainRoutes.Select(r => r.KeyWithoutRelics));
+            var baseline = BalanceSuggester.PhaseRouteKeys(_analysis.RvReports[0]);
             foreach (var report in _analysis.RvReports)
             {
                 string extra = "";
                 if (report.Options.OnlyRvKey != null)
                 {
-                    int fresh = BalanceSuggester.NewRoutes(report, baseline, report.Options.OnlyRvKey, config);
+                    int fresh = BalanceSuggester.NewRoutes(report, baseline);
                     extra = $" · hướng mới {fresh}";
                     if (report.Rv.TryGetValue(report.Options.OnlyRvKey, out var stats))
                         extra += $" · Power {stats.MeanBefore:F0} → {stats.MeanAfter:F0} · /enemy mạnh nhất {stats.MaxEnemyRatio:F2} · nghiền {stats.MaxTrivialFraction:P0}";
