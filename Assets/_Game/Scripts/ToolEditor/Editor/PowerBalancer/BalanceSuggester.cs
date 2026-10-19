@@ -271,7 +271,7 @@ namespace HeroTower.Editor.PowerBalancer
             return Math.Max(step, checked((int)(rounded * unit)));
         }
 
-        private static List<BalanceScenarioReport> Analyze(BalanceLevel level, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel, out BalanceScore score)
+        internal static List<BalanceScenarioReport> Analyze(BalanceLevel level, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel, out BalanceScore score)
         {
             var reports = new List<BalanceScenarioReport> { BalanceScenarioRunner.Run(level, BalanceScenarioRunner.Baseline(settings), config, cancel) };
             var relicReports = BalanceScenarioRunner.RelicScenarios(level, settings, config)
@@ -310,7 +310,7 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         // Chia tổng đích theo tỉ lệ Current giữa các enemy chưa khoá; enemy cuối nhận phần dư.
-        private static void Split(List<BalanceEntity> enemies, int target)
+        internal static void Split(List<BalanceEntity> enemies, int target)
         {
             double weight = enemies.Sum(e => Math.Max(1, e.Current));
             int assigned = 0;

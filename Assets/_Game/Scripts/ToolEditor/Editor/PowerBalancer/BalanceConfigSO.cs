@@ -77,6 +77,18 @@ namespace HeroTower.Editor.PowerBalancer
         [Tooltip("Làm đẹp số: số ≥ giá trị này luôn chia hết cho nó (vd 10 → 47 thành 50); số nhỏ hơn giữ nguyên. 1 = tắt.")]
         public int prettifyMultiple = 10;
 
+        [Header("Target Power")]
+        [Tooltip("Sai số cho phép giữa tổng Power của map và Target (0.1 = ±10%).")]
+        public float targetTolerance = 0.1f;
+        [Tooltip("Số vòng tối đa khi cân 1 phase theo Target.")]
+        public int targetIterations = 20;
+        [Tooltip("Biên dưới hệ số nhân tỉ lệ Buff khi kéo tổng về Target.")]
+        public float targetBuffScaleMin;
+        [Tooltip("Biên trên hệ số nhân tỉ lệ Buff khi kéo tổng về Target.")]
+        public float targetBuffScaleMax = 5f;
+        [Tooltip("Khi Buff đã chạm biên: enemy được lệch tối đa ± so với tỉ lệ của độ khó. Mặc định rộng (GD chốt 2026-10-19): Target được hạ enemy xuống ~5% Power lúc tới, chấp nhận level dễ hơn để đạt Target.")]
+        public float targetEnemyRatioBand = 0.75f;
+
         [Header("RV")]
         public float rvArrivalBonus = 0.75f;
         public float rvNormalItemFactor = 3f;

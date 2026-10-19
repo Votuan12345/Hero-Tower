@@ -57,6 +57,16 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         [Serializable]
+        private class TargetRow
+        {
+            public int phase;
+            public long target;
+            public long achieved;
+            public bool passed;
+            public string reason;
+        }
+
+        [Serializable]
         private class Root
         {
             public string level;
@@ -72,9 +82,15 @@ namespace HeroTower.Editor.PowerBalancer
             public List<string> warnings = new();
             public List<string> errors = new();
             public List<string> limits = new();
+            // Target Power: trống khi chưa chạy "Suggest theo Target" trên bản nháp hiện tại.
+            public string targetMode;
+            public long levelTarget;
+            public long levelAchieved;
+            public List<TargetRow> targets = new();
         }
 
-        public static string ToJson(BalanceSettings settings, BalanceLevel draft, BalanceAnalysis analysis, List<BalanceWarning> warnings, BalanceIssues issues)
+        public static string ToJson(BalanceSettings settings, BalanceLevel draft, BalanceAnalysis analysis, List<BalanceWarning> warnings, BalanceIssues issues,
+            BalanceTargetResult target = null)
         {
             var root = new Root
             {
@@ -84,6 +100,14 @@ namespace HeroTower.Editor.PowerBalancer
                 limits = issues?.Limits.ToList() ?? new List<string>(),
                 errors = issues?.Errors.ToList() ?? new List<string>()
             };
+
+            if (target != null)
+            {
+                root.targetMode = target.Mode.ToString();
+                root.levelTarget = target.LevelTarget;
+                root.levelAchieved = target.LevelAchieved;
+                root.targets = target.Phases.Select(p => new TargetRow { phase = p.Phase, target = p.Target, achieved = p.Achieved, passed = p.Passed, reason = p.Reason ?? "" }).ToList();
+            }
 
             foreach (var node in draft.AllNodes)
             {
