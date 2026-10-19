@@ -203,7 +203,7 @@ namespace HeroTower.Tests.PowerBalancer
                 string json = BalanceExport.ToJson(new BalanceSettings(), draft, analysis, new System.Collections.Generic.List<BalanceWarning>(), issues);
 
                 StringAssert.Contains("Teleport bị bỏ qua", json);
-                StringAssert.Contains("K[a]", json);
+                StringAssert.Contains("s>a", json);
                 StringAssert.Contains("0:b", json);
             }
             finally
@@ -257,7 +257,7 @@ namespace HeroTower.Tests.PowerBalancer
         private static BalanceRunResult WinThrough(string node)
         {
             var result = new BalanceRunResult { Won = true, FinalPower = 50 };
-            result.Signature.AddKill(0, node);
+            result.Signature.SetPath(0, new[] { "s", node });
             return result;
         }
     }

@@ -489,9 +489,8 @@ namespace HeroTower.Tests.PowerBalancer
                     Options = new BalanceRunOptions { Policy = BalancePolicy.Sensible, TraverseCleared = true, RelicCap = 5 }
                 };
                 var report = BalanceScenarioRunner.Run(level, scenario, config, null);
-                var baseline = BalanceScenarioRunner.Run(level, BalanceScenarioRunner.Baseline(new BalanceSettings { runs = 10 }), config, null);
 
-                var impacts = BalanceRelicAnalyzer.Analyze(level, report, baseline, config, null);
+                var impacts = BalanceRelicAnalyzer.Analyze(level, report, config, null);
 
                 foreach (var impact in impacts.Where(i => i.RelicId != "boost"))
                     Assert.AreEqual(0d, impact.MeanGain, 1e-9, impact.RelicId);
@@ -555,7 +554,7 @@ namespace HeroTower.Tests.PowerBalancer
 
                 Assert.AreEqual(0, baseline.Wins);
                 Assert.AreEqual(3, relic.MainRoutes.Count);
-                Assert.AreEqual(3, BalanceDifficultyEvaluator.RelicContributedRoutes(baseline, new[] { relic }).Count);
+                Assert.AreEqual(3, BalanceDifficultyEvaluator.RelicContributedRoutes(new[] { relic }).Count);
             }
             finally
             {
@@ -605,14 +604,13 @@ namespace HeroTower.Tests.PowerBalancer
             var config = BalanceConfigSO.CreateDefault();
             try
             {
-                var baseline = BalanceScenarioRunner.Run(level, BalanceScenarioRunner.Baseline(new BalanceSettings { runs = 20 }), config, null);
                 var relic = RelicRun(level, config, 120);
 
                 Assert.Greater(relic.Wins, 0);
                 Assert.AreEqual(1, relic.MainRoutes.Count + relic.MinorRoutes.Count);
                 StringAssert.Contains("boost", relic.MainRoutes[0].Key);
                 StringAssert.DoesNotContain("combo", relic.MainRoutes[0].Key);
-                Assert.AreEqual(1, BalanceDifficultyEvaluator.RelicContributedRoutes(baseline, new[] { relic }).Count);
+                Assert.AreEqual(1, BalanceDifficultyEvaluator.RelicContributedRoutes(new[] { relic }).Count);
             }
             finally
             {

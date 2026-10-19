@@ -30,7 +30,7 @@ namespace HeroTower.Editor.PowerBalancer
     {
         private const int MinSamples = 5;
 
-        public static List<BalanceRelicImpact> Analyze(BalanceLevel level, BalanceScenarioReport relicReport, BalanceScenarioReport baseline,
+        public static List<BalanceRelicImpact> Analyze(BalanceLevel level, BalanceScenarioReport relicReport,
             BalanceConfigSO config, Func<float, bool> cancel)
         {
             var scenario = relicReport.Scenario;
@@ -75,7 +75,6 @@ namespace HeroTower.Editor.PowerBalancer
                 }
             }
 
-            var contributed = BalanceDifficultyEvaluator.RelicContributedRoutes(baseline, new[] { relicReport });
             var impacts = new List<BalanceRelicImpact>();
 
             foreach (var pair in gains)
@@ -89,9 +88,7 @@ namespace HeroTower.Editor.PowerBalancer
                     MeanGain = sorted.Count == 0 ? 0 : sorted.Average(),
                     ReplayBroken = broken.TryGetValue(pair.Key, out int lost) ? lost : 0,
                     WinsOnlyWithRelic = onlyWith.TryGetValue(pair.Key, out int wins) ? wins : 0,
-                    NewRoutes = relicReport.MainRoutes
-                        .Where(r => contributed.Contains(r.Key) && r.Example.Signature.DecisiveRelics.Contains(pair.Key))
-                        .Select(r => r.Key).Distinct().Count()
+                    NewRoutes = relicReport.RelicRoutes.Count(r => r.Example.Signature.DecisiveRelics.Contains(pair.Key))
                 };
 
                 impact.Tier = impact.Samples < MinSamples ? BalanceRelicTier.NoData

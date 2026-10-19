@@ -91,14 +91,19 @@ namespace HeroTower.Editor.PowerBalancer
 
         private static void Routes(BalanceScenarioReport baseline, BalanceConfigSO config, List<BalanceWarning> warnings)
         {
-            var main = baseline.MainRoutes;
-            if (main.Count > 0 && main[0].Share > config.dominantShare)
-                Add(warnings, BalanceWarningType.DominantRoute, $"Hướng '{main[0].Key}' chiếm {main[0].Share:P0} lượt thắng.");
-            else if (main.Count >= 2)
+            // Theo từng phase: đường tới đích áp đảo (chiếm phần lớn lượt thắng hoặc luôn mạnh hơn hẳn).
+            for (int p = 0; p < baseline.PhaseMainRoutes.Count; p++)
             {
-                var byPower = main.OrderByDescending(r => r.MeanFinalPower).ToList();
-                if (byPower[0].MeanFinalPower > byPower[1].MeanFinalPower * (1 + config.dominantMargin))
-                    Add(warnings, BalanceWarningType.DominantRoute, $"Hướng '{byPower[0].Key}' luôn mạnh hơn các hướng khác ({byPower[0].MeanFinalPower:F0} so với {byPower[1].MeanFinalPower:F0}).");
+                var main = baseline.PhaseMainRoutes[p];
+                string phase = baseline.PhaseMainRoutes.Count > 1 ? $"Phase {p + 1}: " : "";
+                if (main.Count > 0 && main[0].Share > config.dominantShare)
+                    Add(warnings, BalanceWarningType.DominantRoute, $"{phase}Hướng '{main[0].Key}' chiếm {main[0].Share:P0} lượt thắng.");
+                else if (main.Count >= 2)
+                {
+                    var byPower = main.OrderByDescending(r => r.MeanFinalPower).ToList();
+                    if (byPower[0].MeanFinalPower > byPower[1].MeanFinalPower * (1 + config.dominantMargin))
+                        Add(warnings, BalanceWarningType.DominantRoute, $"{phase}Hướng '{byPower[0].Key}' luôn mạnh hơn các hướng khác ({byPower[0].MeanFinalPower:F0} so với {byPower[1].MeanFinalPower:F0}).");
+                }
             }
 
             if (baseline.Wins == 0) return;

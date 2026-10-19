@@ -161,7 +161,7 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         // Node trống / chỉ có Ignored, Teleport (đi qua cổng, không tương tác) hoặc Door đã mở thì đi xuyên.
-        private static bool IsInteractable(BalanceNode node)
+        internal static bool IsInteractable(BalanceNode node)
         {
             foreach (var entity in node.Entities)
             {

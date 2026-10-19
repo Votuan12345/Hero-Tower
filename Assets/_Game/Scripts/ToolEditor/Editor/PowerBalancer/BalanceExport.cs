@@ -42,7 +42,17 @@ namespace HeroTower.Editor.PowerBalancer
             public List<double> phaseEndPowerMean = new();
             public List<RouteRow> mainRoutes = new();
             public List<RouteRow> minorRoutes = new();
+            // Đường tới đích từng phase — dùng chấm độ khó.
+            public List<PhaseRoutesRow> phaseRoutes = new();
             public List<string> limits = new();
+        }
+
+        [Serializable]
+        private class PhaseRoutesRow
+        {
+            public int phase;
+            public List<RouteRow> mainRoutes = new();
+            public int minorRouteCount;
         }
 
         [Serializable]
@@ -74,6 +84,7 @@ namespace HeroTower.Editor.PowerBalancer
             public BalanceSettings settings;
             public bool passed;
             public int baselineRoutes;
+            public List<int> phaseRoutes = new();
             public int relicRoutes;
             public List<string> scoreNotes = new();
             public List<NodeRow> nodes = new();
@@ -131,6 +142,7 @@ namespace HeroTower.Editor.PowerBalancer
                 {
                     root.passed = analysis.Score.Passed;
                     root.baselineRoutes = analysis.Score.BaselineRoutes;
+                    root.phaseRoutes = analysis.Score.PhaseRoutes.ToList();
                     root.relicRoutes = analysis.Score.RelicRoutes;
                     root.scoreNotes = analysis.Score.Notes.ToList();
                 }
@@ -172,6 +184,12 @@ namespace HeroTower.Editor.PowerBalancer
             phaseEndPowerMean = report.PhaseEndPowerMean.ToList(),
             mainRoutes = report.MainRoutes.Select(ToRoute).ToList(),
             minorRoutes = report.MinorRoutes.Select(ToRoute).ToList(),
+            phaseRoutes = report.PhaseMainRoutes.Select((main, p) => new PhaseRoutesRow
+            {
+                phase = p + 1,
+                mainRoutes = main.Select(ToRoute).ToList(),
+                minorRouteCount = p < report.PhaseMinorRoutes.Count ? report.PhaseMinorRoutes[p].Count : 0
+            }).ToList(),
             limits = report.Limits.ToList()
         };
 

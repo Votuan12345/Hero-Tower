@@ -203,7 +203,7 @@ namespace HeroTower.Editor.PowerBalancer
                 return failures;
             }
 
-            var baseline = new HashSet<string>(reports[0].MainRoutes.Select(r => r.KeyWithoutRelics));
+            var baseline = PhaseRouteKeys(reports[0]);
 
             foreach (var node in level.AllNodes)
             {
@@ -213,7 +213,7 @@ namespace HeroTower.Editor.PowerBalancer
                 var only = reports.FirstOrDefault(r => r.Options.OnlyRvKey == node.Key);
                 if (only == null) continue;
 
-                int newRoutes = NewRoutes(only, baseline, node.Key, config);
+                int newRoutes = NewRoutes(only, baseline);
                 if (newRoutes > config.rvMaxNewRoutes)
                     failures.Add($"{node.Key}: mở {newRoutes} hướng mới (tối đa {config.rvMaxNewRoutes}).");
 
@@ -225,17 +225,24 @@ namespace HeroTower.Editor.PowerBalancer
             return failures;
         }
 
-        public static int NewRoutes(BalanceScenarioReport only, HashSet<string> baselineKeys, string rvKey, BalanceConfigSO config)
+        // Hướng mới RV mở = đường tới đích (hướng chính, theo phase) không có trong baseline.
+        public static int NewRoutes(BalanceScenarioReport only, HashSet<string> baselineKeys)
         {
-            var fresh = new HashSet<string>();
-            foreach (var route in only.MainRoutes)
+            var fresh = PhaseRouteKeys(only);
+            fresh.ExceptWith(baselineKeys);
+            return fresh.Count;
+        }
+
+        public static HashSet<string> PhaseRouteKeys(BalanceScenarioReport report)
+        {
+            var keys = new HashSet<string>();
+            for (int p = 0; p < report.PhaseMainRoutes.Count; p++)
             {
-                string key = route.Example.Signature.Key(false, config.routeMergeThreshold, rvKey);
-                if (!baselineKeys.Contains(key))
-                    fresh.Add(key);
+                foreach (var route in report.PhaseMainRoutes[p])
+                    keys.Add($"P{p + 1} {route.KeyWithoutRelics}");
             }
 
-            return fresh.Count;
+            return keys;
         }
 
         public static BalanceLevel Prettify(BalanceLevel source, BalanceConfigSO config)
@@ -277,7 +284,8 @@ namespace HeroTower.Editor.PowerBalancer
             var relicReports = BalanceScenarioRunner.RelicScenarios(level, settings, config)
                 .Select(s => BalanceScenarioRunner.Run(level, s, config, cancel)).ToList();
             reports.AddRange(relicReports);
-            score = BalanceDifficultyEvaluator.Evaluate(settings.difficulty, config, reports[0], relicReports, level.IsMultiPhase, settings.includeRelics);
+            score = BalanceDifficultyEvaluator.Evaluate(settings.difficulty, config, reports[0], relicReports, level.IsMultiPhase, settings.includeRelics,
+                level.Phases.Select(p => p.Difficulty).ToList());
             return reports;
         }
 

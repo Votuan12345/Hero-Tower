@@ -9,42 +9,58 @@ namespace HeroTower.Editor.PowerBalancer
         public bool Passed;
         // +1 quá dễ (cần khó hơn), −1 quá khó, 0 đạt.
         public int Direction;
+        // Số hướng chính ít nhất trong các phase (0 = có phase không có hướng thắng chính).
         public int BaselineRoutes;
+        // Hướng chính (đường tới đích) của từng phase.
+        public List<int> PhaseRoutes = new();
         public int RelicRoutes;
         public double WinRate;
         public double Distance;
         public List<string> Notes = new();
     }
 
-    // Chấm độ khó theo số hướng giải chính (spec B8, B16).
+    // Chấm độ khó theo số hướng giải chính của từng phase (spec B8, B16; sửa 2026-10-19).
     public static class BalanceDifficultyEvaluator
     {
+        // phaseDifficulties[i] = độ khó riêng của phase i (null = độ khó chung) — mục tiêu số hướng của phase đó.
         public static BalanceScore Evaluate(BalanceDifficulty difficulty, BalanceConfigSO config, BalanceScenarioReport baseline,
-            IReadOnlyList<BalanceScenarioReport> relicReports, bool multiPhase, bool includeRelics = true)
+            IReadOnlyList<BalanceScenarioReport> relicReports, bool multiPhase, bool includeRelics = true,
+            IReadOnlyList<BalanceDifficulty?> phaseDifficulties = null)
         {
             var targets = config.Get(difficulty);
-            var score = new BalanceScore
-            {
-                BaselineRoutes = baseline.MainRoutes.Count,
-                WinRate = baseline.WinRate
-            };
+            var score = new BalanceScore { WinRate = baseline.WinRate };
 
             // Tắt "Tính relic" (settings.includeRelics): chỉ chấm hướng chính baseline, bỏ mục tiêu hướng nhờ relic.
             bool relics = multiPhase && includeRelics;
             if (relics && relicReports != null && relicReports.Count > 0)
-                score.RelicRoutes = RelicContributedRoutes(baseline, relicReports).Count;
+                score.RelicRoutes = RelicContributedRoutes(relicReports).Count;
 
-            int routes = score.BaselineRoutes + (relics ? score.RelicRoutes : 0);
-            int min = multiPhase ? targets.multiPhaseRoutesMin : targets.singlePhaseRoutesMin;
-            int max = multiPhase ? targets.multiPhaseRoutesMax : targets.singlePhaseRoutesMax;
+            int phaseCount = Math.Max(1, Math.Max(baseline.PhaseMainRoutes.Count, phaseDifficulties?.Count ?? 0));
+            double routeGap = 0;
+            int under = 0, over = 0;
+            var parts = new List<string>();
+            for (int p = 0; p < phaseCount; p++)
+            {
+                int routes = p < baseline.PhaseMainRoutes.Count ? baseline.PhaseMainRoutes[p].Count : 0;
+                var phaseTargets = config.Get(phaseDifficulties != null && p < phaseDifficulties.Count ? phaseDifficulties[p] ?? difficulty : difficulty);
+                int min = multiPhase ? phaseTargets.multiPhaseRoutesMin : phaseTargets.singlePhaseRoutesMin;
+                int max = multiPhase ? phaseTargets.multiPhaseRoutesMax : phaseTargets.singlePhaseRoutesMax;
 
-            if (score.BaselineRoutes == 0)
+                score.PhaseRoutes.Add(routes);
+                routeGap += Gap(routes, min, max);
+                under += Math.Max(0, min - routes);
+                over += Math.Max(0, routes - max);
+                parts.Add(phaseCount == 1 ? $"{routes} (mục tiêu {min}–{max})" : $"P{p + 1} {routes} ({min}–{max})");
+            }
+
+            score.BaselineRoutes = score.PhaseRoutes.Min();
+
+            if (baseline.Wins == 0)
                 score.Notes.Add(relics && score.RelicRoutes > 0
                     ? "Level cần relic mới thắng được (baseline không có hướng thắng)."
                     : "Baseline không có hướng thắng chính.");
 
-            double routeGap = Gap(routes, min, max);
-            score.Notes.Add($"Hướng chính: {routes} (mục tiêu {min}–{max}).");
+            score.Notes.Add("Hướng chính: " + string.Join(" · ", parts) + ".");
 
             bool checkRelic = relics && difficulty != BalanceDifficulty.Easy;
             double relicGap = 0;
@@ -68,12 +84,15 @@ namespace HeroTower.Editor.PowerBalancer
             score.Distance = routeGap + relicGap + winGap * 10;
             score.Passed = score.Distance == 0 && score.BaselineRoutes > 0;
 
-            // Thiếu hướng / thắng ít → quá khó (−1); thừa hướng → quá dễ (+1). Vừa thừa tổng vừa thiếu relic → ưu tiên làm khó hơn.
-            bool tooHard = score.BaselineRoutes == 0 || winGap > 0 || routes < min || checkRelic && score.RelicRoutes < targets.relicRoutesMin;
+            // Có phase không có hướng / thắng ít → quá khó (−1). Thiếu hướng nhiều hơn thừa → −1, ngược lại +1.
+            // Đủ hướng nhưng thiếu relic → −1; vừa thừa hướng vừa thiếu relic → ưu tiên làm khó hơn.
+            bool relicShort = checkRelic && score.RelicRoutes < targets.relicRoutesMin;
             if (score.Passed)
                 score.Direction = 0;
+            else if (score.BaselineRoutes == 0 || winGap > 0 || under > over || over == 0 && relicShort)
+                score.Direction = -1;
             else
-                score.Direction = tooHard && routes <= max ? -1 : 1;
+                score.Direction = 1;
 
             if (score.BaselineRoutes == 0 && score.Distance == 0)
                 score.Distance = 1;
@@ -81,20 +100,15 @@ namespace HeroTower.Editor.PowerBalancer
             return score;
         }
 
-        // Hướng chính của kịch bản relic (bỏ tên relic) không có trong tập hướng chính baseline.
-        public static HashSet<string> RelicContributedRoutes(BalanceScenarioReport baseline, IReadOnlyList<BalanceScenarioReport> relicReports)
+        // Spec B18 (sửa 2026-10-19): hướng nhờ relic = nhóm lượt thắng theo bộ relic quyết định (bỏ đi thì lượt đó thua),
+        // chiếm ≥ minRouteShare lượt thắng của kịch bản relic — tính cả khi đi đường baseline đã có.
+        public static HashSet<string> RelicContributedRoutes(IReadOnlyList<BalanceScenarioReport> relicReports)
         {
-            var known = new HashSet<string>(baseline.MainRoutes.Select(r => r.KeyWithoutRelics));
             var contributed = new HashSet<string>();
             foreach (var report in relicReports)
             {
-                foreach (var route in report.MainRoutes)
-                {
-                    // Spec B18: hướng nhờ relic = hướng chính có ≥1 relic quyết định; cùng đường + relic quyết định khác = hướng khác.
-                    if (route.Example.Signature.DecisiveRelics.Count == 0) continue;
-                    if (!known.Contains(route.KeyWithoutRelics))
-                        contributed.Add(route.Key);
-                }
+                foreach (var route in report.RelicRoutes)
+                    contributed.Add(route.Key);
             }
 
             return contributed;

@@ -239,12 +239,14 @@ namespace HeroTower.Tests.PowerBalancer
             Add(phase, "rv", rv);
             Add(phase, "end", Of(BalanceEntityKind.EndRoom));
             Link(phase, "s", "rv");
-            Link(phase, "s", "end");
+            // Không RV: chỉ đi được đường s > w > end.
+            Add(phase, "w", Enemy(1));
+            Chain(phase, "s", "w", "end");
             foreach (var id in new[] { "e1", "e2", "e3", "e4" })
             {
-                // Mức RV thấp nhất sau 6 lần giảm (40) vẫn đủ hạ cả 4 enemy → luôn vượt giới hạn hướng mới.
+                // Mức RV thấp nhất sau 6 lần giảm (40) vẫn đủ hạ cả 4 enemy → mở 4 đường tới đích mới qua rv > e > end.
                 Add(phase, id, Enemy(30));
-                Link(phase, "rv", id);
+                Chain(phase, "rv", id, "end");
             }
 
             var level = MakeLevel(10, phase);
