@@ -103,11 +103,11 @@ namespace HeroTower.Editor.PowerBalancer
 
                     if (item.ItemType == ItemType.Buff)
                     {
-                        item.Value = AtLeastOne(targets.buffRatio * power);
+                        item.Value = Round(AtLeastOne(targets.buffRatio * power), config);
                     }
                     else if (item.ItemType == ItemType.DeBuff)
                     {
-                        item.Value = AtLeastOne(targets.debuffRatio * power);
+                        item.Value = Round(AtLeastOne(targets.debuffRatio * power), config);
                         debuffs.Add(item);
                     }
                 }
@@ -118,7 +118,7 @@ namespace HeroTower.Editor.PowerBalancer
             for (int i = 0; i < 4 && reports[0].Wins == 0 && debuffs.Count > 0; i++)
             {
                 foreach (var debuff in debuffs)
-                    debuff.Value = AtLeastOne(debuff.Value * 0.75);
+                    debuff.Value = Round(AtLeastOne(debuff.Value * 0.75), config);
                 reports = Analyze(candidate, settings, config, cancel, out score);
             }
 
@@ -305,6 +305,8 @@ namespace HeroTower.Editor.PowerBalancer
                     int lockedSum = node.Entities.Where(e => e.IsEnemy && e.Locked).Sum(e => e.Value);
                     int target = Math.Max(unlocked.Count, AtLeastOne((isBoss ? bossRatio : ratio) * power) - lockedSum);
                     Split(unlocked, target);
+                    foreach (var enemy in unlocked)
+                        enemy.Value = Round(enemy.Value, config);
                 }
             }
         }
@@ -338,6 +340,10 @@ namespace HeroTower.Editor.PowerBalancer
 
         private static bool IsRvReward(BalanceEntity e) =>
             e.IsRv && e.Kind == BalanceEntityKind.Item && (e.ItemType == ItemType.Buff || e.ItemType == ItemType.Multiplier);
+
+        // GD: mọi số tool sinh ra ≥ 10 chia hết cho prettifyMultiple (làm tròn gần nhất, không phải tròn xuống như RV).
+        private static int Round(int value, BalanceConfigSO config) =>
+            PrettyValue(value, config.prettifySignificantDigits, false, config.prettifyMultiple);
 
         private static int AtLeastOne(double value) => Math.Max(1, RelicMath.RoundHalfUp((float)value));
     }

@@ -393,8 +393,17 @@ namespace HeroTower.Editor.PowerBalancer
             using (new EditorGUI.DisabledScope(blocked))
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("Suggest Item thường")) Guard(() => UseSuggestion(BalanceSuggester.SuggestItems(_draft, settings, config, Cancel)));
-                if (GUILayout.Button("Suggest Enemy + Boss")) Guard(() => UseSuggestion(BalanceSuggester.SuggestEnemies(_draft, settings, config, Cancel)));
+                // Bật Target: 2 nút này không khống chế tổng map → khoá, GD chỉ dùng Suggest theo Target (GD chốt 2026-10-19).
+                using (new EditorGUI.DisabledScope(_targetMode != BalanceTargetMode.None))
+                {
+                    const string lockedTip = "Đang bật Target Power — dùng \"Suggest theo Target\". Chọn \"Không dùng\" để mở lại nút này.";
+                    bool targetOn = _targetMode != BalanceTargetMode.None;
+                    if (GUILayout.Button(new GUIContent("Suggest Item thường", targetOn ? lockedTip : "")))
+                        Guard(() => UseSuggestion(BalanceSuggester.SuggestItems(_draft, settings, config, Cancel)));
+                    if (GUILayout.Button(new GUIContent("Suggest Enemy + Boss", targetOn ? lockedTip : "")))
+                        Guard(() => UseSuggestion(BalanceSuggester.SuggestEnemies(_draft, settings, config, Cancel)));
+                }
+
                 if (GUILayout.Button("Suggest RV")) Guard(() => UseSuggestion(BalanceSuggester.SuggestRv(_draft, settings, config, Cancel), keepTarget: true));
                 if (GUILayout.Button("Làm đẹp số")) Guard(Prettify);
                 EditorGUILayout.EndHorizontal();
