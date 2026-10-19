@@ -44,6 +44,29 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(80, E(result.Level, "e").Value);
         }
 
+        // GD: mọi số tool sinh ra ≥ 10 phải chia hết cho 10 — cả Suggest Enemy + Boss (0.8 × 1234 = 987 → 990).
+        [Test]
+        public void SuggestEnemies_RoundsToMultipleOfTen()
+        {
+            var level = Line(1234, ("e", new[] { Enemy(10) }));
+
+            var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
+
+            Assert.AreEqual(990, E(result.Level, "e").Value);
+        }
+
+        // 0.3 × 1234 = 370.2 → 370; 0.25 × 1234 = 308.5 → 310.
+        [Test]
+        public void SuggestItems_RoundsToMultipleOfTen()
+        {
+            var level = Line(1234, ("b", new[] { Buff(10) }), ("d", new[] { Debuff(10) }));
+
+            var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
+
+            Assert.AreEqual(0, E(result.Level, "b").Value % 10, $"buff {E(result.Level, "b").Value}");
+            Assert.AreEqual(0, E(result.Level, "d").Value % 10, $"debuff {E(result.Level, "d").Value}");
+        }
+
         // 2 phase: mỗi phase s - x - g (Princess), phase 1 có thêm cửa phase sau g.
         private static BalanceLevel TwoPhase(int start, BalanceEntity first, BalanceEntity second,
             BalanceDifficulty? firstDifficulty, BalanceDifficulty? secondDifficulty)
@@ -72,7 +95,7 @@ namespace HeroTower.Tests.PowerBalancer
             var result = BalanceSuggester.SuggestEnemies(level, _settings, _config, null);
 
             Assert.AreEqual(60, result.Level.Phases[0].Nodes["x"].Entities[0].Value);
-            Assert.AreEqual(99, result.Level.Phases[1].Nodes["x"].Entities[0].Value);
+            Assert.AreEqual(100, result.Level.Phases[1].Nodes["x"].Entities[0].Value); // 99 → bội 10
         }
 
         [Test]
@@ -83,8 +106,8 @@ namespace HeroTower.Tests.PowerBalancer
 
             var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
 
-            Assert.AreEqual(35, result.Level.Phases[0].Nodes["x"].Entities[0].Value);
-            Assert.AreEqual(32, result.Level.Phases[1].Nodes["x"].Entities[0].Value);
+            Assert.AreEqual(40, result.Level.Phases[0].Nodes["x"].Entities[0].Value); // 35 → bội 10
+            Assert.AreEqual(30, result.Level.Phases[1].Nodes["x"].Entities[0].Value); // 32 → bội 10
         }
 
         [Test]
@@ -144,7 +167,7 @@ namespace HeroTower.Tests.PowerBalancer
             var result = BalanceSuggester.SuggestItems(level, _settings, _config, null);
 
             Assert.AreEqual(30, E(result.Level, "b").Value);
-            Assert.AreEqual(26, E(result.Level, "d").Value);
+            Assert.AreEqual(30, E(result.Level, "d").Value); // 26 → bội 10
         }
 
         [Test]
