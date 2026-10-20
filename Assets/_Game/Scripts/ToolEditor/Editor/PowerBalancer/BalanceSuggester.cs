@@ -13,6 +13,8 @@ namespace HeroTower.Editor.PowerBalancer
         public List<BalanceScenarioReport> Reports = new();
         public bool ReachedTarget;
         public string Note = "";
+        // Ràng buộc bị nhường (spec 2026-10-20 §7) — có thì không bao giờ báo Đạt.
+        public List<BalanceConflict> Conflicts = new();
     }
 
     // Đề xuất Power (spec §6). Mọi hàm làm trên bản sao, bỏ qua entity Locked, không đổi loại item, giá trị ≥ 1.
@@ -28,6 +30,8 @@ namespace HeroTower.Editor.PowerBalancer
             BalanceLevel best = null;
             BalanceScore bestScore = null;
             List<BalanceScenarioReport> bestReports = null;
+            List<BalanceConflict> bestConflicts = new();
+            int bestRank = -1;
 
             for (int i = 0; i < Math.Max(1, config.suggestIterations); i++)
             {
@@ -35,13 +39,20 @@ namespace HeroTower.Editor.PowerBalancer
                 var candidate = current.Clone();
                 var roundNotes = new HashSet<string>();
                 ApplyEnemyRatio(candidate, arrival.MedianArrivalPower, config, settings.difficulty, offset, roundNotes);
+                // Spec 2026-10-20: kẹp theo tiến trình (mốc, trần, nhịp) sau khi đặt theo tỉ lệ.
+                var conflicts = BalanceProgression.Constrain(candidate, arrival, config, settings.difficulty);
 
                 var reports = Analyze(candidate, settings, config, cancel, out var score);
-                if (reports[0].Wins > 0 && (bestScore == null || score.Distance < bestScore.Distance))
+                int rank = BalanceProgression.Rank(reports[0], conflicts);
+                // Hướng nhờ relic không chấm trong vòng tỉ lệ — bước tường relic xử lý sau (spec 2026-10-20 §10b).
+                double distance = score.Distance - score.RelicGap;
+                if (reports[0].Wins > 0 && (bestScore == null || rank > bestRank || rank == bestRank && distance < bestScore.Distance - bestScore.RelicGap))
                 {
                     best = candidate;
                     bestScore = score;
                     bestReports = reports;
+                    bestConflicts = conflicts;
+                    bestRank = rank;
                     notes = roundNotes;
                 }
                 else if (best == null)
@@ -49,7 +60,7 @@ namespace HeroTower.Editor.PowerBalancer
                     notes = roundNotes;
                 }
 
-                if (score.Passed) break;
+                if (distance == 0 && score.BaselineRoutes > 0 && conflicts.Count == 0) break;
 
                 offset = Math.Max(-2.0, Math.Min(2.0, offset + config.enemyRatioStep * score.Direction));
                 // Luôn đi tiếp từ bản vừa đề xuất: node nằm sau enemy mạnh chỉ lộ ra khi enemy trước đã được cân.
@@ -62,16 +73,36 @@ namespace HeroTower.Editor.PowerBalancer
                 return new BalanceSuggestResult { Level = source.Clone(), Note = string.Join("\n", notes) };
             }
 
+            // Spec 2026-10-20 §6: thiếu hướng nhờ relic → tường ở Boss / enemy đích.
+            var wall = BalanceRelicWall.Raise(best, settings, config, cancel);
+            if (wall.Score != null)
+            {
+                best = wall.Level;
+                bestScore = wall.Score;
+                bestReports = wall.Reports;
+                bestConflicts.AddRange(wall.Conflicts);
+                if (wall.WallNodes.Count > 0)
+                    notes.Add("Tường relic: " + string.Join(", ", wall.WallNodes) + ".");
+            }
+
+            // Kiểm lại trên số cuối cùng với Power lúc tới mới — vi phạm còn lại là ràng buộc bị nhường.
+            bestConflicts = BalanceProgression.Merge(bestConflicts, BalanceProgression.Validate(best, bestReports[0], config, settings.difficulty));
+
             if (!bestScore.Passed)
                 notes.Add("Chưa đạt mục tiêu độ khó sau số vòng cho phép — giữ bản gần mục tiêu nhất.");
+
+            var lines = notes.ToList();
+            if (bestConflicts.Count > 0)
+                lines.Add(BalanceProgression.DescribeConflicts(bestConflicts));
 
             return new BalanceSuggestResult
             {
                 Level = best,
                 Score = bestScore,
                 Reports = bestReports,
-                ReachedTarget = bestScore.Passed,
-                Note = string.Join("\n", notes)
+                ReachedTarget = bestScore.Passed && bestConflicts.Count == 0,
+                Conflicts = bestConflicts,
+                Note = string.Join("\n", lines)
             };
         }
 
@@ -276,6 +307,36 @@ namespace HeroTower.Editor.PowerBalancer
             double scaled = value / unit;
             double rounded = roundDown ? Math.Floor(scaled) : RelicMath.RoundHalfUp((float)scaled);
             return Math.Max(step, checked((int)(rounded * unit)));
+        }
+
+        // Làm đẹp nhưng không dưới `min` (sàn mốc: 2,223 → 2,230, không về 2,220).
+        public static int PrettyAtLeast(int value, int min, BalanceConfigSO config)
+        {
+            int v = Round(Math.Max(value, min), config);
+            while (v < min)
+                v = checked(v + Unit(v, config));
+            return v;
+        }
+
+        // Làm đẹp nhưng không vượt `max` (trần: 949 → 940), không dưới 1.
+        public static int PrettyAtMost(int value, int max, BalanceConfigSO config)
+        {
+            int v = Round(Math.Max(1, Math.Min(value, max)), config);
+            while (v > max && v > 1)
+                v = Math.Max(1, v - Unit(v, config));
+            return v;
+        }
+
+        // Bước làm tròn của PrettyValue tại giá trị v (số đã đẹp cộng / trừ 1 bước vẫn đẹp).
+        private static int Unit(int v, BalanceConfigSO config)
+        {
+            int step = Math.Max(1, config.prettifyMultiple);
+            if (v <= step) return 1;
+
+            int digits = (int)Math.Floor(Math.Log10(v)) + 1;
+            int drop = digits - Math.Max(1, config.prettifySignificantDigits);
+            double unit = Math.Max(step, drop > 0 ? Math.Pow(10, drop) : 1);
+            return (int)(Math.Ceiling(unit / step) * step);
         }
 
         internal static List<BalanceScenarioReport> Analyze(BalanceLevel level, BalanceSettings settings, BalanceConfigSO config, Func<float, bool> cancel, out BalanceScore score)

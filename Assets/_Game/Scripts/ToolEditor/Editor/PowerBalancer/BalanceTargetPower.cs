@@ -28,6 +28,8 @@ namespace HeroTower.Editor.PowerBalancer
         public string Reason;
         // Node không lượt baseline nào tới — giá trị nhân theo tỉ lệ Power vào phase.
         public List<string> UnreachedNodes = new();
+        // Ràng buộc bị nhường ở phase này (spec 2026-10-20 §7), gồm cả Target khi xung đột với sàn / trần.
+        public List<BalanceConflict> Conflicts = new();
     }
 
     public sealed class BalanceTargetResult
@@ -41,6 +43,7 @@ namespace HeroTower.Editor.PowerBalancer
         public BalanceScore Score;
         public List<BalanceScenarioReport> Reports = new();
         public string Note = "";
+        public List<BalanceConflict> Conflicts = new();
     }
 
     public static class BalanceTargetPower
@@ -142,15 +145,39 @@ namespace HeroTower.Editor.PowerBalancer
                 if (noneLeft)
                     phaseResult.Reason = "Target còn lại ≤ 0 (phase trước đã vượt) — giữ mức nhỏ nhất. " + phaseResult.Reason;
                 result.Phases.Add(phaseResult);
+                result.Conflicts.AddRange(phaseResult.Conflicts);
                 current = next;
             }
 
             result.Level = current.Level;
-            result.LevelAchieved = result.Phases.Sum(r => r.Achieved);
-            result.Passed = input.Mode == BalanceTargetMode.Level
-                ? Within(result.LevelAchieved, input.LevelTarget, config.targetTolerance)
-                : result.Phases.All(r => r.Passed);
+
+            // Spec 2026-10-20 §7 (GD chốt): Target cũng chạy tường relic; tường đổi tổng map → tính lại kết quả Target.
+            var wall = BalanceRelicWall.Raise(result.Level, settings, config, cancel);
+            if (wall.WallNodes.Count > 0)
+            {
+                result.Note = "Tường relic: " + string.Join(", ", wall.WallNodes) + " — tổng map tính lại sau khi nâng.";
+                ApplyWall(result, wall.Level, wall.WallNodes, config);
+            }
+
+            result.Conflicts.AddRange(wall.Conflicts);
             result.Reports = BalanceSuggester.Analyze(result.Level, settings, config, cancel, out result.Score);
+
+            // Kiểm lại trên số cuối với Power lúc tới mới (review): vi phạm còn lại = bị nhường → phase đó Chưa.
+            foreach (var conflict in BalanceProgression.Validate(result.Level, result.Reports[0], config, settings.difficulty))
+            {
+                int phase = int.TryParse(conflict.NodeKey?.Split(':')[0], out int index) ? index : -1;
+                if (phase < 0 || phase >= result.Phases.Count) continue;
+                if (result.Phases[phase].Conflicts.Exists(c => c.ToString() == conflict.ToString())) continue;
+
+                result.Phases[phase].Conflicts.Add(conflict);
+                result.Phases[phase].Passed = false;
+                result.Conflicts.Add(conflict);
+            }
+
+            result.LevelAchieved = result.Phases.Sum(r => r.Achieved);
+            result.Passed = (input.Mode == BalanceTargetMode.Level
+                ? Within(result.LevelAchieved, input.LevelTarget, config.targetTolerance)
+                : result.Phases.All(r => r.Passed)) && result.Conflicts.Count == 0;
 
             // Spec §2: không bao giờ trả bản baseline không thắng (vd phase sau không qua được vì phase trước đã giảm).
             if (result.Reports[0].Wins == 0)
@@ -178,18 +205,26 @@ namespace HeroTower.Editor.PowerBalancer
             double scale = 1, offset = 0;
             Attempt best = null;
             List<string> bestUnreached = null;
+            List<BalanceConflict> bestConflicts = new();
+            Dictionary<string, BalanceNodeBounds> bestBounds = null;
+            int bestRank = -1;
+            long? nearestLosing = null;
             long bestTotal = 0, minTotal = long.MaxValue, maxTotal = long.MinValue;
             var current = start;
 
             for (int i = 0; i < Math.Max(1, config.targetIterations); i++)
             {
                 var unreached = new List<string>();
+                var bounds = new Dictionary<string, BalanceNodeBounds>();
+                List<BalanceConflict> conflicts;
                 Attempt attempt;
                 long total;
                 try
                 {
                     var candidate = current.Level.Clone();
                     SetPhase(candidate.Phases[p], start.Level.Phases[p], current.Report.MedianArrivalPower, targets, scale, offset, inScale, config, unreached);
+                    // Spec 2026-10-20 §7: sàn / trần tiến trình đứng trên Target — kẹp sau bước chỉnh tỉ lệ.
+                    conflicts = BalanceProgression.Constrain(candidate, current.Report, config, settings.difficulty, bounds, p);
                     total = MapTotal(candidate.Phases[p]);
                     attempt = Run(candidate, scenario, config, cancel);
                 }
@@ -203,14 +238,20 @@ namespace HeroTower.Editor.PowerBalancer
                 {
                     minTotal = Math.Min(minTotal, total);
                     maxTotal = Math.Max(maxTotal, total);
-                    if (best == null || Math.Abs(total - target) < Math.Abs(bestTotal - target))
+                    int rank = BalanceProgression.Rank(attempt.Report, conflicts);
+                    if (rank == (int)BalanceConstraint.BaselineWin && (nearestLosing == null || Math.Abs(total - target) < Math.Abs(nearestLosing.Value - target)))
+                        nearestLosing = total;
+                    if (best == null || BetterAttempt(rank, total, bestRank, bestTotal, target))
                     {
                         best = attempt;
+                        bestRank = rank;
                         bestTotal = total;
                         bestUnreached = unreached;
+                        bestConflicts = conflicts;
+                        bestBounds = bounds;
                     }
 
-                    if (Within(total, target, config.targetTolerance)) break;
+                    if (Within(total, target, config.targetTolerance) && conflicts.Count == 0) break;
                 }
 
                 (scale, offset) = NextStep(scale, offset, total, target, accepted, hasBuff, config);
@@ -228,11 +269,73 @@ namespace HeroTower.Editor.PowerBalancer
 
             phaseResult.Achieved = bestTotal;
             phaseResult.UnreachedNodes = bestUnreached;
-            phaseResult.Passed = Within(bestTotal, target, config.targetTolerance);
-            if (!phaseResult.Passed)
-                phaseResult.Reason = MissReason(bestTotal, target, minTotal, maxTotal, newIn);
+            phaseResult.Conflicts.AddRange(bestConflicts);
+            bool within = Within(bestTotal, target, config.targetTolerance);
+            if (!within)
+            {
+                string conflict = ProgressionMiss(best.Level, p, target, bestBounds);
+                // Bản gần Target hơn làm baseline thua (phase sau không qua được) → nhường cho "baseline thắng", không phải chưa hội tụ.
+                if (conflict == null && bestRank > (int)BalanceConstraint.BaselineWin && nearestLosing.HasValue
+                    && Math.Abs(nearestLosing.Value - target) < Math.Abs(bestTotal - target))
+                    conflict = $"Tổng {N(nearestLosing.Value)} (gần Target {N(target)} hơn) làm baseline thua ở phase sau — giữ bản thắng {N(bestTotal)}.";
+                phaseResult.Reason = conflict ?? MissReason(bestTotal, target, minTotal, maxTotal, newIn);
+                if (conflict != null)
+                    phaseResult.Conflicts.Add(new BalanceConflict { Constraint = BalanceConstraint.Target, Message = $"P{p + 1}: {conflict}" });
+            }
+
+            phaseResult.Passed = within && phaseResult.Conflicts.Count == 0;
 
             return (best, phaseResult);
+        }
+
+        // Bản tốt hơn theo bậc ưu tiên (Rank, như SuggestEnemies); cùng bậc thì tổng gần Target hơn.
+        internal static bool BetterAttempt(int rank, long total, int bestRank, long bestTotal, long target) =>
+            rank > bestRank || rank == bestRank && Math.Abs(total - target) < Math.Abs(bestTotal - target);
+
+        // Tường relic đổi tổng map → tính lại kết quả từng phase. Phase bị đẩy khỏi sai số = nhường cho tường (RelicRoutes > Target).
+        internal static void ApplyWall(BalanceTargetResult result, BalanceLevel walled, IReadOnlyList<string> wallNodes, BalanceConfigSO config)
+        {
+            result.Level = walled;
+            for (int p = 0; p < result.Phases.Count; p++)
+            {
+                var phaseResult = result.Phases[p];
+                long before = phaseResult.Achieved;
+                long after = MapTotal(walled.Phases[p]);
+                phaseResult.Achieved = after;
+                bool within = Within(after, phaseResult.Target, config.targetTolerance);
+                if (after != before && !within)
+                {
+                    var nodes = wallNodes.Where(k => k.StartsWith(p + ":", StringComparison.Ordinal)).ToList();
+                    string wall = $"Ngoài sai số vì nhường cho tường relic ({string.Join(", ", nodes)}): tổng map {N(before)} → {N(after)}.";
+                    phaseResult.Reason = Within(before, phaseResult.Target, config.targetTolerance) || string.IsNullOrEmpty(phaseResult.Reason)
+                        ? wall
+                        : wall + " Trước tường: " + phaseResult.Reason;
+                }
+
+                phaseResult.Passed = within && phaseResult.Conflicts.Count == 0;
+            }
+        }
+
+        // Target nằm ngoài khoảng tổng enemy khả thi theo sàn / trần tiến trình → xung đột (không phải "chưa hội tụ").
+        private static string ProgressionMiss(BalanceLevel level, int p, long target, Dictionary<string, BalanceNodeBounds> bounds)
+        {
+            if (bounds == null || bounds.Count == 0) return null;
+
+            var phase = level.Phases[p];
+            var (min, max, bounded) = BalanceProgression.FeasibleEnemyTotals(phase, bounds);
+            if (target < min)
+            {
+                var anchor = bounds.Values.FirstOrDefault(b => b.FloorRule == "Continuity");
+                return anchor != null
+                    ? $"Target {N(target)} < tổng tối thiểu {N(min)} để enemy mở đầu P{p + 1} > mốc {N(anchor.AnchorValue)} ({anchor.AnchorKey}) và giữ nhịp — giữ luật tiến trình."
+                    : $"Target {N(target)} < tổng tối thiểu {N(min)} để giữ nhịp (không tụt dưới {N(min)}) — giữ luật tiến trình.";
+            }
+
+            long withItems = max + MapTotal(phase) - phase.Nodes.Values.Sum(n => (long)n.TotalEnemyPower);
+            if (bounded && target > withItems)
+                return $"Target {N(target)} > tổng tối đa {N(withItems)} khi enemy chạm trần phase / luật tăng đột ngột — giữ luật tiến trình.";
+
+            return null;
         }
 
         // Hãm bằng căn bậc hai để không dao động; Buff chạm biên (hoặc phase không có Buff) mới lệch enemy.
@@ -361,6 +464,10 @@ namespace HeroTower.Editor.PowerBalancer
                 if (phase.UnreachedNodes.Count > 0)
                     lines.Add($"   Node không lượt nào tới (nhân theo Power vào phase): {string.Join(", ", phase.UnreachedNodes)}");
             }
+
+            var yielded = r.Conflicts.Where(c => c.Constraint != BalanceConstraint.Target).ToList();
+            if (yielded.Count > 0)
+                lines.Add(BalanceProgression.DescribeConflicts(yielded));
 
             if (r.Score != null)
                 lines.Add(r.Score.Passed ? "Độ khó: Đạt mục tiêu." : "Độ khó: Chưa đạt mục tiêu — xem Tổng quan sau Analyze.");

@@ -16,6 +16,8 @@ namespace HeroTower.Editor.PowerBalancer
         public int RelicRoutes;
         public double WinRate;
         public double Distance;
+        // Phần của Distance do thiếu / thừa hướng nhờ relic — vòng Suggest bỏ qua (tường relic xử lý).
+        public double RelicGap;
         public List<string> Notes = new();
     }
 
@@ -82,17 +84,19 @@ namespace HeroTower.Editor.PowerBalancer
             }
 
             score.Distance = routeGap + relicGap + winGap * 10;
+            score.RelicGap = relicGap;
             score.Passed = score.Distance == 0 && score.BaselineRoutes > 0;
 
             // Có phase không có hướng / thắng ít → quá khó (−1). Thiếu hướng nhiều hơn thừa → −1, ngược lại +1.
-            // Đủ hướng nhưng thiếu relic → −1; vừa thừa hướng vừa thiếu relic → ưu tiên làm khó hơn.
-            bool relicShort = checkRelic && score.RelicRoutes < targets.relicRoutesMin;
+            // Thiếu hướng nhờ relic không kéo về "dễ hơn" — do bước tường relic xử lý (spec 2026-10-20 §10b).
             if (score.Passed)
                 score.Direction = 0;
-            else if (score.BaselineRoutes == 0 || winGap > 0 || under > over || over == 0 && relicShort)
+            else if (score.BaselineRoutes == 0 || winGap > 0 || under > over)
                 score.Direction = -1;
-            else
+            else if (over > 0)
                 score.Direction = 1;
+            else
+                score.Direction = 0;
 
             if (score.BaselineRoutes == 0 && score.Distance == 0)
                 score.Distance = 1;

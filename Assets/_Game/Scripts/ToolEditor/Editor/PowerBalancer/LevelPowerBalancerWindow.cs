@@ -39,6 +39,8 @@ namespace HeroTower.Editor.PowerBalancer
         private bool _showRv;
         private bool _showWarnings = true;
         private bool _showTrace;
+        // Node đang mở dòng ▸ chi tiết nhịp sức mạnh (spec 2026-10-20 §8).
+        private readonly HashSet<string> _openNodes = new();
 
         [MenuItem("HeroTower/Power Balancer/Open Tool", false, 0)]
         public static void Open() => GetWindow<LevelPowerBalancerWindow>("Power Balancer");
@@ -416,7 +418,8 @@ namespace HeroTower.Editor.PowerBalancer
                 }
             }
 
-            EditorGUILayout.LabelField("Lock   Phase / Node / Loại                                   Current    Suggested", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Lock   Phase / Node / Loại                                   Current    Suggested"
+                + (_analysis?.Insights != null ? "                       Power lúc tới (min · TV · max)    Tỉ lệ   Trạng thái" : ""), EditorStyles.boldLabel);
             foreach (var phase in _draft.Phases)
             {
                 foreach (var node in phase.Nodes.Values.OrderBy(n => n.Id, StringComparer.Ordinal))
@@ -465,8 +468,58 @@ namespace HeroTower.Editor.PowerBalancer
                     Guard(() => ApplyValues(node.Key));
             }
 
+            BalanceNodeInsight insight = null;
+            if (index == 0 && _analysis?.Insights != null && _analysis.Insights.TryGetValue(node.Key, out insight))
+                DrawInsightCells(phase, node, insight);
+
             EditorGUILayout.EndHorizontal();
+
+            if (insight != null && _openNodes.Contains(node.Key))
+                DrawInsightDetails(insight);
         }
+
+        // Cột báo cáo theo node: Power lúc tới, tỉ lệ, trạng thái; nút ▸ mở chi tiết.
+        private void DrawInsightCells(BalancePhase phase, BalanceNode node, BalanceNodeInsight insight)
+        {
+            GUILayout.Space(8);
+
+            bool open = _openNodes.Contains(node.Key);
+            if (GUILayout.Button(open ? "▾" : "▸", EditorStyles.label, GUILayout.Width(14)))
+            {
+                if (open) _openNodes.Remove(node.Key);
+                else _openNodes.Add(node.Key);
+            }
+
+            string arrival = insight.ArrivalMedian.HasValue
+                ? $"{Format(insight.ArrivalMin.Value)} · {Format(insight.ArrivalMedian.Value)} · {Format(insight.ArrivalMax.Value)}"
+                : "— chưa lượt nào tới —";
+            EditorGUILayout.LabelField(arrival, GUILayout.Width(200));
+            EditorGUILayout.LabelField(insight.ArrivalMedian.HasValue ? $"{insight.Ratio:P0}" : "", GUILayout.Width(45));
+            EditorGUILayout.LabelField(StatusLabel(phase, insight) + (insight.Warnings.Count > 0 ? " ⚠" : ""), GUILayout.Width(150));
+        }
+
+        private static void DrawInsightDetails(BalanceNodeInsight insight)
+        {
+            EditorGUI.indentLevel += 2;
+            foreach (var reason in insight.Reasons)
+                EditorGUILayout.LabelField(reason, EditorStyles.wordWrappedMiniLabel);
+            foreach (var line in insight.Scenarios)
+                EditorGUILayout.LabelField("Power lúc tới — " + line, EditorStyles.wordWrappedMiniLabel);
+            foreach (var warning in insight.Warnings)
+                EditorGUILayout.LabelField("⚠ " + warning.Message, EditorStyles.wordWrappedMiniLabel);
+            EditorGUI.indentLevel -= 2;
+        }
+
+        private static string StatusLabel(BalancePhase phase, BalanceNodeInsight insight) => insight.Status switch
+        {
+            BalanceNodeStatus.Anchor => $"Mốc cuối P{phase.Index + 1}",
+            BalanceNodeStatus.Ceiling => $"Trần P{phase.Index + 1}",
+            BalanceNodeStatus.RelicWall => "Tường relic",
+            BalanceNodeStatus.Raised => "↑ Tăng",
+            BalanceNodeStatus.Lowered => "↓ Giảm",
+            BalanceNodeStatus.Unverified => "Chưa kiểm chứng",
+            _ => "= Giữ"
+        };
 
         private static string Describe(BalanceEntity entity)
         {
@@ -544,6 +597,7 @@ namespace HeroTower.Editor.PowerBalancer
             if (_draft.AllNodes.Any(n => n.Entities.Exists(e => e.IsRv)))
                 analysis.RvReports = RunAll(BalanceScenarioRunner.CompareRv(_draft, settings));
 
+            analysis.Insights = BalanceNodeInsights.Build(_draft, analysis, settings, config);
             _analysis = analysis;
             _warnings = BalanceWarnings.Build(_draft, analysis, settings, config);
             _message = analysis.Score.Passed ? "Đạt mục tiêu độ khó." : "Chưa đạt mục tiêu độ khó — xem Tổng quan.";

@@ -13,6 +13,8 @@ namespace HeroTower.Editor.PowerBalancer
         public List<BalanceScenarioReport> RvReports = new();
         public List<BalanceRelicImpact> RelicImpacts = new();
         public BalanceScore Score;
+        // Báo cáo theo node (spec 2026-10-20 §8); null = Build tự tính.
+        public Dictionary<string, BalanceNodeInsight> Insights;
     }
 
     public enum BalanceWarningType
@@ -26,7 +28,16 @@ namespace HeroTower.Editor.PowerBalancer
         RelicUseless,
         BossTooEasy,
         BossTooHard,
-        RvOverLimit
+        RvOverLimit,
+        BelowAnchor,
+        PaceDrop,
+        PaceSpike,
+        PartlyUnbeatable,
+        AboveCeiling,
+        NeedsRelic,
+        Unbeatable,
+        ScenarioBlocks,
+        Unverified
     }
 
     public sealed class BalanceWarning
@@ -48,6 +59,10 @@ namespace HeroTower.Editor.PowerBalancer
             RelicStrength(analysis, config, warnings);
             UselessRelics(level, warnings);
             Bosses(level, analysis.Baseline, settings, config, warnings);
+
+            // Nhịp sức mạnh theo node (spec 2026-10-20). Unverified đã nằm trong bảng Node — không lặp ở đây.
+            var insights = analysis.Insights ?? BalanceNodeInsights.Build(level, analysis, settings, config);
+            warnings.AddRange(insights.Values.SelectMany(i => i.Warnings).Where(w => w.Type != BalanceWarningType.Unverified));
 
             if (analysis.RvReports.Count > 0)
             {
@@ -154,6 +169,8 @@ namespace HeroTower.Editor.PowerBalancer
                     if (!isBoss || !baseline.MedianArrivalPower.TryGetValue(node.Key, out int arrival) || arrival <= 0) continue;
 
                     double ratio = (double)node.TotalEnemyPower / arrival;
+                    // Tường relic (spec 2026-10-20 §6) cố ý trên bossRatioMax — không phải Boss quá khó.
+                    if (BalanceRelicWall.IsWall(level, phase, node, arrival, settings, config)) continue;
                     if (ratio < targets.bossRatioMin)
                         Add(warnings, BalanceWarningType.BossTooEasy, $"{node.Key}: Boss {node.TotalEnemyPower} = {ratio:P0} Power lúc tới ({arrival}), dưới {targets.bossRatioMin:P0}.", node.Key);
                     else if (ratio > targets.bossRatioMax)

@@ -105,7 +105,12 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         // Bỏ qua Power: node tới được khi mở mọi Door/Fog bằng các Lever tới được (lặp tới điểm cố định).
-        public static HashSet<string> StaticReachable(BalancePhase phase)
+        // blocked: node coi như tường (không vào, không gạt Lever trong đó) — dùng tìm node bắt buộc.
+        public static HashSet<string> StaticReachable(BalancePhase phase, ISet<string> blocked = null) =>
+            StaticReachable(phase, blocked, out _);
+
+        // Như trên, trả thêm các trigger Lever đã gạt được ở điểm cố định.
+        public static HashSet<string> StaticReachable(BalancePhase phase, ISet<string> blocked, out HashSet<int> triggers)
         {
             var state = new BalancePhaseState(phase) { GoalDone = true };
             var reached = new HashSet<string> { phase.StartNodeId };
@@ -121,13 +126,14 @@ namespace HeroTower.Editor.PowerBalancer
                     foreach (var id in node.Neighbors)
                     {
                         if (reached.Contains(id) || !phase.Nodes.TryGetValue(id, out var next)) continue;
+                        if (blocked != null && blocked.Contains(id)) continue;
                         if (state.IsFogged(next) || state.IsDoorClosed(next)) continue;
 
                         reached.Add(id);
                         queue.Enqueue(id);
 
                         var exit = next.Has(BalanceEntityKind.Teleport) ? TeleportPartner(phase, next) : null;
-                        if (exit != null && reached.Add(exit))
+                        if (exit != null && (blocked == null || !blocked.Contains(exit)) && reached.Add(exit))
                             queue.Enqueue(exit);
                     }
                 }
@@ -142,6 +148,7 @@ namespace HeroTower.Editor.PowerBalancer
                 }
             }
 
+            triggers = state.ActiveTriggers;
             return reached;
         }
 

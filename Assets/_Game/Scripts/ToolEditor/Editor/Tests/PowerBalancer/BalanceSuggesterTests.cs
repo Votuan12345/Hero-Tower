@@ -294,5 +294,43 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(1234, E(pretty, "l").Value);
             Assert.AreEqual(1200, E(pretty, "rv").Value);
         }
+
+        // Spec 2026-10-20 — P1: s - b(Boss 2222) - door; P2: s - a(Enemy) - g(Boss 9000).
+        private static BalanceLevel AnchorLevel(int opening, bool lockOpening = false, bool lockBoss = true)
+        {
+            var p1 = Phase(0, HeroTower.Shared.LevelType.Boss);
+            var boss = Boss(2222);
+            boss.Locked = lockBoss;
+            Add(p1, "b", boss);
+            Add(p1, "door", Of(BalanceEntityKind.PhaseDoor));
+            Chain(p1, "s", "b", "door");
+
+            var p2 = Phase(1, HeroTower.Shared.LevelType.Boss);
+            var a = Enemy(opening);
+            a.Locked = lockOpening;
+            Add(p2, "a", a);
+            Add(p2, "g", Boss(9000));
+            Chain(p2, "s", "a", "g");
+            return MakeLevel(3000, p1, p2);
+        }
+
+        [Test]
+        public void SuggestEnemies_TwoPhases_OpeningAboveAnchor()
+        {
+            var result = BalanceSuggester.SuggestEnemies(AnchorLevel(50), _settings, _config, null);
+
+            Assert.Greater(result.Level.Phases[1].Nodes["a"].TotalEnemyPower, 2222);
+        }
+
+        [Test]
+        public void SuggestEnemies_LockedConflict_NotPassed()
+        {
+            var result = BalanceSuggester.SuggestEnemies(AnchorLevel(50, lockOpening: true), _settings, _config, null);
+
+            Assert.IsFalse(result.ReachedTarget);
+            Assert.IsTrue(result.Conflicts.Any(c => c.NodeKey == "1:a"));
+            StringAssert.Contains("1:a", result.Note);
+            StringAssert.Contains("2,222", result.Note);
+        }
     }
 }

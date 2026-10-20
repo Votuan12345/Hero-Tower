@@ -53,6 +53,21 @@ namespace HeroTower.Tests.PowerBalancer
             return BalanceScenarioRunner.Summarize(Scenario(), results, _config);
         }
 
+        // Spec 2026-10-20 §8: báo cáo theo node cần khoảng Power lúc tới, không chỉ trung vị.
+        [Test]
+        public void Report_ArrivalMinMax_SpanRuns()
+        {
+            var results = new[] { 100, 150, 120 }
+                .Select(p => new BalanceRunResult { ArrivalPower = { ["0:x"] = p } })
+                .ToList();
+
+            var report = BalanceScenarioRunner.Summarize(Scenario(), results, _config);
+
+            Assert.AreEqual(100, report.MinArrivalPower["0:x"]);
+            Assert.AreEqual(150, report.MaxArrivalPower["0:x"]);
+            Assert.AreEqual(120, report.MedianArrivalPower["0:x"]);
+        }
+
         [Test]
         public void Routes_BelowMinShare_AreMinor()
         {
@@ -274,7 +289,8 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.IsTrue(ok.Passed, string.Join("; ", ok.Notes));
             Assert.AreEqual(2, ok.RelicRoutes);
             Assert.IsFalse(noContribution.Passed);
-            Assert.AreEqual(-1, noContribution.Direction);
+            // Spec 2026-10-20 §10b + review: thiếu hướng nhờ relic không kéo hướng chỉnh (0) — tường relic xử lý.
+            Assert.AreEqual(0, noContribution.Direction);
         }
 
         // Tắt "Tính relic": level ≥2 phase chỉ chấm tổng hướng chính, không chấm mục tiêu hướng nhờ relic.
@@ -363,6 +379,20 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.IsFalse(scenarios[0].Options.ClaimAllRv);
             CollectionAssert.AreEquivalent(new[] { "0:a", "0:b" }, scenarios.Skip(1).Take(2).Select(s => s.Options.OnlyRvKey));
             Assert.IsTrue(scenarios[3].Options.ClaimAllRv);
+        }
+
+        // Spec 2026-10-20 §10b: thiếu hướng nhờ relic do tường relic xử lý — không kéo Suggest về "dễ hơn".
+        [Test]
+        public void Evaluate_RelicShortOnly_DirectionNotEasier()
+        {
+            var report = PhaseReport(4, 4);
+
+            var score = BalanceDifficultyEvaluator.Evaluate(BalanceDifficulty.Normal, _config, report, new[] { report }, true, true);
+
+            Assert.IsFalse(score.Passed);
+            // Review fix 1: chỉ thiếu relic → không kéo Suggest khó hơn hay dễ hơn (0), tường relic xử lý.
+            Assert.AreEqual(0, score.Direction);
+            Assert.AreEqual(0, score.Distance - score.RelicGap, 1e-9);
         }
     }
 }

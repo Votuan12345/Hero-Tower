@@ -66,6 +66,21 @@ namespace HeroTower.Editor.PowerBalancer
             public string tier;
         }
 
+        // Báo cáo theo node (spec 2026-10-20 §8). arrival* = -1 khi chưa lượt baseline nào tới.
+        [Serializable]
+        private class InsightRow
+        {
+            public string key;
+            public int arrivalMin = -1;
+            public int arrivalMedian = -1;
+            public int arrivalMax = -1;
+            public double ratio;
+            public string status;
+            public List<string> reasons = new();
+            public List<string> warnings = new();
+            public List<string> scenarios = new();
+        }
+
         [Serializable]
         private class TargetRow
         {
@@ -88,6 +103,7 @@ namespace HeroTower.Editor.PowerBalancer
             public int relicRoutes;
             public List<string> scoreNotes = new();
             public List<NodeRow> nodes = new();
+            public List<InsightRow> progression = new();
             public List<ReportRow> reports = new();
             public List<RelicRow> relics = new();
             public List<string> warnings = new();
@@ -154,6 +170,22 @@ namespace HeroTower.Editor.PowerBalancer
                 all.AddRange(analysis.BombReports);
                 all.AddRange(analysis.RvReports);
                 root.reports = all.Select(ToRow).ToList();
+
+                if (analysis.Insights != null)
+                {
+                    root.progression = analysis.Insights.Values.Select(i => new InsightRow
+                    {
+                        key = i.NodeKey,
+                        arrivalMin = i.ArrivalMin ?? -1,
+                        arrivalMedian = i.ArrivalMedian ?? -1,
+                        arrivalMax = i.ArrivalMax ?? -1,
+                        ratio = i.Ratio,
+                        status = i.Status.ToString(),
+                        reasons = i.Reasons.ToList(),
+                        warnings = i.Warnings.Select(w => w.Type + ": " + w.Message).ToList(),
+                        scenarios = i.Scenarios.ToList()
+                    }).ToList();
+                }
 
                 root.relics = analysis.RelicImpacts.Select(i => new RelicRow
                 {

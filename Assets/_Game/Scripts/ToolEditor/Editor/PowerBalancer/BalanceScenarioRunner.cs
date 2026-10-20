@@ -53,6 +53,9 @@ namespace HeroTower.Editor.PowerBalancer
         public List<BalanceRoute> RelicRoutes = new();
         public Dictionary<string, int> MedianFirstSeenPower = new();
         public Dictionary<string, int> MedianArrivalPower = new();
+        // Khoảng Power lúc tới node (thấp nhất / cao nhất trong các lượt tới) — báo cáo theo node.
+        public Dictionary<string, int> MinArrivalPower = new();
+        public Dictionary<string, int> MaxArrivalPower = new();
         public Dictionary<string, BalanceRvStats> Rv = new();
         public Dictionary<string, (int samples, int wins)> Forks = new();
         public Dictionary<string, int> LoseReasons = new();
@@ -239,11 +242,12 @@ namespace HeroTower.Editor.PowerBalancer
 
         private static void BuildFirstSeen(BalanceScenarioReport report, List<BalanceRunResult> results)
         {
-            Median(results.Select(r => r.ArrivalPower), report.MedianArrivalPower);
+            Median(results.Select(r => r.ArrivalPower), report.MedianArrivalPower, report.MinArrivalPower, report.MaxArrivalPower);
             Median(results.Select(r => r.FirstSeenPower), report.MedianFirstSeenPower);
         }
 
-        private static void Median(IEnumerable<Dictionary<string, int>> source, Dictionary<string, int> target)
+        private static void Median(IEnumerable<Dictionary<string, int>> source, Dictionary<string, int> target,
+            Dictionary<string, int> min = null, Dictionary<string, int> max = null)
         {
             var samples = new Dictionary<string, List<int>>();
             foreach (var values in source)
@@ -260,6 +264,8 @@ namespace HeroTower.Editor.PowerBalancer
             {
                 pair.Value.Sort();
                 target[pair.Key] = pair.Value[(pair.Value.Count - 1) / 2];
+                if (min != null) min[pair.Key] = pair.Value[0];
+                if (max != null) max[pair.Key] = pair.Value[pair.Value.Count - 1];
             }
         }
 

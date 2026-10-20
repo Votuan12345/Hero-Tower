@@ -163,9 +163,10 @@ namespace HeroTower.Tests.PowerBalancer
             Assert.AreEqual(0, offset, 1e-9);
         }
 
-        // Phase 2 không qua được sau khi phase 1 đã giảm (Lock 1700 > Power vào mới) → không trả bản thua, giữ nguyên bản gốc.
+        // Phase 2 không qua được nếu phase 1 giảm tới Target (Lock 1700 > Power vào mới) → không trả bản thua.
+        // Chọn theo Rank (baseline thắng > Target): giữ bản phase 1 còn thắng, phase 1 Chưa với lý do baseline thua.
         [Test]
-        public void Suggest_LaterPhaseImpassable_ReturnsSourceNotPassed()
+        public void Suggest_LaterPhaseImpassable_KeepsWinningVersionNotPassed()
         {
             var locked = Enemy(1700);
             locked.Locked = true;
@@ -174,9 +175,10 @@ namespace HeroTower.Tests.PowerBalancer
             var result = Suggest(level, PerPhase(650, 1700));
 
             Assert.IsFalse(result.Passed, BalanceTargetPower.Describe(result));
-            Assert.AreEqual(800, result.Level.Phases[0].Nodes["x"].Entities[0].Value);
             Assert.Greater(BalanceScenarioRunner.Run(result.Level, BalanceScenarioRunner.Baseline(_settings), _config, null).Wins, 0);
-            StringAssert.Contains("không thắng", BalanceTargetPower.Describe(result));
+            Assert.IsFalse(result.Phases[0].Passed);
+            StringAssert.Contains("baseline thua", result.Phases[0].Reason, BalanceTargetPower.Describe(result));
+            StringAssert.DoesNotContain("Chưa hội tụ", result.Phases[0].Reason);
         }
 
         [Test]
@@ -316,6 +318,100 @@ namespace HeroTower.Tests.PowerBalancer
 
             StringAssert.Contains("49,800 / 50,000", text);
             StringAssert.Contains("Đạt", text);
+        }
+
+        // Spec 2026-10-20 — P1: s - b(Boss 2222, Lock) - door; P2: s - a(Enemy 50) - g(Boss 9000).
+        private static BalanceLevel AnchorLevel()
+        {
+            var p1 = Phase(0, LevelType.Boss);
+            var boss = Boss(2222);
+            boss.Locked = true;
+            Add(p1, "b", boss);
+            Add(p1, "door", Of(BalanceEntityKind.PhaseDoor));
+            Chain(p1, "s", "b", "door");
+
+            var p2 = Phase(1, LevelType.Boss);
+            Add(p2, "a", Enemy(50));
+            Add(p2, "g", Boss(9000));
+            Chain(p2, "s", "a", "g");
+            return MakeLevel(3000, p1, p2);
+        }
+
+        [Test]
+        public void Target_SmallTarget_ReportsContinuityConflict()
+        {
+            var result = Suggest(AnchorLevel(), PerPhase(2222, 500));
+
+            var p2 = result.Phases[1];
+            Assert.IsFalse(p2.Passed);
+            StringAssert.Contains("tổng tối thiểu", p2.Reason);
+            StringAssert.Contains("mốc", p2.Reason);
+            Assert.IsFalse(result.Passed);
+        }
+
+        [Test]
+        public void Target_RespectsFloorDespiteBand()
+        {
+            var result = Suggest(AnchorLevel(), PerPhase(2222, 3000));
+
+            Assert.Greater(result.Level.Phases[1].Nodes["a"].TotalEnemyPower, 2222);
+        }
+
+        // Review minor: chọn bản tốt nhất theo bậc ưu tiên (Rank) như SuggestEnemies, không theo số conflict.
+        [Test]
+        public void BetterAttempt_HigherRankWins_EvenWithMoreConflicts()
+        {
+            var winning = new BalanceScenarioReport { Wins = 1 };
+            var pace = new BalanceConflict { Constraint = BalanceConstraint.Pace };
+            var continuity = new BalanceConflict { Constraint = BalanceConstraint.Continuity };
+            int twoPace = BalanceProgression.Rank(winning, new[] { pace, pace });
+            int oneContinuity = BalanceProgression.Rank(winning, new[] { continuity });
+
+            Assert.IsTrue(BalanceTargetPower.BetterAttempt(twoPace, 500, oneContinuity, 1000, 1000));
+            Assert.IsFalse(BalanceTargetPower.BetterAttempt(oneContinuity, 1000, twoPace, 500, 1000));
+            Assert.IsTrue(BalanceTargetPower.BetterAttempt(twoPace, 990, twoPace, 500, 1000));
+            Assert.IsFalse(BalanceTargetPower.BetterAttempt(twoPace, 500, twoPace, 990, 1000));
+        }
+
+        // Review minor: tường relic đẩy phase ra khỏi sai số → lý do là nhường cho tường, không phải "Chưa hội tụ".
+        [Test]
+        public void ApplyWall_PhasePushedOut_ReasonSaysYieldedToWall()
+        {
+            var level = TwoPhase(1000, Enemy(100), Enemy(100));
+            var result = new BalanceTargetResult { Level = level };
+            result.Phases.Add(new BalancePhaseTargetResult { Phase = 1, Target = 100, Achieved = 100, Passed = true });
+            result.Phases.Add(new BalancePhaseTargetResult { Phase = 2, Target = 100, Achieved = 100, Passed = true });
+            var walled = level.Clone();
+            walled.Phases[1].Nodes["x"].Entities[0].Value = 200;
+
+            BalanceTargetPower.ApplyWall(result, walled, new System.Collections.Generic.List<string> { "1:x" }, _config);
+
+            Assert.AreEqual(100, result.Phases[0].Achieved);
+            Assert.IsTrue(result.Phases[0].Passed);
+            Assert.IsNull(result.Phases[0].Reason);
+            var p2 = result.Phases[1];
+            Assert.AreEqual(200, p2.Achieved);
+            Assert.IsFalse(p2.Passed);
+            StringAssert.Contains("nhường cho tường relic", p2.Reason);
+            StringAssert.Contains("1:x", p2.Reason);
+            StringAssert.DoesNotContain("Chưa hội tụ", p2.Reason);
+            Assert.AreSame(walled, result.Level);
+        }
+
+        // Review fix 6: Boss không có trần (tăng tự do) → không được kết luận "tổng tối đa" do luật tiến trình.
+        [Test]
+        public void Target_HugeTarget_BossUnbounded_NoProgressionMaxConflict()
+        {
+            var phase = Phase(type: LevelType.Boss);
+            Add(phase, "e", Enemy(10));
+            Add(phase, "g", Boss(50));
+            Chain(phase, "s", "e", "g");
+            var level = MakeLevel(100, phase);
+
+            var result = Suggest(level, PerPhase(1000000));
+
+            Assert.IsFalse(result.Phases[0].Passed);
+            StringAssert.DoesNotContain("tổng tối đa", result.Phases[0].Reason ?? "");
         }
     }
 }

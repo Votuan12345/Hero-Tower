@@ -87,6 +87,14 @@ namespace HeroTower.Editor.PowerBalancer
         [Tooltip("Khi Buff đã chạm biên: enemy được lệch tối đa ± so với tỉ lệ của độ khó. Mặc định rộng (GD chốt 2026-10-19): Target được hạ enemy xuống ~5% Power lúc tới, chấp nhận level dễ hơn để đạt Target.")]
         public float targetEnemyRatioBand = 0.75f;
 
+        [Header("Nhịp sức mạnh")]
+        [Tooltip("Enemy nhỏ hơn tỉ lệ này × enemy liền trước trên cùng đường → tụt nhịp (spec 2026-10-20).")]
+        public float paceDropRatio = 0.8f;
+        [Tooltip("Enemy thường lớn hơn (enemyRatio + giá trị này) × Power lúc tới → tăng đột ngột.")]
+        public float paceSpikeMargin = 0.2f;
+        [Tooltip("Mức cao nhất được nâng Boss / enemy đích (× Power lúc tới) khi tạo tường cho hướng nhờ relic.")]
+        public float relicWallRatioMax = 1.1f;
+
         [Header("RV")]
         public float rvArrivalBonus = 0.75f;
         public float rvNormalItemFactor = 3f;
