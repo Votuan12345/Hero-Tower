@@ -91,6 +91,20 @@ namespace HeroTower.Tests.PowerBalancer
             CollectionAssert.IsEmpty(BalanceProgression.Predecessors(phase, "a"));
         }
 
+        // Đánh đích là hết phase → đích (Boss cạnh Start, Level_20_P1) không phải enemy liền trước của node nào.
+        [Test]
+        public void Predecessors_SkipsGoalNextToStart()
+        {
+            var phase = Phase(type: LevelType.Boss);
+            Add(phase, "a", Enemy(10));
+            Add(phase, "g", Boss(500));
+            Add(phase, "x", Enemy(30));
+            Chain(phase, "s", "a", "x");
+            Chain(phase, "s", "g", "x");
+
+            CollectionAssert.AreEquivalent(new[] { "a" }, BalanceProgression.Predecessors(phase, "x"));
+        }
+
         [Test]
         public void Ceiling_GoalEnemy()
         {

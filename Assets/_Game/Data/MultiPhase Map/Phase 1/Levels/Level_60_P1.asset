@@ -595,10 +595,14 @@ MonoBehaviour:
       requiredTriggerIds: 
       explosionRadiusOverride: -1
       rangeAttackDamageOverride: -1
-      overrideRewardRoomContent: 0
+      overrideRewardRoomContent: 1
       rewardRoomContentModeOverride: 0
       rewardRoomMysteryOverride: 0
-      rewardRoomRewardsOverride: []
+      rewardRoomRewardsOverride:
+      - rewardType: 3
+        itemData: {fileID: 11400000, guid: 7bd6257a71551494fb77be3bfa4856ad, type: 2}
+        powerMode: 1
+        value: 500
       rewardRoomAmbushEnemyDataOverride: {fileID: 0}
       rewardRoomAmbushPowerOverride: -1
       rewardRoomAmbushSpawnOffsetOverride: {x: 0, y: 0}
@@ -608,7 +612,7 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 0a3f740a1c1febc438e70a052f1cf9b3, type: 2}
-      powerOverride: 999
+      powerOverride: 800
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0

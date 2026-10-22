@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 933aa381187a4c54f8b8f0803da6a3d7, type: 3}
+  m_Name: BalanceConfig
+  m_EditorClassIdentifier: 
+  easy:
+    enemyRatio: 0.6
+    bossRatioMin: 0.5
+    bossRatioMax: 0.7
+    buffRatio: 0.35
+    debuffRatio: 0.15
+    multiplierMin: 2
+    multiplierMax: 3
+    singlePhaseRoutesMin: 3
+    singlePhaseRoutesMax: 99
+    multiPhaseRoutesMin: 3
+    multiPhaseRoutesMax: 99
+    relicRoutesMin: 0
+    relicRoutesMax: 99
+    minWinRate: 0.85
+  normal:
+    enemyRatio: 0.8
+    bossRatioMin: 0.75
+    bossRatioMax: 0.9
+    buffRatio: 0.3
+    debuffRatio: 0.25
+    multiplierMin: 2
+    multiplierMax: 3
+    singlePhaseRoutesMin: 3
+    singlePhaseRoutesMax: 5
+    multiPhaseRoutesMin: 3
+    multiPhaseRoutesMax: 5
+    relicRoutesMin: 2
+    relicRoutesMax: 6
+    minWinRate: 0
+  hard:
+    enemyRatio: 0.9
+    bossRatioMin: 0.85
+    bossRatioMax: 0.95
+    buffRatio: 0.25
+    debuffRatio: 0.35
+    multiplierMin: 2
+    multiplierMax: 2
+    singlePhaseRoutesMin: 1
+    singlePhaseRoutesMax: 2
+    multiPhaseRoutesMin: 3
+    multiPhaseRoutesMax: 3
+    relicRoutesMin: 2
+    relicRoutesMax: 6
+    minWinRate: 0
+  minRouteShare: 0.02
+  exitChance: 0.5
+  routeMergeThreshold: 0.05
+  relicScenarioCaps: 0300000004000000
+  maxStepsPerPhase: 200
+  suggestIterations: 8
+  enemyRatioStep: 0.05
+  prettifySignificantDigits: 2
+  paceDropRatio: 0.8
+  paceSpikeMargin: 0.2
+  relicWallRatioMax: 1.1
+  rvArrivalBonus: 0.75
+  rvNormalItemFactor: 3
+  rvMaxEnemyRatio: 2
+  rvMaxTrivialFraction: 0.75
+  rvMaxNewRoutes: 3
+  rvOpBudget: 2
+  relicLowGain: 0.1
+  relicHighGain: 0.4
+  relicTooStrongFactor: 0
+  relicTooStrongRoutes: 0
+  dominantShare: 0.6
+  dominantMargin: 0.25
+  deadRouteMinSamples: 20

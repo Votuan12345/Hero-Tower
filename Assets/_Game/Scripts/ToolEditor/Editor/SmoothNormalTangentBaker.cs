@@ -12,7 +12,7 @@ public static class SmoothNormalTangentBaker
         var go = Selection.activeGameObject;
         if (go == null) { Debug.LogWarning("Hãy chọn một GameObject."); return; }
 
-        // THAY ĐỔI 1: ưu tiên SkinnedMeshRenderer (có xương), nếu không có thì dùng MeshFilter (tĩnh)
+        // Ưu tiên SkinnedMeshRenderer (có xương), nếu không có thì dùng MeshFilter (tĩnh)
         var smr = go.GetComponent<SkinnedMeshRenderer>();
         var mf = go.GetComponent<MeshFilter>();
         Mesh source = smr != null ? smr.sharedMesh : (mf != null ? mf.sharedMesh : null);
@@ -34,15 +34,18 @@ public static class SmoothNormalTangentBaker
             sumByPos[key] = sum + normals[i];
         }
 
-        // THAY ĐỔI 2: ghi Smooth Normal vào kênh Tangent (Vector4)
+        // Ghi Smooth Normal vào kênh Tangent, và cất thêm một bản vào UV2 để so sánh
         var tangents = new Vector4[positions.Length];
+        var smoothUV2 = new List<Vector3>(positions.Length);
         for (int i = 0; i < positions.Length; i++)
         {
             Vector3 n = sumByPos[ToKey(positions[i])];
             Vector3 s = n.sqrMagnitude > 1e-8f ? n.normalized : normals[i];
             tangents[i] = new Vector4(s.x, s.y, s.z, 1f);   // w không dùng cho Outline
+            smoothUV2.Add(s);
         }
-        mesh.tangents = tangents;   // GHI ĐÈ Tangent gốc, Normal Map trên mesh này sẽ sai
+        mesh.tangents = tangents;    // GHI ĐÈ Tangent gốc, Normal Map trên mesh này sẽ sai
+        mesh.SetUVs(2, smoothUV2);   // Cùng dữ liệu trong UV2, chỉ để thí nghiệm so sánh
 
         string path = AssetDatabase.GenerateUniqueAssetPath("Assets/" + mesh.name + ".asset");
         AssetDatabase.CreateAsset(mesh, path);

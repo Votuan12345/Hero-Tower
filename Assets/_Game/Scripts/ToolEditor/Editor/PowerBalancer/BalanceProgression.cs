@@ -49,14 +49,14 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         // Enemy liền trước X: đi ngược từ X qua node không có enemy chạm tới Y, Y tới được từ Start khi chặn X,
-        // và Y gần Start hơn X (bỏ enemy ở nhánh song song cùng lớp).
+        // và Y gần Start hơn X (bỏ enemy ở nhánh song song cùng lớp). Bỏ node đích: đánh đích là hết phase, không đi tiếp được.
         public static List<string> Predecessors(BalancePhase phase, string nodeId)
         {
             var reachable = BalancePhaseState.StaticReachable(phase, new HashSet<string> { nodeId }, out var triggers);
             var distance = Distances(phase);
             int own = distance.TryGetValue(nodeId, out int d) ? d : int.MaxValue;
             return Frontier(phase, nodeId, triggers)
-                .Where(id => reachable.Contains(id) && distance.TryGetValue(id, out int other) && other < own)
+                .Where(id => reachable.Contains(id) && distance.TryGetValue(id, out int other) && other < own && !phase.Nodes[id].IsGoal(phase.LevelType))
                 .ToList();
         }
 
