@@ -1,0 +1,1826 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>GSM-SDK</name>
+    </assembly>
+    <members>
+        <member name="M:GSM.Ads.GSMAds.RequestAdsCampaign(System.Action{GSM.Models.Campaign},System.Action{System.Int64,System.String})">
+            <summary>
+            Load Campaign ads inhouse
+            </summary>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Ads.GSMAds.LoadAds(System.Int32,System.Action{GSM.Models.Campaign},System.Action{System.Int64,System.String})">
+            <summary>
+            Load Ad theo từng loại như video, icon ...
+            </summary>
+            <param name="type">Là loại ad</param>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Ads.GSMAds.ActionAds(GSM.Models.ActionAdsData.AdsActionType,System.Int32,System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Ghi lại hành động tương tác với Ads
+            </summary>
+            <param name="act">1 - show, 2 - click, 3 - install</param>
+            <param name="type">1- Icon 2- Banner, 3-Square 4-Banner Full Portrait 5- Banner Full Landscape 6-Video Portrait 7- Video Landscape</param>
+            <param name="campId">id của Campaign</param>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Ads.GSMAds.GetAdSource(System.Int32,System.Action{GSM.Models.AdSourceType})">
+            <summary>
+            Dùng để hỏi server xem dùng nguồn ad nào, là adinhouse hay ad outhouse
+            </summary>
+            <param name="type">Lọai ad</param>
+            <param name="onComplete"></param>
+        </member>
+        <member name="T:GSM.Analytics.GSMAnalytics">
+            <summary>
+            Class để ghi lại các sự kiện xảy ra trong game
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.InitEventType">
+            <summary>
+            Mục đích phân loại xem loại event nào thì gửi luôn, loại nào thì cần batch
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LevelLog(System.String,GSM.Analytics.LevelTrackingStatus,System.Int32,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user chơi ở 1 level
+            </summary>
+            <param name="currentLevel">Level hiện tại đang chơi</param>
+            <param name="levelStatus">Các trạng thái hiện tại của level (start, win, lose, quit)</param>
+            <param name="duration">Thời gian user bắt đầu start level cho đến khi win, lose, hoặc quit</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LevelLogForMiniGame(System.String,System.String,GSM.Analytics.LevelTrackingStatus,System.Int32,System.String,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user chơi ở 1 level ở 1 minigame nào đó
+            </summary>
+            <param name="miniGameName">Tên của MiniGame</param>
+            <param name="mainLevel">Level của game chủ đạo</param>
+            <param name="levelName">Level hiện tại của mini game</param>
+            <param name="levelStatus">Các trạng thái hiện tại của level (start, win, lose, quit) trong minigame</param>
+            <param name="duration">Thời gian user bắt đầu start level cho đến khi win, lose, hoặc quit</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LevelLog(System.String,GSM.Analytics.LevelTrackingStatus,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user chơi ở 1 level, SDK tự động tính thời gian duration
+            </summary>
+            <param name="currentLevel">Level hiện tại đang chơi</param>
+            <param name="levelStatus">Các trạng thái hiện tại của level (start, win, lose, quit)</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LevelLogForMiniGame(System.String,System.String,GSM.Analytics.LevelTrackingStatus,System.String,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user chơi ở 1 level trong 1 mini game nào đó.
+            </summary>
+            <param name="miniGameName">Tên của mini game</param>
+            <param name="mainLevel">Level chính của game chủ đạo</param>
+            <param name="levelName">Level hiện tại của mini game</param>
+            <param name="levelStatus">Trạng thái ở level của minigame</param>
+            <param name="group"></param>
+            <param name="userType"></param>
+            <param name="subGroup"></param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.TaskQuestLog(System.String,System.String,System.Int32,GSM.Analytics.TaskQuestStatus,System.Int32,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user thực hiện 1 task/quest nào đó, để hướng tới 1 targetLevel
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="taskName">Là tên của Task/Quest</param>
+            <param name="taskPriority">Là thứ tự của task, để sắp xếp task theo thứ tự tăng dần</param>
+            <param name="status">Là trạng thái của task/quest (start, candone, done)</param>
+            <param name="duration">Là thời gian user sử dụng tính từ lúc start đến done một Task/Quest</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.TaskQuestLog(System.String,System.String,System.Int32,GSM.Analytics.TaskQuestStatus,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user thực hiện 1 task/quest nào đó, để hướng tới 1 targetLevel, SDK tự động tính thời gian duration
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="taskName">Là tên của Task/Quest</param>
+            <param name="taskPriority">Là thứ tự của task, để sắp xếp task theo thứ tự tăng dần</param>
+            <param name="status">Là trạng thái của task/quest (start, candone, done)</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AdImpressionLog(System.String,System.String,System.String,System.String,System.Double,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Dùng để ghi lại mỗi khi hiển thị ad thành công
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="adPlatform">Là nền tảng cung cấp Ad (Ironsouce, AppLovin...)</param>
+            <param name="adSource">Là nhà cung cấp Ad (facebook,admob,vungle...)</param>
+            <param name="adType">Là loại định dạng ad</param>
+            <param name="value">Là số tiền ad mang lại</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AdImpressionLog(System.String,GSM.Analytics.AdPlatform,System.String,System.String,System.Double,System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Dùng để ghi lại mỗi khi hiển thị ad thành công
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="adPlatform">Là nền tảng cung cấp Ad (Ironsouce, AppLovin...)</param>
+            <param name="adSource">Là nhà cung cấp Ad (facebook,admob,vungle...)</param>
+            <param name="adType">Là loại định dạng ad</param>
+            <param name="value">Là số tiền ad mang lại</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AdImpressionLog(System.String,GSM.Analytics.AdPlatform,System.String,GSM.Analytics.AdType,System.Double,System.String,System.String,System.String)">
+            <summary>
+            Dùng để ghi lại mỗi khi hiển thị ad thành công
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="adPlatform">Là nền tảng cung cấp Ad (Ironsouce, AppLovin...)</param>
+            <param name="adSource">Là nhà cung cấp Ad (facebook,admob,vungle...)</param>
+            <param name="adType">Là loại định dạng ad</param>
+            <param name="value">Là số tiền ad mang lại</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AdsLog(System.String,GSM.Analytics.AdType,System.String,System.String,System.String,GSM.Analytics.AdActionType,System.String)">
+            <summary>
+            Gọi sau khi người chơi hoàn thành xem ad trong game.
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="adType">Loại Ad xem</param>
+            <param name="adWhere">Địa điểm xem ad (xem trong shop, xem ở trong level để hồi sinh ...)</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>
+            <param name="userType">Loại user</param>
+            <param name="actionType">Để biết user hành động gì với Ad: Show, Click hoặc View</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AdsLog(System.String,System.Int32,System.String,System.String,System.String,GSM.Analytics.AdActionType,System.String)">
+            <summary>
+            Gọi sau khi người chơi hoàn thành xem ad trong game.
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="adType">Loại Ad xem</param>
+            <param name="adWhere">Địa điểm xem ad (xem trong shop, xem ở trong level để hồi sinh ...)</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>
+            <param name="userType">Loại user</param>
+            <param name="actionType">Để biết user hành động gì với Ad: Show, Click hoặc View</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.ResourceLog(System.String,GSM.Analytics.FlowType,System.String,System.String,System.String,System.Int64,System.String,System.String,System.String)">
+            <summary>
+            Gọi mỗi khi user nhận/sử dụng tài nguyên trong game.
+            </summary>
+            <param name="targetLevel">Là Level mục tiêu mà user muốn vượt qua</param>
+            <param name="flowType">User nhận/sử dụng tài nguyên (FlowType.earn - nhận, FlowType.spend - sử dụng).</param>
+            <param name="source">Nguồn nhận/sử dụng tài nguyên(khái quát)</param>
+            <param name="sourceDetail">Nguồn nhận/sử dụng tài nguyên (chi tiết)</param>
+            <param name="currency">Tên loại tài nguyên user nhận/sử dụng (gem, gold...)</param>
+            <param name="amount">Số lượng tài nguyên mà user nhận/sử dụng</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="userType">Loại user</param>
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.FunnelLog(System.String,System.Int32,System.String,System.Int32,System.String,System.String,System.String)">
+            <summary>
+            Là log để vẽ biểu đồ phễu lọc, xem tỉ lệ các user chơi qua từng phễu sẽ là bao nhiêu
+            </summary>
+            <param name="funnelName">Tên biểu đồ phễu</param>
+            <param name="priority">Thứ tự của các step</param>
+            <param name="actionName">Tên step</param>
+            <param name="finishSeconds">Thời gian hoàn thành Step</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+            <param name="userType">Loại user</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.CounterLog(GSM.Models.CounterItem[],System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            Dùng để log các tham số muốn tạo biểu đồ tổng hợp và đếm giá trị
+            </summary>
+            <param name="counters">Danh sách các tham số dùng để đếm</param>
+            <param name="counterType">Tên loại counter để dễ tìm kiếm</param>
+            <param name="group">Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...</param>        
+            <param name="subGroup">Tên nhóm, tương tự group nhưng ở quy mô nhỏ hơn</param>
+            <param name="userType">Loại user</param>
+            <param name="mainLevel">Giá trị của level ở luồng chính</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.NotificationLocalClickLog(System.String,System.String,System.String,System.String,System.Nullable{System.DateTime})">
+            <summary>
+            Log khi mở app từ 1 notification
+            </summary>
+            <param name="channelId"></param>
+            <param name="notificationId"></param>
+            <param name="data"></param>
+            <param name="title"></param>
+            <param name="deliverTime"></param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LogUserData(System.String,System.String)">
+            <summary>
+            Dùng để lưu lại data của user, data này sẽ lưu dạng lịch sử
+            </summary>
+            <param name="label">Nhãn cho loại data (VD: map_1"</param>
+            <param name="jsonContent">Là Data của user được chuyển đổi thành json string</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppLaunchLog(GSM.Models.Parameter[])">
+            <summary>
+            Ghi lại sự kiện khi game bắt đầu khởi động (on_app_launch).
+            Đảm bảo chỉ được bắn đúng 1 lần duy nhất trong suốt vòng đời ứng dụng.
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.ResetAppLaunchFlag">
+            <summary>
+            Reset cờ đã log app launch (dùng cho trường hợp cần reset thủ công hoặc test)
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppPauseLog(GSM.Models.Parameter[])">
+            <summary>
+            Ghi lại sự kiện game chuyển xuống chạy ngầm (on_app_pause / background)
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppResumeLog(System.Int32,GSM.Models.Parameter[])">
+            <summary>
+            Ghi lại sự kiện game quay lại chạy trên màn hình (on_app_resume / foreground)
+            </summary>
+            <param name="backgroundDuration">Số giây app đã ở background</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppQuitLog(GSM.Models.Parameter[])">
+            <summary>
+            Ghi lại sự kiện game thoát bình thường (on_app_quit)
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppKilledLog(System.String,System.String,System.Int32,System.Int64)">
+            <summary>
+            Ghi lại sự kiện phát hiện phiên chơi trước bị kill (vuốt tắt, crash, OOM kill)
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.LoginLog(GSM.Models.LoginInfo,System.String,GSM.Models.Parameter[])">
+            <summary>
+            Ghi lại sự kiện khi bắt đầu gọi Login lên server GSM.
+            Đính kèm toàn bộ thông số máy (CPU, RAM, GPU, OS), keyhash, packageName, appId,...
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMAnalytics.AppLoginLog(GSM.Models.LoginInfo,GSM.Models.Parameter[])">
+            <summary>
+            Alias cho LoginLog với eventName mặc định là "on_app_login"
+            </summary>
+        </member>
+        <member name="T:GSM.Analytics.LevelTrackingStatus">
+            <summary>
+            Các trạng thái của 1 level
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.LevelTrackingStatus.start">
+            <summary>
+            Trạng thái bắt đầu
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.LevelTrackingStatus.win">
+            <summary>
+            Trạng thái khi win, hoặc pass Level
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.LevelTrackingStatus.lose">
+            <summary>
+            Trạng thái khi chơi ở Level bị thua
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.LevelTrackingStatus.quit">
+            <summary>
+            Trạng thái khi user thoát game ở 1 level nào đó
+            </summary>
+        </member>
+        <member name="T:GSM.Analytics.TaskQuestStatus">
+            <summary>
+            Các trạng thái của 1 nhiệm vụ
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.TaskQuestStatus.start">
+            <summary>
+            Nhiệm vụ bắt đầu
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.TaskQuestStatus.candone">
+            <summary>
+            Nhiệm vụ đã đạt đủ yêu cầu nhưng chưa nhận thưởng
+            </summary>
+        </member>
+        <member name="F:GSM.Analytics.TaskQuestStatus.done">
+            <summary>
+            Nhiệm vụ đã được hoàn thành và nhận thưởng
+            </summary>
+        </member>
+        <member name="T:GSM.Analytics.GSMLevelDuration">
+            <summary>
+            Là class dùng để tính thời gian 1 level
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMLevelDuration.StartLevel(System.String)">
+            <summary>
+            Đánh dấu thời điểm bắt đầu 1 level
+            </summary>
+            <param name="level">Là level được đánh dấu tính thời gian</param>
+        </member>
+        <member name="M:GSM.Analytics.GSMLevelDuration.EndLevel(System.String)">
+            <summary>
+            Lấy số giây khi kết thúc level
+            </summary>
+            <param name="level"></param>
+        </member>
+        <member name="M:GSM.Analytics.GSMLevelDuration.GetLevelDuration(System.String)">
+            <summary>
+            Lấy số thời gian từ lúc bắt đầu level (tính bằng số giây)
+            </summary>
+            <param name="level">Là level lúc bắt đầu start</param>
+            <returns></returns>
+        </member>
+        <member name="T:GSM.Analytics.GSMLevelMiniGameDuration">
+            <summary>
+            Là class dùng để tính thời gian 1 level trong 1 mini game
+            </summary>
+        </member>
+        <member name="M:GSM.Analytics.GSMTaskQuestDuration.StartTask(System.String)">
+            <summary>
+            Đánh dấu thời điểm bắt đầu tính duration cho 1 task
+            </summary>
+            <param name="taskname"></param>
+        </member>
+        <member name="M:GSM.Analytics.GSMTaskQuestDuration.EndTask(System.String)">
+            <summary>
+            Lấy ra số giây khi kết thúc 1 task
+            </summary>
+            <param name="taskname"></param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Analytics.GSMTaskQuestDuration.GetTaskDuration(System.String)">
+            <summary>
+            Lấy ra số giây của 1 task từ thời điểm bắt đầu đến hiện tại
+            </summary>
+            <param name="taskname"></param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Analytics.GSMTaskQuestDuration.RemoveTask(System.String)">
+            <summary>
+            Xóa toàn bộ dữ liệu dánh dấu 1 task
+            </summary>
+            <param name="taskname"></param>
+        </member>
+        <member name="T:GSM.Apps.GSMApp">
+            <summary>
+            Các api liên quan đến app
+            </summary>
+        </member>
+        <member name="M:GSM.Apps.GSMApp.GetUpdate(System.String,System.Action{GSM.Models.UpdateInfo},System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Trả về thông tin để xác định có update App hay không
+            </summary>
+            <param name="lang">là mã ngôn ngữ để hiển thị thông tin, mặc định là "en"</param>
+            <param name="onSuccess">Hàm thực hiện khi có thông tin update</param>
+            <param name="nothingUpdateCallBack">Hàm thực hiện khi không có gì để update</param>
+            <param name="errorCallback">Hàm thực hiện khi có lỗi xảy ra</param>
+        </member>
+        <member name="M:GSM.Apps.GSMApp.SetSDKVersion(GSM.Models.SDKVersion,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Cập nhật thông tin các version của các SDK và game sử dụng
+            </summary>
+            <param name="sdkVersion">Thông tin version của các SDK</param>
+            <param name="onSuccess">Khi gọi thành công</param>
+            <param name="errorCallback">Khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Apps.GSMRemoteConfig.GetRemoteConfig``1(System.String,System.Action{``0},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy dữ liệu Remote Config theo Generic Type (T có thể là int, bool, string hoặc 1 class model).
+            </summary>
+            <param name="key">Khóa (key) của cấu hình cần lấy (VD: native_ad_full).</param>
+            <param name="onSuccess">Hàm callback trả về dữ liệu loại T khi lấy thành công.</param>
+            <param name="errorCallback">Hàm callback xử lý khi có lỗi (HTTP Status Code, Error Message).</param>
+        </member>
+        <member name="T:GSM.Core.DurationWatcher">
+            <summary>
+            Dùng để đo một khoảng thời gian hoạt động nào đó
+            </summary>
+        </member>
+        <member name="M:GSM.Core.DurationWatcher.GetInstance">
+            <summary>
+            Khởi tạo
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.DurationWatcher.StartWatch(System.String)">
+            <summary>
+            Bắt đầu 
+            </summary>
+            <param name="key"></param>
+        </member>
+        <member name="M:GSM.Core.DurationWatcher.StopWatch(System.String)">
+            <summary>
+            Kết thúc và lấy ra số giây
+            </summary>
+            <param name="key"></param>
+            <returns></returns>
+        </member>
+        <member name="T:GSM.Core.GSMDurationMode">
+            <summary>
+            Chế độ tính duration
+            </summary>
+        </member>
+        <member name="F:GSM.Core.GSMDurationMode.MultipleKey">
+            <summary>
+            Là trong 1 thời điểm có thể tính duration cho nhiều key
+            </summary>
+        </member>
+        <member name="F:GSM.Core.GSMDurationMode.SingleKey">
+            <summary>
+            Tại 1 thời điểm chỉ tính 1 duration được cho 1 key, các key khác bị remove
+            </summary>
+        </member>
+        <member name="T:GSM.Core.GSMDuration`1">
+            <summary>
+            Class dùng để tính thời gian với 1 key
+            </summary>
+            <typeparam name="TKey">Kiểu dữ liệu của Key</typeparam>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.InitStartTime">
+            <summary>
+            Đánh dấu thời điểm bắt đầu tính duration với các key
+            </summary>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.Exist(`0)">
+            <summary>
+            Kiểm tra xem có tồn tại key không
+            </summary>
+            <param name="key"></param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.ClearAll">
+            <summary>
+            Xóa toàn bộ các key đang đánh dấu
+            </summary>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.Start(`0)">
+            <summary>
+            Bắt đầu đánh dấu để tính duration
+            </summary>
+            <param name="key">Key dùng để đánh dấu</param>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.End(`0)">
+            <summary>
+            Kết thúc việc tính duration với key đã được đánh dấu
+            </summary>
+            <param name="key">Key dùng để đánh dấu</param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.GetDuration(`0)">
+            <summary>
+            Lấy giá trị duration với key được đánh dấu
+            </summary>
+            <param name="key">Key dùng để đánh dấu</param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.GetLastKey">
+            <summary>
+            Lấy ra giá trị key cuối cùng
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.GetLastDuration">
+            <summary>
+            Lấy giá trị duration của key cuối cùng
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.RemoveKey(`0)">
+            <summary>
+            Xóa toàn bộ các lưu trữ đánh dấu duration với key
+            </summary>
+            <param name="key">Key dùng để đánh dấu</param>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.SaveData">
+            <summary>
+            Lưu trữ data
+            </summary>
+        </member>
+        <member name="M:GSM.Core.GSMDuration`1.SaveAllData">
+            <summary>
+            Lưu trữ toàn bộ data và clear các key đã đánh dấu
+            </summary>
+        </member>
+        <member name="T:GSM.Core.GSMMonoBehaviour">
+            <summary>
+            Là một Core MonoBehaviour
+            </summary>
+        </member>
+        <member name="F:GSM.Core.GSMMonoBehaviour._timeSendScore">
+            <summary>
+            Dùng để xác định thời gian từ lúc bắt đầu send score, phục vụ cho tính năng Event
+            </summary>
+        </member>
+        <member name="E:GSM.Core.GSMMonoBehaviour.OnLoginSuccess">
+            <summary>
+            Sự kiện Login thành công
+            </summary>
+        </member>
+        <member name="P:GSM.Core.GSMMonoBehaviour.IsLoggedIn">
+            <summary>
+            Trả về kết quả SDK đã login được lên server hay chưa
+            </summary>
+        </member>
+        <member name="P:GSM.Core.GSMMonoBehaviour.UserId">
+            <summary>
+            Là Id của user. Nếu bằng null hoặc rỗng thì là không hợp lệ.
+            </summary>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetRequestContentType">
+            <summary>
+            
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetRequestContentType(GSM.Core.RequestContentType)">
+            <summary>
+            Thiết lập loại ContentType cho request, mỗi loại ContentType thì sẽ xác định GSMRequestResolver tương ứng
+            </summary>
+            <param name="requestContentType"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetEnvironment(GSM.Core.Environment)">
+            <summary>
+            Thiết lập môi trường để connect tới Server GSM
+            </summary>
+            <param name="environment"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetConfig(System.Action{GSM.Models.ConfigResponse},System.String)">
+            <summary>
+            Dùng để xác định environment là Production, hay Development từ trên server
+            </summary>
+            <param name="onSuccess"></param>
+            <param name="deviceId"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetRequestResolver">
+            <summary>
+            Là Resolver để biến đổi data request thành byte[] theo cơ chế của RequestContentType
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetResponseResolver">
+            <summary>
+            Là Resolver để biến đổi  byte[] thành đối tượng mong muốn
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SendRequest``1(GSM.Models.RequestInfo,System.Action{``0},System.Action{System.Int64,System.String},System.Boolean,System.Nullable{System.Int32})">
+            <summary>
+            
+            </summary>
+            <param name="requestInfo">Thông tin của request </param>
+            <param name="forceAuthen">Nếu là true, thì bắt buộc phải có accessToken để authen cho request </param>
+            <param name="successCallback">Là callBack khi request thành công </param>
+            <param name="errorCallback">Làm gì đó khi request bị lỗi</param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SendRequestAsync(GSM.Models.RequestInfo,System.Action,System.Boolean)">
+            <summary>
+            Send request với background thread
+            </summary>
+            <param name="requestInfo"></param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.TryParseServerTime(System.Int64,System.DateTime@)">
+            <summary>
+            Parse timestamp an toàn tuyệt đối, chống trường hợp server trả về 0, unix ms hoặc unix sec
+            </summary>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetGsmSDKVersion">
+            <summary>
+            Lấy thông tin version hiện tại của SDK
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetFunctionGetAdjustId(System.Func{System.String})">
+            <summary>
+            Dùng để thiết lập function lấy AdjustId;
+            </summary>
+            <param name="GetAdjustIdFunc"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.GetAdjustId">
+            <summary>
+            Trả về giá trị getAdjustId
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetAdjustInfo(GSM.Models.AdjustInfo,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thiết lập thông tin Adjust
+            </summary>
+            <param name="adjustInfo"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetIronSourceInfo(GSM.Models.Mediations.IronSourceInfo,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thiết lập thông tin của Ironsource
+            </summary>
+            <param name="ironsourceInfo"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetMAXInfo(GSM.Models.Mediations.MAXInfo,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thiết lập thông tin của MAX
+            </summary>
+            <param name="maxInfo"></param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetAdmobInfo(GSM.Models.Mediations.AdmobInfo,System.String,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thiết lập thông tin của Admob
+            </summary>
+            <param name="admobInfo"></param>
+            <param name="versionSdk">Version Của Admob SDK</param>
+        </member>
+        <member name="M:GSM.Core.GSMMonoBehaviour.SetFacebookInfo(GSM.Models.FacebookInfo,System.String,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thiết lập thông tin Facebook
+            </summary>
+            <param name="facebookInfo"></param>
+            <param name="versionSdk">Version Của Facebook SDK</param>
+        </member>
+        <member name="T:GSM.Core.LanguageCode">
+            <summary>
+            Mã ngôn ngữ của các quốc gia
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.en">
+            <summary>
+            Anh
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.vi">
+            <summary>
+            Việt Nam
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.zh">
+            <summary>
+            Trung Quốc(Giản thể) 
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.ko">
+            <summary>
+            Hàn Quốc
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.fr">
+            <summary>
+            Pháp
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.hi">
+            <summary>
+            Hindi
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.it">
+            <summary>
+            Ý
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.pt">
+            <summary>
+            Bồ Đào Nha
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.ru">
+            <summary>
+            Nga
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.es">
+            <summary>
+            Tây Ban Nha
+            </summary>
+        </member>
+        <member name="F:GSM.Core.LanguageCode.th">
+            <summary>
+            Thái Lan
+            </summary>
+        </member>
+        <member name="M:GSM.Core.SceneDurationWatcher.GetInstance">
+            <summary>
+            Khởi tạo
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.SingleDurationWatcher.GetInstance">
+            <summary>
+            Khởi tạo
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.SingleDurationWatcher.StartWatch(System.String)">
+            <summary>
+            Bắt đầu 
+            </summary>
+            <param name="key"></param>
+        </member>
+        <member name="M:GSM.Core.SingleDurationWatcher.StopWatch(System.String)">
+            <summary>
+            Kết thúc và lấy ra số giây
+            </summary>
+            <param name="key"></param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Core.SingleDurationWatcher.GetCurrentDuration(System.String)">
+            <summary>
+            Lấy ra giá trị duration hiện tại
+            </summary>
+            <param name="key"></param>
+            <returns></returns>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress">
+            <summary>
+            Class để xử lý các sự kiện được khởi tạo khi đạt 1 mốc tiến trình nào đó trong game
+            </summary>
+        </member>
+        <member name="M:GSM.Events.GSMEventProgress.UpdateScore(System.String,System.Int32)">
+            <summary>
+            Cập nhật số điểm hiện tại của người chơi lên server
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="score"> Số điểm hiện tại của người chơi </param>
+        </member>
+        <member name="M:GSM.Events.GSMEventProgress.GetEventData(System.String,System.Action{GSM.Events.GSMEventProgress.EventData},System.Action{System.Int64,System.String})">
+            <summary>
+            Gửi triggerPoint lên server để xem có sự kiện nào cần được bắt đầu ngay bây giờ không. Trả về Null nếu không có sự kiện được bắt đầu ở triggerPoint này
+            </summary>
+            <param name="triggerPoint"> Pre-defined string to represent a point in game life </param>
+            <param name="onEventExist"> Làm gì với data trả về từ API. Data sẽ là null nếu không có sự kiện được bắt đầu ở triggerPoint này </param>
+        </member>
+        <member name="M:GSM.Events.GSMEventProgress.GetFinishEvents(System.Action{GSM.Events.GSMEventProgress.EventFinishedData[]},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy về tất cả thông tin của các sự kiện đã kết thúc, chưa hết thời gian nhận thưởng và chưa nhận thưởng
+            </summary>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMEventProgress.UpdateScoreAndGetLeaderBoard(System.String,System.Int32,System.Action{GSM.Events.GSMEventProgress.UserData[]},System.Action{System.Int64,System.String})">
+            <summary>
+            Cập nhật số điểm hiện tại của người chơi và lấy về toàn bộ các user trong bảng chơi.
+            <para> Leaderboard được trả về dưới dạng 1 mảng các string, là các thông tin của từng user. 
+            Format "username|avatar|score". Ví dụ: "Promax|default|32300"  </para>
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="score"> Số điểm hiện tại của người chơi </param>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMEventProgress.ClaimReward(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Báo lên server rằng user đã nhận thưởng để hoàn toàn kết thúc sự kiện này
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="onSuccess"> Làm gì nếu nhận phần thưởng thành công </param>
+            <param name="errorCallback"> Làm gì nếu nhận phần thưởng thất bại, do đã nhận hoặc lỗi </param>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress.EventData">
+            <summary>
+            Config của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.id">
+            <summary>
+            id của sự kiện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.scoreType">
+            <summary>
+            Thông tin của hành động để cộng tiến trình event, mỗi game tự định nghĩa và format
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.triggerPoint">
+            <summary>
+            Một thời điểm nào đó trong game được dùng để kích hoạt các sự kiện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.eventType">
+            <summary>
+            Cách tính điểm trong event. 1 là điểm cộng dồn. 2 là lấy điểm cao nhất
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.endTime">
+            <summary>
+            Thời gian sự kiện ngừng chấp nhận cập nhật điểm ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.endClaimTime">
+            <summary>
+            Thời gian sự kiện ngừng cho phép nhận thưởng ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.milestones">
+            <summary>
+            Các mốc quà tiến trình.
+            <para> Mẫu tham khảo: score,rewardId,quantity|score,rewardId,quantity|score,rewardId,quantity </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventData.rewards">
+            <summary>
+            Quà tiến trình theo từng dải top
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress.RewardTopData">
+            <summary>
+            Thông tin về phần quà nhận được đối với từng dải top người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.RewardTopData.fromTop">
+            <summary>
+            Chặn trên (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.RewardTopData.toTop">
+            <summary>
+            Chặn dưới (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.RewardTopData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity|id:quantity|id:quantity" </para>
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress.EventScoreUpdateData">
+            <summary>
+            Nội dung cập nhật điểm event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventScoreUpdateData.eventId">
+            <summary>
+            Id của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventScoreUpdateData.score">
+            <summary>
+            Số điểm hiện tại của người chơi
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress.EventFinishedData">
+            <summary>
+            Thông tin về các sự kiện đã kết thúc, chưa hết thời gian nhận thưởng và chưa nhận thưởng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventFinishedData.id">
+            <summary>
+            Id của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventFinishedData.top">
+            <summary>
+            Thứ tự của người chơi trên bảng xếp hạng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventFinishedData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity,id:quantity,id:quantity" </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventFinishedData.milestones">
+            <summary>
+            Các mốc quà tiến trình.
+            <para> Mẫu tham khảo: score,rewardId,quantity|score,rewardId,quantity|score,rewardId,quantity </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.EventFinishedData.topPlayerDatas">
+            <summary>
+            Các user top đầu sự kiện.
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventProgress.UserData">
+            <summary>
+            Dữ liệu người chơi trong bảng xếp hạng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.UserData.userId">
+            <summary>
+            ID của người chơi, mang tính độc nhất trong toàn bộ hệ thống
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.UserData.userName">
+            <summary>
+            Tên người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.UserData.avatar">
+            <summary>
+            Hình đại diện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.UserData.score">
+            <summary>
+            Số điểm hiện tại của người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventProgress.UserData.isSelf">
+            <summary>
+            Đây có phải dữ liệu của người chơi chủ thiết bị này không
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline">
+            <summary>
+            Class để xử lý các sự kiện được khởi tạo dựa trên thời điểm thực tế
+            </summary>
+        </member>
+        <member name="M:GSM.Events.GSMEventTimeline.UpdateScore(System.String,System.Int32)">
+            <summary>
+            Cập nhật số điểm hiện tại của người chơi lên server
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="score"> Số điểm hiện tại của người chơi </param>
+        </member>
+        <member name="M:GSM.Events.GSMEventTimeline.GetActiveEventsData(System.Double,System.Action{GSM.Events.GSMEventTimeline.EventData[]},System.Action{System.Int64,System.String})">
+            <summary>
+            Gửi ratingPoint lên server để xem có sự kiện nào cần được bắt đầu ngay bây giờ không. Trả về Null nếu không có sự kiện được bắt đầu ở ratingPoint này
+            </summary>
+            <param name="ratingPoint"> Pre-defined string to represent a point in game life </param>
+            <param name="onComplete"> Làm gì với data trả về từ API. Data sẽ là null nếu không có sự kiện được bắt đầu ở ratingPoint này </param>
+            <param name="errorCallback"> Xử lý khi có lỗi xảy ra </param>
+        </member>
+        <member name="M:GSM.Events.GSMEventTimeline.GetFinishEvents(System.Action{GSM.Events.GSMEventTimeline.EventFinishedData[]},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy về tất cả thông tin của các sự kiện đã kết thúc, chưa hết thời gian nhận thưởng và chưa nhận thưởng
+            </summary>
+            <param name="onComplete"></param>
+            <param name="errorCallback">Xử lý khi có lỗi xảy ra</param>
+        </member>
+        <member name="M:GSM.Events.GSMEventTimeline.UpdateScoreAndGetLeaderBoard(System.String,System.Int32,System.Action{GSM.Events.GSMEventTimeline.UserData[]},System.Action{System.Int64,System.String})">
+            <summary>
+            Cập nhật số điểm hiện tại của người chơi và lấy về toàn bộ các user trong bảng chơi.
+            <para> Leaderboard được trả về dưới dạng 1 mảng các string, là các thông tin của từng user. 
+            Format "username|avatar|score". Ví dụ: "Promax|default|32300"  </para>
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="score"> Số điểm hiện tại của người chơi </param>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+        </member>
+        <member name="M:GSM.Events.GSMEventTimeline.ClaimReward(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Báo lên server rằng user đã nhận thưởng để hoàn toàn kết thúc sự kiện này
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="onSuccess"> Làm gì nếu nhận phần thưởng thành công </param>
+            <param name="errorCallback"> Làm gì nếu nhận phần thưởng thất bại, do đã nhận hoặc lỗi </param>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline.EventData">
+            <summary>
+            Config của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.id">
+            <summary>
+            id của sự kiện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.scoreType">
+            <summary>
+            Thông tin của hành động để cộng tiến trình event, mỗi game tự định nghĩa và format
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.eventType">
+            <summary>
+            Cách tính điểm trong event. 1 là điểm cộng dồn. 2 là lấy điểm cao nhất
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.endTime">
+            <summary>
+            Thời gian sự kiện ngừng chấp nhận cập nhật điểm ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.endClaimTime">
+            <summary>
+            Thời gian sự kiện ngừng cho phép nhận thưởng ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.milestones">
+            <summary>
+            Các mốc quà tiến trình.
+            <para> Mẫu tham khảo: score,rewardId,quantity|score,rewardId,quantity|score,rewardId,quantity </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventData.rewards">
+            <summary>
+            Quà tiến trình theo từng dải top
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline.RewardTopData">
+            <summary>
+            Thông tin về phần quà nhận được đối với từng dải top người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.RewardTopData.fromTop">
+            <summary>
+            Chặn trên (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.RewardTopData.toTop">
+            <summary>
+            Chặn dưới (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.RewardTopData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity|id:quantity|id:quantity" </para>
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline.EventScoreUpdateData">
+            <summary>
+            Nội dung cập nhật điểm event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventScoreUpdateData.eventId">
+            <summary>
+            Id của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventScoreUpdateData.score">
+            <summary>
+            Số điểm hiện tại của người chơi
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline.EventFinishedData">
+            <summary>
+            Thông tin về các sự kiện đã kết thúc, chưa hết thời gian nhận thưởng và chưa nhận thưởng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventFinishedData.id">
+            <summary>
+            Id của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventFinishedData.top">
+            <summary>
+            Thứ tự của người chơi trên bảng xếp hạng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventFinishedData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity,id:quantity,id:quantity" </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventFinishedData.milestones">
+            <summary>
+            Các mốc quà tiến trình.
+            <para> Mẫu tham khảo: score,rewardId,quantity|score,rewardId,quantity|score,rewardId,quantity </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.EventFinishedData.topPlayerDatas">
+            <summary>
+            Các user top đầu sự kiện.
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMEventTimeline.UserData">
+            <summary>
+            Dữ liệu người chơi trong bảng xếp hạng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.UserData.userId">
+            <summary>
+            ID của người chơi, mang tính độc nhất trong toàn bộ hệ thống
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.UserData.userName">
+            <summary>
+            Tên người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.UserData.avatar">
+            <summary>
+            Hình đại diện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.UserData.score">
+            <summary>
+            Số điểm hiện tại của người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMEventTimeline.UserData.isSelf">
+            <summary>
+            Đây có phải dữ liệu của người chơi chủ thiết bị này không
+            </summary>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboadSeason.GetLeaderBoard(System.String,System.Action{GSM.Models.LeaderboardInfo},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy leaderboard của Global
+            </summary>
+            <param name="eventId"></param>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboadSeason.GetLeaderBoardInCountry(System.String,System.Action{GSM.Models.LeaderboardInfo},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy leaderboard của Country
+            </summary>
+            <param name="eventId"></param>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboadSeason.UpdateScore(System.String,System.Int64,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Cập nhật điểm của user
+            </summary>
+            <param name="eventId"></param>
+            <param name="score"></param>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboadSeason.ClaimReward(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Báo lên server rằng user đã nhận thưởng để hoàn toàn kết thúc sự kiện này
+            </summary>
+            <param name="eventId"> Id của sự kiện </param>
+            <param name="onSuccess"> Làm gì nếu nhận phần thưởng thành công </param>
+            <param name="errorCallback"> Làm gì nếu nhận phần thưởng thất bại, do đã nhận hoặc lỗi </param>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.id">
+            <summary>
+            id của sự kiện
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.scoreType">
+            <summary>
+            Thông tin của hành động để cộng tiến trình event, mỗi game tự định nghĩa và format
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.eventType">
+            <summary>
+            Cách tính điểm trong event. 1 là điểm cộng dồn. 2 là lấy điểm cao nhất
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.endTime">
+            <summary>
+            Thời gian sự kiện ngừng chấp nhận cập nhật điểm ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.endClaimTime">
+            <summary>
+            Thời gian sự kiện ngừng cho phép nhận thưởng ở dạng ticks theo múi giờ UTC
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventData.rewards">
+            <summary>
+            Quà tiến trình theo từng dải top
+            </summary>
+        </member>
+        <member name="T:GSM.Events.GSMLeaderboadSeason.RewardTopData">
+            <summary>
+            Thông tin về phần quà nhận được đối với từng dải top người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.RewardTopData.fromTop">
+            <summary>
+            Chặn trên (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.RewardTopData.toTop">
+            <summary>
+            Chặn dưới (bao gồm) của dải top nhận phần thưởng này
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.RewardTopData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity|id:quantity|id:quantity" </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventFinishedData.id">
+            <summary>
+            Id của event
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventFinishedData.rank">
+            <summary>
+            Thứ tự của người chơi trên bảng xếp hạng
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventFinishedData.reward">
+            <summary>
+            Phần thưởng nhận được
+            <para> Mẫu tham khảo:: "id:quantity,id:quantity,id:quantity" </para>
+            </summary>
+        </member>
+        <member name="F:GSM.Events.GSMLeaderboadSeason.EventFinishedData.topPlayerDatas">
+            <summary>
+            Các user top đầu sự kiện.
+            </summary>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboard.GetLeaderBoardGlobal(System.Action{GSM.Models.LeaderboardInfo},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy leaderboard của Global
+            </summary>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboard.GetLeaderBoardInCountry(System.Action{GSM.Models.LeaderboardInfo},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy leaderboard theo quốc gia.
+            </summary>
+            <param name="onComplete"> Làm gì với data trả về từ API </param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Events.GSMLeaderboard.UpdateScore(System.Int64,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Cập nhật điểm của user
+            </summary>
+            <param name="score"></param>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Extension.JsonHelper.ArrayFromJson``1(System.String)">
+            <summary>
+            Get an array of objects when the response is an array "[]" instead of a valid JSON "{}"
+            </summary>
+            <returns>An array of objects.</returns>
+            <param name="json">An array returned from the server.</param>
+            <typeparam name="T">The element type of the array.</typeparam>
+        </member>
+        <member name="T:GSM.Mails.GSMMailBox">
+            <summary>
+            Nhận các mail từ hệ thống, và xử lý
+            </summary>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.GetMailCount(System.Action{System.Int64},System.Action{System.Int64,System.String})">
+            <summary>
+            Trả về số lượng các mail chưa đọc
+            </summary>
+            <param name="onComplete"></param>
+            <param name="errorCallback">Action khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.GetMailNumber(System.Action{GSM.Mails.GSMMailBox.MailNumnberInfo},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy thông tin số lượng mail chưa đọc theo từng loại
+            </summary>
+            <param name="onComplete"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.GetMails(System.Action{GSM.Models.MailBoxItem[]},System.String,System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy danh sách mail chưa đọc hoặc chưa sử dụng
+            </summary>
+            <param name="onComplete">Action thực thi kết quả</param>
+            <param name="lang">Mã ngôn ngữ</param>
+            <param name="errorCallback">Action khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.ReadMail(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Đánh dấu mail đã đọc
+            </summary>
+            <param name="mailId">Id của mail</param>
+            <param name="onSuccess">Call back khi success</param>
+            <param name="errorCallback">Call back khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.UseMail(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Đánh dấu mail đã sử dụng, dùng cho loại mail có reward và openlink
+            </summary>
+            <param name="mailId">Id của mail</param>
+            <param name="onSuccess">Call back khi success</param>
+            <param name="errorCallback">Call back khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.SubmitInput(System.String,System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Gửi thông tin giá trị ô nhập lên để server xử lý
+            </summary>
+            <param name="mailId"></param>
+            <param name="inputValue">Giá trị của ô nhập</param>
+            <param name="onSuccess"></param>
+            <param name="errorCallback"></param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.ActivatedTriggerPoint(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Kích hoạt một mail tự động
+            </summary>
+            <param name="triggerPoint">Điểm kích hoạt mail</param>
+            <param name="onSuccess">Call back khi success</param>
+            <param name="errorCallback">Call back khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Mails.GSMMailBox.DeleteMails(System.String[],System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Xóa mail
+            </summary>
+            <param name="mailIds"></param>
+            <param name="onSuccess">Call back khi success</param>
+            <param name="errorCallback">Call back khi có lỗi</param>
+        </member>
+        <member name="F:GSM.Models.ActionAdsData.campId">
+            <summary>
+            Id của campaign
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ActionAdsData.act">
+            <summary>
+            Action: 1-show , 2-click 3-install
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ActionAdsData.type">
+            <summary>
+            Loại quảng cáo:
+            1- Icon 2- Banner, 3-Square 4-Banner Full Portrait 5- Banner Full Landscape 6-Video Portrait 7- Video Landscape
+            </summary>
+        </member>
+        <member name="M:GSM.Models.EventItem.AdjustUtcTimeMonotonic(System.DateTime,System.Double)">
+            <summary>
+            Điều chỉnh lại utcTime chuẩn xác từng mili-giây bằng Monotonic clock khi Login thành công trong cùng session
+            </summary>
+        </member>
+        <member name="M:GSM.Models.EventItem.AdjustUtcTimeFallback(System.Int64,System.Int64)">
+            <summary>
+            Dự phòng bù trừ thời gian cho các event offline từ session cũ
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.countryCode">
+            <summary>
+            Mã quốc gia
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.country">
+            <summary>
+            Tên quốc gia
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.userId">
+            <summary>
+            ID của người chơi, mang tính độc nhất trong toàn bộ hệ thống
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.userName">
+            <summary>
+            Tên người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.avatar">
+            <summary>
+            Hình đại diện
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.score">
+            <summary>
+            Số điểm hiện tại của người chơi
+            </summary>
+        </member>
+        <member name="F:GSM.Models.LeaderboardItem.isSelf">
+            <summary>
+            Đây có phải dữ liệu của người chơi chủ thiết bị này không
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.id">
+            <summary>
+            Id của email
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.title">
+            <summary>
+            Tiêu đề mail
+            </summary>        
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.body">
+            <summary>
+            Nội dung mail
+            </summary>        
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.type">
+            <summary>
+            Loại mail: 1 - Normal, 2 - Reward, 3 - OpenLink
+            </summary>        
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.reward">
+            <summary>
+            Thông tin reward nếu có
+            </summary>       
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.rewardType">
+            <summary>
+            Cho biết reward là loại gì ví dụ: mail_invite_a, mail_invite_b...
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.link">
+            <summary>
+            Thông tin link nếu có
+            </summary>      
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.createdAt">
+            <summary>
+            Số Ticks của thời gian tạo mail
+            </summary>      
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.expiredAt">
+            <summary>
+            Số Ticks của thời gian hết hạn mail
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.read">
+            <summary>
+            Xác định xem mail đã đọc hay chưa
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.used">
+            <summary>
+            Xác định xem mail đã được sử dụng hay chưa
+            </summary>
+        </member>
+        <member name="F:GSM.Models.MailBoxItem.metaData">
+            <summary>
+            Là dữ liệu có thể là json hoặc string để Dev tùy biến logic
+            </summary>
+        </member>
+        <member name="M:GSM.Models.MailBoxItem.GetCreatedAtTime">
+            <summary>
+            Lấy ra ngày tạo mail theo kiểu DateTime
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Models.MailBoxItem.GetExpiredAtTime">
+            <summary>
+            Lấy ra ngày hết hạn mail theo kiểu DateTime
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="T:GSM.Models.PropertyPreset">
+            <summary>
+            Một số Property được định nghĩa sẵn
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ReferrerData.appId">
+            <summary>
+            Id của ứng dụng
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ReferrerData.deviceId">
+            <summary>
+            DeviceId của Thiết bị
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ReferrerData.os">
+            <summary>
+            Nền tảng của thiết bị
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ReferrerData.version">
+            <summary>
+            Version của game
+            </summary>
+        </member>
+        <member name="F:GSM.Models.ReferrerData.referrer">
+            <summary>
+            Là giá trị referer lấy được khi cài app qua store ví dụ: user|invite|ABC123
+            </summary>
+        </member>
+        <member name="F:GSM.Models.UserProperties.id">
+            <summary>
+            Id của user
+            </summary>
+        </member>
+        <member name="F:GSM.Models.UserProperties.name">
+            <summary>
+            Tên của user
+            </summary>
+        </member>
+        <member name="F:GSM.Models.UserProperties.avatar">
+            <summary>
+            avatar của user, mặc định là: default
+            </summary>
+        </member>
+        <member name="F:GSM.Models.UserProperties.lang">
+            <summary>
+            Mã ngôn ngữ hiện tại mà user sử dụng
+            </summary>
+        </member>
+        <member name="F:GSM.Models.UserProperties.userType">
+            <summary>
+            Dùng để phân loại user
+            </summary>
+        </member>
+        <member name="M:GSM.Sendy.GSMSendy.Subscribe(System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String},System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Dùng để đăng ký 1 email, và nhận gift code
+            </summary>
+            <param name="email">Là email để đăng ký</param>
+            <param name="name">Là tên của user</param>
+            <param name="customFields">là các trường kèm theo nếu có</param>
+            <param name="onSuccess">Là Action khi success</param>
+            <param name="onFail">Là Action khi fail</param>
+        </member>
+        <member name="M:GSM.Sendy.GSMSendy.UnSubscribe(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Dùng để hủy đăng ký mail
+            </summary>
+            <param name="email">Mail dùng để hủy đăng ký</param>
+            <param name="onSuccess">Action khi thành công</param>
+            <param name="onFail">Action khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Sendy.GSMSendy.Delete(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Dùng để xóa thông tin mail ra khỏi danh sách đã lưu trữ
+            </summary>
+            <param name="email">Email muốn xóa</param>
+            <param name="onSuccess">Action khi thành công</param>
+            <param name="onFail">Action khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Sendy.GSMSendy.CheckSubscribeStatus(System.String,System.Action{GSM.Sendy.SendySubscribedStatus},System.Action{System.Int64,System.String})">
+            <summary>
+            Dùng để kiểm tra trạng thái email đã đăng ký
+            </summary>
+            <param name="email">Email đã đăng ký</param>
+            <param name="onComplete">Action khi hoàn thành</param>
+            <param name="onFail">Action khi có lỗi</param>
+        </member>
+        <member name="M:GSM.Users.GSMStorage.SetData(System.String)">
+            <summary>
+            Lưu data của user
+            </summary>
+            <param name="parameters">Là một dictionary chứa các thuộc tính và giá trị</param>
+        </member>
+        <member name="M:GSM.Users.GSMStorage.SetData(System.Byte[])">
+            <summary>
+            Lưu data của user
+            </summary>
+            <param name="parameters">Là một dictionary chứa các thuộc tính và giá trị</param>
+        </member>
+        <member name="M:GSM.Users.GSMStorage.GetData(System.Collections.Generic.List{System.String},System.Action{System.String},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy dữ liệu của user
+            </summary>
+            <param name="keys">Danh sách các key cần lấy</param>
+            <param name="onSuccess"></param>
+            <param name="errorCallBack"></param>
+        </member>
+        <member name="M:GSM.Users.GSMStorage.GetDataAll(System.Action{System.String},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy toàn bộ data của user
+            </summary>
+            <param name="onSuccess"></param>
+            <param name="errorCallBack"></param>
+        </member>
+        <member name="M:GSM.Users.GSMStorage.ClearData(System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Xóa toàn bộ data của user
+            </summary>
+            <param name="onSuccess"></param>
+            <param name="errorCallBack"></param>
+        </member>
+        <member name="T:GSM.Users.GSMUser">
+            <summary>
+            Class để thực hiện các hành động liên quan tới user
+            </summary>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SetUserProperties(System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thay đổi thuộc tính của user.
+            </summary>
+            <param name="parameters">Là một dictionary chứa các thuộc tính và giá trị</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SetCustomData(System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Thay đổi thuộc tính của user.
+            </summary>
+            <param name="parameters">Là một dictionary chứa các thuộc tính và giá trị</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SetCustomData(System.String)">
+            <summary>
+            Lưu data của user
+            </summary>
+            <param name="jsonData">Là một json data của user</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SetFcmToken(System.String,System.Action,System.Action{System.Int64,System.String})">
+            <summary>
+            Set FcmToken
+            </summary>
+            <param name="parameters">Là một dictionary chứa các thuộc tính và giá trị</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SetUserProperties(GSM.Models.Property[])">
+            <summary>
+            <para> Thay đổi 1 số thuộc tính được định nghĩa sẵn của user. </para> 
+            Property được coi là 1 dạng thông tin cá nhân của user, chỉ giá trị cuối cùng được gửi lên sẽ được lưu lại. Có thể gửi nhiều property trong 1 lần ở dạng mảng các Parameter
+            </summary>
+            <param name="properties"> Một mảng các cặp tên thuộc tính và giá trị của thuộc tính </param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetProperties(GSM.Models.PropertyPreset[],System.Action{System.String},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy các properties của user
+            </summary>
+            <param name="fields">Là danh sách các field muốn lấy, nếu là null thì sẽ kết quả trả về tất cả các field</param>
+            <param name="onSuccess">Là callback để xử lý kết quả trả về</param>
+            <param name="onFail">Là callback để xử lý khi có lỗi xảy ra</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetCustomData(System.Collections.Generic.List{System.String},System.Action{System.String},System.Action{System.Int64,System.String})">
+            <summary>
+            Lấy dữ liệu từ custom data
+            </summary>
+            <param name="keys">Danh sách các key cần lấy</param>
+            <param name="onSuccess"></param>
+            <param name="errorCallBack"></param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetInviteCode(System.Action{System.String})">
+            <summary>
+            Lấy mã chia sẻ của user
+            </summary>
+            <param name="onComplete"></param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetInviteCount(System.Action{System.Int32})">
+            <summary>
+            Lấy số lượng user đã invite được
+            </summary>
+            <param name="onComplete">Action khi hoàn thành lấy kết quả</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetInviteReferrerCode(System.String)">
+            <summary>
+            Lấy Mã referer để gắn vào dynamic link
+            </summary>
+            <param name="inviteCode">Mã chia sẻ của user</param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetInviteReferrerCode(System.Action{System.String})">
+            <summary>
+            Lấy Mã referer để gắn vào dynamic link
+            </summary>
+            <param name="onComplete"></param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetInviteLink(System.Action{System.String})">
+            <summary>
+            Lấy link invite để đi chia sẻ cho bạn bè cài đặt game qua link
+            </summary>
+            <param name="onComplete"></param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.GetReferrer(System.String)">
+            <summary>
+            Lấy giá trị referrer từ dynamiclink của firebase sau khi nhận được từ cài đặt app
+            </summary>
+            <param name="firebaseReceiveDynamicLink">Là link nhận được khi cài đặt hoặc mở app từ dynamic link</param>
+            <returns></returns>
+        </member>
+        <member name="M:GSM.Users.GSMUser.LogInstallReferrer(System.String)">
+            <summary>
+            Dùng để gửi giá trị referer từ link cài đặt
+            </summary>
+            <param name="referrer"></param>
+        </member>
+        <member name="M:GSM.Users.GSMUser.SendDeepLink(System.String)">
+            <summary>
+            Gửi DeepLink nhận được lên server khi cài đặt hoặc mở app 
+            </summary>
+            <param name="deepLink"></param>
+        </member>
+        <member name="P:GSM.Utilities.Constants.LogBatchSize">
+            <summary>
+            Number of logs to be batched into one request
+            </summary>
+        </member>
+        <member name="P:GSM.Utilities.Constants.DelayTimeSendScore">
+            <summary>
+            Thời gian trễ để cho phép send score. Phục vụ cho tính năng Event
+            </summary>
+        </member>
+        <member name="T:GSM.Utilities.GSMTime">
+            <summary>
+            Class để lấy các thông tin về thời gian
+            </summary>
+        </member>
+        <member name="M:GSM.Utilities.GSMTime.GetUTCTime(System.Action{System.DateTime},System.Action{System.String})">
+            <summary>
+            Lấy thời gian UTC hiện tại
+            </summary>
+            <param name="onSuccess"></param>
+            <param name="onFail"></param>
+        </member>
+        <member name="T:GSM.Validator.Inapp">
+            <summary>
+            Class để xác thực giao dịch mua của người chơi
+            </summary>
+        </member>
+        <member name="M:GSM.Validator.Inapp.Check(GSM.Validator.Inapp.InappData,System.Action,System.Action)">
+            <summary>
+            Xác thực xem gói mua có hợp lệ không
+            </summary>
+            <param name="inappData"> Các thông tin về gói mua, gồm id, purchase token, tên gói, mốc tiến trình mua gói, adid, loại user IAP </param>
+            <param name="onSuccess"> Hàm được thực hiện khi gói mua hợp lệ </param>
+            <param name="onFail"> Hàm được thực hiện khi gói mua không hợp lệ </param>
+        </member>
+        <member name="T:GSM.Validator.Inapp.InappData">
+            <summary>
+            Thông tin về gói mua để gửi lên server
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.targetLevel">
+            <summary>
+            Là Level mục tiêu mà user muốn vượt qua
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.group">
+            <summary>
+            Tên nhóm, phục vụ cho A/B test, hoặc các level có state khác nhau..  Ví dụ tệp userA, userB, state0, state1...
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.subGroup">
+            <summary>
+            Tên nhóm, như group nhưng ở quy mô nhỏ hơn
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.packageName">
+            <summary>
+            Bundle ID của game trên chợ
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.productId">
+            <summary>
+            ID của gói mua
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.productName">
+            <summary>
+            Tên gói mua
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.purchaseToken">
+            <summary>
+            Token được cửa hàng trả về sau khi thực hiện xong giao dịch
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.keyhash">
+            <summary>
+            Mã định danh của game, được lấy tự động, không cần truyền
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.adid">
+            <summary>
+            adid để xác thực Adjust
+            </summary>
+        </member>
+        <member name="F:GSM.Validator.Inapp.InappData.userType">
+            <summary>
+            Loại người chơi
+            </summary>
+        </member>
+        <member name="T:GSM.Validator.Subcription">
+            <summary>
+            Class để xác thực giao dịch mua của người chơi
+            </summary>
+        </member>
+        <member name="M:GSM.Validator.Subcription.Check(GSM.Validator.Subcription.SubcriptionData,System.Action,System.Action)">
+            <summary>
+            Xác thực xem gói subcription có hợp lệ không
+            </summary>
+            <param name="data"> Các thông tin về gói subcription, gồm id, purchase token, tên gói, mốc tiến trình mua gói, adid, loại user </param>
+            <param name="onSuccess"> Hàm được thực hiện khi gói subcription hợp lệ </param>
+            <param name="onFail"> Hàm được thực hiện khi gói subcription không hợp lệ </param>
+        </member>
+        <member name="T:GSM.Validator.Subcription.SubcriptionData">
+            <summary>
+            Thông tin về gói subcription để gửi lên server
+            </summary>
+        </member>
+        <member name="T:GSM.Validator.ValidatorGiftCode">
+            <summary>
+            Class để xác thực gift code với server
+            </summary>
+        </member>
+        <member name="M:GSM.Validator.ValidatorGiftCode.RedeemGiftCode(System.String,System.Action{System.String},System.Action{System.String})">
+            <summary>
+            Gửi lên gift code và xác thực xem người chơi có thể sử dụng không
+            </summary>
+            <param name="giftCode"> Mã phần thưởng </param>
+            <param name="successCallback"> Hàm được gọi khi gift code có thể được trả thường, param là json string của phần thưởng trả về </param>
+            <param name="errorCallback"> Hàm được gọi khi gift code không thể được trả thưởng, có param là thông tin về lý do hoặc lỗi </param>
+        </member>
+        <member name="P:MessagePack.UnionAttribute.Key">
+            <summary>
+            Gets the distinguishing value that identifies a particular subtype.
+            </summary>
+        </member>
+        <member name="P:MessagePack.UnionAttribute.SubType">
+            <summary>
+            Gets the derived or implementing type.
+            </summary>
+        </member>
+        <member name="M:MessagePack.UnionAttribute.#ctor(System.Int32,System.Type)">
+            <summary>
+            Initializes a new instance of the <see cref="T:MessagePack.UnionAttribute"/> class.
+            </summary>
+            <param name="key">The distinguishing value that identifies a particular subtype.</param>
+            <param name="subType">The derived or implementing type.</param>
+        </member>
+        <member name="M:MessagePack.UnionAttribute.#ctor(System.Int32,System.String)">
+            <summary>
+            Initializes a new instance of the <see cref="T:MessagePack.UnionAttribute"/> class.
+            </summary>
+            <param name="key">The distinguishing value that identifies a particular subtype.</param>
+            <param name="subType">The full name (should be assembly qualified) of the derived or implementing type.</param>
+        </member>
+    </members>
+</doc>

@@ -1,0 +1,69 @@
+<h2>Báo cáo nhịp sức mạnh — đặt ở đâu trong window?</h2>
+<p class="subtitle">Số liệu minh hoạ theo kiểu Level_35 (P1 Boss 2.222 → P2), không phải kết quả thật. Bấm chọn A hoặc B rồi trả lời trong chat.</p>
+
+<style>
+  .t { width:100%; border-collapse:collapse; font-size:12px; font-family:Consolas,monospace; }
+  .t th, .t td { border-bottom:1px solid rgba(128,128,128,.25); padding:3px 6px; text-align:left; white-space:nowrap; }
+  .t th { opacity:.7; font-weight:600; }
+  .ok { color:#3a9d5d; } .warn { color:#d08a1a; } .bad { color:#d04848; } .mute { opacity:.6; }
+  .detail { font-size:11.5px; padding:4px 6px 8px 28px; opacity:.9; white-space:normal; }
+  .ph { font-weight:700; padding-top:8px; }
+  .route { font-size:12px; margin:6px 0 2px; font-weight:600; }
+  .chain { font-family:Consolas,monospace; font-size:12px; line-height:1.9; }
+  .pill { display:inline-block; padding:1px 6px; border-radius:8px; border:1px solid rgba(128,128,128,.4); margin:0 2px; }
+  .arrow { opacity:.5; }
+</style>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Gộp vào bảng Node — Current / Suggested</h3>
+      <p>Thêm cột Power lúc tới + trạng thái; bấm ▸ để mở lý do / mốc / cảnh báo của node.</p>
+      <div class="mockup">
+        <div class="mockup-header">Node — Current / Suggested</div>
+        <div class="mockup-body">
+          <table class="t">
+            <tr><th>Lock</th><th>Phase / Node / Loại</th><th>Current</th><th>Suggested</th><th>Power lúc tới (min · TV · max)</th><th>Tỉ lệ</th><th>Trạng thái</th></tr>
+            <tr><td>☑</td><td>P1 / Node_12 / Boss</td><td>2,222</td><td>2,222</td><td>2,400 · 2,900 · 3,600</td><td>77%</td><td class="ok">Mốc cuối P1</td></tr>
+            <tr><td>☐</td><td>▾ P2 / Node_2 / Enemy</td><td>50</td><td><b>2,800</b></td><td>4,700 · 5,100 · 6,300</td><td>55%</td><td class="warn">↑ Tăng</td></tr>
+            <tr><td colspan="7" class="detail">Mở đầu nhánh → phải &gt; mốc P1 2,222 và &lt; Power lúc tới. Hiện 50 = 1% Power lúc tới → <span class="bad">tụt nhịp</span>. Đề xuất 2,800 (sàn mốc +, theo tỉ lệ Normal).<br>Kịch bản: baseline 5,100 · relic 4,900–7,800 · RV Node_9 6,900.</td></tr>
+            <tr><td>☐</td><td>▸ P2 / Node_3 / Enemy</td><td>100</td><td><b>3,100</b></td><td>4,700 · 5,200 · 6,300</td><td>60%</td><td class="warn">↑ Tăng</td></tr>
+            <tr><td>☐</td><td>▸ P2 / Node_7 / Enemy</td><td>8,000</td><td><b>7,200</b></td><td>6,100 · 8,600 · 11,000</td><td>84%</td><td class="warn">↓ Giảm — vượt trần</td></tr>
+            <tr><td>☐</td><td>▸ P2 / Node_10 / Enemy</td><td>900</td><td>900</td><td class="mute">— chưa lượt nào tới —</td><td></td><td class="mute">Chưa kiểm chứng</td></tr>
+            <tr><td>☐</td><td>▸ P2 / Node_12 / Boss (đích)</td><td>6,500</td><td><b>9,800</b></td><td>9,300 · 10,900 · 13,500</td><td>90%</td><td class="warn">↑ Tường relic (a)</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Mục riêng "Nhịp sức mạnh" — theo phase → theo hướng</h3>
+      <p>Bảng Node giữ nguyên. Mục mới vẽ từng hướng chính theo thứ tự graph, nhìn ra nhịp tăng/tụt trên từng đường; bấm node để ping.</p>
+      <div class="mockup">
+        <div class="mockup-header">Nhịp sức mạnh</div>
+        <div class="mockup-body">
+          <div class="ph">Phase 2 — mốc: P1 Node_12 Boss 2,222 · trần: Node_12 Boss (đích)</div>
+          <div class="route">Hướng 1 (46% lượt thắng): 2 › 7 › 12</div>
+          <div class="chain">
+            <span class="pill">Node_2 <span class="bad">50</span>→<b>2,800</b></span><span class="arrow">→</span>
+            <span class="pill">Node_7 <span class="warn">8,000</span>→<b>7,200</b></span><span class="arrow">→</span>
+            <span class="pill">Node_12 Boss 6,500→<b>9,800</b></span>
+          </div>
+          <div class="detail">Power lúc tới (TV): 5,100 → 8,600 → 10,900 · Node_2: tụt nhịp so với mốc · Node_7: vượt trần (8,000 ≥ Boss 6,500)</div>
+          <div class="route">Hướng 2 (38%): 3 › 9(RV) › 12</div>
+          <div class="chain">
+            <span class="pill">Node_3 <span class="bad">100</span>→<b>3,100</b></span><span class="arrow">→</span>
+            <span class="pill">Node_9 RV</span><span class="arrow">→</span>
+            <span class="pill">Node_12 Boss 6,500→<b>9,800</b></span>
+          </div>
+          <div class="detail">Power lúc tới (TV): 5,200 → 8,300 → 9,600 · nhận RV Node_9: 9,600 → 13,500 (Boss = 73%)</div>
+          <div class="route mute">Node chưa kiểm chứng: Node_10 (900)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

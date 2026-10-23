@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dependency cho thư viện com.cscmobi.nativead.aar.
+  Layout của AAR dùng com.google.android.material.card.MaterialCardView
+  (các attribute cardElevation/strokeColor/strokeWidth/cardCornerRadius/cardBackgroundColor)
+  và androidx.appcompat.widget.AppCompatButton — cả hai đến từ Material Components
+  (appcompat/cardview đi kèm transitively). Thiếu nó sẽ lỗi AAPT "attribute ... not found".
+
+  Sau khi thêm/sửa file này: Assets → External Dependency Manager → Android Resolver → Force Resolve.
+-->
+<dependencies>
+  <androidPackages>
+    <androidPackage spec="com.google.android.material:material:1.12.0" />
+  </androidPackages>
+</dependencies>

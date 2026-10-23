@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MREC Position Demo</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #d0d5dd;
+    --screen: #2b3442; --safe: #3c4a5e; --inset: #8a5a2b55;
+    --mrec: #2f80ed; --mrec-fill: #2f80ed33; --fixed: #12b76a; --fixed-fill: #12b76a26;
+    --banner: #f79009; --banner-fill: #f7900955; --warn: #d92d20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111418; --panel: #1a1f26; --text: #e6e9ef; --muted: #98a2b3; --line: #344054;
+      --screen: #0b0e12; --safe: #1f2937;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111418; --panel: #1a1f26; --text: #e6e9ef; --muted: #98a2b3; --line: #344054;
+    --screen: #0b0e12; --safe: #1f2937;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 6px 0; color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  label { display: block; margin: 10px 0 2px; font-weight: 600; }
+  select, input[type=range] { width: 100%; }
+  .row { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  .chk { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 500; }
+  .stage { display: flex; justify-content: center; align-items: flex-start; }
+  .phone { position: relative; background: var(--screen); border-radius: 28px; border: 6px solid #000; overflow: hidden; }
+  .box { position: absolute; }
+  .safe { background: var(--safe); }
+  .inset { background: var(--inset); }
+  .mrec { border: 2px solid var(--mrec); background: var(--mrec-fill); color: var(--mrec); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .fixed { border: 2px dashed var(--fixed); background: var(--fixed-fill); color: var(--fixed); display: flex; align-items: flex-end; justify-content: center; font-weight: 700; font-size: 11px; padding-bottom: 2px; }
+  .banner { border: 2px solid var(--banner); background: var(--banner-fill); color: var(--banner); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; }
+  .loading { color: #fff9; font-weight: 700; letter-spacing: 1px; text-align: center; width: 100%; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Vị trí MREC (màn dọc)</h1>
+    <p>Mô phỏng theo <code>ManagerAds.LoadMRecAds()</code>. Đơn vị dp. MAX coi toạ độ (x, y) là tính từ góc trên-trái của <b>safe area</b>.</p>
+    <div class="panel">
+      <label>Máy mẫu</label>
+      <select id="preset">
+        <option value="411,914,32,0">Android 1080×2400 (notch 32dp)</option>
+        <option value="393,851,48,0">Android 1080×2340 (notch 48dp)</option>
+        <option value="360,800,24,0">Android 720×1600 (status 24dp)</option>
+        <option value="360,640,0,0">Android 16:9 cũ (không notch)</option>
+        <option value="390,844,47,34">iPhone 12–14 (notch 47dp, home 34dp)</option>
+      </select>
+
+      <label>Inset trên (notch / status bar)</label>
+      <input id="top" type="range" min="0" max="60" step="1">
+      <div class="row"><span>0</span><span id="topV"></span><span>60dp</span></div>
+
+      <label>Inset dưới (thanh gesture / home)</label>
+      <input id="bottom" type="range" min="0" max="48" step="1">
+      <div class="row"><span>0</span><span id="bottomV"></span><span>48dp</span></div>
+
+      <label>Chiều cao banner adaptive (BottomCenter)</label>
+      <input id="bannerH" type="range" min="50" max="90" step="1" value="60">
+      <div class="row"><span>50</span><span id="bannerV"></span><span>90dp</span></div>
+
+      <div class="chk"><input id="showBanner" type="checkbox" checked><label for="showBanner" style="margin:0">Banner đang hiện</label></div>
+      <div class="chk"><input id="showFixed" type="checkbox" checked><label for="showFixed" style="margin:0">So sánh vị trí sau khi bỏ cộng inset 2 lần</label></div>
+
+      <table id="stats"></table>
+      <p class="legend" style="margin-top:12px">
+        <span style="background:var(--mrec)"></span>MREC hiện tại &nbsp;
+        <span style="background:var(--fixed)"></span>Nếu sửa &nbsp;
+        <span style="background:var(--banner)"></span>Banner
+      </p>
+    </div>
+  </div>
+  <div class="stage"><div id="phone" class="phone"></div></div>
+</div>
+<script>
+  const MREC_W = 300, MREC_H = 250, BOTTOM_MARGIN = 100;
+  const $ = id => document.getElementById(id);
+  const preset = $('preset'), topIn = $('top'), bottomIn = $('bottom'), bannerH = $('bannerH');
+
+  function applyPreset() {
+    const [, , t, b] = preset.value.split(',').map(Number);
+    topIn.value = t; bottomIn.value = b; render();
+  }
+
+  function render() {
+    const [W, H] = preset.value.split(',').map(Number);
+    const tIn = +topIn.value, bIn = +bottomIn.value, bh = +bannerH.value;
+    $('topV').textContent = tIn + 'dp'; $('bottomV').textContent = bIn + 'dp'; $('bannerV').textContent = bh + 'dp';
+
+    const safeW = W, safeH = H - tIn - bIn;
+    // Code hiện tại: cộng thêm inset trong khi MAX đã tính từ safe area
+    const xCode = 0 + Math.max(0, (safeW - MREC_W) / 2);
+    const yCode = tIn + Math.max(0, safeH - MREC_H - BOTTOM_MARGIN);
+    const mrecTop = tIn + yCode;                       // toạ độ thật trên màn hình
+    const yFix = Math.max(0, safeH - MREC_H - BOTTOM_MARGIN);
+    const fixTop = tIn + yFix;
+    const bannerTop = H - bIn - bh;
+
+    const scale = Math.min(1, 560 / H, (window.innerWidth - 40) / W);
+    const phone = $('phone');
+    phone.style.width = W * scale + 'px'; phone.style.height = H * scale + 'px';
+    const r = (x, y, w, h, cls, txt = '') =>
+      `<div class="box ${cls}" style="left:${x*scale}px;top:${y*scale}px;width:${w*scale}px;height:${h*scale}px">${txt}</div>`;
+
+    let html = '';
+    html += r(0, 0, W, tIn, 'inset');
+    html += r(0, tIn, W, safeH, 'safe');
+    html += r(0, H - bIn, W, bIn, 'inset');
+    html += `<div class="box loading" style="top:${(tIn + 120) * scale}px">LOADING...</div>`;
+    if ($('showFixed').checked) html += r(xCode, fixTop, MREC_W, MREC_H, 'fixed', 'nếu sửa');
+    html += r(xCode, mrecTop, MREC_W, MREC_H, 'mrec', 'MREC 300×250');
+    if ($('showBanner').checked) html += r(0, bannerTop, W, bh, 'banner', 'BANNER');
+    phone.innerHTML = html;
+
+    const gapBottom = (H - bIn) - (mrecTop + MREC_H);
+    const gapBanner = bannerTop - (mrecTop + MREC_H);
+    const overlap = $('showBanner').checked && gapBanner < 0;
+    const fixGapBanner = bannerTop - (fixTop + MREC_H);
+    $('stats').innerHTML = `
+      <tr><td>Màn hình</td><td>${W} × ${H} dp</td></tr>
+      <tr><td>(x, y) gửi cho MAX</td><td>(${xCode.toFixed(0)}, ${yCode.toFixed(0)})</td></tr>
+      <tr><td>Mép trên MREC (từ đỉnh màn)</td><td>${mrecTop.toFixed(0)} dp</td></tr>
+      <tr><td>Mép dưới MREC → đáy safe area</td><td>${gapBottom.toFixed(0)} dp <span style="color:var(--muted)">(code muốn 100)</span></td></tr>
+      <tr><td>Mép dưới MREC → mép trên banner</td><td class="${overlap ? 'warn' : ''}">${$('showBanner').checked ? (overlap ? 'ĐÈ ' + (-gapBanner).toFixed(0) + ' dp' : gapBanner.toFixed(0) + ' dp') : '—'}</td></tr>
+      <tr><td>Nếu sửa: MREC → banner</td><td>${fixGapBanner.toFixed(0)} dp</td></tr>`;
+  }
+
+  preset.onchange = applyPreset;
+  [topIn, bottomIn, bannerH, $('showBanner'), $('showFixed')].forEach(el => el.oninput = render);
+  window.onresize = render;
+  applyPreset();
+</script>
+</body>
+</html>
