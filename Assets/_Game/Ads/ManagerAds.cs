@@ -1,10 +1,8 @@
-using AppsFlyerSDK;
+using AdjustSdk;
+using Facebook.Unity;
 using Firebase.Analytics;
 using Firebase.Extensions;
-
 using Firebase.RemoteConfig;
-
-//using Gadsme;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
@@ -14,6 +12,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using static MaxSdkCallbacks;
 
 public class ManagerAds : MonoBehaviour
 {
@@ -29,6 +28,13 @@ public class ManagerAds : MonoBehaviour
     //ID Rewarded
     [Header("RewardedAds Options - Max")] public string rewardedAdsAdUnitId = "YOUR_ANDROID_REWARDEDADS_AD_UNIT_ID";
 
+    [Header("App Open Ads")]
+    public string adAppOpenId = "ca-app-pub-3940256099942544/9257395921";
+    private AppOpenAd appOpenAd;
+
+    [Header("Admob Options")]
+    public string adInterId = "ca-app-pub-3940256099942544/2247696110"; // Native Advanced unit (không phải App ID)
+
     [Header("Other")] private bool receivedRewardComplete = false;
     private UnityAction OnInterstitialClosed;
     private UnityAction<bool> OnCompleteRewardMethod;
@@ -40,32 +46,11 @@ public class ManagerAds : MonoBehaviour
     private int isFirstOpen = 0;
     private const string LoadingSceneName = "Loading";
 
-    [Header("Native Banner")]
-    [SerializeField]private NativeBannerObject nativeBanner;
-    [SerializeField] private string nativeBannerAdUnitId;
-    [SerializeField] private int _refreshInterval = 30;
-    [Header("Native Inter")]
-    [SerializeField] private NativeInterstitialObject nativeInter;
-    [SerializeField] private string nativeInterAdUnitId;
-    [Header("Native App Open")]
-    [SerializeField] private NativeAppOpenObject nativeAppOpen;
-    [SerializeField] private string nativeAppOpenAdUnitId;
+    private InterNativeAd _inter;
 
-    [Header("Native EndCard Inter (TapJoy) - show ngay sau khi đóng Inter Max / Native")]
-    [SerializeField] private NativeInterstitialObject nativeEndCardInter; // [EndCard]
-    [SerializeField] private string nativeEndCardInterAdUnitId; // [EndCard]
-    [Header("Native EndCard Reward (TapJoy) - show ngay sau khi đóng Reward Max")]
-    [SerializeField] private NativeInterstitialObject nativeEndCardReward; // [EndCard]
-    [SerializeField] private string nativeEndCardRewardAdUnitId; // [EndCard]
-    [Header("EndCard Black Screen - che game giữa quảng cáo chính và EndCard (để TẮT sẵn, nằm dưới ManagerAds)")]
-    [SerializeField] private GameObject endCardBlackScreen; // [EndCard]
+    [Header("EndCard Inter - Max đóng xong hiện tiếp Inter Native")]
+    [SerializeField] private GameObject endCardOverlay; // [EndCard] lớp phủ đen giữa Max và Native (để TẮT sẵn, nằm dưới ManagerAds)
     private AdsEndCardFlow _endCardFlow; // [EndCard]
-
-    private bool _adsInitialized;
-    private bool _appStateSubscribed;
-    private bool _maxEventsInitialized;
-    private bool _firebaseInitStarted;
-    private const string NativeConfigKey = "rocket_native_config";
 
     [ShowInInspector]
     public float InterRewardedCooldownBonus { get; private set; }
@@ -74,7 +59,6 @@ public class ManagerAds : MonoBehaviour
     public bool InterSkipAfterRewardedAtEndGame { get; private set; }
 
     private bool IsRemoveAds => DataManager.Instance?.IsAdsRemoved == true;
-    private bool _isBannerMaxReady;
 
     private void Awake()
     {
@@ -86,7 +70,7 @@ public class ManagerAds : MonoBehaviour
 
         ins = this;
         DontDestroyOnLoad(gameObject);
-        AdsSegmentService.ConfigChanged += OnAdsSegmentConfigChanged; // [AdsSegment]
+        _endCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowInterNative, ShowInterNative, AbortInterNative); // [EndCard]
         InitAds();
     }
 
@@ -94,7 +78,13 @@ public class ManagerAds : MonoBehaviour
     {
         isFirstOpen = PlayerPrefs.GetInt("isFirstOpen", 0);
         InitFbase();
+        InitFaceBook();
         StarCMP_Admob();
+    }
+
+    private void Update()
+    {
+        _endCardFlow?.Tick(Time.unscaledDeltaTime); // [EndCard] timeout chờ Native mở
     }
 
     private void InitAds()
@@ -105,45 +95,13 @@ public class ManagerAds : MonoBehaviour
 
     public void InitLoadAds()
     {
-        if (_adsInitialized)
-            return;
-
-        _adsInitialized = true;
-
         MobileAds.Initialize(initStatus =>
         {
-            if (!_appStateSubscribed)
-            {
-                AppStateEventNotifier.AppStateChanged += OnAppStateChanged;
-                _appStateSubscribed = true;
-            }
-
-#if UNITY_ANDROID && !UNITY_EDITOR
-try
-{
-    using var cls =
-        new AndroidJavaClass(
-            "com.hc.fullscreennative.NativeAdManager"
-        );
- 
-    Debug.Log(
-        "[NativeTest] NativeAdManager CLASS FOUND"
-    );
-}
-catch (Exception e)
-{
-    Debug.LogError(
-        "[NativeTest] NativeAdManager CLASS NOT FOUND\n" +
-        e
-    );
-}
-#endif
-
-            InitializeNativeBanner();
-            InitializeNativeInter();
-            InitializeNativeEndCard(); // [EndCard]
-            InitializeNativeAppOpen();
-            ApplyNativeRemoteConfigFromCache();
+            AppStateEventNotifier.AppStateChanged += OnAppStateChanged;
+            LoadAppOpenAd();
+            InitBridges();
+            NativeAdBridge.InitializeSdk();
+            LoadInterNative();
         });
 
         Debug.Log("[ManagerAds] Initializing MAX");
@@ -157,7 +115,7 @@ catch (Exception e)
         {
             // AppLovin SDK is initialized, start loading ads
             InitEvents();
-            //InitializeMRecAds();
+            InitializeMRecAds();
         };
         //Add Init Event
         MaxSdk.InitializeSdk();
@@ -174,17 +132,113 @@ catch (Exception e)
         HideBannerMax();
         LoadInterstitialMax();
         LoadRewardedAd();
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
+    }
+
+    /////////////////////////Inter Native (CSCMobi)////////////////////////////
+    //////////////////////////////////////////////////////////////////////////
+
+    int retryAttemptInterNative;
+    private bool _interNativeShowing;
+    private bool _interNativeLoading;
+
+    private void InitBridges()
+    {
+        _inter = new InterNativeAd();
+        _inter.OnAdLoadedEvent += OnInterNativeLoaded;
+        _inter.OnAdFailedToLoadEvent += OnInterNativeLoadFailed;
+        _inter.OnAdFullScreenContentFailedEvent += OnInterNativeShowFailed;
+        _inter.OnAdFullScreenContentClosedEvent += OnInterNativeClosed;
+        _inter.OnCloseClickEvent += OnInterNativeClosed;
+        _inter.OnAdFullScreenContentOpenedEvent += OnInterNativeOpened; // [EndCard]
+        _inter.OnAdPaidEvent += OnInterNativePaid;
+    }
+
+    private void LoadInterNative()
+    {
+        CancelInvoke(nameof(LoadInterNative));
+        if (_inter == null || string.IsNullOrEmpty(adInterId)) return;
+        _interNativeLoading = true;
+        _inter.LoadAd(adInterId);
+    }
+
+    public bool CanShowInterNative() => _inter != null && _inter.IsReady();
+
+    private void ShowInterNative()
+    {
+        _interNativeShowing = true;
+        isAdsShowing = true;
+        HideBanner();
+        _inter.ShowAd();
+        FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE");
+    }
+
+    private void OnInterNativeLoaded(string adUnitId)
+    {
+        _interNativeLoading = false;
+        retryAttemptInterNative = 0;
+    }
+
+    private void OnInterNativeLoadFailed(string adUnitId, string error)
+    {
+        Debug.LogWarning($"[ManagerAds] Inter Native load failed: {error}");
+        _interNativeLoading = false;
+        retryAttemptInterNative++;
+        double retryDelay = Math.Pow(2, Math.Min(6, retryAttemptInterNative));
+
+        Invoke(nameof(LoadInterNative), (float)retryDelay);
+    }
+
+    private void OnInterNativeShowFailed(string adUnitId, string error)
+    {
+        Debug.LogWarning($"[ManagerAds] Inter Native show failed: {error}");
+        FinishInterNative();
+    }
+
+    private void OnInterNativeOpened(string adUnitId) => _endCardFlow?.NotifyNativeOpened(); // [EndCard]
+
+    // [EndCard] Native không mở sau timeout: huỷ ad (không cho mở muộn), kết thúc như khi đóng
+    private void AbortInterNative()
+    {
+        if (!_interNativeShowing) return;
+        _inter?.Destroy();
+        FinishInterNative();
+    }
+
+    // Closed và CloseClick có thể cùng bắn → chỉ xử lý lần đầu
+    private void OnInterNativeClosed(string adUnitId)
+    {
+        if (!_interNativeShowing) return;
+        FinishInterNative();
+    }
+
+    private void FinishInterNative()
+    {
+        _interNativeShowing = false;
+        isAdsShowing = false;
+        _endCardFlow?.NotifyNativeFinished(); // [EndCard] tắt lớp phủ
+        LoadInterNative();
+        ShowBanner();
+    }
+
+    private void OnInterNativePaid(string adUnitId, long valueMicros, string currencyCode, int precisionType)
+    {
+        var adValue = new AdValue
+        {
+            Value = valueMicros,
+            CurrencyCode = currencyCode,
+            Precision = (AdValue.PrecisionType)precisionType
+        };
+        SendRevenueAdmob(adValue, "native_inter");
     }
 
     private void OnBannerAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
-        _isBannerMaxReady = true;
+
     }
 
     private void OnBannerAdLoadFailedEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
     {
-        _isBannerMaxReady = false;
+
     }
 
     private void OnBannerAdClickedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
@@ -236,8 +290,8 @@ catch (Exception e)
     private void OnInterstitialAdFailedToDisplayEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo,
         MaxSdkBase.AdInfo adInfo)
     {
-        // Interstitial ad failed to display. AppLovin recommends that you load the next ad.
-        _endCardFlow?.Cancel(); // [EndCard] inter lỗi → tắt màn đen, không có endcard
+        //// Interstitial ad failed to display. AppLovin recommends that you load the next ad.
+        _endCardFlow?.Cancel(); // [EndCard] inter lỗi → tắt lớp phủ, không có endcard
         isAdsShowing = false;
         LoadInterstitialMax();
         ShowBanner();
@@ -249,16 +303,15 @@ catch (Exception e)
 
     private void OnInterstitialHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
-        bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Inter); // [EndCard]
-        isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
+        bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMax(); // [EndCard] Native sẵn sàng → hiện tiếp
         LoadInterstitialMax();
         CompleteInterstitial();
-        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
+        if (endCardShowing) return; // [EndCard] đang hiện Native: giữ isAdsShowing, banner vẫn ẩn
+        isAdsShowing = false;
+        ShowBanner();
     }
 
-
     /////////////////////////RewardedAds////////////////////////////
-    ////////////////////////////////////////////////////////////////
 
     int retryAttemptRewardedAds;
 
@@ -295,7 +348,6 @@ catch (Exception e)
         MaxSdkBase.AdInfo adInfo)
     {
         // Edit
-        _endCardFlow?.Cancel(); // [EndCard] reward lỗi → tắt màn đen, không có endcard
         receivedRewardComplete = false;
         CompleteRewardedVideo(false);
         isAdsShowing = false;
@@ -311,10 +363,10 @@ catch (Exception e)
 
     private void OnRewardedAdHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
-        bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Reward); // [EndCard]
-        isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
-        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
+        isAdsShowing = false;
         LoadRewardedAd();
+
+        ShowBanner();
 
         if (!receivedRewardComplete && !_rewardedFinished) // [AdsSegment] closed early: still finish the flow
             StartCoroutine(CompleteRewardedIfNoReward(_rewardedShowId));
@@ -335,11 +387,6 @@ catch (Exception e)
     }
     private void InitEvents()
     {
-        if (_maxEventsInitialized)
-            return;
-
-        _maxEventsInitialized = true;
-
         MaxSdkCallbacks.Rewarded.OnAdLoadedEvent += OnRewardedAdLoadedEvent;
         MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent += OnRewardedAdLoadFailedEvent;
         MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent += OnRewardedAdDisplayedEvent;
@@ -369,15 +416,10 @@ catch (Exception e)
         MaxSdkCallbacks.Banner.OnAdExpandedEvent += OnBannerAdExpandedEvent;
         MaxSdkCallbacks.Banner.OnAdCollapsedEvent += OnBannerAdCollapsedEvent;
 
-        MaxSdkCallbacks.AppOpen.OnAdHiddenEvent += OnAppOpenDismissedEvent;
-        MaxSdkCallbacks.AppOpen.OnAdDisplayFailedEvent += OnAppOpenDisplayFailedEvent;
-        MaxSdkCallbacks.AppOpen.OnAdRevenuePaidEvent += OnRevenueMAXPaidEvent;
-
         LoadRewardedAd();
         LoadInterstitialMax();
         LoadBannerMax();
         HideBannerMax();
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
     }
 
     public void LoadBannerMax()
@@ -390,7 +432,6 @@ catch (Exception e)
         if (isMarketing)
             return;
 
-        HideBannerNative();
         MaxSdk.ShowBanner(bannerAdUnitId);
     }
 
@@ -399,71 +440,17 @@ catch (Exception e)
         MaxSdk.HideBanner(bannerAdUnitId);
     }
 
-    private void InitializeNativeBanner()
-    {
-        if (nativeBanner == null)
-        {
-            Debug.LogWarning("[ManagerAds] NativeBannerObject is not assigned.");
-            return;
-        }
-
-        nativeBanner.Init(nativeBannerAdUnitId, _refreshInterval);
-    }
-
-    public bool NativeBannerReady()
-    {
-        return nativeBanner != null && nativeBanner.IsAdLoaded && !nativeBanner.IsShowingAd;
-    }
-
-    public bool ShowBannerNative()
-    {
-        if (isMarketing|| !NativeBannerReady())
-            return false;
-
-        HideBannerMax();
-        return nativeBanner.ShowAd();
-    }
-
-    public void HideBannerNative()
-    {
-        nativeBanner?.CloseAd();
-    }
-
     public void ShowBanner()
     {
         if (IsRemoveAds) return;
-        if (isMarketing)
-            return;
-        if (!AdsSegmentService.CanShowBanner) return; // [AdsSegment]
-
-        //Native Banner disabled - only use MAX
-        //if (nativeBanner != null && nativeBanner.IsShowingAd)
-        //    return;
-
-        //if (ShowBannerNative())
-        //    return;
-
-        //ShowBannerMax();
-
-        //Ưu tiên Max
-        if (_isBannerMaxReady)
-        {
-            ShowBannerMax();
-            return;
-        }
-
-        if (nativeBanner != null && nativeBanner.IsShowingAd)
-            return;
-
-        ShowBannerNative();
+        if (isMarketing) return;
+        ShowBannerMax();
     }
 
     public void HideBanner()
     {
-        HideBannerNative();
         HideBannerMax();
     }
-
     public bool CanShowInterstitialMax()
     {
         return MaxSdk.IsInterstitialReady(interstitialAdUnitId);
@@ -485,7 +472,7 @@ catch (Exception e)
         isAdsShowing = true;
         HideBanner();
 
-        _endCardFlow?.Arm(AdsEndCardType.Inter, IsRemoveAds); // [EndCard] 
+        _endCardFlow?.Arm(); // [EndCard] Native sẵn sàng → bật lớp phủ trước khi Max đóng
         MaxSdk.ShowInterstitial(interstitialAdUnitId, placement);
         FirebaseAnalytics.LogEvent("SHOW_INTER_MAX");
     }
@@ -502,24 +489,9 @@ catch (Exception e)
         if (IsRemoveAds) return;
         if (isMarketing )
             return;
-        if (!AdsSegmentService.CanShowInter) return; // [AdsSegment]
+        // [AdsSegment] bỏ gate CanShowInter (không còn ads_interstitial_enabled)
 
-        // 1. Native Interstitial disabled - only use MAX
-        //if (NativeInterReady() && ShowNativeInterstitial(placement))
-        //    return;
-
-        //nativeInter?.LoadAd();
-
-        //if (CanShowInterstitialMax())
-        //{
-        //    ShowInterstitialMax(placement);
-        //    FirebaseAnalytics.LogEvent("SHOW_INTER");
-        //    return;
-        //}
-        //LoadInterstitialMax();
-
-        // 2. Ưu tiên MAX
-        if (CanShowInterstitialMax())
+        if (CanShowInterstitialMax()) // [AdsSegment] mở lại Max: Max trước, Native fallback / EndCard
         {
             ShowInterstitialMax(placement);
             FirebaseAnalytics.LogEvent("SHOW_INTER");
@@ -527,14 +499,17 @@ catch (Exception e)
         }
         LoadInterstitialMax();
 
-        // 2. MAX không ready -> fallback Native
-        if (ShowNativeInterstitial(placement))
+        if (CanShowInterNative())
         {
-            FirebaseAnalytics.LogEvent("SHOW_INTER");
+            ShowInterNative();
+            return;
         }
+
+        if (!_interNativeLoading && !IsInvoking(nameof(LoadInterNative)))
+            LoadInterNative();
     }
 
-    public bool CanShowInter() => AdsSegmentService.CanShowInter && (NativeInterReady() || CanShowInterstitialMax()); // [AdsSegment] added CanShowInter gate
+    public bool CanShowInter() => CanShowInterstitialMax() || CanShowInterNative(); // [AdsSegment] bỏ gate CanShowInter
 
     private void LoadRewardedAd()
     {
@@ -549,12 +524,7 @@ catch (Exception e)
             return;
         }
 
-        if (!AdsSegmentService.CanShowRewarded) // [AdsSegment]
-        {
-            callback?.Invoke(false);
-            return;
-        }
-
+        // [AdsSegment] bỏ gate CanShowRewarded (không còn ads_rewarded_enabled)
         if (!MaxSdk.IsRewardedAdReady(rewardedAdsAdUnitId))
         {
             callback?.Invoke(false);
@@ -569,7 +539,6 @@ catch (Exception e)
         _rewardedPlaceId = placeId; // [TapJoyEvent]
         isAdsShowing = true;
         HideBanner();
-        _endCardFlow?.Arm(AdsEndCardType.Reward, IsRemoveAds); // [EndCard] 
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
 
@@ -588,166 +557,129 @@ catch (Exception e)
         AdsCountDownManager.Instance?.NotifyRewardedFinished(success);
     }
 
-    public void SetTopLeftPosBannerMax()
+    #region OPEN ADS
+    //-------------------------------OPEN ADS----------------------------------------
+    public bool IsAdAvailable()
     {
-        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.TopLeft);
-        Debug.Log("Set top left position");
-    }
-
-    public void ResetPosBannerMax()
-    {
-        MaxSdk.UpdateBannerPosition(bannerAdUnitId, MaxSdkBase.AdViewPosition.BottomCenter);
-        Debug.Log("Set bottom center position");
-    }
-
-    #region Rev MAX to Firebase && AFF
-
-    private void OnRevenueMAXPaidEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-    {
-        // Ad revenue paid. Use this callback to track user revenue.
-        SendRevenueMAXToFirebase(adInfo);
-    }
-
-    private void SendRevenueMAXToFirebase(MaxSdkBase.AdInfo adInfo)
-    {
-        if (adInfo == null) return;
-        if (adInfo.Revenue < 0) return;
-        if (adInfo.Revenue >= 1) return;
-
-
-        Firebase.Analytics.Parameter[] adParameters =
+        if (appOpenAd != null && appOpenAd.CanShowAd())
         {
-            new Firebase.Analytics.Parameter("ad_platform", "Applovin"),
-            new Firebase.Analytics.Parameter("ad_source", adInfo.NetworkName),
-            new Firebase.Analytics.Parameter("ad_unit_name", adInfo.AdUnitIdentifier),
-            new Firebase.Analytics.Parameter("ad_format", adInfo.AdFormat),
-            new Firebase.Analytics.Parameter("currency", "USD"),
-            new Firebase.Analytics.Parameter("value", adInfo.Revenue)
-        };
-        FirebaseAnalytics.LogEvent("ad_impression", adParameters);
-        FirebaseAnalytics.LogEvent("ad_impression_rocket", adParameters);
+            return true;
+        }
+        return false;
+    }
 
-        //If using AppsFlyer
-        var dic = new Dictionary<string, string>
+    /// <summary>
+    /// Loads the app open ad.
+    /// </summary>
+    private bool _appOpenLoading;
+
+    public void LoadAppOpenAd()
+    {
+        CancelInvoke(nameof(ReLoadOpenAds));
+        if (_appOpenLoading) return; // đang có request, tránh 2 ad cùng về (ad cũ bị bỏ, không Destroy)
+
+        // Clean up the old ad before loading a new one.
+        if (appOpenAd != null)
         {
-            { "ad_unit_name", adInfo.AdUnitIdentifier },
-            { "ad_format", adInfo.AdFormat }
-        };
+            appOpenAd.Destroy();
+            appOpenAd = null;
+        }
 
-        //For SDK 6.15.0 and above. Uses the ad revenue SDK API.
-        var logRevenue = new AFAdRevenueData(adInfo.NetworkName, MediationNetwork.ApplovinMax, "USD", adInfo.Revenue);
-        AppsFlyer.logAdRevenue(logRevenue, dic);
+        Debug.Log("Loading the app open ad.");
+
+        // Create our request used to load the ad.
+        var adRequest = new AdRequest();
+
+        // send the request to load the ad.
+        _appOpenLoading = true;
+        AppOpenAd.Load(adAppOpenId, adRequest,
+            (AppOpenAd ad, LoadAdError error) =>
+            {
+                _appOpenLoading = false;
+                // if error is not null, the load request failed.
+                if (error != null || ad == null)
+                {
+                    Debug.LogError("app open ad failed to load an ad " +
+                                   "with error : " + error);
+                    Invoke(nameof(ReLoadOpenAds), (float)Math.Pow(2, Math.Min(6, countLoadOpenAds + 1)));
+                    return;
+                }
+
+                Debug.Log("App open ad loaded with response : "
+                          + ad.GetResponseInfo());
+
+                countLoadOpenAds = 0;
+                appOpenAd = ad;
+                RegisterEventHandlers(ad);
+            });
     }
 
-    #endregion
-
-    #region =============== EVENT ADREVENUE ADMOD=================
-
-    public void SendRevenueAdmob(AdValue args)
+    private int countLoadOpenAds = 0;
+    private void ReLoadOpenAds()
     {
-        SendRevenueAdmodToFirebase(args);
-        SendRevenueAdmodToAppFlyer(args);
-    }
-
-    public void SendRevenueAdmodToFirebase(AdValue args)
-    {
-        if (args == null) return;
-        double value = args.Value * 0.000001f;
-
-        if (value < 0) return;
-        if (value >= 1) return;
-
-        Firebase.Analytics.Parameter[] adParameters =
+        if (countLoadOpenAds < 11)
         {
-            new Firebase.Analytics.Parameter("ad_source", "admob"),
-            new Firebase.Analytics.Parameter("ad_format", "app_open"),
-            new Firebase.Analytics.Parameter("currency", args.CurrencyCode),
-            new Firebase.Analytics.Parameter("value", value)
-        };
-        FirebaseAnalytics.LogEvent("ad_impression", adParameters);
+            countLoadOpenAds++;
+            LoadAppOpenAd();
+        }
     }
 
-    public void SendRevenueAdmodToAppFlyer(AdValue args)
+    private void RegisterEventHandlers(AppOpenAd ad)
     {
-        if (args == null)
-            return;
+        // Raised when the ad is estimated to have earned money.
+        ad.OnAdPaid += (AdValue adValue) =>
+        {
+            //Debug.Log(String.Format("App open ad paid {0} {1}.",
+            //    adValue.Value,
+            //    adValue.CurrencyCode));
+            SendRevenueAdmob(adValue, "app_open");
+        };
+        // Raised when an impression is recorded for an ad.
+        ad.OnAdImpressionRecorded += () =>
+        {
+            Debug.Log("App open ad recorded an impression.");
+        };
+        // Raised when a click is recorded for an ad.
+        ad.OnAdClicked += () =>
+        {
+            Debug.Log("App open ad was clicked.");
+        };
+        // Raised when an ad opened full screen content.
+        ad.OnAdFullScreenContentOpened += () =>
+        {
+            Debug.Log("App open ad full screen content opened.");
+        };
 
-        // AdMob trả về micro-units
-        double value = args.Value * 0.000001f;
-        if (value < 0) return;
-        if (value >= 1) return;
-
-        Dictionary<string, string> additionalParams = new Dictionary<string, string>();
-        additionalParams.Add(AdRevenueScheme.AD_TYPE, "Interstitial");
-        var adRevenueData = new AFAdRevenueData("admob", MediationNetwork.GoogleAdMob, args.CurrencyCode, value);
-        AppsFlyer.logAdRevenue(adRevenueData, additionalParams);
+        // Raised when the ad closed full screen content.
+        ad.OnAdFullScreenContentClosed += () =>
+        {
+            Debug.Log("App open ad full screen content closed.");
+            isAdsShowing = false;
+            _appOpenClosedAt = Time.realtimeSinceStartup; // [AdsSegment] chặn Foreground bắn thêm sau khi đóng
+            LoadAppOpenAd();
+            ShowBanner();
+        };
+        // Raised when the ad failed to open full screen content.
+        ad.OnAdFullScreenContentFailed += (AdError error) =>
+        {
+            Debug.LogError("App open ad failed to open full screen content " +
+                           "with error : " + error);
+            isAdsShowing = false;
+            _appOpenClosedAt = Time.realtimeSinceStartup;
+            ReLoadOpenAds();
+            ShowBanner();
+        };
     }
-
-    #endregion
-
-
-    #region OPEN ADS NATIVE
 
     private void OnAppStateChanged(AppState state)
     {
-        Debug.Log("App State changed to: " + state);
-
         if (state != AppState.Foreground || isAdsShowing || SceneManager.GetActiveScene().name == LoadingSceneName)
             return;
         // [AdsSegment] Đóng AOA có thể bắn thêm Foreground (sau khi isAdsShowing đã về false) => bỏ qua để không show AOA lần 2.
         if (Time.realtimeSinceStartup - _appOpenClosedAt < AppOpenReshowBlockSec)
             return;
 
-        CancelInvoke(nameof(TryShowAppOpenAfterForeground));
-        Invoke(nameof(TryShowAppOpenAfterForeground), 0.35f);
-    }
-
-    private void TryShowAppOpenAfterForeground()
-    {
-        //if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
-            ShowAppOpen();
-    }
-
-    private void InitializeNativeAppOpen()
-    {
-        if (nativeAppOpen == null)
-        {
-            Debug.LogWarning("[ManagerAds] NativeAppOpenObject is not assigned.");
-            return;
-        }
-
-        nativeAppOpen.Init(nativeAppOpenAdUnitId);
-    }
-
-    public bool ShowNativeAppOpen(string placement)
-    {
-        if (nativeAppOpen == null ||!nativeAppOpen.IsAdLoaded || nativeAppOpen.IsShowingAd)
-            return false;
-
-        isAdsShowing = true; 
-        bool result = nativeAppOpen.ShowAd(
-            placement,
-            randomizeCloseButtonPosition: false,
-            onAdOpened: () =>
-            {
-                if (SceneManager.GetActiveScene().name != LoadingSceneName)
-                    HideBanner();
-            },
-            onAdClosed: () =>
-            {
-                isAdsShowing = false; 
-                _appOpenClosedAt = Time.realtimeSinceStartup;
-
-                if (SceneManager.GetActiveScene().name != LoadingSceneName)
-                    ShowBanner();
-                nativeAppOpen.LoadAd();
-            });
-
-        if (!result)
-        {
-            isAdsShowing = false; 
-        }    
-        return result;
+        ShowAppOpen();
     }
 
     public void ShowAppOpen()
@@ -761,170 +693,26 @@ catch (Exception e)
             isFirstOpen = 1;
             PlayerPrefs.SetInt("isFirstOpen", 1);
             PlayerPrefs.Save();
-            if (AdsScenario.SkipAppOpenOnFirstOpen(AdsScenario.Current))
-                return;
-        }
-
-        if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
-
-        // 1. Ưu tiên Native App Open
-        //if (nativeAppOpen != null)
-        //{
-        //    //Native App Open disabled -keep loading only
-        //    if (nativeAppOpen.IsAdLoaded && ShowNativeAppOpen("OnAppStateChange"))
-        //        return;
-
-        //    nativeAppOpen.LoadAd();
-        //}
-        //ShowAppOpenAdMax("OnAppStateChange");
-
-        // 2. Ưu tiên MAX
-        if (IsAppOpenAdReadyMax())
-        {
-            ShowAppOpenAdMax("OnAppStateChange");
             return;
         }
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-
-        // MAX chưa ready -> fallback Native
-        if (nativeAppOpen != null)
+        if (IsAdAvailable())
         {
-            if (nativeAppOpen.IsAdLoaded &&
-                ShowNativeAppOpen("OnAppStateChange"))
-            {
-                return;
-            }
-            nativeAppOpen.LoadAd();
-        }
-    }
-
-    #endregion
-
-    #region Native Inter
-
-    private void InitializeNativeInter()
-    {
-        if (nativeInter == null)
-        {
-            Debug.LogWarning("[ManagerAds] NativeInterstitialObject is not assigned.");
-            return;
-        }
-
-        nativeInter.Init(nativeInterAdUnitId);
-    }
-
-
-    // [EndCard]
-    private void InitializeNativeEndCard()
-    {
-        _endCardFlow = new AdsEndCardFlow(this, nativeEndCardInter, nativeEndCardReward, endCardBlackScreen, () =>
-        {
-            isAdsShowing = false;
-            ShowBanner();
-        });
-        _endCardFlow.Init(nativeEndCardInterAdUnitId, nativeEndCardRewardAdUnitId);
-    }
-
-    public bool NativeInterReady()
-    {
-        return nativeInter != null && nativeInter.IsAdLoaded && !nativeInter.IsShowingAd;
-    }
-
-    public bool ShowNativeInterstitial(string placement)
-    {
-        if (!NativeInterReady())
-        {
-            nativeInter?.LoadAd();
-            return false;
-        }
-
-        isAdsShowing = true;
-        HideBanner();
-
-        _endCardFlow?.Arm(AdsEndCardType.Inter, IsRemoveAds); // [EndCard]
-        bool result = nativeInter.ShowAd(
-            placement,
-            randomizeCloseButtonPosition: false,
-            onAdOpened: () => FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE"),
-            onAdClosed: () =>
-            {
-                // [EndCard] 
-                bool endCardShowing = _endCardFlow != null && _endCardFlow.TryShowAfterMainAd(AdsEndCardType.Inter); // [EndCard]
-                isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false;
-                if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner();
-                nativeInter.LoadAd();
-            });
-
-        if (!result)
-        {
-            _endCardFlow?.Cancel(); // [EndCard] 
-            isAdsShowing = false;
-            ShowBanner();
-        }
-
-        return result;
-    }
-
-    #endregion
-
-    #region OPEN ADS - MAX
-
-    [Header("App Open MAX")]
-    public string AppOpenAdUnitId = "«Android-ad-unit-ID»";
-
-    public void OnAppOpenDismissedEvent(string adUnitId, MaxSdk.AdInfo adInfo)
-    {
-        isAdsShowing = false; // [AdsSegment]
-        _appOpenClosedAt = Time.realtimeSinceStartup; // [AdsSegment]
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-
-        if (SceneManager.GetActiveScene().name != LoadingSceneName)
-            ShowBanner();
-    }
-
-    private void OnAppOpenDisplayFailedEvent(string adUnitId, MaxSdk.ErrorInfo errorInfo, MaxSdk.AdInfo adInfo)
-    {
-        isAdsShowing = false; // [AdsSegment]
-        MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-
-        if (SceneManager.GetActiveScene().name != LoadingSceneName)
-            ShowBanner();
-    }
-
-    public void ShowAppOpenAdMax(string placement)
-    {
-        if (isMarketing)
-            return;
-        if (!AdsSegmentService.CanShowAppOpen) return; // [AdsSegment]
-
-        if (!IsAppOpenAdReadyMax())
-        {
-            MaxSdk.LoadAppOpenAd(AppOpenAdUnitId);
-            return;
-        }
-
-        if (SceneManager.GetActiveScene().name != LoadingSceneName)
+            isAdsShowing = true;
             HideBanner();
-
-        isAdsShowing = true; // [AdsSegment] 
-        MaxSdk.ShowAppOpenAd(AppOpenAdUnitId);
+            Debug.LogError("Show AppOpen");
+            appOpenAd.Show();
+        }
+        else
+        {
+            LoadAppOpenAd();
+        }
     }
-
-    public bool IsAppOpenAdReadyMax()
-    {
-        return MaxSdk.IsAppOpenAdReady(AppOpenAdUnitId);
-    }
-
     #endregion
 
     #region Init Firebase
 
     private void InitFbase()
     {
-        if (_firebaseInitStarted)
-            return;
-
-        _firebaseInitStarted = true;
         Firebase.FirebaseApp.CheckAndFixDependenciesAsync()
             .ContinueWithOnMainThread(task =>
             {
@@ -959,7 +747,7 @@ catch (Exception e)
 
     private void InitRemoteConfig()
     {
-        AdsSegmentService.FetchAndActivateAsync() // [AdsSegment] 
+        AdsSegmentService.FetchAndActivateAsync() // [AdsSegment] RC chung: thời gian Inter + level_set
             .ContinueWithOnMainThread(task =>
             {
                 if (task.IsFaulted || task.IsCanceled)
@@ -970,8 +758,6 @@ catch (Exception e)
 
                 InterRewardedCooldownBonus = GetInterRewardedCooldownBonus();
                 InterSkipAfterRewardedAtEndGame = GetInterSkipAfterRewarded();
-
-                ApplyNativeRemoteConfigFromCache();
 
                 Debug.Log(
                     $"Remote Config loaded. " +
@@ -995,26 +781,6 @@ catch (Exception e)
             .GetValue("Inter_Skip_After_Rewarded_At_EndGame")
             .BooleanValue;
     }
-
-    private void ApplyNativeRemoteConfigFromCache()
-    {
-        try
-        {
-            string config = FirebaseRemoteConfig.DefaultInstance.GetValue(NativeConfigKey).StringValue;
-            if (string.IsNullOrWhiteSpace(config))
-                return;
-
-            nativeBanner?.ApplyConfig(config);
-            nativeInter?.ApplyConfig(config);
-            _endCardFlow?.ApplyConfig(config); // [EndCard]
-            nativeAppOpen?.ApplyConfig(config);
-        }
-        catch (Exception e)
-        {
-            Debug.LogWarning($"[ManagerAds] Native config is not available yet: {e.Message}");
-        }
-    }
-
     #endregion
 
     #region MrecBanner
@@ -1026,7 +792,9 @@ catch (Exception e)
     {
         // MRECs are sized to 300x250 on phones and tablets
         LoadMRecAds();
-        HideMRecAds();
+        // Show có thể được gọi trước khi MREC được tạo → giữ trạng thái đó
+        if (_mrecShowing) MaxSdk.ShowMRec(mrecAdUnitId);
+        else MaxSdk.HideMRec(mrecAdUnitId);
         MaxSdkCallbacks.MRec.OnAdLoadedEvent += OnMRecAdLoadedEvent;
         MaxSdkCallbacks.MRec.OnAdLoadFailedEvent += OnMRecAdLoadFailedEvent;
         MaxSdkCallbacks.MRec.OnAdClickedEvent += OnMRecAdClickedEvent;
@@ -1038,6 +806,7 @@ catch (Exception e)
 
     public void OnMRecAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
+        countLoadMrecAd = 0;
     }
 
     public void OnMRecAdLoadFailedEvent(string adUnitId, MaxSdkBase.ErrorInfo error)
@@ -1045,7 +814,8 @@ catch (Exception e)
         countLoadMrecAd++;
         if (countLoadMrecAd < 4)
         {
-            LoadMRecAds();
+            // Destroy rồi tạo lại (gọi CreateMRec chồng lên MREC cũ sẽ bị trùng), chờ 2^n giây
+            Invoke(nameof(ChangeMRrecPosition), (float)Math.Pow(2, countLoadMrecAd));
         }
     }
 
@@ -1069,15 +839,14 @@ catch (Exception e)
 
         const float mrecWidthDp = 300f;
         const float mrecHeightDp = 250f;
-        const float bottomMarginDp = 50f;
+        const float bottomMarginDp = 100f;
 
-        float leftInsetDp = safeAreaPx.x / density;
-        float topInsetDp = (Screen.height - safeAreaPx.yMax) / density;
         float safeWidthDp = safeAreaPx.width / density;
         float safeHeightDp = safeAreaPx.height / density;
 
-        float x = leftInsetDp + Mathf.Max(0f, (safeWidthDp - mrecWidthDp) * 0.5f);
-        float y = topInsetDp + Mathf.Max(0f, safeHeightDp - mrecHeightDp - bottomMarginDp);
+        // MAX tính (x, y) từ góc trên-trái của safe area => không cộng thêm inset
+        float x = Mathf.Max(0f, (safeWidthDp - mrecWidthDp) * 0.5f);
+        float y = Mathf.Max(0f, safeHeightDp - mrecHeightDp - bottomMarginDp);
 
         var config = new MaxSdk.AdViewConfiguration(x, y);
         MaxSdk.CreateMRec(mrecAdUnitId, config);
@@ -1087,27 +856,158 @@ catch (Exception e)
     {
         // MAX SDK versions that use AdViewConfiguration do not expose a reliable
         // runtime XY setter for MREC. Recreate it at the desired safe-area position.
+        CancelInvoke(nameof(ChangeMRrecPosition));
         MaxSdk.DestroyMRec(mrecAdUnitId);
         LoadMRecAds();
+        // Giữ đúng trạng thái hiện/ẩn trước khi tạo lại
+        if (_mrecShowing) MaxSdk.ShowMRec(mrecAdUnitId);
+        else MaxSdk.HideMRec(mrecAdUnitId);
     }
+
+    private bool _mrecShowing;
 
     public void ShowMRecAds()
     {
         if (isMarketing) return;
-        if (!AdsSegmentService.CanShowBanner) return; // [AdsSegment]
-
+        if (IsRemoveAds) return;
+        _mrecShowing = true;
         MaxSdk.ShowMRec(mrecAdUnitId);
         //Debug.LogError("SHOW MREC ADS");
     }
 
     public void HideMRecAds()
     {
+        _mrecShowing = false;
         MaxSdk.HideMRec(mrecAdUnitId);
     }
 
     public void DestroyMRecAds()
     {
         MaxSdk.DestroyMRec(mrecAdUnitId);
+    }
+
+    #endregion
+
+    #region Init Facebook SDK
+    private void InitFaceBook()
+    {
+        if (!FB.IsInitialized)
+        {
+            // Initialize the Facebook SDK
+            FB.Init(InitCallback, OnHideUnity);
+        }
+        else
+        {
+            // Already initialized, signal an app activation App Event
+            FB.ActivateApp();
+        }
+    }
+    private void InitCallback()
+    {
+        if (FB.IsInitialized)
+        {
+            // Signal an app activation App Event
+            FB.ActivateApp();
+            // Continue with Facebook SDK
+            // ...
+        }
+        else
+        {
+            Debug.Log("Failed to Initialize the Facebook SDK");
+        }
+    }
+    private void OnHideUnity(bool isGameShown)
+    {
+        if (!isGameShown)
+        {
+            // Pause the game - we will need to hide
+            Time.timeScale = 0;
+        }
+        else
+        {
+            // Resume the game - we're getting focus again
+            Time.timeScale = 1;
+        }
+    }
+    #endregion
+
+    #region Rev MAX to Firebase && Adjust
+    private void OnRevenueMAXPaidEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
+    {
+        // Ad revenue paid. Use this callback to track user revenue.
+        SendRevenueMAXToAdjust(adUnitId, adInfo);
+        SendRevenueMAXToFirebase(adUnitId, adInfo);
+    }
+
+
+    void SendRevenueMAXToAdjust(string adUnitId, MaxSdkBase.AdInfo adInfo)
+    {
+        if (adInfo == null) return;
+        if (adInfo.Revenue < 0 || adInfo.Revenue >= 1) return;
+        var adRevenue = new AdjustAdRevenue("applovin_max_sdk");
+        adRevenue.SetRevenue(adInfo.Revenue, "USD");
+        adRevenue.AdRevenueNetwork = adInfo.NetworkName;
+        adRevenue.AdRevenueUnit = adInfo.AdUnitIdentifier;
+        adRevenue.AdRevenuePlacement = adInfo.Placement;
+        Adjust.TrackAdRevenue(adRevenue);
+        Debug.Log($"Ad MAX revenue: {adRevenue}");
+    }
+
+    private void SendRevenueMAXToFirebase(string adUnitId, MaxSdkBase.AdInfo adInfo)
+    {
+        if (adInfo == null) return;
+        if (adInfo.Revenue < 0 || adInfo.Revenue >= 1) return;
+
+
+        Firebase.Analytics.Parameter[] adParameters =
+        {
+           new Firebase.Analytics.Parameter("ad_platform", "Applovin"),
+           new Firebase.Analytics.Parameter("ad_source", adInfo.NetworkName),
+           new Firebase.Analytics.Parameter("ad_unit_name", adInfo.AdUnitIdentifier),
+           new Firebase.Analytics.Parameter("ad_format", adInfo.AdFormat),
+           new Firebase.Analytics.Parameter("currency", "USD"),
+           new Firebase.Analytics.Parameter("value", adInfo.Revenue)
+       };
+        FirebaseAnalytics.LogEvent("ad_impression", adParameters);
+    }
+
+
+    #endregion
+
+
+    #region =============== EVENT ADREVENUE ADMOD=================
+
+
+    public void SendRevenueAdmob(AdValue args, string adFormat = "app_open")
+    {
+        SendRevenueAdmodToAdjust(args);
+        SendRevenueAdmodToFirebase(args, adFormat);
+    }
+
+    public void SendRevenueAdmodToAdjust(AdValue args)
+    {
+        if (args == null) return;
+        double value = args.Value * 0.000001f;
+        if (value < 0 || value >= 1) return;
+        AdjustAdRevenue adRevenue = new AdjustAdRevenue("admob_sdk");
+        adRevenue.SetRevenue(value, "USD");
+        Adjust.TrackAdRevenue(adRevenue);
+    }
+
+    public void SendRevenueAdmodToFirebase(AdValue args, string adFormat = "app_open")
+    {
+        if (args == null) return;
+        double value = args.Value * 0.000001f;
+        if (value < 0 || value >= 1) return;
+
+        Firebase.Analytics.Parameter[] adParameters =
+        {
+           new Firebase.Analytics.Parameter("ad_source", "admob"),
+           new Firebase.Analytics.Parameter("ad_format", adFormat),
+           new Firebase.Analytics.Parameter("currency", "USD"),
+           new Firebase.Analytics.Parameter("value", value)
+       };
+        FirebaseAnalytics.LogEvent("ad_impression", adParameters);
     }
 
     #endregion
@@ -1211,35 +1111,15 @@ catch (Exception e)
     private void OnDestroy()
     {
         CancelInvoke();
-
-        if (_appStateSubscribed)
-        {
-            AppStateEventNotifier.AppStateChanged -= OnAppStateChanged;
-            _appStateSubscribed = false;
-        }
-
+        AppStateEventNotifier.AppStateChanged -= OnAppStateChanged;
         if (ins == this)
         {
-            AdsSegmentService.ConfigChanged -= OnAdsSegmentConfigChanged; // [AdsSegment]
-            _endCardFlow?.Dispose(); // [EndCard] 
+            _endCardFlow?.Dispose(); // [EndCard]
             ins = null;
         }
     }
 
     #region AdsSegment
-
-    // [AdsSegment] Banner follows segment config changed mid-session (after re-fetch).
-    private void OnAdsSegmentConfigChanged()
-    {
-        if (!AdsSegmentService.CanShowBanner)
-        {
-            HideBanner();
-            return;
-        }
-
-        if (!isAdsShowing && SceneManager.GetActiveScene().name != LoadingSceneName)
-            ShowBanner();
-    }
 
     // [AdsSegment] MAX raises Hidden without ReceivedReward when the user closes early.
     // Wait briefly in case the reward event arrives after Hidden, then report failure

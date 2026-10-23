@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using AppsFlyerSDK;
 using Cysharp.Threading.Tasks;
 using Firebase.Analytics;
 using HeroTower.Camera;
@@ -500,8 +499,8 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void ShowAdsInter(string placement)
     {
-        // Kịch bản Normal: không bắn inter ở level 1 (inter đầu sau level 2). TapJoy: từ level 1.
-        if (!AdsScenario.AllowsInterAtLevel(AdsScenario.Current, _currentLevelId))
+        // Không bắn inter ở level 1 (inter đầu sau level 2).
+        if (_currentLevelId < 1)
             return;
 
         var adsCountDown = AdsCountDownManager.Instance;
@@ -513,31 +512,6 @@ public sealed class GameManager : Singleton<GameManager>
         }
 
         adsCountDown?.ShowInterAds(placement);
-    }
-
-    // Backup inter: chỉ kịch bản TapJoy khi remote ads_backup_inter_enabled = true (Normal không có Backup).
-    // Bắn thêm khi chạm node hợp lệ (inter win/lose vẫn giữ), dùng chung thời gian chờ với inter end level.
-    // Bỏ qua node có item phải xem Reward ads (node đó tự mở RV).
-    public void ShowBackupAdsInter(MapNode node)
-    {
-        var scenario = AdsScenario.Current;
-        if (!AdsScenario.AllowsBackupInter(scenario, AdsSegmentService.IsBackupInterEnabled)) return;
-        if (!AdsScenario.AllowsInterAtLevel(scenario, _currentLevelId)) return;
-        if (node == null || HasRewardedAdItem(node)) return;
-
-        AdsCountDownManager.Instance?.ShowInterAds("Backup_NodeTap");
-    }
-
-    private static bool HasRewardedAdItem(MapNode node)
-    {
-        var entities = node.Entities;
-        for (int i = 0; i < entities.Count; i++)
-        {
-            if (entities[i] is ItemEntity item && item.IsActive && item.RequireRewardedAd)
-                return true;
-        }
-
-        return false;
     }
 
     public EnemyEntity SpawnRewardRoomAmbushEnemy(
@@ -1149,7 +1123,6 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
         LogLevelCompleteEvent();
-        LogAppsFlyerLevelAchieved(_currentLevelId + 1);
         WinFlowAsync(_gameStateFlowCts.Token).Forget();
     }
 
@@ -1251,30 +1224,24 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("rewarded_ad_complete",
             new Parameter("level_id", _currentLevelId + 1),
-            new Parameter("level_type", LevelSetSelector.ToStoredValue(LevelSetService.Active)), // normal | tapjoy
             new Parameter("placement", string.IsNullOrEmpty(placement) ? "unknown" : placement));
     }
 
     private void LogLevelStartEvent()
     {
-        if (LevelSetService.Active == LevelSet.TapJoy)
-            FirebaseAnalytics.LogEvent("level_tj_start", new Parameter("level_id", _currentLevelId + 1));
-        else
-            FirebaseAnalytics.LogEvent("level_start", new Parameter("level_id", _currentLevelId + 1));
+        FirebaseAnalytics.LogEvent("level_start", new Parameter("level_id", _currentLevelId + 1));
     }
 
     private void LogLevelCompleteEvent()
     {
-        string name = LevelSetService.Active == LevelSet.TapJoy ? "level_tj_complete" : "level_complete";
-        FirebaseAnalytics.LogEvent(name,
+        FirebaseAnalytics.LogEvent("level_complete",
             new Parameter("level_id", _currentLevelId + 1),
             new Parameter("duration", GetLevelPlayDurationSec()));
     }
 
     private void LogLevelFailEvent()
     {
-        string name = LevelSetService.Active == LevelSet.TapJoy ? "level_tj_fail" : "level_fail";
-        FirebaseAnalytics.LogEvent(name,
+        FirebaseAnalytics.LogEvent("level_fail",
             new Parameter("level_id", _currentLevelId + 1),
             new Parameter("duration", GetLevelPlayDurationSec()));
     }
@@ -1283,14 +1250,6 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (_levelPlayStartTime < 0f) return 0;
         return Mathf.RoundToInt(Time.realtimeSinceStartup - _levelPlayStartTime);
-    }
-
-    private static void LogAppsFlyerLevelAchieved(int level)
-    {
-        AppsFlyer.sendEvent("af_level_achieved", new Dictionary<string, string>
-        {
-            { AFInAppEvents.LEVEL, level.ToString() }
-        });
     }
 
     private void SaveNextLevelProgress()

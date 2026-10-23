@@ -12,19 +12,9 @@ namespace HeroTower.Tests.AdsSegment
         public void Default_Values()
         {
             var c = AdsSegmentConfig.CreateDefault();
-            Assert.IsTrue(c.AdsEnabled);
-            Assert.IsTrue(c.InterstitialEnabled);
-            Assert.IsTrue(c.RewardedEnabled);
             Assert.AreEqual(AdsSegmentConfig.DefaultStartDelaySec, c.StartDelaySec);
             Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
-            Assert.IsFalse(c.BackupInterEnabled);
-        }
-
-        [Test]
-        public void Parse_BackupInter()
-        {
-            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_backup_inter_enabled"] = "true" }).BackupInterEnabled);
-            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_backup_inter_enabled"] = "abc" }).BackupInterEnabled);
+            Assert.AreEqual("normal", c.LevelSet);
         }
 
         [Test]
@@ -32,17 +22,13 @@ namespace HeroTower.Tests.AdsSegment
         {
             var c = ParseFrom(new Dictionary<string, string>
             {
-                ["ads_enabled"] = "true",
-                ["ads_interstitial_enabled"] = "true",
-                ["ads_rewarded_enabled"] = "false",
                 ["ads_start_delay_sec"] = "60",
                 ["ads_interstitial_interval_sec"] = "120",
+                ["level_set"] = "tapjoy",
             });
-            Assert.IsTrue(c.AdsEnabled);
-            Assert.IsTrue(c.InterstitialEnabled);
-            Assert.IsFalse(c.RewardedEnabled);
             Assert.AreEqual(60, c.StartDelaySec);
             Assert.AreEqual(120, c.InterstitialIntervalSec);
+            Assert.AreEqual("tapjoy", c.LevelSet);
         }
 
         [Test]
@@ -53,13 +39,12 @@ namespace HeroTower.Tests.AdsSegment
         }
 
         [Test]
-        public void Parse_BoolVariants()
+        public void Parse_LevelSet_NormalisesAndFallsBack()
         {
-            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "TRUE" }).AdsEnabled);
-            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = " 1 " }).AdsEnabled);
-            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_rewarded_enabled"] = "0" }).RewardedEnabled);
-            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "yes" }).AdsEnabled, "invalid -> default true");
-            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_rewarded_enabled"] = "abc" }).RewardedEnabled);
+            Assert.AreEqual("tapjoy", ParseFrom(new Dictionary<string, string> { ["level_set"] = " TapJoy " }).LevelSet);
+            Assert.AreEqual("normal", ParseFrom(new Dictionary<string, string> { ["level_set"] = "NORMAL" }).LevelSet);
+            Assert.AreEqual("normal", ParseFrom(new Dictionary<string, string> { ["level_set"] = "TJ" }).LevelSet);
+            Assert.AreEqual("normal", ParseFrom(new Dictionary<string, string> { ["level_set"] = "" }).LevelSet);
         }
 
         [Test]
@@ -77,34 +62,20 @@ namespace HeroTower.Tests.AdsSegment
         }
 
         [Test]
-        public void Allows_Rules()
+        public void Json_RoundTrip()
         {
-            var c = AdsSegmentConfig.CreateDefault();
-            c.AdsEnabled = false;
-            c.InterstitialEnabled = true;
-            c.RewardedEnabled = true;
-            Assert.IsFalse(c.AllowsAppOpen);
-            Assert.IsFalse(c.AllowsBanner);
-            Assert.IsFalse(c.AllowsInter);
-            Assert.IsTrue(c.AllowsRewarded);
-
-            c.AdsEnabled = true;
-            c.InterstitialEnabled = false;
-            Assert.IsTrue(c.AllowsAppOpen);
-            Assert.IsTrue(c.AllowsBanner);
-            Assert.IsFalse(c.AllowsInter);
-
-            c.InterstitialEnabled = true;
-            c.RewardedEnabled = false;
-            Assert.IsTrue(c.AllowsInter);
-            Assert.IsFalse(c.AllowsRewarded);
+            var c = ParseFrom(new Dictionary<string, string> { ["level_set"] = "tapjoy", ["ads_start_delay_sec"] = "30" });
+            Assert.AreEqual(c.ToJson(), AdsSegmentConfig.FromJson(c.ToJson()).ToJson());
         }
 
         [Test]
-        public void Json_RoundTrip()
+        public void FromJson_OldSavedConfig_KeepsKnownFields()
         {
-            var c = ParseFrom(new Dictionary<string, string> { ["ads_enabled"] = "true", ["ads_start_delay_sec"] = "30" });
-            Assert.AreEqual(c.ToJson(), AdsSegmentConfig.FromJson(c.ToJson()).ToJson());
+            // Saved before the unify: extra switches are ignored, no level_set → normal.
+            var c = AdsSegmentConfig.FromJson("{\"AdsEnabled\":false,\"StartDelaySec\":30,\"InterstitialIntervalSec\":60,\"BackupInterEnabled\":true}");
+            Assert.AreEqual(30, c.StartDelaySec);
+            Assert.AreEqual(60, c.InterstitialIntervalSec);
+            Assert.AreEqual("normal", c.LevelSet);
         }
 
         [Test]
@@ -120,14 +91,10 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(6, d.Count);
-            Assert.AreEqual(false, d["ads_backup_inter_enabled"]);
-            Assert.AreEqual(false, d["ads_backup_inter_enabled"]);
-            Assert.AreEqual(true, d["ads_enabled"]);
-            Assert.AreEqual(true, d["ads_interstitial_enabled"]);
-            Assert.AreEqual(true, d["ads_rewarded_enabled"]);
+            Assert.AreEqual(3, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
+            Assert.AreEqual("normal", d["level_set"]);
         }
     }
 }

@@ -117,17 +117,15 @@ namespace HeroTower.UI
 
         private void OnClickHome()
         {
-            // Kịch bản Normal: inter khi về Home (đủ countdown, chặn level 1). TapJoy: không.
-            if (AdsScenario.AllowsInterOnHomeReplay(AdsScenario.Current))
-                GameManager.Instance.ShowAdsInter("GoHome_Level");
+            // Inter khi về Home (đủ countdown, chặn level 1).
+            GameManager.Instance.ShowAdsInter("GoHome_Level");
             GameManager.Instance.GoHome();
         }
 
         private void OnClickReplay()
         {
-            // Kịch bản Normal: inter khi chơi lại (đủ countdown, chặn level 1). TapJoy: không.
-            if (AdsScenario.AllowsInterOnHomeReplay(AdsScenario.Current))
-                GameManager.Instance.ShowAdsInter("Replay_Level");
+            // Inter khi chơi lại (đủ countdown, chặn level 1).
+            GameManager.Instance.ShowAdsInter("Replay_Level");
             GameManager.Instance.RestartLevel();
         }
 

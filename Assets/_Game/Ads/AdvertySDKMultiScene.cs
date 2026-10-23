@@ -1,5 +1,5 @@
 ﻿using Adverty5;
-using AppsFlyerSDK;
+using AdjustSdk;
 using Firebase.Analytics;
 using System.Collections.Generic;
 using UnityEngine;
@@ -36,14 +36,11 @@ public class AdvertySDKMultiScene : MonoBehaviour
         string currency = "USD";
         string adUnitId = $"adverty_{width}x{height}";
         if (price <= 0 || price >= 1) return;
-        var additionalParams = new Dictionary<string, string>
-        {
-            { "ad_unit_name", adUnitId },
-            { "ad_format", $"{width}x{height}" }
-        };
-        var adRevenue = new AFAdRevenueData("Adverty",MediationNetwork.Custom,currency,price);
-        AppsFlyer.logAdRevenue(adRevenue, additionalParams);
-
+        // 1. Adjust Revenue Tracking (ILRD) 
+        AdjustAdRevenue adRevenue = new AdjustAdRevenue("adverty"); adRevenue.SetRevenue(price, currency);
+        adRevenue.AdRevenueUnit = adUnitId;
+        Adjust.TrackAdRevenue(adRevenue);
+        // 2. Firebase Analytics (ad_impression) 
         Parameter[] parameters = {
             new Parameter(FirebaseAnalytics.ParameterAdPlatform, "Adverty"),
             new Parameter(FirebaseAnalytics.ParameterValue, price),
@@ -51,6 +48,7 @@ public class AdvertySDKMultiScene : MonoBehaviour
             new Parameter(FirebaseAnalytics.ParameterAdUnitName, adUnitId)  };
         FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventAdImpression, parameters);
     }
+
     protected void OnDestroy()
     {
         if (Instance == this)

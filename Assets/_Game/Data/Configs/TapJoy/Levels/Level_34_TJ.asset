@@ -19,10 +19,12 @@ MonoBehaviour:
   timerSeconds: 300
   mapGraphSO: {fileID: 11400000, guid: 8348a0b8a7a8f5b4ca99dc63995e0e01, type: 2}
   enemyPoolOverride: []
+  relicPoolOverride: {fileID: 0}
   playerStartNodeId: Node_18
   playerStartPower: 10
-  isPlayerFaceRight: 1
+  isPlayerFaceRight: 0
   introCameraNodeIds: []
+  nextPhases: []
   spawnConfigs:
   - nodeId: Node_10
     faceRight: 0
@@ -363,7 +365,7 @@ MonoBehaviour:
       powerOverride: 106
       stopOffsetOverride: -1
       useItemTypeOverride: 1
-      itemTypeOverride: 2
+      itemTypeOverride: 0
       requireRewardedAd: 0
       teleportPairId: 1
       teleportOffset: {x: -1.8920174, y: -1.4468365}
@@ -484,7 +486,7 @@ MonoBehaviour:
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0
-      requireRewardedAd: 0
+      requireRewardedAd: 1
       teleportPairId: -1
       teleportOffset: {x: 0, y: 0}
       leverTriggerId: -1

@@ -19,10 +19,12 @@ MonoBehaviour:
   timerSeconds: 300
   mapGraphSO: {fileID: 11400000, guid: 1a98636c2e07067438fdf43622555bee, type: 2}
   enemyPoolOverride: []
+  relicPoolOverride: {fileID: 0}
   playerStartNodeId: Node_1
   playerStartPower: 2
   isPlayerFaceRight: 0
   introCameraNodeIds: []
+  nextPhases: []
   spawnConfigs:
   - nodeId: Node_2
     faceRight: 1
@@ -269,7 +271,7 @@ MonoBehaviour:
     faceRight: 1
     entities:
     - data: {fileID: 11400000, guid: 6f80288304e278548bda6ea215f3a74c, type: 2}
-      powerOverride: 29
+      powerOverride: 79
       stopOffsetOverride: -1
       useItemTypeOverride: 0
       itemTypeOverride: 0

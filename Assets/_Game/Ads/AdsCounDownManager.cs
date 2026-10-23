@@ -272,7 +272,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
             if (ManagerAds.ins != null)
             {
-                _remainingTime += AdsScenario.InterRewardedCooldownBonus(AdsScenario.Current, ManagerAds.ins.InterRewardedCooldownBonus);
+                _remainingTime += ManagerAds.ins.InterRewardedCooldownBonus;
             }
         }
 

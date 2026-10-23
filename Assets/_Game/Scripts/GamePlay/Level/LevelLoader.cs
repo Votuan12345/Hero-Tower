@@ -52,7 +52,7 @@ namespace HeroTower.Level
             _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider, _decorAddressableProvider);
         }
 
-        // Level set (Normal / TapJoy) can change at a level checkpoint.
+        // Level set (Normal / TapJoy, Remote level_set) can change at a level checkpoint.
         public void SetDatabase(LevelDatabaseSO database) => _database = database;
 
         public async UniTask<LevelConfigSO> LoadLevelAsync(

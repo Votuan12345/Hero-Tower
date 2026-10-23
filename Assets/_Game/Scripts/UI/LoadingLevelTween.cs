@@ -20,11 +20,13 @@ public class LoadingLevelTween : MonoBehaviour
     private void OnEnable()
     {
         StartAnimate();
+        ManagerAds.ins?.ShowMRecAds();
     }
 
     private void OnDisable()
     {
         StopAnimate();
+        ManagerAds.ins?.HideMRecAds();
     }
 
     private void StartAnimate()

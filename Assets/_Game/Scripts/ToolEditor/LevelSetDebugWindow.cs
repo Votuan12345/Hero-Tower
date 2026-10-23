@@ -22,8 +22,7 @@ public class LevelSetDebugWindow : EditorWindow
 
         EditorGUILayout.LabelField("Override (EditorPrefs)", string.IsNullOrWhiteSpace(raw) ? "(không — dùng Remote Config)" : raw);
         EditorGUILayout.LabelField("Bộ đang dùng (runtime)", LevelSetService.Active.ToString());
-        EditorGUILayout.LabelField("Locked", LevelSetService.Locked?.ToString() ?? "(chưa khoá)");
-        EditorGUILayout.LabelField("Attribution", LevelSetService.IsAttributionDone ? "đã có" : "chưa có");
+        EditorGUILayout.LabelField("Remote level_set", AdsSegmentService.RemoteLevelSet.ToString());
         EditorGUILayout.HelpBox("Đổi override xong: Stop rồi Play lại để áp dụng.", MessageType.Info);
         EditorGUILayout.Space();
 

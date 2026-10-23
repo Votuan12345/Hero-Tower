@@ -13,9 +13,6 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
     private bool _hasPendingRemoveAdsOffer;
     private bool _hasPendingVideoMeterOffer;
 
-    private int _interShownThisSession;
-    private bool _hasShownVideoMeterThisSession;
-
     public bool HasPendingOffer => _hasPendingRemoveAdsOffer || _hasPendingVideoMeterOffer;
 
     protected override void Awake()
@@ -29,8 +26,6 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
 
     public void NotifyInterstitialShownCount(int newCount)
     {
-        _interShownThisSession++;
-
         var dataManager = DataManager.Instance;
         if (dataManager == null || GameManager.Instance == null) return;
 
@@ -43,18 +38,9 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
             _hasPendingRemoveAdsOffer = true;
         }
 
-        var scenario = AdsScenario.Current;
-        if (scenario == AdsScenarioType.Normal)
+        if (AdsOfferRule.ShouldOfferVideoMeter(level, newCount, playerData.HasShownVideoMeterOfferToday, playerData.HasRemoveAds))
         {
-            if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, newCount, playerData.HasShownVideoMeterOfferToday, playerData.HasRemoveAds))
-            {
-                dataManager.MarkVideoMeterOfferShownToday();
-                _hasPendingVideoMeterOffer = true;
-            }
-        }
-        else if (AdsOfferRule.ShouldOfferVideoMeter(scenario, level, _interShownThisSession, _hasShownVideoMeterThisSession, playerData.HasRemoveAds))
-        {
-            _hasShownVideoMeterThisSession = true;
+            dataManager.MarkVideoMeterOfferShownToday();
             _hasPendingVideoMeterOffer = true;
         }
     }

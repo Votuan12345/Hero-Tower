@@ -2,8 +2,7 @@ public static class AdsOfferRule
 {
     public const int RemoveAdsMinLevel = 5;
     public const int RemoveAdsInterThreshold = 2;
-    public const int VideoMeterMinLevelNormal = 5;
-    public const int VideoMeterMinLevelTapJoy = 3;
+    public const int VideoMeterMinLevel = 5;
     public const int VideoMeterInterThreshold = 3;
 
     public static bool ShouldOfferRemoveAds(int level, int interShownToday, bool shownToday, bool hasRemoveAds)
@@ -12,11 +11,9 @@ public static class AdsOfferRule
         return level >= RemoveAdsMinLevel && interShownToday >= RemoveAdsInterThreshold;
     }
 
-    public static bool ShouldOfferVideoMeter(AdsScenarioType type, int level, int interCount, bool alreadyShown, bool hasRemoveAds)
+    public static bool ShouldOfferVideoMeter(int level, int interCount, bool alreadyShown, bool hasRemoveAds)
     {
         if (hasRemoveAds || alreadyShown) return false;
-
-        int minLevel = type == AdsScenarioType.TapJoy ? VideoMeterMinLevelTapJoy : VideoMeterMinLevelNormal;
-        return level >= minLevel && interCount >= VideoMeterInterThreshold;
+        return level >= VideoMeterMinLevel && interCount >= VideoMeterInterThreshold;
     }
 }

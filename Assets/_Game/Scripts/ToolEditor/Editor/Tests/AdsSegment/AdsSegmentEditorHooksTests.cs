@@ -1,3 +1,4 @@
+using HeroTower.Level;
 using NUnit.Framework;
 
 namespace HeroTower.Tests.AdsSegment
@@ -16,29 +17,18 @@ namespace HeroTower.Tests.AdsSegment
             try
             {
                 var c = AdsSegmentConfig.CreateDefault();
-                c.AdsEnabled = true;
-                c.InterstitialEnabled = true;
-                c.RewardedEnabled = false;
+                c.InterstitialIntervalSec = 99;
+                c.LevelSet = "tapjoy";
                 AdsSegmentService.EditorOverrideConfig(c);
 
                 Assert.AreEqual(1, raised);
-                Assert.IsTrue(AdsSegmentService.CanShowBanner);
-                Assert.IsTrue(AdsSegmentService.CanShowInter);
-                Assert.IsFalse(AdsSegmentService.CanShowRewarded);
+                Assert.AreEqual(99, AdsSegmentService.Current.InterstitialIntervalSec);
+                Assert.AreEqual(LevelSet.TapJoy, AdsSegmentService.RemoteLevelSet);
             }
             finally
             {
                 AdsSegmentService.ConfigChanged -= OnChanged;
             }
-        }
-
-        [Test]
-        public void BuildConversionJson_IsExtractable()
-        {
-            var json = AdsSegmentService.EditorBuildConversionJson("TJ_\"Q\"_01");
-            var data = AppsFlyerSDK.AppsFlyer.CallbackStringToDictionary(json);
-            Assert.IsTrue(AdsSegmentService.TryExtractCampaign(data, out var campaign));
-            Assert.AreEqual("TJ_\"Q\"_01", campaign);
         }
     }
 }

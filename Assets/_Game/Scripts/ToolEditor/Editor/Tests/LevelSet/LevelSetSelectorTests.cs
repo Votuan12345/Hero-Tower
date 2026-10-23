@@ -39,56 +39,6 @@ namespace HeroTower.Tests.LevelSetSelection
         }
 
         [Test]
-        public void IsTapJoyCampaign_ContainsUpperTJ()
-        {
-            Assert.IsTrue(LevelSetSelector.IsTapJoyCampaign("TJ_CPE_DR_com.count.conquer.hero.power_AND"));
-            Assert.IsTrue(LevelSetSelector.IsTapJoyCampaign("CPE_TJ_US"));
-            Assert.IsTrue(LevelSetSelector.IsTapJoyCampaign("  TJ  "));
-        }
-
-        [Test]
-        public void IsTapJoyCampaign_OtherCampaignsAreNormal()
-        {
-            Assert.IsFalse(LevelSetSelector.IsTapJoyCampaign(null));
-            Assert.IsFalse(LevelSetSelector.IsTapJoyCampaign(""));
-            Assert.IsFalse(LevelSetSelector.IsTapJoyCampaign("FB_Install_US"));
-            Assert.IsFalse(LevelSetSelector.IsTapJoyCampaign("tj_lowercase"), "case-sensitive like the RC condition");
-        }
-
-        [Test]
-        public void IsTapJoyCampaign_ChecksSameValueAsCampaignName()
-        {
-            // "TJ" only after the 36-char cut is not in Campaign_Name, so it is Normal on both sides.
-            string late = new string('A', 36) + "TJ";
-            Assert.IsFalse(LevelSetSelector.IsTapJoyCampaign(late));
-        }
-
-        [Test]
-        public void TryResolve_NoAttribution_Unresolved()
-        {
-            Assert.IsFalse(LevelSetSelector.TryResolve(false, null, out _));
-            Assert.IsFalse(LevelSetSelector.TryResolve(false, "TJ_X", out _));
-        }
-
-        [Test]
-        public void TryResolve_Organic_LocksNormal()
-        {
-            Assert.IsTrue(LevelSetSelector.TryResolve(true, null, out var s));
-            Assert.AreEqual(LevelSet.Normal, s);
-            Assert.IsTrue(LevelSetSelector.TryResolve(true, "", out var e));
-            Assert.AreEqual(LevelSet.Normal, e);
-        }
-
-        [Test]
-        public void TryResolve_Campaign_LocksByRuleWithoutRemote()
-        {
-            Assert.IsTrue(LevelSetSelector.TryResolve(true, "TJ_X", out var tj));
-            Assert.AreEqual(LevelSet.TapJoy, tj);
-            Assert.IsTrue(LevelSetSelector.TryResolve(true, "FB_X", out var n));
-            Assert.AreEqual(LevelSet.Normal, n);
-        }
-
-        [Test]
         public void ShouldApplyAtCheckpoint_NewLevelOrFirstOfSession()
         {
             Assert.IsTrue(LevelSetSelector.ShouldApplyAtCheckpoint(-1, 4), "first load of session");
@@ -106,14 +56,14 @@ namespace HeroTower.Tests.LevelSetSelection
         }
 
         [Test]
-        public void ResolveCheckpoint_NoOverride_FollowsLockAtCheckpointOnly()
+        public void ResolveCheckpoint_NoOverride_FollowsRemoteAtCheckpointOnly()
         {
             Assert.AreEqual(LevelSet.TapJoy,
                 LevelSetSelector.ResolveCheckpoint(LevelSet.Normal, LevelSet.TapJoy, null, false, 4, 5), "new level");
             Assert.AreEqual(LevelSet.Normal,
                 LevelSetSelector.ResolveCheckpoint(LevelSet.Normal, LevelSet.TapJoy, null, false, 4, 4), "restart keeps active");
             Assert.AreEqual(LevelSet.Normal,
-                LevelSetSelector.ResolveCheckpoint(LevelSet.TapJoy, null, null, false, -1, 0), "unresolved = Normal");
+                LevelSetSelector.ResolveCheckpoint(LevelSet.TapJoy, LevelSet.Normal, null, false, -1, 0), "first load follows Remote");
         }
 
         [Test]
@@ -121,8 +71,6 @@ namespace HeroTower.Tests.LevelSetSelection
         {
             Assert.AreEqual(LevelSet.Normal,
                 LevelSetSelector.ResolveCheckpoint(LevelSet.TapJoy, LevelSet.Normal, null, true, 4, 4));
-            Assert.AreEqual(LevelSet.Normal,
-                LevelSetSelector.ResolveCheckpoint(LevelSet.TapJoy, null, null, true, 4, 4));
         }
     }
 }

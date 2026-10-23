@@ -1,4 +1,4 @@
-﻿using AppsFlyerSDK;
+﻿using AdjustSdk;
 using HeroTower.Core;
 using HeroTower.Events;
 using System;
@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Purchasing;
+using Debug = UnityEngine.Debug;
 
 public class IAPManager : Singleton<IAPManager>
 {
@@ -78,6 +79,7 @@ public class IAPManager : Singleton<IAPManager>
             Debug.Log("Could not find product in order.");
             return;
         }
+
         string transactionId = product.transactionID;
 
         if (PlayerPrefs.HasKey(transactionId))
@@ -93,14 +95,19 @@ public class IAPManager : Singleton<IAPManager>
         {
             DataManager.Instance?.CompleteRemoveAdsPurchase(removeAdsBundleCoinReward);
 
-            Dictionary<string, string> eventValues = new Dictionary<string, string>();
-            eventValues.Add(AFInAppEvents.CURRENCY, "USD");
-            eventValues.Add(AFInAppEvents.REVENUE, "2.99");
-            eventValues.Add(AFInAppEvents.CONTENT_ID, product.definition.id);
-            eventValues.Add("af_quantity", "1");
-            AppsFlyer.sendEvent(AFInAppEvents.PURCHASE, eventValues);
+            decimal price = product.metadata.localizedPrice;
+            string currency = product.metadata.isoCurrencyCode;
 
-            AppsFlyer.sendEvent(AFInAppEvents.LEVEL_ACHIEVED, eventValues);
+            var adjustEvent = new AdjustEvent("7snsqq");
+
+            adjustEvent.SetRevenue((double)price, currency);
+
+            if (!string.IsNullOrEmpty(transactionId))
+            {
+                adjustEvent.DeduplicationId = transactionId;
+            }
+
+            Adjust.TrackEvent(adjustEvent);
         }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");

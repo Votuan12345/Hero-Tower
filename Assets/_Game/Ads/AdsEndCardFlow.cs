@@ -1,236 +1,127 @@
 using System;
-using System.Collections;
-using Firebase.Analytics;
-using HeroTower.Level;
 using UnityEngine;
 
-public enum AdsEndCardType
-{
-    Inter,
-    Reward,
-}
-
+/// <summary>
+/// EndCard cho Inter: Max đóng xong, nếu Native Inter đã sẵn sàng thì hiện tiếp Native.
+/// Lớp phủ đen che game từ lúc show Max (nếu Native đã sẵn sàng) tới khi Native đóng.
+/// Không có Max → ManagerAds tự hiện Native như cũ, không qua flow này. Reward không dùng.
+/// </summary>
 public class AdsEndCardFlow
 {
+    // Native không bắn Opened trong khoảng này → huỷ, kết thúc luồng (tránh kẹt isAdsShowing).
     public const float OpenTimeoutSec = 3f;
 
-    private readonly MonoBehaviour _host;
-    private readonly NativeInterstitialObject _interEndCard;
-    private readonly NativeInterstitialObject _rewardEndCard;
-    private readonly GameObject _blackScreen;
-    private readonly Action _onFinished;
-
-    private string _interAdUnitId;
-    private string _rewardAdUnitId;
-    private bool _objectsInitialized;
-    private bool _waitingForLock;
-
-    private AdsEndCardType? _armed;
-    private bool _showing;
-    private bool _opened;
-    private int _sequenceId;
-    private Coroutine _timeout;
-
-    public bool IsArmed => _armed.HasValue;
-
-    public AdsEndCardFlow(MonoBehaviour host, NativeInterstitialObject interEndCard, NativeInterstitialObject rewardEndCard,
-        GameObject blackScreen, Action onFinished)
+    private enum State
     {
-        _host = host;
-        _interEndCard = interEndCard;
-        _rewardEndCard = rewardEndCard;
-        _blackScreen = blackScreen;
-        _onFinished = onFinished;
-        SetBlackScreen(false);
+        Idle,
+        MaxShowing,
+        WaitingNativeOpen,
+        NativeShowing,
     }
 
-    public void Init(string interEndCardAdUnitId, string rewardEndCardAdUnitId)
-    {
-        _interAdUnitId = interEndCardAdUnitId;
-        _rewardAdUnitId = rewardEndCardAdUnitId;
+    private readonly GameObject _overlay;
+    private readonly Func<bool> _isNativeReady;
+    private readonly Action _showNative;
+    private readonly Action _abortNative;
 
-        var locked = LevelSetService.Locked;
-        if (locked == LevelSet.TapJoy)
+    private State _state;
+    private float _waitTime;
+
+    public bool IsActive => _state != State.Idle;
+
+    public AdsEndCardFlow(GameObject overlay, Func<bool> isNativeReady, Action showNative, Action abortNative)
+    {
+        _overlay = overlay;
+        _isNativeReady = isNativeReady;
+        _showNative = showNative;
+        _abortNative = abortNative;
+        SetOverlay(false);
+    }
+
+    // Gọi ngay trước khi show Inter Max.
+    public void Arm()
+    {
+        _state = State.MaxShowing;
+        if (IsNativeReady())
+            SetOverlay(true);
+        Debug.Log("[EndCard] Armed");
+    }
+
+    // Gọi khi Inter Max đóng. true = đang hiện Native, ManagerAds giữ isAdsShowing và chưa hiện banner.
+    public bool TryShowAfterMax()
+    {
+        if (_state != State.MaxShowing)
+            return false;
+
+        if (!IsNativeReady())
         {
-            InitObjects("locked TapJoy at startup");
-            return;
-        }
-
-        if (!locked.HasValue)
-        {
-            _waitingForLock = true;
-            LevelSetService.OnLocked += OnLevelSetLocked;
-        }
-        Debug.Log($"[EndCard] Not loading ({(locked.HasValue ? "locked " + locked.Value : "unresolved, waiting for lock")})");
-    }
-
-    public void Dispose()
-    {
-        StopWaitingForLock();
-        Cancel();
-    }
-
-    private void OnLevelSetLocked(LevelSet set)
-    {
-        StopWaitingForLock();
-        if (_host == null)
-            return;
-
-        if (set == LevelSet.TapJoy)
-            InitObjects("locked TapJoy");
-    }
-
-    private void StopWaitingForLock()
-    {
-        if (!_waitingForLock)
-            return;
-
-        _waitingForLock = false;
-        LevelSetService.OnLocked -= OnLevelSetLocked;
-    }
-
-    private void InitObjects(string reason)
-    {
-        if (_objectsInitialized)
-            return;
-
-        _objectsInitialized = true;
-        Debug.Log($"[EndCard] Init + load ({reason})");
-        InitObject(_interEndCard, _interAdUnitId, "Inter");
-        InitObject(_rewardEndCard, _rewardAdUnitId, "Reward");
-    }
-
-    public void ApplyConfig(string config)
-    {
-        _interEndCard?.ApplyConfig(config);
-        _rewardEndCard?.ApplyConfig(config);
-    }
-
-    public bool Arm(AdsEndCardType type, bool removeAds)
-    {
-        Cancel();
-
-        var allowed = AdsScenario.AllowsEndCard(AdsScenario.Current, AdsSegmentService.Current.AdsEnabled, removeAds);
-        var endCard = Get(type);
-        if (!allowed || !IsReady(endCard))
-        {
-            if (allowed)
-            {
-                if (_objectsInitialized)
-                    endCard?.LoadAd();
-                else
-                    InitObjects("TapJoy scenario at Arm");
-            }
+            Debug.Log("[EndCard] Native not ready, skip");
+            Reset();
             return false;
         }
 
-        _armed = type;
-        _sequenceId++;
-        SetBlackScreen(true);
-        Debug.Log($"[EndCard] Armed {type} (black screen ON)");
+        SetOverlay(true);
+        _state = State.WaitingNativeOpen;
+        _waitTime = 0f;
+        Debug.Log("[EndCard] Showing Native after Max");
+        _showNative?.Invoke();
         return true;
     }
 
-    public bool TryShowAfterMainAd(AdsEndCardType type)
+    public void NotifyNativeOpened()
     {
-        if (_armed != type || _showing)
-            return false;
-
-        var endCard = Get(type);
-        int id = _sequenceId;
-        _opened = false;
-
-        bool shown = IsReady(endCard) && endCard.ShowAd(
-            type == AdsEndCardType.Inter ? "endcard_inter" : "endcard_reward",
-            randomizeCloseButtonPosition: false,
-            onAdOpened: () => OnOpened(id, type),
-            onAdClosed: () => Finish(id, "closed"));
-
-        if (!shown)
-        {
-            Debug.Log($"[EndCard] {type} not shown (not loaded / show failed)");
-            Cancel();
-            return false;
-        }
-
-        _showing = true;
-        _timeout = _host.StartCoroutine(OpenTimeout(id));
-        Debug.Log($"[EndCard] Showing {type}");
-        return true;
+        if (_state == State.WaitingNativeOpen)
+            _state = State.NativeShowing;
     }
 
+    // Native đóng / show lỗi (cũng được gọi khi Native hiện riêng, lúc đó flow đang Idle → bỏ qua).
+    public void NotifyNativeFinished()
+    {
+        if (_state != State.WaitingNativeOpen && _state != State.NativeShowing)
+            return;
+
+        Debug.Log("[EndCard] Native finished");
+        Reset();
+    }
+
+    // Max hiển thị lỗi.
     public void Cancel()
     {
-        StopTimeout();
-        if (_armed.HasValue)
-            Debug.Log($"[EndCard] Cancel {_armed.Value} (black screen OFF)");
-        _armed = null;
-        _showing = false;
-        SetBlackScreen(false);
-    }
-
-    private void OnOpened(int id, AdsEndCardType type)
-    {
-        if (id != _sequenceId)
+        if (_state == State.Idle)
             return;
 
-        _opened = true;
-        StopTimeout();
-        FirebaseAnalytics.LogEvent(type == AdsEndCardType.Inter ? "SHOW_ENDCARD_INTER" : "SHOW_ENDCARD_REWARD");
+        Debug.Log("[EndCard] Cancel");
+        Reset();
     }
 
-    private void Finish(int id, string reason)
+    public void Tick(float unscaledDeltaTime)
     {
-        if (id != _sequenceId || !_showing)
+        if (_state != State.WaitingNativeOpen)
             return;
 
-        Debug.Log($"[EndCard] Finish {_armed} ({reason}, black screen OFF)");
-        StopTimeout();
-        _armed = null;
-        _showing = false;
-        SetBlackScreen(false);
-        _onFinished?.Invoke();
-    }
-
-    private IEnumerator OpenTimeout(int id)
-    {
-        yield return new WaitForSecondsRealtime(OpenTimeoutSec);
-        _timeout = null;
-        if (!_opened)
-            Finish(id, "open timeout");
-    }
-
-    private void StopTimeout()
-    {
-        if (_timeout != null && _host != null)
-            _host.StopCoroutine(_timeout);
-        _timeout = null;
-    }
-
-    private void SetBlackScreen(bool on)
-    {
-        if (_blackScreen != null && _blackScreen.activeSelf != on)
-            _blackScreen.SetActive(on);
-    }
-
-    private NativeInterstitialObject Get(AdsEndCardType type)
-    {
-        return type == AdsEndCardType.Inter ? _interEndCard : _rewardEndCard;
-    }
-
-    private static bool IsReady(NativeInterstitialObject endCard)
-    {
-        return endCard != null && endCard.IsAdLoaded && !endCard.IsShowingAd;
-    }
-
-    private static void InitObject(NativeInterstitialObject endCard, string adUnitId, string label)
-    {
-        if (endCard == null)
-        {
-            Debug.LogWarning($"[EndCard] Native EndCard {label} object is not assigned.");
+        _waitTime += unscaledDeltaTime;
+        if (_waitTime < OpenTimeoutSec)
             return;
-        }
 
-        endCard.Init(adUnitId);
+        Debug.LogWarning("[EndCard] Native did not open in time, abort");
+        Reset();
+        _abortNative?.Invoke();
+    }
+
+    public void Dispose() => Reset();
+
+    private bool IsNativeReady() => _isNativeReady != null && _isNativeReady();
+
+    private void Reset()
+    {
+        _state = State.Idle;
+        _waitTime = 0f;
+        SetOverlay(false);
+    }
+
+    private void SetOverlay(bool on)
+    {
+        if (_overlay != null && _overlay.activeSelf != on)
+            _overlay.SetActive(on);
     }
 }

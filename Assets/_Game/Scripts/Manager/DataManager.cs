@@ -5,8 +5,6 @@ using HeroTower.Events;
 using HeroTower.Level;
 using Sirenix.OdinInspector;
 using UnityEngine;
-using System.Collections.Generic;
-using AppsFlyerSDK;
 
 public class DataManager : Singleton<DataManager>
 {
@@ -196,7 +194,7 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
 
-    // Video Meter offer: Normal theo ngày (cờ này), TapJoy theo session (AdsOfferManager).
+    // Video Meter offer: theo ngày (cờ này).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
     // ─── Helpers: Relic Book ─────────────────────────────────────────────────

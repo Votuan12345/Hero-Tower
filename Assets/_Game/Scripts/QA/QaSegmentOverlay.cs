@@ -12,10 +12,6 @@ public class QaSegmentOverlay : MonoBehaviour
     private Vector2 _scroll;
 
     private bool _qaAdsOn;
-    private bool _adsEnabled;
-    private bool _interEnabled;
-    private bool _rewardedEnabled;
-    private bool _backupEnabled;
     private string _delay;
     private string _interval;
     private string _message = "";
@@ -80,7 +76,7 @@ public class QaSegmentOverlay : MonoBehaviour
         GUILayout.EndArea();
     }
 
-    // Always-on Debug Info (GD request): realtime AF / Firebase / RC / lock state + recent timeline.
+    // Always-on Debug Info (GD request): realtime RC / level set state + recent timeline.
     private void DrawDebugInfo(float width)
     {
         EnsureStyles();
@@ -102,7 +98,7 @@ public class QaSegmentOverlay : MonoBehaviour
         GUILayout.BeginArea(new Rect(area.x + 6, area.y + 6, area.width - 12, area.height - 12));
 
         GUILayout.BeginHorizontal();
-        GUILayout.Label("TAPJOY DEBUG", _infoStyle);
+        GUILayout.Label("ADS DEBUG", _infoStyle);
         if (GUILayout.Button(_timelineExpanded ? "Thu" : "Timeline", GUILayout.Width(110), GUILayout.Height(36)))
             _timelineExpanded = !_timelineExpanded;
         if (GUILayout.Button("-", GUILayout.Width(50), GUILayout.Height(36)))
@@ -112,17 +108,8 @@ public class QaSegmentOverlay : MonoBehaviour
         if (LevelSetService.QaOverride.HasValue || AdsSegmentService.QaConfig != null)
             GUILayout.Label("!! QA override đang BẬT → KHÔNG phải luồng thật", _warnStyle);
 
-        var locked = LevelSetService.Locked;
-        GUILayout.Label($"AF Attribution: {(LevelSetService.IsAttributionDone ? "Resolved" : "Unresolved")}", _infoStyle);
-        GUILayout.Label($"AF callback: {QaSegmentDebugLog.AfCallback ?? "(chưa có callback)"}", _infoStyle);
-        GUILayout.Label($"Firebase Campaign_Name: {QaSegmentDebugLog.FirebaseCampaignName ?? "(chưa set)"}", _infoStyle);
-        string campaign = AdsSegmentService.SavedCampaign;
-        GUILayout.Label(string.IsNullOrEmpty(campaign)
-            ? $"Rule \"{LevelSetSelector.TapJoyCampaignMarker}\": (không có campaign → Normal)"
-            : $"Rule \"{LevelSetSelector.TapJoyCampaignMarker}\": {(LevelSetSelector.IsTapJoyCampaign(campaign) ? "MATCH → TapJoy" : "không khớp → Normal")}", _infoStyle);
-        GUILayout.Label($"RC (ads): {QaSegmentDebugLog.RemoteFetchInfo ?? "(chưa fetch)"}  interval={AdsSegmentService.Current.InterstitialIntervalSec}s", _infoStyle);
-        GUILayout.Label($"Level Set: Current={LevelSetService.Active}  Locked={(locked.HasValue ? locked.Value.ToString() : "-")}", _infoStyle);
-        GUILayout.Label($"Lock Status: {(locked.HasValue ? "Locked" : "Not Locked")}", _infoStyle);
+        GUILayout.Label($"RC: {QaSegmentDebugLog.RemoteFetchInfo ?? "(chưa fetch)"}  delay={AdsSegmentService.Current.StartDelaySec}s  interval={AdsSegmentService.Current.InterstitialIntervalSec}s", _infoStyle);
+        GUILayout.Label($"Level Set: Current={LevelSetService.Active}  Remote={AdsSegmentService.RemoteLevelSet}", _infoStyle);
 
         GUILayout.Space(4);
         var entries = QaSegmentDebugLog.Entries;
@@ -153,10 +140,8 @@ public class QaSegmentOverlay : MonoBehaviour
         var qaOverride = LevelSetService.QaOverride;
 
         GUILayout.Label("== BỘ LEVEL ==");
-        GUILayout.Label($"Đang dùng: {LevelSetService.Active}   |   Kịch bản ads: {AdsScenario.Current}");
-        GUILayout.Label($"Khoá thật: {(LevelSetService.Locked?.ToString() ?? "chưa khoá")}   |   Attribution: {(LevelSetService.IsAttributionDone ? "có" : "chưa")}");
-        GUILayout.Label($"Campaign: {(string.IsNullOrEmpty(AdsSegmentService.SavedCampaign) ? "(không)" : AdsSegmentService.SavedCampaign)}");
-        GUILayout.Label($"Ép bộ: {(qaOverride?.ToString() ?? "Tự động")}");
+        GUILayout.Label($"Đang dùng: {LevelSetService.Active}   |   Remote level_set: {AdsSegmentService.RemoteLevelSet}");
+        GUILayout.Label($"Ép bộ: {(qaOverride?.ToString() ?? "Tự động (Remote)")}");
 
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Normal", GUILayout.Height(48)))
@@ -180,17 +165,12 @@ public class QaSegmentOverlay : MonoBehaviour
 
         GUILayout.Label("== CONFIG ADS ==");
         GUILayout.Label($"Đang hiệu lực ({(AdsSegmentService.QaConfig != null ? "QA" : "Remote Config")}):");
-        GUILayout.Label($"ads={current.AdsEnabled} inter={current.InterstitialEnabled} rv={current.RewardedEnabled} backup={current.BackupInterEnabled}");
         GUILayout.Label($"delay={current.StartDelaySec}s interval={current.InterstitialIntervalSec}s");
 
         GUILayout.Space(8);
         _qaAdsOn = GUILayout.Toggle(_qaAdsOn, " Dùng config QA (thắng Remote Config)");
 
         GUI.enabled = _qaAdsOn;
-        _adsEnabled = GUILayout.Toggle(_adsEnabled, " ads_enabled");
-        _interEnabled = GUILayout.Toggle(_interEnabled, " ads_interstitial_enabled");
-        _rewardedEnabled = GUILayout.Toggle(_rewardedEnabled, " ads_rewarded_enabled");
-        _backupEnabled = GUILayout.Toggle(_backupEnabled, " ads_backup_inter_enabled");
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("delay (s)", GUILayout.Width(150));
@@ -203,10 +183,8 @@ public class QaSegmentOverlay : MonoBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Mặc định Normal", GUILayout.Height(44)))
+        if (GUILayout.Button("Mặc định", GUILayout.Height(44)))
             LoadFields(AdsSegmentConfig.CreateDefault());
-        if (GUILayout.Button("Mẫu TJ", GUILayout.Height(44)))
-            LoadFields(CreateTapJoySample());
         GUILayout.EndHorizontal();
         GUI.enabled = true;
 
@@ -233,10 +211,6 @@ public class QaSegmentOverlay : MonoBehaviour
 
         AdsSegmentService.SetQaConfig(new AdsSegmentConfig
         {
-            AdsEnabled = _adsEnabled,
-            InterstitialEnabled = _interEnabled,
-            RewardedEnabled = _rewardedEnabled,
-            BackupInterEnabled = _backupEnabled,
             StartDelaySec = delay,
             InterstitialIntervalSec = interval,
         });
@@ -245,22 +219,8 @@ public class QaSegmentOverlay : MonoBehaviour
 
     private void LoadFields(AdsSegmentConfig config)
     {
-        _adsEnabled = config.AdsEnabled;
-        _interEnabled = config.InterstitialEnabled;
-        _rewardedEnabled = config.RewardedEnabled;
-        _backupEnabled = config.BackupInterEnabled;
         _delay = config.StartDelaySec.ToString();
         _interval = config.InterstitialIntervalSec.ToString();
-    }
-
-    private static AdsSegmentConfig CreateTapJoySample()
-    {
-        return new AdsSegmentConfig
-        {
-            StartDelaySec = 45,
-            InterstitialIntervalSec = 45,
-            BackupInterEnabled = true,
-        };
     }
 }
 #endif
