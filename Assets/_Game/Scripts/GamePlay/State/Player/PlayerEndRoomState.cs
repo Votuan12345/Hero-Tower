@@ -83,6 +83,11 @@ namespace HeroTower.Player
 
                     if (coinAmount > 0)
                         await GameManager.Instance.PlayCoinRewardFlyAsync(coinAmount, endRoom.CoinFlyWorldPosition, ct);
+
+                    // Multi-Phase: phase chưa phải cuối → rương mờ dần rồi biến mất trước khi lia camera tới cửa thoát.
+                    var phaseRun = GameManager.Instance.PhaseRun;
+                    if (phaseRun != null && phaseRun.IsMultiPhase && !phaseRun.IsLastPhase)
+                        await endRoom.FadeOutAndRemoveAsync(ct);
                 }
 
                 EventBus<EndRoomRescuedEvent>.Raise(new EndRoomRescuedEvent

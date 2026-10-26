@@ -849,7 +849,7 @@ namespace HeroTower.Player
                 rewardRoom.Collect();
             }
 
-            ResolveAmbushEnemy(enemy, !playerDied);
+            ResolveAmbushEnemy(enemy, !playerDied, killedByPlayer: false);
             _player.RefreshSortingForCurrentNode();
 
             if (!playerDied)
@@ -954,7 +954,7 @@ namespace HeroTower.Player
 
             rewardRoom.MarkAmbushResolved();
             rewardRoom.Collect();
-            ResolveAmbushEnemy(enemy, true);
+            ResolveAmbushEnemy(enemy, true, killedByPlayer: true);
         }
 
         private async UniTask<bool> PlayRewardRoomAmbushEnemyHitsAsync(
@@ -1045,7 +1045,7 @@ namespace HeroTower.Player
             return result;
         }
 
-        private static void ResolveAmbushEnemy(EnemyEntity enemy, bool invokeEvent)
+        private static void ResolveAmbushEnemy(EnemyEntity enemy, bool invokeEvent, bool killedByPlayer)
         {
             if (enemy == null || !enemy.IsActive)
                 return;
@@ -1059,7 +1059,15 @@ namespace HeroTower.Player
                 });
             }
 
-            // Spec D25: Ambush là kill không điểm — chỉ cộng Energy.
+            // Enemy đánh player rồi biến mất (không cầm kiếm / player chết) → không phải kill, không cộng Energy.
+            if (!killedByPlayer)
+            {
+                enemy.OnRemoved();
+                enemy.RequestDespawn();
+                return;
+            }
+
+            // Spec D25: Ambush bị player hạ bằng kiếm = kill không điểm — chỉ cộng Energy.
             using (RelicManager.UseKillSource(KillSource.Ambush))
                 enemy.OnDefeated(false);
         }

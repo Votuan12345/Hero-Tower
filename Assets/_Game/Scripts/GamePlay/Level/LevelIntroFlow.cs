@@ -220,7 +220,15 @@ namespace HeroTower.Level
             var enterTween = inGameUI.SetIntroMode(false, playEnterTween, enableHudInputOnComplete: !playPhaseBanner);
 
             if (!playPhaseBanner)
+            {
                 EnableGameplayInput();
+            }
+            else
+            {
+                // Restart / không camera intro: load map đã bật lại input player (ResetForNode) → khoá lại tới khi banner xong.
+                _player.SetInputEnabled(false);
+                _cameraController.SetInputEnabled(false);
+            }
 
             var token = GameManager.Instance.CurrentFlowToken;
 

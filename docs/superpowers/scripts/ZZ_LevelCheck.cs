@@ -131,6 +131,7 @@ namespace HeroTower.Editor.PowerBalancer
                 var kv = part.Split('=');
                 string key = kv[0].Trim();
                 int value = int.Parse(kv[1].Trim());
+                if (key == "start") { level.StartPower = value; continue; } // "start=V" = Start Power của level
                 if (key.Contains("!"))
                 {
                     // "p:Node_x!amb=V" = sức phục kích; "p:Node_x!rwK=V" = value của reward thứ K (thay bằng bản copy, không đụng SO).

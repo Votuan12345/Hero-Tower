@@ -44,7 +44,7 @@
 | D10 | *(Rev 7)* Chỉ **Last Resort** là charged relic: add relic ngay khi chọn, giữ 1 **charge**. Có target hợp lệ → kích hoạt kiếm đỏ ngay (bắt buộc, không Cancel). Không có target → giữ charge, tự kích hoạt ở lần Idle đầu tiên có target (§6.6). Power Sacrifice **không** còn là charged (D26). |
 | D11 | Event riêng cho Relic, **không tái dùng** `EnemyDefeatedEvent` / `ItemCollectedEvent`. |
 | D12 | Round sau **mỗi** modifier (0.5 làm tròn lên), kết quả cuối là số nguyên. |
-| D13 | Relic Kill = **mọi nguồn**: combat (Enemy/Range/Bomber/Boss), Divine Sword, Last Resort, **Ambush trong rương** (GD xác nhận lại, thay quyết định đợt 4). Commit kill đi qua **một điểm hội tụ duy nhất**: `EnemyEntity.OnDefeated` (§6.1). |
+| D13 | Relic Kill = **mọi nguồn**: combat (Enemy/Range/Bomber/Boss), Divine Sword, Last Resort, **Ambush trong rương khi player cầm kiếm hạ enemy** (GD xác nhận lại, thay quyết định đợt 4; Rev 8: enemy đánh player rồi biến mất / player chết → không phải kill). Commit kill đi qua **một điểm hội tụ duy nhất**: `EnemyEntity.OnDefeated` (§6.1). |
 | D14 | Boom Master **đảo dấu** giá trị Power của Boom (âm → dương). Không có `%` bonus. |
 | D15 | Reroll: tối đa **1 lượt Coin (200) + 2 lượt Rewarded Ads / Run**; reset khi bắt đầu Run mới. Cách tính lượt Ads thay Coin khi thiếu Coin là **config** (§7.3). |
 | D16 | Forbidden Power đếm "round" = **mỗi node có tương tác** (kết quả resolve ≠ `Empty`, gồm cả Lever/Teleport/Key) mà user bấm tới. Node trống / chỉ có Coin không tính. **Mỗi node chỉ tính 1 lần** (vd Teleport bấm lại không tính thêm). Debt trả khi player **về Idle sau tương tác thứ 5**. |
@@ -237,7 +237,7 @@ Vì Modifier thuần, preview và giá trị thật luôn tính từ cùng một
 | Combat (Enemy/Range/Bomber/Boss) | `PlayerAttackState.DefeatEntities` | ✅ | enemy power | `InteractionResolver` (đã preview) |
 | Divine Sword | `BoosterManager` (sau die anim) | ✅ | `powerReward` hiện có | `RelicManager.PreviewKillReward` trước `SetPower` |
 | Last Resort | relic `CommitAsync` | ✅ | enemy power | `RelicManager.PreviewKillReward` |
-| Ambush trong rương (Reward Room) | `PlayerInteractionHandler.ResolveAmbushEnemy` | ✅ kill **không điểm** (D25) | **ép = 0** (player không nhận điểm dù enemy có Power) | Không (chỉ Energy) |
+| Ambush trong rương (Reward Room) | `PlayerInteractionHandler.ResolveAmbushEnemy` | ✅ kill **không điểm** (D25) — **chỉ khi player cầm kiếm hạ enemy** (Rev 8); không kiếm → enemy chỉ OnRemoved + Despawn, không kill | **ép = 0** (player không nhận điểm dù enemy có Power) | Không (chỉ Energy) |
 
 - `OnDefeated` → `RelicManager.CommitKill(enemy, source)` → dispatch `IOnEnemyKilled` + cộng Energy + raise `EnemyKilledEvent` (cho UI/analytics).
 - **Ambush:** `ResolveAmbushEnemy` gọi `OnDefeated` trong scope `KillSource.Ambush` → `RelicManager` ép `BaseReward = 0` → chỉ cộng Energy (D25).
@@ -534,6 +534,7 @@ Không còn mục mở. Mọi câu hỏi đã được chốt ở §2 (D1–D24)
 
 - **Rev 7 (team đợt 7, 2026-10-06):** Power Sacrifice tự động khi nhận, giảm 50% mọi enemy trên node player có thể đến, vẫn trừ 20% khi không có enemy (D26). Last Resort dùng kiếm đỏ của booster Divine Sword + hạt Power bay vào + fade 1s (D27, §6.6); charge không hoàn khi bị huỷ (D30). Target kiếm (booster + relic) gồm mọi loại enemy, sửa lỗi bỏ sót Range Enemy (D28). Feedback trừ Power chỉ cho relic (D29, §6.7). Hàng đợi Idle có khoá, thứ tự Debt → Popup → Last Resort (§6.4). Bỏ `RelicTargetingController` / `RelicTargetingView`.
 
+- **Rev 8 (user, 2026-10-26):** Ambush chỉ là kill (không điểm, +Energy) khi player cầm kiếm hạ enemy. Enemy đánh player rồi biến mất, hoặc player chết → không kill, không Energy (`ResolveAmbushEnemy(..., killedByPlayer)`).
 - **Rev 5 (team đợt 6):** Ambush tính là kill nhưng là kill không điểm (D25): chỉ cộng Energy, không qua modifier, không đổi state relic; `KillSource.Ambush`, base ép = 0. Bỏ cơ chế loại trừ `KillSource.None`.
 - **Rev 4 (team đợt 5):** Reroll fallback mặc định `ReplacesCoinSlot`; item Ads áp Item Amplifier + đếm Lucky Step chỉ khi thực nhận; Weapon Upgrade luôn dùng lượt kể cả Power 0. Đóng toàn bộ TBD.
 - **Rev 3 (team đợt 4):** Ambush trong rương **không** là kill; Forbidden Power đếm node có tương tác (≠ Empty), mỗi node 1 lần, trả Debt khi về Idle sau node thứ 5; Lucky Step chỉ node Combat/Item/Reward Room, x2 lượng Power thực nhận (thêm `IRewardRoomPowerModifier`, `ItemValue` → `PowerValue`); Kill Combo x2; Weapon từ mọi nguồn (thêm `WeaponReceivedEvent`); icon fly khi active chỉ cho Charged relic; reroll fallback thành config.

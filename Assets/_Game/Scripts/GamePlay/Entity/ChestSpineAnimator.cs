@@ -47,7 +47,32 @@ namespace HeroTower.Entities
         protected virtual void ResetToIdle()
         {
             PlayIdle();
+            SetAlpha(1f); // rương lấy lại từ pool sau khi đã fade (EndRoom multi-phase)
             if (vfxOpenChest != null) vfxOpenChest.SetActive(false);
+        }
+
+        public void SetAlpha(float alpha)
+        {
+            if (skeletonAnimation?.Skeleton == null) return;
+            skeletonAnimation.Skeleton.A = alpha;
+        }
+
+        public async UniTask FadeOutAsync(float duration, CancellationToken ct)
+        {
+            if (skeletonAnimation?.Skeleton == null) return;
+
+            var skeleton = skeletonAnimation.Skeleton;
+            float startAlpha = skeleton.A;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                skeleton.A = Mathf.Lerp(startAlpha, 0f, Mathf.Clamp01(elapsed / duration));
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+
+            skeleton.A = 0f;
         }
 
         public virtual void PlayIdle()

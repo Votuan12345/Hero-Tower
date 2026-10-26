@@ -21,6 +21,9 @@ namespace HeroTower.Entities
         [SerializeField] private Vector3 ambushVfxOffset = new Vector3(0f, 1.74f, 0f);
         [SerializeField] private Transform locationTag;
 
+        [Header("Phase Fade Out")]
+        [SerializeField, Min(0f)] private float phaseFadeOutDuration = 0.5f;
+
         [Header("Coin Fly")]
         [SerializeField] private Transform coinFlySpawnPoint;
 
@@ -78,6 +81,23 @@ namespace HeroTower.Entities
 
             if (openDelay > 0f)
                 await UniTask.Delay(System.TimeSpan.FromSeconds(openDelay), cancellationToken: ct);
+        }
+
+        // Multi-Phase (phase chưa phải cuối): nhận rương xong → tắt VFX, mờ model Spine,
+        // gỡ khỏi node + trả về pool để player đi tới cửa thoát không đè lên rương / không mở lại rương.
+        public async UniTask FadeOutAndRemoveAsync(CancellationToken ct)
+        {
+            if (!IsActive) return;
+
+            chestAnimator?.ShowVfxOpenChest(false);
+            HideAmbushVfx();
+            ShowLocationTag(false);
+
+            if (chestAnimator != null && phaseFadeOutDuration > 0f)
+                await chestAnimator.FadeOutAsync(phaseFadeOutDuration, ct);
+
+            OnRemoved();
+            RequestDespawn();
         }
 
         public void ResetCutsceneVisual()

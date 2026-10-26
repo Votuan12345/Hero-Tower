@@ -13,7 +13,7 @@ namespace HeroTower.Level
     {
         private const float LoadingFadeDuration = 0.15f;
         private const float QuickFadeDuration = 0.12f;
-        private const float MinLoadingVisibleTime = 3f;
+        private const float MinLoadingVisibleTime = 2.5f;
         private const float MinQuickFadeVisibleTime = 0.15f;
 
         private CameraController _cameraController;
