@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// QA build only (QA_SEGMENT; Editor for tests): realtime TapJoy / AppsFlyer / RC state + ordered timeline
+// QA build only (QA_SEGMENT; Editor for tests): realtime RC / level set state + ordered timeline
 // shown by QaSegmentOverlay. Hooks that write here are all inside #if QA_SEGMENT.
 public static class QaSegmentDebugLog
 {
@@ -12,11 +12,7 @@ public static class QaSegmentDebugLog
     private static readonly List<string> _entries = new List<string>();
     private static readonly object _lock = new object();
 
-    // Raw AppsFlyer conversion callback summary, or "FAIL: ..." / "INVALID payload".
-    public static string AfCallback;
-    // Value the game passed to FirebaseAnalytics.SetUserProperty(Campaign_Name) (after 36-char cut).
-    public static string FirebaseCampaignName;
-    // Last RC fetch status (RC now only drives ads config, not the level set).
+    // Last RC fetch status (RC drives the Inter timings and the level set).
     public static string RemoteFetchInfo;
 
     public static IReadOnlyList<string> Entries
@@ -37,26 +33,10 @@ public static class QaSegmentDebugLog
         }
     }
 
-    public static string DescribeConversion(IDictionary<string, object> data)
-    {
-        return $"af_status={Field(data, "af_status")}, media_source={Field(data, "media_source")}, campaign={Field(data, "campaign")}";
-    }
-
     public static void Clear()
     {
         lock (_lock) _entries.Clear();
-        AfCallback = null;
-        FirebaseCampaignName = null;
         RemoteFetchInfo = null;
-    }
-
-    private static string Field(IDictionary<string, object> data, string key)
-    {
-        if (data == null || !data.TryGetValue(key, out var value) || value == null)
-            return "-";
-
-        string text = value.ToString().Trim();
-        return text.Length == 0 ? "-" : text;
     }
 }
 #endif
