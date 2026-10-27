@@ -75,6 +75,10 @@ namespace HeroTower.Player
                 enemies.AddRange(_targetNode.Entities.OfType<EnemyEntity>());
                 bool isBoss = enemies.Count == 1 && enemies[0] is BossEntity;
 
+                var wakeTasks = enemies.OfType<RangeEnemyEntity>().Select(r => r.EnsureAwakeAsync()).ToList();
+                if (wakeTasks.Count > 0)
+                    await UniTask.WhenAll(wakeTasks).AttachExternalCancellation(ct);
+
                 foreach (var e in enemies)
                 {
                     e.FaceTarget(player.transform.position);

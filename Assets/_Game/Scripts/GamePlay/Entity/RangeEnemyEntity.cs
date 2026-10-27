@@ -145,6 +145,19 @@ namespace HeroTower.Entities
             }
         }
 
+        // Player vào thẳng node của Range Enemy (hop 0 → ResolveAttackersOnArrival không đánh thức):
+        // đang ngủ thì dậy trước rồi mới xoay theo player / vào combat.
+        public UniTask EnsureAwakeAsync()
+        {
+            if (!IsAwake)
+            {
+                IsAwake = true;
+                BeginWakeVisual();
+            }
+
+            return _wakeVisualTask;
+        }
+
         private void BeginWakeVisual()
         {
             var token = _visualCts?.Token ?? CancellationToken.None;

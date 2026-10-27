@@ -561,11 +561,39 @@ namespace HeroTower.Player
 
                 await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight, forcedVariant: AttackVariant.B);
 
+                // Boom Master: bẫy bom bị bắn vẫn đảo dấu → player nhận phần cộng như khi đi vào bẫy.
+                var bombResult = trap.IsBomb
+                    ? InteractionResolver.ResolveItem(trap, _player.CurrentPower, RelicManager.Instance)
+                    : InteractionResult.Empty;
+                var trapData = trap.GetData<ItemDataSO>();
+
                 await trap.PlayInteractVisualAsync(ct);
                 trap.Collect();
 
                 trapNode.MarkVisited();
                 await _player.MoveToNodeCenterAsync(trapNode, ct);
+
+                if (bombResult.PowerDelta > 0)
+                {
+                    var powerBefore = _player.CurrentPower;
+                    _player.PlayCollectVFX(bombResult.ResultType, trapData);
+                    _player.SetPower(powerBefore + bombResult.PowerDelta, false, false);
+
+                    RaiseItemNodeCommitEvents(new List<ItemAppliedEvent>
+                    {
+                        new ItemAppliedEvent
+                        {
+                            ItemData = trapData,
+                            AppliedDelta = bombResult.PowerDelta,
+                            IsNegative = true
+                        }
+                    }, null, hasPowerEffect: true);
+                }
+
+                // Bắn bẫy rồi mới vào node (không qua luồng arrival thường) → Range Enemy trong tầm dậy và bắn player.
+                var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(trapNode);
+                if (rangeAttackers != null && rangeAttackers.Count > 0)
+                    _player.SetPendingRangeAttackers(rangeAttackers);
             }
             catch (OperationCanceledException)
             {
