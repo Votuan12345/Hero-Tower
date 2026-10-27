@@ -168,21 +168,56 @@ namespace HeroTower.Map
             return graphData.GetWaypoints(from.NodeId, to.NodeId);
         }
 
-        public Vector3[] GetFullMovePath(List<MapNode> nodePath)
+        // Node đi ngang qua (không phải đích), waypoint trước = prev, waypoint sau = next:
+        // - tâm lệch ≤ passThroughSmoothThreshold so với đoạn prev→next → thay tâm bằng điểm chiếu (tránh vòng lên/xuống khi GD nối vào 2 bên node);
+        // - prev, next gần nhau ≤ samePortMergeDistance (vào/ra cùng 1 cổng) → bỏ đoạn đi vào tâm rồi quay ra.
+        public Vector3[] GetFullMovePath(List<MapNode> nodePath, float passThroughSmoothThreshold = 0f, float samePortMergeDistance = 0f)
         {
             if (nodePath == null || nodePath.Count == 0) return System.Array.Empty<Vector3>();
             if (nodePath.Count == 1) return new[] { nodePath[0].transform.position };
 
             var points = new List<Vector3>();
+            var passThroughIndices = new List<int>();
 
             for (int i = 0; i < nodePath.Count - 1; i++)
             {
                 var waypoints = GetWaypoints(nodePath[i], nodePath[i + 1]);
                 points.AddRange(waypoints);
+                if (i < nodePath.Count - 2)
+                    passThroughIndices.Add(points.Count);
                 points.Add(nodePath[i + 1].transform.position);
             }
 
+            if (passThroughSmoothThreshold > 0f || samePortMergeDistance > 0f)
+            {
+                foreach (var index in passThroughIndices)
+                {
+                    var prev = index > 0 ? points[index - 1] : nodePath[0].transform.position;
+                    var next = points[index + 1];
+
+                    if (samePortMergeDistance > 0f && (next - prev).sqrMagnitude <= samePortMergeDistance * samePortMergeDistance)
+                    {
+                        points[index] = (prev + next) * 0.5f;
+                        continue;
+                    }
+
+                    var projected = ProjectOnSegment(points[index], prev, next);
+                    if ((projected - points[index]).sqrMagnitude <= passThroughSmoothThreshold * passThroughSmoothThreshold)
+                        points[index] = projected;
+                }
+            }
+
             return points.ToArray();
+        }
+
+        private static Vector3 ProjectOnSegment(Vector3 point, Vector3 a, Vector3 b)
+        {
+            var ab = b - a;
+            var lengthSqr = ab.sqrMagnitude;
+            if (lengthSqr < 0.0001f) return point;
+
+            var t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / lengthSqr);
+            return a + ab * t;
         }
 
         public void RegisterEntity(MapNode node, IMapEntity entity)

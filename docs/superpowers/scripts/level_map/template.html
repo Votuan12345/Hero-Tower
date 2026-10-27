@@ -1,0 +1,266 @@
+<title>Hero War Level Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: thanh chọn level trên cùng, mỗi phase là một bản đồ node; bấm node để xem chi tiết ở panel phải. */
+:root {
+  --bg: #eef0f3; --panel: #ffffff; --ink: #1c2230; --muted: #667085; --line: #c9ced8; --edge: #9aa3b2;
+  --accent: #b5651d;
+  --enemy: #d64545; --boss: #8f1d2c; --range: #e07b39; --bomber: #6d5bd0;
+  --buff: #2f9e5b; --debuff: #7a4fb3; --mult: #c99a06; --key: #2a8fbf;
+  --reward: #c0567d; --end: #1f6f8b; --princess: #d36fb0; --tp: #3aa6a6; --mech: #5b6472; --empty: #d5d9e0;
+  --display: "Chakra Petch", "Segoe UI", sans-serif; --body: "IBM Plex Sans", "Segoe UI", sans-serif; --mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1b212b; --ink: #e6e9ef; --muted: #98a2b3; --line: #2e3643; --edge: #4b5566;
+  --accent: #e39a52; --empty: #3a4352; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1b212b; --ink: #e6e9ef; --muted: #98a2b3; --line: #2e3643; --edge: #4b5566;
+  --accent: #e39a52; --empty: #3a4352; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px }
+h1 { font-family: var(--display); font-size: 22px; margin: 0; letter-spacing: .02em; text-wrap: balance }
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 12px }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600 }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.meta { color: var(--muted); font-size: 13px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-bottom: 14px }
+.legend span { display: inline-flex; align-items: center; gap: 5px }
+.legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) } }
+.phases { display: grid; gap: 16px; min-width: 0 }
+.phase { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0 }
+.phase-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 8px }
+.phase-head b { font-family: var(--display); font-size: 16px }
+.stat { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums }
+.stat em { font-style: normal; color: var(--ink); font-family: var(--mono) }
+.svgwrap { overflow-x: auto }
+svg { display: block; width: 100%; height: auto; min-width: 520px }
+svg .edge { stroke: var(--edge); stroke-width: 2.2 }
+svg .node circle.main { stroke: var(--panel); stroke-width: 2 }
+svg .node { cursor: pointer }
+svg .node:hover circle.main, svg .node.sel circle.main { stroke: var(--ink); stroke-width: 3 }
+svg .pw { font-family: var(--mono); font-weight: 600; font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 3px }
+svg .nid { font-family: var(--mono); font-size: 9px; fill: var(--muted) }
+svg .glyph { font-family: var(--display); font-weight: 700; font-size: 11px; fill: #fff; pointer-events: none }
+svg .start { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3 }
+svg .rv { fill: var(--mult); stroke: var(--panel); stroke-width: 1.5 }
+svg .rvt { font-family: var(--display); font-size: 8px; font-weight: 700; fill: #1c2230; pointer-events: none }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; position: sticky; top: env(safe-area-inset-top, 0px); min-width: 0 }
+aside h2 { font-family: var(--display); font-size: 16px; margin: 0 0 8px }
+aside .empty { color: var(--muted) }
+.ent { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; display: grid; gap: 2px }
+.ent .n { font-weight: 600; overflow-wrap: anywhere }
+.ent .k { font-size: 12px; color: var(--muted); font-family: var(--mono); overflow-wrap: anywhere }
+.chip { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; color: #fff; margin-right: 4px }
+.warn { color: var(--enemy); font-size: 12px; margin-top: 4px }
+</style>
+
+<div class="top">
+  <h1>Hero War Level Map</h1>
+  <div class="controls">
+    <label class="meta" for="db">Bộ level</label>
+    <select id="db"></select>
+    <button id="prev" aria-label="Level trước">◀</button>
+    <select id="lv" aria-label="Chọn level"></select>
+    <button id="next" aria-label="Level sau">▶</button>
+    <button id="ids" aria-pressed="false">Hiện ID node</button>
+  </div>
+  <div class="meta" id="gen"></div>
+</div>
+<div class="legend" id="legend"></div>
+<div class="layout">
+  <div class="phases" id="phases"></div>
+  <aside id="detail"><h2>Chi tiết node</h2><div class="empty">Bấm vào một node để xem entity, Power và các override.</div></aside>
+</div>
+
+<script>
+const DATA = /*__DATA__*/;
+const CAT = {
+  enemy: ["Enemy", "--enemy", "E"], boss: ["Boss", "--boss", "B"], range: ["Range", "--range", "R"], bomber: ["Bomber", "--bomber", "Bo"],
+  buff: ["Buff", "--buff", "+"], debuff: ["DeBuff / Trap", "--debuff", "−"], mult: ["Multiplier", "--mult", "×"], key: ["Key", "--key", "K"],
+  reward: ["Reward Room", "--reward", "$"], ambush: ["Ambush", "--reward", "!"], end: ["End Room", "--end", "⌂"], princess: ["Princess", "--princess", "♥"],
+  tp: ["Teleport", "--tp", "T"], lever: ["Lever", "--mech", "L"], door: ["Door", "--mech", "D"], decor: ["Decor", "--empty", ""], empty: ["Trống", "--empty", ""]
+};
+const ITEM_TYPES = ["Buff", "DeBuff", "Multiplier", "Key"];
+const PRIORITY = ["boss", "princess", "end", "range", "bomber", "enemy", "ambush", "reward", "mult", "buff", "debuff", "key", "tp", "door", "lever", "decor"];
+const THEMES = ["Skeleton", "Goblin", "Demon"];
+const LEVEL_TYPES = ["Normal", "SaveTheGirl", "Boss"];
+const fmt = n => n == null ? "" : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + "M" : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(n % 1e3 ? 1 : 0) + "k" : String(n);
+const col = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function catOf(e) {
+  switch (e.c) {
+    case "BossEntityDataSO": return "boss";
+    case "RangeEnemyDataSO": return "range";
+    case "BomberDataSO": return "bomber";
+    case "EnemyDataSO": return "enemy";
+    case "RewardRoomDataSO": return e.cm === 1 ? "ambush" : "reward";
+    case "EndRoomDataSO": return "end";
+    case "PrincessDataSO": return "princess";
+    case "TeleportGateDataSO": return "tp";
+    case "LeverDataSO": return "lever";
+    case "DoorDataSO": return "door";
+    case "DecorDataSO": return "decor";
+    case "ItemDataSO": return ["buff", "debuff", "mult", "key"][e.t ?? 0] ?? "buff";
+  }
+  return "decor";
+}
+function powerOf(e) {
+  if (e.po >= 0) return e.po;
+  if (e.c === "ItemDataSO") return e.v ?? null;
+  return e.p ?? null;
+}
+function label(e) {
+  const cat = catOf(e), p = powerOf(e);
+  if (cat === "buff") return "+" + fmt(p);
+  if (cat === "debuff") return "−" + fmt(p);
+  if (cat === "mult") return "×" + fmt(p);
+  if (cat === "ambush") return e.ap >= 0 ? "!" + fmt(e.ap) : "!";
+  if (cat === "reward") return e.rw?.length ? e.rw.map(r => (r[0] === 2 ? "×" : "+") + fmt(r[1])).join("/") : "$";
+  if (["enemy", "boss", "range", "bomber"].includes(cat)) return fmt(p);
+  if (cat === "tp") return e.tp >= 0 ? "T" + e.tp : "T";
+  return "";
+}
+
+const dbSel = document.getElementById("db"), lvSel = document.getElementById("lv");
+let showIds = false, selected = null;
+Object.keys(DATA.dbs).forEach(k => dbSel.add(new Option(k.replace("LevelDatabase_", ""), k)));
+document.getElementById("gen").textContent = "Dữ liệu đọc lúc " + DATA.generated;
+document.getElementById("legend").innerHTML = PRIORITY.map(k => `<span><i style="background:var(${CAT[k][1]})"></i>${CAT[k][0]}</span>`).join("")
+  + `<span><i style="border:2px dashed var(--accent)"></i>Điểm xuất phát</span><span><i style="background:var(--mult)"></i>RV = cần xem ads</span>`;
+
+function fillLevels() {
+  const levels = DATA.dbs[dbSel.value];
+  lvSel.innerHTML = "";
+  levels.forEach((l, i) => lvSel.add(new Option(`Level ${l.index}${l.phases.length > 1 ? " · " + l.phases.length + " phase" : ""}`, i)));
+}
+function stats(ph) {
+  let enemies = 0, maxE = 0, boss = 0, buff = 0, debuff = 0, rv = 0;
+  ph.spawns.forEach(s => s.ents.forEach(e => {
+    const c = catOf(e), p = powerOf(e) ?? 0;
+    if (["enemy", "range", "bomber"].includes(c)) { enemies++; maxE = Math.max(maxE, p) }
+    if (c === "boss") boss = Math.max(boss, p);
+    if (c === "buff") buff += p;
+    if (c === "debuff") debuff += p;
+    if (e.rv) rv++;
+  }));
+  return { enemies, maxE, boss, buff, debuff, rv };
+}
+
+function renderPhase(ph, pi, li) {
+  const g = ph.graph;
+  const box = document.createElement("section");
+  box.className = "phase";
+  const st = stats(ph);
+  box.innerHTML = `<div class="phase-head"><b>${ph.phaseCount > 1 ? "Phase " + (pi + 1) : "Level"} · ${ph.name}</b>
+    <span class="stat">Start <em>${ph.start}</em> · Power <em>${fmt(+ph.startPower)}</em></span>
+    <span class="stat">Enemy <em>${st.enemies}</em> · lớn nhất <em>${fmt(st.maxE)}</em>${st.boss ? ` · Boss <em>${fmt(st.boss)}</em>` : ""}</span>
+    <span class="stat">Tổng Buff <em>+${fmt(st.buff)}</em> · DeBuff <em>−${fmt(st.debuff)}</em> · RV <em>${st.rv}</em></span>
+    <span class="stat">${THEMES[ph.enemyTheme] ?? "?"} · ${LEVEL_TYPES[ph.levelType] ?? ph.levelType} · ${ph.timer}s · levelId ${ph.levelId}</span></div>`;
+  if (!g || !g.nodes.length) { box.insertAdjacentHTML("beforeend", `<div class="warn">Không đọc được MapGraph của phase này.</div>`); return box }
+
+  const xs = g.nodes.map(n => n.x), ys = g.nodes.map(n => n.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(maxX - minX, 1), spanY = Math.max(maxY - minY, 1);
+  const W = 900, pad = 46, scale = (W - pad * 2) / spanX, H = Math.max(260, spanY * scale + pad * 2);
+  const sx = x => pad + (x - minX) * scale, sy = y => H - pad - (y - minY) * scale;
+  const byId = Object.fromEntries(g.nodes.map(n => [n.id, n]));
+  const spawn = Object.fromEntries(ph.spawns.map(s => [s.node, s.ents]));
+
+  let edges = "", seen = new Set(), missing = [];
+  g.nodes.forEach(n => n.nb.forEach(m => {
+    const key = [n.id, m].sort().join("|");
+    if (seen.has(key)) return; seen.add(key);
+    if (!byId[m]) { missing.push(`${n.id}→${m}`); return }
+    edges += `<line class="edge" x1="${sx(n.x)}" y1="${sy(n.y)}" x2="${sx(byId[m].x)}" y2="${sy(byId[m].y)}"/>`;
+  }));
+  const orphanSpawns = ph.spawns.filter(s => !byId[s.node]).map(s => s.node);
+
+  let nodes = "";
+  g.nodes.forEach(n => {
+    const ents = spawn[n.id] || [];
+    const cats = ents.map(catOf);
+    const main = PRIORITY.find(c => cats.includes(c)) || "empty";
+    const mainEnt = ents[cats.indexOf(main)];
+    const r = main === "empty" || main === "decor" ? 9 : main === "boss" ? 20 : 16;
+    const x = sx(n.x), y = sy(n.y);
+    const lbl = ents.filter(e => !["decor", "lever", "door", "princess", "end", "key"].includes(catOf(e))).map(label).filter(Boolean).join(" ");
+    const rv = ents.some(e => e.rv);
+    const extra = ents.length > 1 ? `<circle cx="${x + r * .75}" cy="${y + r * .75}" r="7" fill="var(--panel)" stroke="var(--edge)"/><text class="nid" x="${x + r * .75}" y="${y + r * .75 + 3}" text-anchor="middle">${ents.length}</text>` : "";
+    nodes += `<g class="node" data-l="${li}" data-p="${pi}" data-n="${n.id}" tabindex="0" role="button" aria-label="${n.id}">
+      ${n.id === ph.start ? `<circle class="start" cx="${x}" cy="${y}" r="${r + 6}"/>` : ""}
+      <circle class="main" cx="${x}" cy="${y}" r="${r}" fill="var(${CAT[main][1]})"/>
+      <text class="glyph" x="${x}" y="${y + 4}" text-anchor="middle">${CAT[main][2]}</text>
+      ${extra}
+      ${rv ? `<circle class="rv" cx="${x - r * .8}" cy="${y - r * .8}" r="8"/><text class="rvt" x="${x - r * .8}" y="${y - r * .8 + 3}" text-anchor="middle">RV</text>` : ""}
+      ${lbl ? `<text class="pw" x="${x}" y="${y - r - 6}" text-anchor="middle">${lbl}</text>` : ""}
+      <text class="nid" x="${x}" y="${y + r + 12}" text-anchor="middle" ${showIds ? "" : "hidden"}>${n.id.replace("Node_", "")}</text>
+    </g>`;
+  });
+  box.insertAdjacentHTML("beforeend", `<div class="svgwrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bản đồ ${ph.name}">${edges}${nodes}</svg></div>`);
+  if (missing.length) box.insertAdjacentHTML("beforeend", `<div class="warn">Neighbor trỏ tới node không có trong graph: ${missing.join(", ")}</div>`);
+  if (orphanSpawns.length) box.insertAdjacentHTML("beforeend", `<div class="warn">Spawn ở node không có trong graph: ${orphanSpawns.join(", ")}</div>`);
+  return box;
+}
+
+function render() {
+  const li = +lvSel.value, level = DATA.dbs[dbSel.value][li];
+  const wrap = document.getElementById("phases");
+  wrap.innerHTML = "";
+  level.phases.forEach((ph, pi) => { ph.phaseCount = level.phases.length; wrap.appendChild(renderPhase(ph, pi, li)) });
+  selected = null;
+  showDetail(null);
+  try { localStorage.setItem("hw-map", JSON.stringify({ db: dbSel.value, lv: li })) } catch (e) {}
+}
+
+function showDetail(t) {
+  const d = document.getElementById("detail");
+  document.querySelectorAll(".node.sel").forEach(n => n.classList.remove("sel"));
+  if (!t) { d.innerHTML = `<h2>Chi tiết node</h2><div class="empty">Bấm vào một node để xem entity, Power và các override.</div>`; return }
+  t.classList.add("sel");
+  const level = DATA.dbs[dbSel.value][+t.dataset.l], ph = level.phases[+t.dataset.p];
+  const node = ph.graph.nodes.find(n => n.id === t.dataset.n);
+  const ents = (ph.spawns.find(s => s.node === node.id) || { ents: [] }).ents;
+  let html = `<h2>${node.id}${node.id === ph.start ? " · xuất phát" : ""}</h2>
+    <div class="k">${ph.name} · nối tới ${node.nb.map(x => x.replace("Node_", "")).join(", ") || "—"}</div>`;
+  if (!ents.length) html += `<div class="ent"><span class="empty">Node trống</span></div>`;
+  ents.forEach(e => {
+    const c = catOf(e), p = powerOf(e), bits = [];
+    bits.push(`class ${e.c}`);
+    if (p != null) bits.push(`power ${p}${e.po >= 0 ? " (override)" : " (mặc định SO)"}`);
+    if (e.c === "ItemDataSO") bits.push(`itemType ${ITEM_TYPES[e.t] ?? e.t}${e.bomb ? " · bom" : ""}`);
+    if (e.rv) bits.push("requireRewardedAd");
+    if (e.tp >= 0) bits.push(`teleportPairId ${e.tp}`);
+    if (e.lever >= 0) bits.push(`leverTriggerId ${e.lever}`);
+    if (e.req) bits.push(`requiredTriggerIds ${e.req}`);
+    if (e.ap >= 0) bits.push(`ambushPower ${e.ap}`);
+    if (e.rw?.length) bits.push("rewards " + e.rw.map(r => ["None", "Add", "Multiply"][r[0]] + " " + r[1]).join(", "));
+    html += `<div class="ent"><div><span class="chip" style="background:var(${CAT[c][1]})">${CAT[c][0]}</span><span class="n">${e.n}</span></div>${bits.map(b => `<div class="k">${b}</div>`).join("")}</div>`;
+  });
+  d.innerHTML = html;
+}
+
+document.getElementById("phases").addEventListener("click", ev => { const t = ev.target.closest(".node"); if (t) showDetail(t) });
+document.getElementById("phases").addEventListener("keydown", ev => { const t = ev.target.closest(".node"); if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); showDetail(t) } });
+dbSel.onchange = () => { const i = lvSel.value; fillLevels(); lvSel.value = Math.min(i, lvSel.options.length - 1); render() };
+lvSel.onchange = render;
+document.getElementById("prev").onclick = () => { if (lvSel.selectedIndex > 0) { lvSel.selectedIndex--; render() } };
+document.getElementById("next").onclick = () => { if (lvSel.selectedIndex < lvSel.options.length - 1) { lvSel.selectedIndex++; render() } };
+document.getElementById("ids").onclick = e => {
+  showIds = !showIds; e.currentTarget.setAttribute("aria-pressed", showIds);
+  document.querySelectorAll("svg .node > text.nid:last-child").forEach(t => t.toggleAttribute("hidden", !showIds));
+};
+
+let saved = { db: Object.keys(DATA.dbs)[0], lv: 9 };
+try { Object.assign(saved, JSON.parse(localStorage.getItem("hw-map") || "{}")) } catch (e) {}
+dbSel.value = DATA.dbs[saved.db] ? saved.db : Object.keys(DATA.dbs)[0];
+fillLevels();
+lvSel.value = Math.min(saved.lv, lvSel.options.length - 1);
+render();
+</script>

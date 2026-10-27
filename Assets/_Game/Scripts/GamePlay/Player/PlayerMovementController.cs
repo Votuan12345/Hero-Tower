@@ -24,6 +24,10 @@ namespace HeroTower.Player
         [SerializeField, Min(0f)] private float nearNodeCenterThreshold = 1.5f;
         [SerializeField, Min(0f)] private float normalMovePreviewDelay = 0.25f;
         [SerializeField, Min(0f)] private float minMovePathLength = 0.05f;
+        [Tooltip("Node đi ngang qua: tâm lệch ≤ ngưỡng so với đoạn nối 2 bên thì đi thẳng (không vòng qua tâm). 0 = tắt.")]
+        [SerializeField, Min(0f)] private float passThroughSmoothThreshold = 0.3f;
+        [Tooltip("Node đi ngang qua: waypoint vào và ra cách nhau ≤ khoảng này (cùng 1 cổng) thì không đi vào tâm rồi quay ra. 0 = tắt.")]
+        [SerializeField, Min(0f)] private float samePortMergeDistance = 1f;
 
         [Header("References")]
         [SerializeField] private PlayerController player;
@@ -40,6 +44,7 @@ namespace HeroTower.Player
         [SerializeField] private float knockbackDuration = 0.15f;
 
         private const float PathPointEpsilon = 0.001f;
+        private const float FaceTargetDeadZone = 0.05f;
         private const float SortingMarkerSearchDistance = 0.15f;
 
         private Tween _moveTween;
@@ -144,8 +149,12 @@ namespace HeroTower.Player
 
         public void FaceTarget(Vector3 targetPosition)
         {
-            bool targetIsRight = targetPosition.x >= transform.position.x;
-            SetFacing(targetIsRight);
+            // Đứng ngay tâm target (node trap / cửa / teleport có stop offset 0) → giữ hướng đang đi,
+            // tránh mặc định quay phải.
+            var deltaX = targetPosition.x - transform.position.x;
+            if (Mathf.Abs(deltaX) <= FaceTargetDeadZone) return;
+
+            SetFacing(deltaX > 0f);
         }
 
         public async UniTask MoveToPrincessInteractionPointAsync(PrincessEntity princess, CancellationToken ct)
@@ -197,7 +206,7 @@ namespace HeroTower.Player
             var worldPath = preparedWorldPath ?? BuildMovementWorldPath(nodePath, destination);
 
             _currentWorldPath = worldPath;
-            var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath);
+            var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath, SortingMarkerMaxDistance);
             var nextSortingMarkerIndex = 0;
             var doorNodesInPath = nodePath.Where(n => n != null && n.HasEntityOfType(EntityType.Door)).ToList();
             var alwaysBelowPlayerNodesInPath = nodePath.Where(n => n != null && n.HasAlwaysBelowPlayerEntity()).ToList();
@@ -652,7 +661,7 @@ namespace HeroTower.Player
 
         private Vector3[] BuildMovementWorldPath(List<MapNode> nodePath, MapNode destination)
         {
-            var worldPath = MapController.Current.GetFullMovePath(nodePath);
+            var worldPath = MapController.Current.GetFullMovePath(nodePath, passThroughSmoothThreshold, samePortMergeDistance);
             AlignPathStartToCurrentAnchor(ref worldPath);
             ApplyDestinationStopOffset(destination, ref worldPath);
             AlignFinalPointYToDestination(destination, ref worldPath);
@@ -687,7 +696,11 @@ namespace HeroTower.Player
             return result;
         }
 
-        private static List<PathSortingMarker> BuildPathSortingMarkers(List<MapNode> nodePath, Vector3[] worldPath)
+        // Đã làm mượt node đi ngang qua → điểm của node có thể cách xa tâm (cổng) → tìm điểm gần nhất không giới hạn.
+        private float SortingMarkerMaxDistance =>
+            passThroughSmoothThreshold > 0f || samePortMergeDistance > 0f ? float.MaxValue : SortingMarkerSearchDistance;
+
+        private static List<PathSortingMarker> BuildPathSortingMarkers(List<MapNode> nodePath, Vector3[] worldPath, float maxDistance)
         {
             var markers = new List<PathSortingMarker>();
             if (nodePath == null || nodePath.Count <= 2) return markers;
@@ -699,7 +712,7 @@ namespace HeroTower.Player
                 var node = nodePath[i];
                 if (node == null) continue;
 
-                if (!TryFindPathPointIndex(worldPath, node.transform.position, searchStartIndex, out var waypointIndex))
+                if (!TryFindPathPointIndex(worldPath, node.transform.position, searchStartIndex, maxDistance, out var waypointIndex))
                     continue;
 
                 markers.Add(new PathSortingMarker(waypointIndex, node));
@@ -713,6 +726,7 @@ namespace HeroTower.Player
             Vector3[] worldPath,
             Vector3 targetPosition,
             int startIndex,
+            float maxDistance,
             out int waypointIndex)
         {
             waypointIndex = -1;
@@ -730,7 +744,7 @@ namespace HeroTower.Player
             }
 
             return waypointIndex >= 0 &&
-                   bestSqrDistance <= SortingMarkerSearchDistance * SortingMarkerSearchDistance;
+                   bestSqrDistance <= maxDistance * maxDistance;
         }
 
         private void AlignPathStartToCurrentAnchor(ref Vector3[] worldPath)
