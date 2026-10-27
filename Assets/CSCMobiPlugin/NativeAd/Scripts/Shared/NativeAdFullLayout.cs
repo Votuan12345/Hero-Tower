@@ -9,7 +9,5 @@ public enum NativeAdFullLayout
     LAYOUT_1,
     LAYOUT_2,
     LAYOUT_3,
-    LAYOUT_4,
-    LAYOUT_5,
-    LAYOUT_6,
+    LAYOUT_4
 }

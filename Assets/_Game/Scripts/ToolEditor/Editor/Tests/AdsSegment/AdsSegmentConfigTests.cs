@@ -15,6 +15,7 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(AdsSegmentConfig.DefaultStartDelaySec, c.StartDelaySec);
             Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
             Assert.AreEqual("normal", c.LevelSet);
+            Assert.IsTrue(c.InterNativeEnabled);
         }
 
         [Test]
@@ -25,10 +26,22 @@ namespace HeroTower.Tests.AdsSegment
                 ["ads_start_delay_sec"] = "60",
                 ["ads_interstitial_interval_sec"] = "120",
                 ["level_set"] = "tapjoy",
+                ["ads_inter_native_enabled"] = "false",
             });
             Assert.AreEqual(60, c.StartDelaySec);
             Assert.AreEqual(120, c.InterstitialIntervalSec);
             Assert.AreEqual("tapjoy", c.LevelSet);
+            Assert.IsFalse(c.InterNativeEnabled);
+        }
+
+        [Test]
+        public void Parse_InterNative_BoolAndFallback()
+        {
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "TRUE" }).InterNativeEnabled);
+            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = " false " }).InterNativeEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "" }).InterNativeEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "0" }).InterNativeEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "abc" }).InterNativeEnabled);
         }
 
         [Test]
@@ -76,6 +89,7 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(30, c.StartDelaySec);
             Assert.AreEqual(60, c.InterstitialIntervalSec);
             Assert.AreEqual("normal", c.LevelSet);
+            Assert.IsTrue(c.InterNativeEnabled);
         }
 
         [Test]
@@ -91,10 +105,11 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(3, d.Count);
+            Assert.AreEqual(4, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
             Assert.AreEqual("normal", d["level_set"]);
+            Assert.AreEqual(true, d["ads_inter_native_enabled"]);
         }
     }
 }

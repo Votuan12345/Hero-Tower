@@ -161,7 +161,7 @@ public class ManagerAds : MonoBehaviour
         _inter.LoadAd(adInterId);
     }
 
-    public bool CanShowInterNative() => _inter != null && _inter.IsReady();
+    public bool CanShowInterNative() => AdsSegmentService.Current.InterNativeEnabled && _inter != null && _inter.IsReady(); // [AdsSegment] Remote ads_inter_native_enabled=false → chặn cả fallback lẫn EndCard
 
     private void ShowInterNative()
     {

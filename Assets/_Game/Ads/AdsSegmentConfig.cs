@@ -10,15 +10,19 @@ public class AdsSegmentConfig
     public const string KeyStartDelaySec = "ads_start_delay_sec";
     public const string KeyIntervalSec = "ads_interstitial_interval_sec";
     public const string KeyLevelSet = "level_set";
+    public const string KeyInterNativeEnabled = "ads_inter_native_enabled";
 
     public const int DefaultStartDelaySec = 45;
     public const int DefaultIntervalSec = 45;
     public const string DefaultLevelSet = LevelSetSelector.NormalValue;
+    public const bool DefaultInterNativeEnabled = true;
 
     public int StartDelaySec = DefaultStartDelaySec;
     public int InterstitialIntervalSec = DefaultIntervalSec;
     // "normal" | "tapjoy" (Remote level_set, đã chuẩn hoá).
     public string LevelSet = DefaultLevelSet;
+    // false → không hiện Inter Native (cả fallback lẫn EndCard sau Max).
+    public bool InterNativeEnabled = DefaultInterNativeEnabled;
 
     public static AdsSegmentConfig CreateDefault() => new AdsSegmentConfig();
 
@@ -29,6 +33,7 @@ public class AdsSegmentConfig
             StartDelaySec = ParseInt(getRaw, KeyStartDelaySec, DefaultStartDelaySec, 0),
             InterstitialIntervalSec = ParseInt(getRaw, KeyIntervalSec, DefaultIntervalSec, 1),
             LevelSet = ParseLevelSet(getRaw, KeyLevelSet),
+            InterNativeEnabled = ParseBool(getRaw, KeyInterNativeEnabled, DefaultInterNativeEnabled),
         };
     }
 
@@ -39,7 +44,9 @@ public class AdsSegmentConfig
 
         try
         {
-            var config = JsonUtility.FromJson<AdsSegmentConfig>(json) ?? CreateDefault();
+            // Ghi đè lên mặc định: JSON cũ thiếu trường mới vẫn giữ giá trị mặc định.
+            var config = CreateDefault();
+            JsonUtility.FromJsonOverwrite(json, config);
             config.LevelSet = Normalize(config.LevelSet);
             return config;
         }
@@ -58,6 +65,7 @@ public class AdsSegmentConfig
             { KeyStartDelaySec, (long)StartDelaySec },
             { KeyIntervalSec, (long)InterstitialIntervalSec },
             { KeyLevelSet, LevelSet },
+            { KeyInterNativeEnabled, InterNativeEnabled },
         };
     }
 
@@ -79,6 +87,19 @@ public class AdsSegmentConfig
 
         Debug.LogWarning($"[AdsSegment] Invalid level set for '{key}': '{raw}'. Using default {DefaultLevelSet}.");
         return DefaultLevelSet;
+    }
+
+    private static bool ParseBool(Func<string, string> getRaw, string key, bool fallback)
+    {
+        string raw = getRaw?.Invoke(key);
+        if (string.IsNullOrWhiteSpace(raw))
+            return fallback;
+
+        if (bool.TryParse(raw.Trim(), out bool value))
+            return value;
+
+        Debug.LogWarning($"[AdsSegment] Invalid bool for '{key}': '{raw}'. Using default {fallback}.");
+        return fallback;
     }
 
     private static int ParseInt(Func<string, string> getRaw, string key, int fallback, int min)

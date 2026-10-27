@@ -141,7 +141,7 @@ public static class AdsSegmentService
 
         Debug.Log($"[AdsSegment] Config: {json}");
 #if QA_SEGMENT
-        QaSegmentDebugLog.Log($"RC level_set={config.LevelSet}, delay={config.StartDelaySec}s, interval={config.InterstitialIntervalSec}s");
+        QaSegmentDebugLog.Log($"RC level_set={config.LevelSet}, delay={config.StartDelaySec}s, interval={config.InterstitialIntervalSec}s, interNative={config.InterNativeEnabled}");
 #endif
 
         if (json == RemoteCurrent.ToJson())
