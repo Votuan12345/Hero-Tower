@@ -36,7 +36,7 @@ namespace HeroTower.UI
         [SerializeField, Min(0f)] private float fadeInDuration = 0.15f;
         [SerializeField, Min(0f)] private float fillDuration = 0.3f;
         [SerializeField, Min(0f)] private float dotPunchDuration = 0.2f;
-        [SerializeField, Min(0f)] private float holdDuration = 0.3f;
+        [SerializeField, Min(0f)] private float holdDuration = 0.45f;
         [SerializeField, Min(0f)] private float fadeOutDuration = 0.15f;
         [SerializeField] private float dotPunchScale = 0.3f;
 

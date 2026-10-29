@@ -27,6 +27,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private TeleportTutorialManager teleportTutorialManager;
     [SerializeField] private WeaponTrapTutorialManager weaponTrapTutorialManager;
     [SerializeField] private LeverTutorialManager leverTutorialManager;
+    [SerializeField] private PhaseDoorTutorialManager phaseDoorTutorialManager;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -123,6 +124,7 @@ public sealed class GameManager : Singleton<GameManager>
     public LeverTutorialManager LeverTutorialManager => leverTutorialManager;
     public TeleportTutorialManager TeleportTutorialManager => teleportTutorialManager;
     public WeaponTrapTutorialManager WeaponTrapTutorialManager => weaponTrapTutorialManager;
+    public PhaseDoorTutorialManager PhaseDoorTutorialManager => phaseDoorTutorialManager;
     public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
     public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
     public bool IsLevelActive => _currentConfig != null;
@@ -988,6 +990,14 @@ public sealed class GameManager : Singleton<GameManager>
             var door = FindPhaseExitDoor();
             if (door == null)
                 GameLogger.LogError($"[GameManager] Phase {CurrentPhaseIndex + 1}: không tìm thấy cửa thoát phase (DoorDataSO.isPhaseExit).");
+            else if (phaseDoorTutorialManager != null && phaseDoorTutorialManager.HasPendingTutorial(CurrentPhaseIndex))
+            {
+                // Có tutorial cửa: bỏ camera reveal, tutorial tự focus cửa 1 lần (tránh lia đi lia về).
+                door.Open();
+                player.ResumeAfterPhaseGoal();
+                await phaseDoorTutorialManager.PlayAsync(door, ct); // finally tự mở lại input player/camera/HUD
+                return;
+            }
             else
                 await player.RevealPhaseExitAsync(door, ct);
 

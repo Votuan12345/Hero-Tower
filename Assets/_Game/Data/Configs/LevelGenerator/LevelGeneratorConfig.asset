@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d044a690aa0fce547a3c693b3e9062ee, type: 3}
+  m_Name: LevelGeneratorConfig
+  m_EditorClassIdentifier: 
+  knobs:
+  - gate: 0.7
+    margin: 1.15
+    aboveEntryRatio: 0.5
+    buff: 0.15
+    trap: {x: 0.03, y: 0.05}
+    scoreBand: {x: 20, y: 40}
+  - gate: 0.8
+    margin: 1.08
+    aboveEntryRatio: 0.65
+    buff: 0.1
+    trap: {x: 0.05, y: 0.08}
+    scoreBand: {x: 40, y: 49}
+  - gate: 0.9
+    margin: 1.03
+    aboveEntryRatio: 0.8
+    buff: 0.08
+    trap: {x: 0.08, y: 0.12}
+    scoreBand: {x: 49, y: 54}
+  - gate: 0.97
+    margin: 1.01
+    aboveEntryRatio: 0.9
+    buff: 0.05
+    trap: {x: 0.1, y: 0.15}
+    scoreBand: {x: 54, y: 65}
+  themes:
+  - theme: 0
+    tier1: {fileID: 11400000, guid: 86cc09c92a7dee047b64b6d09ee05968, type: 2}
+    tier2: {fileID: 11400000, guid: 39813317ef5cfd24ca30ee3180ecf862, type: 2}
+    tier3: {fileID: 11400000, guid: cba5e0d143a950b47bebce2e93a022c5, type: 2}
+    weakenedBoss: {fileID: 11400000, guid: f4c96de1a4d5403408b93455e5addc56, type: 2}
+    boss: {fileID: 11400000, guid: 7cc046ef568522e4d8af35bc53240c69, type: 2}
+    range: {fileID: 11400000, guid: 69e90c247e3d5d54c832837ab5bbc97d, type: 2}
+    bomber: {fileID: 11400000, guid: 50969c81eb5258943bfe6622c7265a06, type: 2}
+    ambush: {fileID: 11400000, guid: b9edb39dc36d419469c72cba84db67fe, type: 2}
+    door: {fileID: 11400000, guid: b6b47b998fbfa6d4e8c5548be49b4355, type: 2}
+  - theme: 1
+    tier1: {fileID: 11400000, guid: 5cdce8db32032db4f993af63bbbfa969, type: 2}
+    tier2: {fileID: 11400000, guid: c2b565da225da854db833ba32cfbbac7, type: 2}
+    tier3: {fileID: 11400000, guid: 523ec3c5fa9883c49847c00a8f932ee2, type: 2}
+    weakenedBoss: {fileID: 11400000, guid: 4f019dcc660e2ff49944db77686b59ba, type: 2}
+    boss: {fileID: 11400000, guid: 0e26b1b1078dc4c46859cfc98173f080, type: 2}
+    range: {fileID: 11400000, guid: e654cf76234d9c346a628cef967b0bb6, type: 2}
+    bomber: {fileID: 11400000, guid: f6a5753da21bd8942a1298dcca496ac1, type: 2}
+    ambush: {fileID: 11400000, guid: 909631c65b5e554418f23ec9dbb1b53b, type: 2}
+    door: {fileID: 11400000, guid: bf9c03ac94ab8d34c8a24d4ec7f8060c, type: 2}
+  - theme: 2
+    tier1: {fileID: 11400000, guid: 19e9873fea47493468e04ecf5e14d35d, type: 2}
+    tier2: {fileID: 11400000, guid: aba00811b47a53c4eb13011b2b410914, type: 2}
+    tier3: {fileID: 11400000, guid: 62d46e147e4787448a029d8eac11667e, type: 2}
+    weakenedBoss: {fileID: 11400000, guid: 0a3f740a1c1febc438e70a052f1cf9b3, type: 2}
+    boss: {fileID: 11400000, guid: 6f80288304e278548bda6ea215f3a74c, type: 2}
+    range: {fileID: 11400000, guid: fd75aed8e456bb042b73929996ff327c, type: 2}
+    bomber: {fileID: 11400000, guid: 9c85c0b80568f8444b887495cbecd88f, type: 2}
+    ambush: {fileID: 11400000, guid: f65693e7fe1bf2b4c9365b091f4dd48b, type: 2}
+    door: {fileID: 11400000, guid: bf9c03ac94ab8d34c8a24d4ec7f8060c, type: 2}
+  buffItems:
+  - {fileID: 11400000, guid: 5a18cdd422f8bdd458d923469662a92d, type: 2}
+  - {fileID: 11400000, guid: 7bd6257a71551494fb77be3bfa4856ad, type: 2}
+  - {fileID: 11400000, guid: 2e5ca4459458d3045a410dcfa3f337a6, type: 2}
+  - {fileID: 11400000, guid: c2550cc88253f15468b0785837c2a886, type: 2}
+  - {fileID: 11400000, guid: b556d4b1fb7dc69429a6eee6aff79c53, type: 2}
+  - {fileID: 11400000, guid: 2659f6fe060767641ba5a71bca9ba0d2, type: 2}
+  - {fileID: 11400000, guid: 68c9af20bbfc6c845b4e8b3b52aad4ff, type: 2}
+  - {fileID: 11400000, guid: 2c4458e3dd6d1ba4c831918d648ec78e, type: 2}
+  - {fileID: 11400000, guid: 6735ec3cb0bcd994f8ec1b041d08c2d2, type: 2}
+  bombTrap: {fileID: 11400000, guid: d5a985242cb249644854a15137fa3062, type: 2}
+  teleportPairs:
+  - {fileID: 11400000, guid: 759fa877436ee7c40bae8dcabbe0c003, type: 2}
+  - {fileID: 11400000, guid: efd682cbf3dc6a844853a40ccd81e430, type: 2}
+  - {fileID: 11400000, guid: 9ceac17e01116c745a94e7f3aee7eb82, type: 2}
+  - {fileID: 11400000, guid: 7bcdfbc044efbe444a71b5a18181d7a8, type: 2}
+  - {fileID: 11400000, guid: bb433c80cc14bbe4ab607cad101e4c84, type: 2}
+  - {fileID: 11400000, guid: 1e88871b451e2f94ab6bada8c8250411, type: 2}
+  lever: {fileID: 11400000, guid: 620c6c8dd924fb84fa9657f6982d6ed1, type: 2}
+  endRoom: {fileID: 11400000, guid: 3acef9007306c0f44acb9cbff9d3a886, type: 2}
+  princess: {fileID: 11400000, guid: 8d071f1bb836ca74b92538721c057a28, type: 2}
+  rewardRooms:
+  - {fileID: 11400000, guid: 9a060468e73f4c14aa8311ef7d7f4125, type: 2}
+  - {fileID: 11400000, guid: 699681611cd49374cb3a66b8ed2951f7, type: 2}
+  - {fileID: 11400000, guid: 20825f3f8d948bd49b0f5a2110adefc4, type: 2}
+  unlockDb: {fileID: 11400000, guid: b3cd5831e4c557542a80ab2ccb8415af, type: 2}
+  balanceConfig: {fileID: 11400000, guid: ca566ff4f3599ea4ba4e5d7930b10620, type: 2}
+  referenceMap: {fileID: 7454976125259869575, guid: eeb59b9cdf5453d4db6fdfd22841aaaf,
+    type: 3}
+  simRuns: 200
+  maxNumberRounds: 4
+  maxTuneRounds: 3
+  cellStepX: 9
+  cellStepY: 9
+  autoChance:
+  - 0.45
+  - 0.15
+  - 0.15
+  - 0.4
+  - 0.3
+  - 0.8
+  - 0.7
+  - 0.8

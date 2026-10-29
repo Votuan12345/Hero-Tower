@@ -8,14 +8,25 @@ using HeroTower.Events;
 using Cysharp.Threading.Tasks;
 using Game.Core;
 using System.Threading;
+using DG.Tweening;
 
 public class DoorEntity : BaseEntity, ILeverTriggerable
 {
     [SerializeField] private SkeletonAnimation skeletonAnimation;
     [SerializeField, Min(0.1f)] private float gateSortingCrossoverRadius = 1f;
 
+    [Header("Phase Exit Portal")]
+    // Cửa < Portal < Khung trái. KHÔNG kéo portal/khung vào renderers hay effectFloorRenderers — order đặt trong SetOrderSorting.
+    [SerializeField] private Renderer portalRenderer;
+    [SerializeField] private Renderer frameRenderer;
+    [SerializeField, Min(0f)] private float portalRevealDuration = 0.6f;
+
+    private const int PortalOrderOffset = 1;
+    private const int FrameOrderOffset = 2;
+
     private const string ANIM_CLOSED = "cua_dong";
     private const string ANIM_OPENED = "cua_mo";
+    private static readonly int PortalRevealId = Shader.PropertyToID("_Reveal");
 
     public float GateSortingCrossoverRadius => gateSortingCrossoverRadius;
     public override EntityType EntityType => EntityType.Door;
@@ -34,6 +45,8 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
     private LeverTriggerGroup _triggerGroup;
     private List<int> _requiredTriggerIds;
     private bool _isSubscribed;
+    private MaterialPropertyBlock _portalBlock;
+    private Tween _portalTween;
 
     public void Initialize(EntityDataSO data, MapNode node, List<int> requiredTriggerIds, float stopOffsetOverride = -1f)
     {
@@ -115,12 +128,66 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
 
     public virtual UniTask PlayOpenVisualAsync(CancellationToken ct)
     {
+        // Khung hiện ngay lúc mở, portal hiện dần sau.
+        SetFrameVisible(true);
+        PlayPortalReveal();
         return SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, ANIM_OPENED, ct);
     }
 
     public virtual void PlayClosedVisual()
     {
         SpineAnimationUtility.TryPlayLoop(skeletonAnimation, ANIM_CLOSED);
+        _portalTween?.Kill();
+        SetPortalReveal(0f);
+        SetFrameVisible(false);
+    }
+
+    public override void SetOrderSorting(int order)
+    {
+        base.SetOrderSorting(order);
+
+        // Player ở node cửa = order + SortingPlayerOffset (10) → vẫn đè lên portal và khung.
+        ApplyOverlaySorting(portalRenderer, order + PortalOrderOffset);
+        ApplyOverlaySorting(frameRenderer, order + FrameOrderOffset);
+    }
+
+    private static void ApplyOverlaySorting(Renderer overlay, int order)
+    {
+        if (overlay == null) return;
+
+        overlay.sortingLayerName = GameConst.EntitySortingLayer;
+        overlay.sortingOrder = order;
+    }
+
+    private void SetFrameVisible(bool visible)
+    {
+        if (frameRenderer != null)
+            frameRenderer.enabled = visible;
+    }
+
+    // Portal hiện dần song song anim mở cửa (cánh cửa che phần chưa mở).
+    private void PlayPortalReveal()
+    {
+        if (portalRenderer == null) return;
+
+        _portalTween?.Kill();
+        SetPortalReveal(0f);
+        _portalTween = DOTween.To(() => 0f, SetPortalReveal, 1f, portalRevealDuration)
+            .SetEase(Ease.OutSine)
+            .SetLink(gameObject);
+    }
+
+    private void SetPortalReveal(float value)
+    {
+        if (portalRenderer == null) return;
+
+        // Cửa đóng (Reveal 0) → tắt hẳn renderer, không tốn draw call / pixel suốt phase.
+        portalRenderer.enabled = value > 0f;
+
+        _portalBlock ??= new MaterialPropertyBlock();
+        portalRenderer.GetPropertyBlock(_portalBlock); // giữ _MainTex SpriteRenderer tự set
+        _portalBlock.SetFloat(PortalRevealId, value);
+        portalRenderer.SetPropertyBlock(_portalBlock);
     }
 
     public bool WouldOpenOnTrigger(int triggerId) =>
