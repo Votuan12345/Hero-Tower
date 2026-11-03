@@ -52,6 +52,11 @@ public class ManagerAds : MonoBehaviour
     [SerializeField] private GameObject endCardOverlay; // [EndCard] lớp phủ đen giữa Max và Native (để TẮT sẵn, nằm dưới ManagerAds)
     private AdsEndCardFlow _endCardFlow; // [EndCard]
 
+    [Header("EndCard Reward - Reward Max đóng xong hiện tiếp Native (ID riêng)")]
+    public string adRewardEndCardId = ""; // [EndCard] Native Advanced unit riêng cho EndCard Reward; rỗng = không có EndCard Reward
+    private InterNativeAd _rewardEndCard; // [EndCard]
+    private AdsEndCardFlow _rewardEndCardFlow; // [EndCard] dùng chung endCardOverlay với EndCard Inter
+
     [ShowInInspector]
     public float InterRewardedCooldownBonus { get; private set; }
 
@@ -71,6 +76,7 @@ public class ManagerAds : MonoBehaviour
         ins = this;
         DontDestroyOnLoad(gameObject);
         _endCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowInterNative, ShowInterNative, AbortInterNative); // [EndCard]
+        _rewardEndCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowRewardEndCard, ShowRewardEndCard, AbortRewardEndCard); // [EndCard]
         InitAds();
     }
 
@@ -85,6 +91,7 @@ public class ManagerAds : MonoBehaviour
     private void Update()
     {
         _endCardFlow?.Tick(Time.unscaledDeltaTime); // [EndCard] timeout chờ Native mở
+        _rewardEndCardFlow?.Tick(Time.unscaledDeltaTime); // [EndCard]
     }
 
     private void InitAds()
@@ -102,6 +109,7 @@ public class ManagerAds : MonoBehaviour
             InitBridges();
             NativeAdBridge.InitializeSdk();
             LoadInterNative();
+            LoadRewardEndCard(); // [EndCard]
         });
 
         Debug.Log("[ManagerAds] Initializing MAX");
@@ -151,6 +159,16 @@ public class ManagerAds : MonoBehaviour
         _inter.OnCloseClickEvent += OnInterNativeClosed;
         _inter.OnAdFullScreenContentOpenedEvent += OnInterNativeOpened; // [EndCard]
         _inter.OnAdPaidEvent += OnInterNativePaid;
+
+        // [EndCard] Native EndCard Reward: object riêng, ID riêng
+        _rewardEndCard = new InterNativeAd();
+        _rewardEndCard.OnAdLoadedEvent += OnRewardEndCardLoaded;
+        _rewardEndCard.OnAdFailedToLoadEvent += OnRewardEndCardLoadFailed;
+        _rewardEndCard.OnAdFullScreenContentFailedEvent += OnRewardEndCardShowFailed;
+        _rewardEndCard.OnAdFullScreenContentClosedEvent += OnRewardEndCardClosed;
+        _rewardEndCard.OnCloseClickEvent += OnRewardEndCardClosed;
+        _rewardEndCard.OnAdFullScreenContentOpenedEvent += OnRewardEndCardOpened;
+        _rewardEndCard.OnAdPaidEvent += OnRewardEndCardPaid;
     }
 
     private void LoadInterNative()
@@ -229,6 +247,95 @@ public class ManagerAds : MonoBehaviour
             Precision = (AdValue.PrecisionType)precisionType
         };
         SendRevenueAdmob(adValue, "native_inter");
+    }
+
+    /////////////////////////EndCard Reward (Native, CSCMobi)//////////////////////////// [EndCard]
+
+    int retryAttemptRewardEndCard;
+    private bool _rewardEndCardShowing;
+    private bool _rewardEndCardLoading;
+
+    private void LoadRewardEndCard()
+    {
+        CancelInvoke(nameof(LoadRewardEndCard));
+        if (_rewardEndCard == null || string.IsNullOrEmpty(adRewardEndCardId) || _rewardEndCardLoading) return;
+        _rewardEndCardLoading = true;
+        _rewardEndCard.LoadAd(adRewardEndCardId);
+    }
+
+    // Remote ads_reward_endcard_enabled + không có Remove Ads + đã load
+    private bool CanShowRewardEndCard() =>
+        AdsSegmentService.Current.RewardEndCardEnabled && !IsRemoveAds && _rewardEndCard != null && _rewardEndCard.IsReady();
+
+    private void ShowRewardEndCard()
+    {
+        _rewardEndCardShowing = true;
+        isAdsShowing = true;
+        HideBanner();
+        _rewardEndCard.ShowAd();
+    }
+
+    private void OnRewardEndCardLoaded(string adUnitId)
+    {
+        _rewardEndCardLoading = false;
+        retryAttemptRewardEndCard = 0;
+    }
+
+    private void OnRewardEndCardLoadFailed(string adUnitId, string error)
+    {
+        Debug.LogWarning($"[EndCard] Reward EndCard load failed: {error}");
+        _rewardEndCardLoading = false;
+        retryAttemptRewardEndCard++;
+        double retryDelay = Math.Pow(2, Math.Min(6, retryAttemptRewardEndCard));
+
+        Invoke(nameof(LoadRewardEndCard), (float)retryDelay);
+    }
+
+    private void OnRewardEndCardShowFailed(string adUnitId, string error)
+    {
+        Debug.LogWarning($"[EndCard] Reward EndCard show failed: {error}");
+        FinishRewardEndCard();
+    }
+
+    private void OnRewardEndCardOpened(string adUnitId)
+    {
+        _rewardEndCardFlow?.NotifyNativeOpened();
+        FirebaseAnalytics.LogEvent("SHOW_ENDCARD_REWARD");
+    }
+
+    // Native không mở sau timeout: huỷ ad (không cho mở muộn), kết thúc như khi đóng
+    private void AbortRewardEndCard()
+    {
+        if (!_rewardEndCardShowing) return;
+        _rewardEndCard?.Destroy();
+        FinishRewardEndCard();
+    }
+
+    // Closed và CloseClick có thể cùng bắn → chỉ xử lý lần đầu
+    private void OnRewardEndCardClosed(string adUnitId)
+    {
+        if (!_rewardEndCardShowing) return;
+        FinishRewardEndCard();
+    }
+
+    private void FinishRewardEndCard()
+    {
+        _rewardEndCardShowing = false;
+        isAdsShowing = false;
+        _rewardEndCardFlow?.NotifyNativeFinished(); // tắt lớp phủ
+        LoadRewardEndCard();
+        ShowBanner();
+    }
+
+    private void OnRewardEndCardPaid(string adUnitId, long valueMicros, string currencyCode, int precisionType)
+    {
+        var adValue = new AdValue
+        {
+            Value = valueMicros,
+            CurrencyCode = currencyCode,
+            Precision = (AdValue.PrecisionType)precisionType
+        };
+        SendRevenueAdmob(adValue, "native_endcard_reward");
     }
 
     private void OnBannerAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
@@ -348,6 +455,7 @@ public class ManagerAds : MonoBehaviour
         MaxSdkBase.AdInfo adInfo)
     {
         // Edit
+        _rewardEndCardFlow?.Cancel(); // [EndCard] reward lỗi → tắt lớp phủ, không có endcard
         receivedRewardComplete = false;
         CompleteRewardedVideo(false);
         isAdsShowing = false;
@@ -363,10 +471,11 @@ public class ManagerAds : MonoBehaviour
 
     private void OnRewardedAdHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
     {
-        isAdsShowing = false;
+        bool endCardShowing = _rewardEndCardFlow != null && _rewardEndCardFlow.TryShowAfterMax(); // [EndCard] Native sẵn sàng → hiện tiếp (kể cả đóng sớm)
+        isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false; đang hiện EndCard thì giữ để chặn AOA
         LoadRewardedAd();
 
-        ShowBanner();
+        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner(); banner hiện lại khi EndCard đóng
 
         if (!receivedRewardComplete && !_rewardedFinished) // [AdsSegment] closed early: still finish the flow
             StartCoroutine(CompleteRewardedIfNoReward(_rewardedShowId));
@@ -539,6 +648,7 @@ public class ManagerAds : MonoBehaviour
         _rewardedPlaceId = placeId; // [TapJoyEvent]
         isAdsShowing = true;
         HideBanner();
+        _rewardEndCardFlow?.Arm(); // [EndCard] Native EndCard sẵn sàng → bật lớp phủ trước khi Reward đóng
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
 
@@ -1115,6 +1225,7 @@ public class ManagerAds : MonoBehaviour
         if (ins == this)
         {
             _endCardFlow?.Dispose(); // [EndCard]
+            _rewardEndCardFlow?.Dispose(); // [EndCard]
             ins = null;
         }
     }

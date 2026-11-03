@@ -11,11 +11,13 @@ public class AdsSegmentConfig
     public const string KeyIntervalSec = "ads_interstitial_interval_sec";
     public const string KeyLevelSet = "level_set";
     public const string KeyInterNativeEnabled = "ads_inter_native_enabled";
+    public const string KeyRewardEndCardEnabled = "ads_reward_endcard_enabled";
 
     public const int DefaultStartDelaySec = 45;
     public const int DefaultIntervalSec = 45;
     public const string DefaultLevelSet = LevelSetSelector.NormalValue;
     public const bool DefaultInterNativeEnabled = true;
+    public const bool DefaultRewardEndCardEnabled = true;
 
     public int StartDelaySec = DefaultStartDelaySec;
     public int InterstitialIntervalSec = DefaultIntervalSec;
@@ -23,6 +25,8 @@ public class AdsSegmentConfig
     public string LevelSet = DefaultLevelSet;
     // false → không hiện Inter Native (cả fallback lẫn EndCard sau Max).
     public bool InterNativeEnabled = DefaultInterNativeEnabled;
+    // false → không hiện Native EndCard sau Reward (độc lập với InterNativeEnabled).
+    public bool RewardEndCardEnabled = DefaultRewardEndCardEnabled;
 
     public static AdsSegmentConfig CreateDefault() => new AdsSegmentConfig();
 
@@ -34,6 +38,7 @@ public class AdsSegmentConfig
             InterstitialIntervalSec = ParseInt(getRaw, KeyIntervalSec, DefaultIntervalSec, 1),
             LevelSet = ParseLevelSet(getRaw, KeyLevelSet),
             InterNativeEnabled = ParseBool(getRaw, KeyInterNativeEnabled, DefaultInterNativeEnabled),
+            RewardEndCardEnabled = ParseBool(getRaw, KeyRewardEndCardEnabled, DefaultRewardEndCardEnabled),
         };
     }
 
@@ -66,6 +71,7 @@ public class AdsSegmentConfig
             { KeyIntervalSec, (long)InterstitialIntervalSec },
             { KeyLevelSet, LevelSet },
             { KeyInterNativeEnabled, InterNativeEnabled },
+            { KeyRewardEndCardEnabled, RewardEndCardEnabled },
         };
     }
 

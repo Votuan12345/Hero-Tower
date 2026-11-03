@@ -16,6 +16,7 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(AdsSegmentConfig.DefaultIntervalSec, c.InterstitialIntervalSec);
             Assert.AreEqual("normal", c.LevelSet);
             Assert.IsTrue(c.InterNativeEnabled);
+            Assert.IsTrue(c.RewardEndCardEnabled);
         }
 
         [Test]
@@ -27,11 +28,25 @@ namespace HeroTower.Tests.AdsSegment
                 ["ads_interstitial_interval_sec"] = "120",
                 ["level_set"] = "tapjoy",
                 ["ads_inter_native_enabled"] = "false",
+                ["ads_reward_endcard_enabled"] = "false",
             });
             Assert.AreEqual(60, c.StartDelaySec);
             Assert.AreEqual(120, c.InterstitialIntervalSec);
             Assert.AreEqual("tapjoy", c.LevelSet);
             Assert.IsFalse(c.InterNativeEnabled);
+            Assert.IsFalse(c.RewardEndCardEnabled);
+        }
+
+        [Test]
+        public void Parse_RewardEndCard_BoolAndFallback()
+        {
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_reward_endcard_enabled"] = "True" }).RewardEndCardEnabled);
+            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["ads_reward_endcard_enabled"] = " FALSE " }).RewardEndCardEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_reward_endcard_enabled"] = "" }).RewardEndCardEnabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_reward_endcard_enabled"] = "no" }).RewardEndCardEnabled);
+            // Independent of the Inter Native switch.
+            var c = ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "false" });
+            Assert.IsTrue(c.RewardEndCardEnabled);
         }
 
         [Test]
@@ -90,6 +105,7 @@ namespace HeroTower.Tests.AdsSegment
             Assert.AreEqual(60, c.InterstitialIntervalSec);
             Assert.AreEqual("normal", c.LevelSet);
             Assert.IsTrue(c.InterNativeEnabled);
+            Assert.IsTrue(c.RewardEndCardEnabled);
         }
 
         [Test]
@@ -105,11 +121,12 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(4, d.Count);
+            Assert.AreEqual(5, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
             Assert.AreEqual("normal", d["level_set"]);
             Assert.AreEqual(true, d["ads_inter_native_enabled"]);
+            Assert.AreEqual(true, d["ads_reward_endcard_enabled"]);
         }
     }
 }
