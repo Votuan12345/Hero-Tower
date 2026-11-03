@@ -90,7 +90,7 @@ public class SettingPopup : PopupUI
     private void OnVibrateChanged(bool isOn)
     {
         AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxButton);
-        PlayerData.IsVibrateOn = isOn;
+        DataManager.Instance?.SetVibrate(isOn);
     }
 
     private void OnClickRestorePurchase()

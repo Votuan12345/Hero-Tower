@@ -76,8 +76,8 @@ public class WeaponTrapTutorialManager : MonoBehaviour
         if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
             return false;
 
-        var data = DataManager.Instance?.PlayerData;
-        return data != null && !data.IsWeaponTrapTutorialDone;
+        var dataManager = DataManager.Instance;
+        return dataManager != null && !dataManager.IsTutorialDone(TutorialId.WeaponTrap);
     }
 
     private async UniTaskVoid RunTutorialStepAsync(CancellationToken token)
@@ -212,15 +212,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
             out position);
     }
 
-    private void MarkTutorialDone()
-    {
-        var dataManager = DataManager.Instance;
-        if (dataManager?.PlayerData == null)
-            return;
-
-        dataManager.PlayerData.IsWeaponTrapTutorialDone = true;
-        dataManager.SavePlayerData();
-    }
+    private void MarkTutorialDone() => DataManager.Instance?.CompleteTutorial(TutorialId.WeaponTrap);
 
     private CameraController GetCameraController()
     {

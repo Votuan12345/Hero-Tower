@@ -55,8 +55,8 @@ public class AmbushTutorialManager : MonoBehaviour
         if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
             return false;
 
-        var data = DataManager.Instance?.PlayerData;
-        return data != null && !data.IsAmbushTutorialDone;
+        var dataManager = DataManager.Instance;
+        return dataManager != null && !dataManager.IsTutorialDone(TutorialId.Ambush);
     }
 
     private async UniTaskVoid TryPlayTutorialAsync(CancellationToken token)
@@ -114,15 +114,7 @@ public class AmbushTutorialManager : MonoBehaviour
             out position);
     }
 
-    private void MarkTutorialDone()
-    {
-        var dataManager = DataManager.Instance;
-        if (dataManager?.PlayerData == null)
-            return;
-
-        dataManager.PlayerData.IsAmbushTutorialDone = true;
-        dataManager.SavePlayerData();
-    }
+    private void MarkTutorialDone() => DataManager.Instance?.CompleteTutorial(TutorialId.Ambush);
 
     private CameraController GetCameraController()
     {

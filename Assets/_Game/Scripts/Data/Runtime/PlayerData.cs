@@ -33,89 +33,20 @@ public class PlayerData
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
 
-    public bool IsSoundOn
-    {
-        get => SoundVolume > 0f;
-        set => SoundVolume = value ? 1f : 0f;
-    }
+    public bool IsSoundOn => SoundVolume > 0f;
+    public bool IsMusicOn => MusicVolume > 0f;
+    public float SoundVolume => Mathf.Clamp01(soundVolume);
+    public float MusicVolume => Mathf.Clamp01(musicVolume);
+    public bool IsVibrateOn => isVibrateOn;
 
-    public bool IsMusicOn
-    {
-        get => MusicVolume > 0f;
-        set => MusicVolume = value ? 1f : 0f;
-    }
-
-    public float SoundVolume
-    {
-        get => Mathf.Clamp01(soundVolume);
-        set
-        {
-            soundVolume = Mathf.Clamp01(value);
-            isSoundOn = soundVolume > 0f;
-        }
-    }
-
-    public float MusicVolume
-    {
-        get => Mathf.Clamp01(musicVolume);
-        set
-        {
-            musicVolume = Mathf.Clamp01(value);
-            isMusicOn = musicVolume > 0f;
-        }
-    }
-
-    public bool IsVibrateOn
-    {
-        get => isVibrateOn;
-        set => isVibrateOn = value;
-    }
-    
     public int CurrentLevelId => currentLevelId;
-    
+
     public int Currency => currency;
     public int KeyCollected => keyCollected;
     public bool HasAnyKey() => keyCollected > 0;
     public bool HasEnoughKeys() => keyCollected >= 3;
-    public bool IsTutorialDone
-    {
-        get => isTutorialDone;
-        set => isTutorialDone = value;
-    }
 
-    public bool IsTeleportTutorialDone
-    {
-        get => isTeleportTutorialDone;
-        set => isTeleportTutorialDone = value;
-    }
-    public bool IsWeaponTrapTutorialDone 
-    { 
-        get => isWeaponTrapTutorialDone; 
-        set => isWeaponTrapTutorialDone = value; 
-    }
-    public bool IsAmbushTutorialDone 
-    { 
-        get => isAmbushTutorialDone; 
-        set => isAmbushTutorialDone = value; 
-    }
-
-    public bool IsLeverTutorialDone
-    {
-        get => isLeverTutorialDone;
-        set => isLeverTutorialDone = value;
-    }
-
-    public bool IsPhaseDoorTutorialDone
-    {
-        get => isPhaseDoorTutorialDone;
-        set => isPhaseDoorTutorialDone = value;
-    }
-
-    public bool IsFirstTreasurePopupDone
-    {
-        get => isFirstTreasurePopupDone;
-        set => isFirstTreasurePopupDone = value;
-    }
+    public bool IsFirstTreasurePopupDone => isFirstTreasurePopupDone;
 
     public bool HasRemoveAds => hasRemoveAds;
     public int DailyInterstitialShownCount => dailyInterstitialShownCount;
@@ -185,9 +116,44 @@ public class PlayerData
         return true;
     }
 
-    public void SetCurrency(int amount)
+    public void SetSoundVolume(float volume)
     {
-        currency = Mathf.Max(0, amount);
+        soundVolume = Mathf.Clamp01(volume);
+        isSoundOn = soundVolume > 0f;
+    }
+
+    public void SetMusicVolume(float volume)
+    {
+        musicVolume = Mathf.Clamp01(volume);
+        isMusicOn = musicVolume > 0f;
+    }
+
+    public void SetVibrate(bool isOn) => isVibrateOn = isOn;
+
+    public void MarkFirstTreasurePopupDone() => isFirstTreasurePopupDone = true;
+
+    public bool IsTutorialDone(TutorialId id) => id switch
+    {
+        TutorialId.Gameplay => isTutorialDone,
+        TutorialId.Teleport => isTeleportTutorialDone,
+        TutorialId.WeaponTrap => isWeaponTrapTutorialDone,
+        TutorialId.Ambush => isAmbushTutorialDone,
+        TutorialId.Lever => isLeverTutorialDone,
+        TutorialId.PhaseDoor => isPhaseDoorTutorialDone,
+        _ => false
+    };
+
+    public void CompleteTutorial(TutorialId id)
+    {
+        switch (id)
+        {
+            case TutorialId.Gameplay: isTutorialDone = true; break;
+            case TutorialId.Teleport: isTeleportTutorialDone = true; break;
+            case TutorialId.WeaponTrap: isWeaponTrapTutorialDone = true; break;
+            case TutorialId.Ambush: isAmbushTutorialDone = true; break;
+            case TutorialId.Lever: isLeverTutorialDone = true; break;
+            case TutorialId.PhaseDoor: isPhaseDoorTutorialDone = true; break;
+        }
     }
 
     public int GetBoosterCount(string boosterId)

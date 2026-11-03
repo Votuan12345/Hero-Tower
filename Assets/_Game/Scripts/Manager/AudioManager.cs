@@ -79,7 +79,6 @@ public class AudioManager : Singleton<AudioManager>
     [SerializeField] private AudioClip[] defaultEnemyDieClips;
     [SerializeField] private AudioClip[] defaultEnemyHitClips;
 
-    public PlayerData AudioData { get; private set; }
     public float MusicVolume { get; private set; } = 1f;
     public float SoundVolume { get; private set; } = 1f;
     public bool IsMusicOn => MusicVolume > 0f;
@@ -98,12 +97,12 @@ public class AudioManager : Singleton<AudioManager>
 
     private void Start()
     {
-        AudioData = DataManager.Instance.PlayerData;
+        var playerData = DataManager.Instance.PlayerData;
 
         musicSource.outputAudioMixerGroup = musicMixer;
-        
-        SetMusic(AudioData.MusicVolume);
-        SetSound(AudioData.SoundVolume);
+
+        SetMusic(playerData.MusicVolume);
+        SetSound(playerData.SoundVolume);
 
         if(bg.Length > 0)
             PlayMusics().Forget();
@@ -312,8 +311,7 @@ public class AudioManager : Singleton<AudioManager>
     public void SetMusic(float volume)
     {
         MusicVolume = Mathf.Clamp01(volume);
-        if (AudioData != null)
-            AudioData.MusicVolume = MusicVolume;
+        DataManager.Instance?.SetMusicVolume(MusicVolume);
 
         if (musicSource != null)
         {
@@ -325,8 +323,7 @@ public class AudioManager : Singleton<AudioManager>
     public void SetSound(float volume)
     {
         SoundVolume = Mathf.Clamp01(volume);
-        if (AudioData != null)
-            AudioData.SoundVolume = SoundVolume;
+        DataManager.Instance?.SetSoundVolume(SoundVolume);
 
         foreach (var src in sfxSources)
         {

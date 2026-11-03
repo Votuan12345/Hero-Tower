@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aaa9e3da87da3441a6688a22865436c, type: 3}
+  m_Name: MapGraph_Layout_3_Test
+  m_EditorClassIdentifier: 
+  mapPrefabReference:
+    m_AssetGUID: 7e0000c8addfcb743a53e52ad75510c3
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
+    m_EditorAssetChanged: 1
+  mapPrefabEditor: {fileID: 556827541488438992, guid: 7e0000c8addfcb743a53e52ad75510c3,
+    type: 3}
+  nodes:
+  - id: Node_4
+    localPosition: {x: 7.43, y: -34.44, z: 0}
+    neighborIds:
+    - Node_3
+    - Node_5
+  - id: Node_1
+    localPosition: {x: -35.6, y: -34.45, z: 0}
+    neighborIds:
+    - Node_2
+  - id: Node_6
+    localPosition: {x: 0.91, y: -13.87, z: 0}
+    neighborIds:
+    - Node_5
+  - id: Node_3
+    localPosition: {x: -7.72, y: -46.27, z: 0}
+    neighborIds:
+    - Node_2
+    - Node_4
+  - id: Node_5
+    localPosition: {x: 15.8, y: -28.1, z: 0}
+    neighborIds:
+    - Node_4
+    - Node_6
+  - id: Node_2
+    localPosition: {x: -26.94, y: -30.45, z: 0}
+    neighborIds:
+    - Node_1
+    - Node_3
+  connections:
+  - fromId: Node_2
+    toId: Node_1
+    waypoints:
+    - {x: -36.721756, y: -4.782798, z: 0}
+    - {x: -38.207348, y: -6.564118, z: 0}
+    - {x: -39.625, y: -7.700001, z: 0}
+  - fromId: Node_2
+    toId: Node_3
+    waypoints:
+    - {x: -29.779247, y: -5.371039, z: 0}
+    - {x: -26.182787, y: -9.924193, z: 0}
+    - {x: -23.2743, y: -13.592814, z: 0}
+    - {x: -19.972683, y: -16.81917, z: 0}
+    - {x: -17.604744, y: -20.143806, z: 0}
+  - fromId: Node_3
+    toId: Node_4
+    waypoints:
+    - {x: -10.505846, y: -20.1468, z: 0}
+    - {x: -7.7011123, y: -16.816439, z: 0}
+    - {x: -6.0552692, y: -14.085499, z: 0}
+    - {x: -4.249578, y: -11.194713, z: 0}
+    - {x: -3.6826975, y: -8.903354, z: 0}
+  - fromId: Node_4
+    toId: Node_5
+    waypoints: []
+  - fromId: Node_5
+    toId: Node_6
+    waypoints:
+    - {x: 6.2859125, y: -1.9223847, z: 0}
+    - {x: 3.0959642, y: 1.9743886, z: 0}
+    - {x: 0.9993005, y: 5.0788417, z: 0}
+    - {x: -0.27183175, y: 7.4505086, z: 0}
+    - {x: 3.5636446, y: 11.740263, z: 0}
+  enemyPool: []

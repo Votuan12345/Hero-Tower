@@ -174,8 +174,24 @@ public class DataManager : Singleton<DataManager>
     public void SetFirstTreasurePopupDone()
     {
         if (PlayerData.IsFirstTreasurePopupDone) return;
-        PlayerData.IsFirstTreasurePopupDone = true;
+        PlayerData.MarkFirstTreasurePopupDone();
     }
+
+    public bool IsTutorialDone(TutorialId id) => PlayerData.IsTutorialDone(id);
+
+    public void CompleteTutorial(TutorialId id)
+    {
+        if (PlayerData.IsTutorialDone(id)) return;
+
+        PlayerData.CompleteTutorial(id);
+        SavePlayerData();
+    }
+
+    public void SetSoundVolume(float volume) => PlayerData.SetSoundVolume(volume);
+
+    public void SetMusicVolume(float volume) => PlayerData.SetMusicVolume(volume);
+
+    public void SetVibrate(bool isOn) => PlayerData.SetVibrate(isOn);
 
     public void CompleteRemoveAdsPurchase(int bonusCoin)
     {

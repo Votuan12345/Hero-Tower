@@ -36,10 +36,10 @@ public class GameplayTutorialManager : MonoBehaviour
 
     public bool HasPendingTutorial(int levelId)
     {
-        var data = DataManager.Instance?.PlayerData;
-        return data != null
+        var dataManager = DataManager.Instance;
+        return dataManager != null
                && levelId == tutorialLevelId
-               && !data.IsTutorialDone;
+               && !dataManager.IsTutorialDone(TutorialId.Gameplay);
     }
 
     public async UniTask<bool> TryPlayTutorialAsync(int levelId, CancellationToken token)
@@ -271,15 +271,7 @@ public class GameplayTutorialManager : MonoBehaviour
         return player;
     }
 
-    private void MarkTutorialDone()
-    {
-        var dataManager = DataManager.Instance;
-        if (dataManager?.PlayerData == null)
-            return;
-
-        dataManager.PlayerData.IsTutorialDone = true;
-        dataManager.SavePlayerData();
-    }
+    private void MarkTutorialDone() => DataManager.Instance?.CompleteTutorial(TutorialId.Gameplay);
 
     private void HideGuides()
     {
