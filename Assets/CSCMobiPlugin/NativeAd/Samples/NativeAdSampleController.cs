@@ -259,8 +259,6 @@ public class NativeAdSampleController : MonoBehaviour
         AddLayoutButton(_layoutRow.transform, "2", NativeAdFullLayout.LAYOUT_2);
         AddLayoutButton(_layoutRow.transform, "3", NativeAdFullLayout.LAYOUT_3);
         AddLayoutButton(_layoutRow.transform, "4", NativeAdFullLayout.LAYOUT_4);
-        AddLayoutButton(_layoutRow.transform, "5", NativeAdFullLayout.LAYOUT_5);
-        AddLayoutButton(_layoutRow.transform, "6", NativeAdFullLayout.LAYOUT_6);
         UpdateLayoutButtons();
 
         // Hàng Load
