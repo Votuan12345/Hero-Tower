@@ -64,6 +64,7 @@ public sealed class GameManager : Singleton<GameManager>
     private readonly RewardRoomKeyTracker _rewardRoomKeyTracker = new();
     private PhaseRunState _phaseRun;
     private bool _phaseGoalSequenceDone;
+    private readonly LevelTimer _levelTimer = new();
     private readonly LevelIntroFlow _levelIntro = new();
     private readonly LevelTransitionFlow _levelTransition = new();
 
@@ -130,6 +131,7 @@ public sealed class GameManager : Singleton<GameManager>
     public bool IsLevelActive => _currentConfig != null;
     public bool IsLevelEnded => _levelCompleted || _levelFailed;
     public PhaseRunState PhaseRun => _phaseRun;
+    public LevelTimer LevelTimer => _levelTimer;
     private int CurrentPhaseIndex => _phaseRun?.CurrentPhaseIndex ?? 0;
     public bool IsReviveInProgress { get; private set; }
     public bool IsPhaseExitRevealRunning { get; private set; }
@@ -152,7 +154,10 @@ public sealed class GameManager : Singleton<GameManager>
         _levelIntro.Initialize(cameraController, player);
         _levelTransition.Initialize(cameraController, player);
         _mainCamera = UnityEngine.Camera.main;
+        _levelTimer.Expired += HandleLevelTimeUp;
     }
+
+    private void Update() => _levelTimer.Tick(Time.deltaTime);
 
     private void OnEnable()
     {
@@ -367,7 +372,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (_currentConfig == null)
             return false;
 
-        UIManager.Instance?.InGameUI?.StopCountdown();
+        _levelTimer.Stop();
 
         levelBackgroundController?.ApplyColorTheme(_currentConfig.mapType);
         return true;
@@ -439,7 +444,7 @@ public sealed class GameManager : Singleton<GameManager>
             _levelFailed = false;
             _reviveCount = 0;
 
-            UIManager.Instance?.InGameUI?.StopCountdown();
+            _levelTimer.Stop();
             player?.SetTimeUpLock(false);
             UIManager.Instance?.InGameUI?.SetBoosterBarInteractable(true);
             UIManager.Instance?.ShowHome();
@@ -610,7 +615,7 @@ public sealed class GameManager : Singleton<GameManager>
         if (_phaseRun != null && _phaseRun.IsPhaseCompleted)
             return;
 
-        UIManager.Instance.InGameUI?.EnsureCountdownAtLeast(MinReviveCountdownSeconds, HandleLevelTimeUp);
+        _levelTimer.EnsureAtLeast(MinReviveCountdownSeconds);
     }
 
     private async UniTaskVoid ContinueMovementAfterReviveAsync(MapNode destination)
@@ -750,7 +755,7 @@ public sealed class GameManager : Singleton<GameManager>
         // Multi-Phase: duration tính từ phase 1, không reset mỗi phase.
         if (_levelPlayStartTime < 0f)
             _levelPlayStartTime = Time.realtimeSinceStartup;
-        UIManager.Instance?.InGameUI?.StartCountdown(_currentConfig.timerSeconds, HandleLevelTimeUp);
+        _levelTimer.Start(_currentConfig.timerSeconds);
     }
 
     private void HandleEnemyDefeated(EnemyDefeatedEvent evt)
@@ -803,7 +808,7 @@ public sealed class GameManager : Singleton<GameManager>
         _levelFailed = true;
 
         _currentLoseReason = LoseReason.EnemyOrTrap;
-        UIManager.Instance?.InGameUI?.PauseCountdown();
+        _levelTimer.Pause();
 
         _gameStateFlowCts?.Cancel();
         _gameStateFlowCts?.Dispose();
@@ -955,7 +960,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (!_phaseRun.TryCompletePhase()) return;
 
-        UIManager.Instance?.InGameUI?.StopCountdown();
+        _levelTimer.Stop();
 
         EventBus<PhaseGoalCompletedEvent>.Raise(new PhaseGoalCompletedEvent
         {
@@ -1119,7 +1124,7 @@ public sealed class GameManager : Singleton<GameManager>
         UIManager.Instance.InGameUI.SetGameplayHudInputEnabled(false);
 
         _levelCompleted = true;
-        UIManager.Instance?.InGameUI?.StopCountdown();
+        _levelTimer.Stop();
         SaveNextLevelProgress();
 
         EventBus<LevelCompleteEvent>.Raise(new LevelCompleteEvent

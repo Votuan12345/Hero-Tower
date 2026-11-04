@@ -541,7 +541,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         var inGameUI = UIManager.Instance != null ? UIManager.Instance.InGameUI : null;
         inGameUI?.SetBoosterBarInteractable(false);
-        inGameUI?.PauseCountdown();
+        GameManager.Instance?.LevelTimer.Pause();
 
         try
         {
@@ -561,7 +561,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         finally
         {
             inGameUI?.SetBoosterBarInteractable(true);
-            inGameUI?.ResumeCountdown();
+            GameManager.Instance?.LevelTimer.Resume();
 
             if (EndSequence(token))
                 RunIdleQueue();
@@ -587,7 +587,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _popupCts = new CancellationTokenSource();
 
         GetPlayer()?.SetInputEnabled(false);
-        ui.InGameUI?.PauseCountdown();
+        GameManager.Instance?.LevelTimer.Pause();
         ui.ShowRelicChoosePopup(_cardData, CurrentRerollOption, Run.Reroll?.CoinCost ?? 0, HandleCardPicked, HandleRerollClicked);
     }
 
@@ -773,7 +773,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         var ui = UIManager.Instance;
         ui?.HideRelicChoosePopup();
-        ui?.InGameUI?.ResumeCountdown();
+        GameManager.Instance?.LevelTimer.Resume();
         GetPlayer()?.SetInputEnabled(true);
     }
 

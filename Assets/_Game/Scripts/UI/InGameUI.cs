@@ -4,6 +4,7 @@ using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
+using HeroTower.Level;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,7 +36,6 @@ namespace HeroTower.UI
         [SerializeField] private TextMeshProUGUI levelText; 
         [SerializeField] private TextMeshProUGUI countdownText;
         [SerializeField] private GameObject countdownRoot;
-        [SerializeField] private float countdownTickInterval = 1f;
 
         [Header("Enter Tween")] [SerializeField]
         private CanvasGroup interactionCanvasGroup;
@@ -64,7 +64,6 @@ namespace HeroTower.UI
         private Vector2 _replayButtonPosition;
         private Sequence _enterSequence;
         private bool _layoutCached;
-        private WorldCounter _levelCountdown;
         private Tween _countdownBlinkTween;
         private bool _countdownBlinking;
         private Vector3 _objectiveRootBaseScale;
@@ -79,13 +78,18 @@ namespace HeroTower.UI
         {
             EventBus<LevelStartedEvent>.Subscribe(OnLevelStarted);
             EventBus<PhaseStartedEvent>.Subscribe(OnPhaseStarted);
+            EventBus<LevelTimerChangedEvent>.Subscribe(OnLevelTimerChanged);
+
+            var timer = GameManager.Instance != null ? GameManager.Instance.LevelTimer : null;
+            if (timer != null)
+                RenderTimer(timer.Remaining, timer.State);
         }
 
         private void OnDisable()
         {
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
             EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
-            StopCountdown();
+            EventBus<LevelTimerChangedEvent>.Unsubscribe(OnLevelTimerChanged);
             StopCountdownBlink();
         }
 
@@ -458,52 +462,46 @@ namespace HeroTower.UI
 
         #region Timer
 
-        public void StartCountdown(float seconds, Action onCompleted)
-        {
-            StopCountdown();
+        private void OnLevelTimerChanged(LevelTimerChangedEvent evt) => RenderTimer(evt.Remaining, evt.State);
 
-            if (seconds <= 0f)
+        private void RenderTimer(float remaining, LevelTimerState state)
+        {
+            if (state == LevelTimerState.Stopped)
+            {
+                StopCountdownBlink();
+                if (countdownRoot != null)
+                    countdownRoot.SetActive(false);
                 return;
+            }
 
             if (countdownRoot != null)
                 countdownRoot.SetActive(true);
 
-            _levelCountdown ??= new WorldCounter(countdownText, countdownTickInterval, TimeMode.Scaled);
-            _levelCountdown.Start(
-                startValue: seconds,
-                targetValue: 0f,
-                mode: CounterMode.CountDown,
-                unit: CounterUnit.TimeMMSS,
-                onTick: HandleCountdownTick,
-                onCompleted: onCompleted
-            ).Forget();
-            
+            int seconds = Mathf.CeilToInt(remaining);
+            SetCountdownText(seconds);
             HandleCountdownTick(seconds);
+
+            if (state == LevelTimerState.Paused)
+                _countdownBlinkTween?.Pause();
+            else
+                _countdownBlinkTween?.Play();
         }
 
-        public void StopCountdown()
+        private void SetCountdownText(int totalSeconds)
         {
-            _levelCountdown?.Stop();
-            StopCountdownBlink();
-            
-            if (countdownRoot != null)
-                countdownRoot.SetActive(false);
+            if (countdownText == null) return;
+
+            using var sb = ZString.CreateStringBuilder();
+            int minutes = totalSeconds / 60;
+            int seconds = totalSeconds % 60;
+            if (minutes < 10) sb.Append('0');
+            sb.Append(minutes);
+            sb.Append(':');
+            if (seconds < 10) sb.Append('0');
+            sb.Append(seconds);
+            countdownText.SetText(sb);
         }
 
-        public bool IsCountdownPaused => _levelCountdown != null && _levelCountdown.IsPaused;
-
-        public void PauseCountdown()
-        {
-            _levelCountdown?.Pause();
-            _countdownBlinkTween?.Pause();
-        }
-
-        public void ResumeCountdown()
-        {
-            _levelCountdown?.Resume();
-            _countdownBlinkTween?.Play();
-        }
-        
         private void HandleCountdownTick(float value)
         {
             bool shouldBlink = value > 0f && value <= countdownWarningThreshold;
@@ -549,28 +547,12 @@ namespace HeroTower.UI
         
         public void SetBoosterBarInteractable(bool interactable) => boosterBar?.SetAllInteractable(interactable);
 
-        public void EnsureCountdownAtLeast(float minSeconds, Action onCompleted)
-        {
-            bool needsFreshStart = _levelCountdown == null
-                                   || !_levelCountdown.IsRunning
-                                   || _levelCountdown.Value < minSeconds;
-
-            if (needsFreshStart)
-            {
-                StartCountdown(minSeconds, onCompleted);
-                return;
-            }
-
-            _levelCountdown.Resume();
-        }
-        
         #endregion
         
         private void OnDestroy()
         {
             KillEnterTween();
             KillCountdownBlinkTween();
-            _levelCountdown?.Dispose();
             
             if (homeButton != null)
                 homeButton.onClick.RemoveListener(OnClickHome);

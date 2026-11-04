@@ -16,6 +16,10 @@ public class MultiplierSliderUI : MonoBehaviour
         [Header("Animation")]
         [SerializeField] private float sweepDuration = 2f; // one-way time (s)
 
+        [Header("Juice")]
+        [SerializeField] private float slotPunchStrength = 0.15f;
+        [SerializeField] private float slotPunchDuration = 0.2f;
+
         public int CurrentMultiplier { get; private set; }
         public event Action<int> OnMultiplierChanged;
 
@@ -63,6 +67,53 @@ public class MultiplierSliderUI : MonoBehaviour
         {
             _tween?.Kill();
             _tween = null;
+            ResetSlotScales();
+        }
+
+        /// <summary>
+        /// Hides every slot, then returns a sequence that pops them in one by one.
+        /// Caller owns the sequence (SetUpdate / await / kill).
+        /// </summary>
+        public Sequence CreateSlotsIntro(float stagger, float slotDuration)
+        {
+            var seq = DOTween.Sequence();
+            if (slots == null) return seq;
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var slot = slots[i];
+                if (slot == null) continue;
+
+                slot.DOKill();
+                slot.localScale = Vector3.zero;
+                seq.Insert(i * stagger, slot.DOScale(Vector3.one, slotDuration).SetEase(Ease.OutBack));
+            }
+
+            return seq;
+        }
+
+        private void PunchSlot(int idx)
+        {
+            if (slots == null || idx < 0 || idx >= slots.Length || slots[idx] == null) return;
+
+            var slot = slots[idx];
+            slot.DOKill(true);
+            slot.localScale = Vector3.one;
+            slot.DOPunchScale(Vector3.one * slotPunchStrength, slotPunchDuration, vibrato: 4)
+                .SetUpdate(true)
+                .SetLink(slot.gameObject);
+        }
+
+        private void ResetSlotScales()
+        {
+            if (slots == null) return;
+
+            foreach (var slot in slots)
+            {
+                if (slot == null) continue;
+                slot.DOKill();
+                slot.localScale = Vector3.one;
+            }
         }
 
         private void UpdateIndicatorPosition()
@@ -103,6 +154,7 @@ public class MultiplierSliderUI : MonoBehaviour
             if (idx == _currentSlotIndex) return;
 
             _currentSlotIndex = idx;
+            PunchSlot(idx);
 
             if (multiplierValues != null && idx < multiplierValues.Length)
             {

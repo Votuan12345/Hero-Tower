@@ -57,8 +57,9 @@ public class ItemUnlockProgressUI : MonoBehaviour
         _targetProgress = database.GetProgress(target, currentLevel);
         _isJustUnlocked = currentLevel >= target.unlockAtLevel;
 
+        gameObject.SetActive(true);
         progressRoot.SetActive(true);
-        iconWinRoot.SetActive(false);
+        if (iconWinRoot != null) iconWinRoot.SetActive(false);
 
         itemIcon.sprite = target.item.icon;
         progressBar.sprite = target.item.icon;
@@ -72,11 +73,8 @@ public class ItemUnlockProgressUI : MonoBehaviour
 
     public async UniTask PlayAnimationAsync(CancellationToken token)
     {
-        if (_isUnlockedItems)
-        {
-            SetParticleActive(magicStar, true);
-            return;
-        }
+        // Không có tiến trình mở khoá → cả khối đã bị ẩn trong ShowFallback.
+        if (_isUnlockedItems) return;
 
         if (!_canAnimate) return;
         _canAnimate = false;
@@ -151,12 +149,12 @@ public class ItemUnlockProgressUI : MonoBehaviour
         progressText.SetText(string.Empty);
     }
 
+    /// <summary>Không có tiến trình mở khoá (hết item / thiếu database) → ẩn cả khối.</summary>
     private void ShowFallback()
     {
         _canAnimate = false;
-        progressRoot.SetActive(false);
-        iconWinRoot.SetActive(true);
         SetParticleActive(magicStar, false);
+        gameObject.SetActive(false);
     }
 
     private void CacheInitialIconScale()

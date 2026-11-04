@@ -1,6 +1,7 @@
 using HeroTower.Shared;
 using HeroTower.Entities;
 using HeroTower.Relic;
+using HeroTower.Level;
 
 namespace HeroTower.Events
 {
@@ -115,6 +116,12 @@ namespace HeroTower.Events
     public struct LevelTimeExpiredEvent
     {
         public int LevelId;
+    }
+
+    public struct LevelTimerChangedEvent
+    {
+        public float Remaining;
+        public LevelTimerState State;
     }
 
     public struct LeverActivatedEvent
