@@ -19,8 +19,8 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     [ShowInInspector, ReadOnly]
     private bool _hasWatchedRewarded;
 
-    private bool _isRewardedShowing;
     private float _rewardedCooldownBonusPending;
+    private bool _isAdFlowActive;
 
     private bool _cooldownIsFirst;
     private float _cooldownTotal;
@@ -97,13 +97,12 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
         if (ManagerAds.ins.CanShowInter())
         {
+            NotifyInterstitialStarted();
             ManagerAds.ins.ShowInterside(placement);
 
             var shownCount = DataManager.Instance?.RegisterInterstitialShownToday() ?? 0;
             AdsOfferManager.Instance?.NotifyInterstitialShownCount(shownCount);
 
-            canShowAds = false;
-            StartCooldown().Forget();
         }
     }
 
@@ -185,20 +184,33 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         if (extraTime <= 0f)
             return;
 
+        float maxCooldown = GetCooldownSec(isFirstOpenTime: false);
+
+        if (_isAdFlowActive)
+        {
+            _rewardedCooldownBonusPending += extraTime;
+            return;
+        }
+
         if (canShowAds)
         {
             canShowAds = false;
-            _remainingTime = extraTime;
+            _remainingTime = Mathf.Min(extraTime, maxCooldown);
+            _cooldownIsFirst = false;
+            _cooldownTotal = maxCooldown;
 
             RestartCooldownLoop().Forget();
             return;
         }
 
-        _remainingTime += extraTime;
+        _remainingTime = Mathf.Min(_remainingTime + extraTime, maxCooldown);
+        _cooldownTotal = maxCooldown;
+        _cooldownIsFirst = false;
 
 #if UNITY_EDITOR
-        _debugTotalTime += extraTime;
+        _debugTotalTime = maxCooldown;
         _debugTimeRemaining = _remainingTime;
+        _debugProgress = maxCooldown > 0f ? 1f - (_remainingTime / maxCooldown) : 1f;
         _debugStatus = $"Cooldown +{extraTime:F0}s";
         UnityEditor.EditorUtility.SetDirty(this);
 #endif
@@ -257,40 +269,77 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
     public void NotifyRewardedStarted()
     {
-        _isRewardedShowing = true;
-
-        Stop();
+        NotifyAdStarted();
     }
 
-    public void NotifyRewardedFinished(bool success)
+    public void NotifyRewardedResult(bool success)
     {
-        _isRewardedShowing = false;
-
         if (success)
         {
             _hasWatchedRewarded = true;
 
             if (ManagerAds.ins != null)
             {
-                _remainingTime += ManagerAds.ins.InterRewardedCooldownBonus;
+                float bonus = Mathf.Max(0f, ManagerAds.ins.InterRewardedCooldownBonus);
+                if (_isAdFlowActive)
+                    _rewardedCooldownBonusPending += bonus;
+                else
+                    AddInterstitialCooldown(bonus);
             }
         }
 
-        if (_remainingTime > 0f)
-        {
-            ResumeCooldown();
-        }
-        else
-        {
-            canShowAds = true;
-        }
+        // Reward callback có thể tới trước khi đóng MAX, thậm chí trước endCard.
+        // Chỉ NotifyAdFinished mới resume countdown sau khi cả flow kết thúc.
     }
 
-    private void ResumeCooldown()
+    public void NotifyAdStarted()
     {
+        _isAdFlowActive = true;
+        canShowAds = false;
+        Stop();
+
+#if UNITY_EDITOR
+        _debugStatus = "Ad Showing (timer paused)";
+        _debugTimeRemaining = Mathf.Max(0f, _remainingTime);
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    public void NotifyInterstitialStarted()
+    {
+        // Showing an Inter is the only ad action that resets the cooldown.
+        _remainingTime = GetCooldownSec(isFirstOpenTime: false);
+        _rewardedCooldownBonusPending = 0f;
+        _cooldownIsFirst = false;
+        _cooldownTotal = _remainingTime;
+        NotifyAdStarted();
+    }
+
+    public void NotifyAdFinished()
+    {
+        if (!_isAdFlowActive)
+            return;
+
+        _isAdFlowActive = false;
+
+        // Resume the paused remaining time; reward bonus extends it, capped at the current Inter interval.
+        float maxCooldown = GetCooldownSec(isFirstOpenTime: false);
+        _remainingTime = Mathf.Min(
+            Mathf.Max(0f, _remainingTime) + _rewardedCooldownBonusPending,
+            maxCooldown);
+        _rewardedCooldownBonusPending = 0f;
+        _cooldownIsFirst = false;
+        _cooldownTotal = maxCooldown;
+
         if (_remainingTime <= 0f)
         {
             canShowAds = true;
+#if UNITY_EDITOR
+            _debugTimeRemaining = 0f;
+            _debugProgress = 1f;
+            _debugStatus = "Ready!";
+            UnityEditor.EditorUtility.SetDirty(this);
+#endif
             return;
         }
 
@@ -304,9 +353,10 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         _cts = new CancellationTokenSource();
 
 #if UNITY_EDITOR
-        _debugTotalTime = Mathf.Max(_debugTotalTime, _remainingTime);
+        _debugTotalTime = _cooldownTotal;
         _debugTimeRemaining = _remainingTime;
-        _debugStatus = "Resume Cooldown";
+        _debugProgress = 0f;
+        _debugStatus = "Normal Cooldown";
 
         UpdateDebugLoop(_cts.Token).Forget();
 #endif

@@ -1,5 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using Spine.Unity;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,13 +14,38 @@ namespace HeroTower.UI
         [Header("Buttons")] [SerializeField] private Button restartButton;
         [SerializeField] private Button reviveButton;
         [SerializeField] private Button outOfReviveButton;
-        
+
+        [Header("Animation")]
+        [SerializeField] private Image background;
+        [SerializeField, Range(0f, 1f)] private float backgroundAlpha = 0.9f;
+        [SerializeField] private RectTransform bannerRoot;
+        [SerializeField] private float bannerDropOffset = 150f;
+        [SerializeField] private float bannerDropDuration = 0.6f;
+        [Tooltip("Object CHA bọc Ground + Shadow + 2 Spine — chỉ hiện dần, không nhấp nhô.")]
+        [SerializeField] private RectTransform characterRoot;
+        [SerializeField] private CanvasGroup characterGroup;
+        [SerializeField] private List<SkeletonGraphic> characterSpines;
+        [SerializeField, Range(0.5f, 1f)] private float characterIntroScale = 0.9f;
+        [SerializeField] private float characterIntroDuration = 0.4f;
+        [SerializeField] private float buttonPulseScale = 1.08f;
+        [SerializeField] private float delayShowRestartButton = 2f;
+        [SerializeField] private float scaleShowRestartDuration = 0.35f;
+
         private Action _onRestart;
         private Action _onRevive;
         private Action _onClosed;
+        private bool _canRevive;
 
-        private Tween _scaleLoopTween;
-        
+        private CancellationTokenSource _cts;
+        private Tween _pulseTween;
+
+        private bool _originsCached;
+        private Vector3 _bannerScale = Vector3.one;
+        private Vector2 _bannerPos;
+        private Vector3 _characterScale = Vector3.one;
+
+        private Button MainButton => _canRevive ? reviveButton : outOfReviveButton;
+
         private void Start()
         {
             restartButton.onClick.AddListener(OnClickRestart);
@@ -30,19 +59,11 @@ namespace HeroTower.UI
             _onRestart = onRestart;
             _onRevive = onRevive;
             _onClosed = onClosed;
+            _canRevive = canRevive;
 
-            if (canRevive)
-            {
-                reviveButton.gameObject.SetActive(true);
-                restartButton.gameObject.SetActive(true);
-                outOfReviveButton.gameObject.SetActive(false);
-            }
-            else
-            {
-                reviveButton.gameObject.SetActive(false);
-                restartButton.gameObject.SetActive(false);
-                outOfReviveButton.gameObject.SetActive(true);
-            }
+            reviveButton.gameObject.SetActive(canRevive);
+            restartButton.gameObject.SetActive(canRevive);
+            outOfReviveButton.gameObject.SetActive(!canRevive);
         }
 
         private void OnClickRestart()
@@ -74,7 +95,7 @@ namespace HeroTower.UI
                         GameLogger.Log("Ads Revive Failed");
                         return;
                     }
-                
+
                     _canClick = false;
 
                     AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxUseBooster);
@@ -83,62 +104,240 @@ namespace HeroTower.UI
             }
         }
 
+        // Cache ở Show (không phải Awake) vì Show đặt scale 0 trước khi tween vào.
+        private void CacheOriginsOnce()
+        {
+            if (_originsCached) return;
+            _originsCached = true;
+
+            if (bannerRoot != null)
+            {
+                _bannerScale = bannerRoot.localScale;
+                _bannerPos = bannerRoot.anchoredPosition;
+            }
+
+            if (characterRoot != null) _characterScale = characterRoot.localScale;
+        }
+
         public override void Show(Action callback = null)
         {
-            UIManager.Instance?.HideDisplayUIRoot();
-
-            if (reviveButton.transform.localScale != Vector3.one) reviveButton.transform.localScale = Vector3.one;
-            if(outOfReviveButton.transform.localScale != Vector3.one) outOfReviveButton.transform.localScale = Vector3.one;
-            
+            CacheOriginsOnce();
             Time.timeScale = 0f;
-            StopTween();
+            StopAll();
+            _cts = new CancellationTokenSource();
+            _canClick = false;
+
+            SetBackgroundAlpha(0f);
+            if (bannerRoot != null) bannerRoot.localScale = Vector3.zero;
+            if (characterGroup != null) characterGroup.alpha = 0f;
+            if (MainButton != null) MainButton.transform.localScale = Vector3.zero;
+            if (_canRevive)
+            {
+                restartButton.transform.localScale = Vector3.zero;
+                restartButton.gameObject.SetActive(false);
+            }
+
             base.Show(callback);
         }
 
         public override void Hide(Action callback = null)
         {
-            UIManager.Instance?.ShowDisplayUIRoot();
-
-            StopTween();
+            StopAll();
             _onClosed?.Invoke();
             base.Hide(callback);
             Time.timeScale = 1f;
         }
 
-        protected override void OnShowComplete()
+        protected override void AnimateShow(Action callback = null)
         {
-            if (reviveButton.gameObject.activeSelf)
-            {
-                ScaleTween(reviveButton.transform);
-            }
-            else if (outOfReviveButton.gameObject.activeSelf)
-            {
-                ScaleTween(outOfReviveButton.transform);
-            }
-            
-            base.OnShowComplete();
+            AnimateAsync(_cts.Token, callback).Forget();
         }
 
-        protected void ScaleTween(Transform target)
+        private async UniTask AnimateAsync(CancellationToken ct, Action callback)
         {
-            StopTween();
-            
-            _scaleLoopTween = target.DOScale(Vector3.one * 0.85f, 0.8f)
-                .SetEase(Ease.OutSine)
-                .SetUpdate(true)
-                .SetLoops(-1, LoopType.Yoyo);
+            if (background != null)
+            {
+                await background.DOFade(backgroundAlpha, 0.25f)
+                    .SetEase(Ease.OutSine)
+                    .SetUpdate(true)
+                    .ToUniTask(cancellationToken: ct);
+            }
+
+            if (_canRevive) ShowRestartButtonWithDelayAsync(ct).Forget();
+
+            PlayCharacterIn();
+            await DelayRealtime(0.15f, ct);
+
+            PlayBannerIn();
+            await DelayRealtime(0.45f, ct);
+
+            var mainButton = MainButton;
+            if (mainButton != null)
+            {
+                await mainButton.transform.DOScale(Vector3.one, 0.3f)
+                    .SetEase(Ease.OutBack)
+                    .SetUpdate(true)
+                    .ToUniTask(cancellationToken: ct);
+            }
+
+            callback?.Invoke();
+            OnShowComplete();
+            PlayButtonPulse(mainButton != null ? mainButton.transform : null);
         }
-        
-        protected void StopTween()
+
+        private static UniTask DelayRealtime(float seconds, CancellationToken ct) =>
+            UniTask.Delay(TimeSpan.FromSeconds(seconds), ignoreTimeScale: true, cancellationToken: ct);
+
+        private async UniTaskVoid ShowRestartButtonWithDelayAsync(CancellationToken ct)
         {
-            _scaleLoopTween?.Kill();
-            _scaleLoopTween = null;
+            try
+            {
+                await DelayRealtime(delayShowRestartButton, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            restartButton.transform.localScale = Vector3.zero;
+            restartButton.gameObject.SetActive(true);
+            restartButton.transform.DOScale(Vector3.one, scaleShowRestartDuration)
+                .SetEase(Ease.OutBack)
+                .SetUpdate(true)
+                .SetLink(restartButton.gameObject);
+        }
+
+        private void PlayBannerIn()
+        {
+            if (bannerRoot == null) return;
+
+            bannerRoot.DOKill();
+            bannerRoot.localScale = _bannerScale;
+            bannerRoot.localRotation = Quaternion.identity;
+            bannerRoot.anchoredPosition = _bannerPos + new Vector2(0f, bannerDropOffset);
+
+            // Lose: banner rơi xuống nảy nặng rồi đứng yên (không "thở" như Win).
+            DOTween.Sequence()
+                .Append(bannerRoot.DOAnchorPos(_bannerPos, bannerDropDuration).SetEase(Ease.OutBounce))
+                .Join(bannerRoot.DOScale(_bannerScale, 0.2f).From(_bannerScale * 0.6f).SetEase(Ease.OutSine))
+                .SetUpdate(true)
+                .SetTarget(bannerRoot);
+        }
+
+        private void PlayCharacterIn()
+        {
+            RestartSpines(characterSpines);
+
+            if (characterGroup != null)
+            {
+                characterGroup.DOKill();
+                characterGroup.DOFade(1f, characterIntroDuration)
+                    .SetEase(Ease.OutSine)
+                    .SetUpdate(true)
+                    .SetTarget(characterGroup);
+            }
+
+            if (characterRoot == null) return;
+
+            characterRoot.DOKill();
+            characterRoot.localScale = _characterScale * characterIntroScale;
+            characterRoot.DOScale(_characterScale, characterIntroDuration)
+                .SetEase(Ease.OutCubic)
+                .SetUpdate(true)
+                .SetTarget(characterRoot);
+        }
+
+        private static void RestartSpines(List<SkeletonGraphic> spines)
+        {
+            if (spines == null) return;
+
+            foreach (var spine in spines)
+            {
+                if (spine == null || string.IsNullOrEmpty(spine.startingAnimation)) continue;
+
+                spine.Initialize(false);
+                spine.AnimationState?.SetAnimation(0, spine.startingAnimation, spine.startingLoop);
+            }
+        }
+
+        private void PlayButtonPulse(Transform target)
+        {
+            _pulseTween?.Kill();
+            if (target == null) return;
+
+            _pulseTween = target.DOScale(Vector3.one * buttonPulseScale, 0.6f)
+                .SetEase(Ease.InOutSine)
+                .SetUpdate(true)
+                .SetLoops(-1, LoopType.Yoyo)
+                .SetLink(target.gameObject);
+        }
+
+        private void StopAll()
+        {
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
+            }
+
+            _pulseTween?.Kill();
+            _pulseTween = null;
+
+            if (background != null) background.DOKill();
+            ResetButtonScale(reviveButton);
+            ResetButtonScale(outOfReviveButton);
+            ResetButtonScale(restartButton);
+
+            ResetJuice();
+        }
+
+        private static void ResetButtonScale(Button button)
+        {
+            if (button == null) return;
+
+            button.transform.DOKill();
+            button.transform.localScale = Vector3.one;
+        }
+
+        private void ResetJuice()
+        {
+            if (!_originsCached) return;
+
+            if (bannerRoot != null)
+            {
+                bannerRoot.DOKill();
+                bannerRoot.localScale = _bannerScale;
+                bannerRoot.localRotation = Quaternion.identity;
+                bannerRoot.anchoredPosition = _bannerPos;
+            }
+
+            if (characterRoot != null)
+            {
+                characterRoot.DOKill();
+                characterRoot.localScale = _characterScale;
+            }
+
+            if (characterGroup != null)
+            {
+                characterGroup.DOKill();
+                characterGroup.alpha = 1f;
+            }
+        }
+
+        private void SetBackgroundAlpha(float alpha)
+        {
+            if (background == null) return;
+
+            Color c = background.color;
+            c.a = alpha;
+            background.color = c;
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
-            StopTween();
+            StopAll();
         }
 
         protected override void OnDestroy()
@@ -146,7 +345,7 @@ namespace HeroTower.UI
             base.OnDestroy();
             restartButton.onClick.RemoveListener(OnClickRestart);
             reviveButton.onClick.RemoveListener(OnClickRevive);
-            outOfReviveButton.onClick.RemoveListener(OnClickRevive);
+            outOfReviveButton.onClick.RemoveListener(OnClickRestart);
         }
     }
 }

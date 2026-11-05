@@ -36,8 +36,12 @@ namespace HeroTower.Player
                     .OfType<EndRoomEntity>()
                     .FirstOrDefault();
 
+                PlayGoalCameraZoom(endRoom != null ? endRoom.transform.position : player.transform.position, ct);
+
                 if (endRoom != null)
                 {
+                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = CameraShakeType.LightHit });
+
                     var openDirection = ChestOpenDirectionResolver.GetOpposite(
                         endRoom.transform.position, player.transform.position, endRoom.IsFaceRight);
 
@@ -79,10 +83,10 @@ namespace HeroTower.Player
                         ApplyRevealedReward(visibleRewards[applyIndex++]);
 
                     if (keyAmount > 0) 
-                        await GameManager.Instance.PlayKeyRewardFlyAsync(keyAmount, endRoom.CoinFlyWorldPosition, ct);
+                        await GameManager.Instance.GrantKeyRewardAsync(keyAmount, endRoom.CoinFlyWorldPosition, ct);
 
                     if (coinAmount > 0)
-                        await GameManager.Instance.PlayCoinRewardFlyAsync(coinAmount, endRoom.CoinFlyWorldPosition, ct);
+                        await GameManager.Instance.GrantCoinRewardAsync(coinAmount, endRoom.CoinFlyWorldPosition, ct);
 
                     // Multi-Phase: phase chưa phải cuối → rương mờ dần rồi biến mất trước khi lia camera tới cửa thoát.
                     var phaseRun = GameManager.Instance.PhaseRun;

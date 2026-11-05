@@ -1,6 +1,8 @@
 using Cinemachine;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Core;
+using HeroTower.Events;
 using HeroTower.Player;
 using HeroTower.Shared;
 using Lean.Touch;
@@ -87,6 +89,20 @@ namespace HeroTower.Camera
         [SerializeField] private float triggerFocusDuration = 0.4f;
         [SerializeField] private float triggerReturnDuration = 0.3f;
 
+        [Header("Goal Zoom (End node / Win)")]
+        [SerializeField, Range(0.3f, 1f)] private float endNodeZoomMultiplier = 0.8f;
+        [SerializeField, Min(0f)] private float endNodeZoomDuration = 0.6f;
+        [SerializeField] private Ease endNodeZoomEase = Ease.OutCubic;
+        [SerializeField, Range(0.3f, 1f)] private float winZoomMultiplier = 0.65f;
+        [SerializeField, Min(0f)] private float winZoomDuration = 1.2f;
+        [SerializeField] private Ease winZoomEase = Ease.InOutSine;
+        [SerializeField, Min(0f)] private float goalZoomRestoreDuration = 0.4f;
+        [SerializeField] private Ease goalZoomRestoreEase = Ease.InOutSine;
+
+        [Header("Input Lock")]
+        [Tooltip("Khoá pan/pinch cả khi camera tự bám player lúc bắt đầu di chuyển (FocusOnMoveStart).")]
+        [SerializeField] private bool lockInputDuringFollowTween = true;
+
         [Header("Teleport")]
         [SerializeField] private bool useTeleportCameraPan = false; 
         [SerializeField] private float teleportPanDuration = 0.5f;
@@ -111,6 +127,8 @@ namespace HeroTower.Camera
         private float _anchorLimitY = 0f;
         private CinemachineFramingTransposer _framingTransposer;
         private Vector3 _originalTrackedObjectOffset;
+        private bool _returnTweenIsAutoFollow;
+        private float _goalZoomBaseSize;
 
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
@@ -118,6 +136,12 @@ namespace HeroTower.Camera
         private bool CanZoom => _inputMode is CameraInputMode.ZoomOnly or CameraInputMode.PanAndZoom;
         private bool IsUserControllingCamera =>
             _activeFinger != null || GetActiveTouchFingerCount() >= 2;
+
+        // Camera đang tự chạy tween (focus / zoom / intro) → bỏ qua pan/pinch để chạm màn hình không cắt ngang tween.
+        private bool IsInputBlockedByTween =>
+            (_zoomTween != null && _zoomTween.IsActive())
+            || (_returnTween != null && _returnTween.IsActive()
+                && (!_returnTweenIsAutoFollow || lockInputDuringFollowTween));
 
         private const float IntroSnapDistanceEpsilon = 0.01f;
 
@@ -157,15 +181,19 @@ namespace HeroTower.Camera
             LeanTouch.OnFingerDown += HandleFingerDown;
             LeanTouch.OnFingerUpdate += HandleFingerUpdate;
             LeanTouch.OnFingerUp += HandleFingerUp;
+            EventBus<CameraShakeRequestedEvent>.Subscribe(HandleShakeRequested);
 
             SubscribePlayerEvents();
         }
+
+        private void HandleShakeRequested(CameraShakeRequestedEvent evt) => PlayShake(evt.Type);
 
         private void OnDisable()
         {
             LeanTouch.OnFingerDown -= HandleFingerDown;
             LeanTouch.OnFingerUpdate -= HandleFingerUpdate;
             LeanTouch.OnFingerUp -= HandleFingerUp;
+            EventBus<CameraShakeRequestedEvent>.Unsubscribe(HandleShakeRequested);
             UnsubscribePlayerEvents();
 
             KillReturnTween();
@@ -208,6 +236,8 @@ namespace HeroTower.Camera
                 touchVFX.Play(true);
             }
 
+            if (IsInputBlockedByTween) return;
+
             _activeFinger = finger;
             _accumulatedDrag = 0f;
 
@@ -222,6 +252,11 @@ namespace HeroTower.Camera
         {
             if (!CanPan) return;
             if (finger != _activeFinger) return;
+            if (IsInputBlockedByTween)
+            {
+                CancelActivePan();
+                return;
+            }
 
             if (HasOtherActiveFinger(finger))
             {
@@ -272,6 +307,7 @@ namespace HeroTower.Camera
             }
 
             StartFocusTween(returnDuration);
+            _returnTweenIsAutoFollow = true;
         }
 
         public void PanAnchor()
@@ -306,6 +342,7 @@ namespace HeroTower.Camera
         {
             if (!CanZoom) return;
             if (!enablePinchZoom || virtualCamera == null) return;
+            if (IsInputBlockedByTween) return;
             NormalizeZoomLimits();
 
             var touchFingerCount = GetActiveTouchFingerCount();
@@ -409,6 +446,7 @@ namespace HeroTower.Camera
                 _returnTween.Kill();
 
             _returnTween = null;
+            _returnTweenIsAutoFollow = false;
         }
 
         private async UniTask TweenOrthographicSizeAsync(float targetSize, float duration, float delay, Ease ease, CancellationToken token)
@@ -737,6 +775,70 @@ namespace HeroTower.Camera
         public UniTask ReturnToFollowAsync(CancellationToken token) =>
             ReturnToFollowAsync(triggerReturnDuration, token);
 
+        public UniTask PlayGoalNodeZoomAsync(Vector3 focusWorldPosition, CancellationToken token) =>
+            GoalZoomAsync(GetAnchorLocalPositionForWorld(focusWorldPosition), endNodeZoomMultiplier,
+                endNodeZoomDuration, endNodeZoomEase, token);
+
+        public UniTask PlayWinZoomAsync(CancellationToken token) =>
+            GoalZoomAsync(_followLocalPosition, winZoomMultiplier, winZoomDuration, winZoomEase, token);
+
+        // Chỉ trả size; vị trí do flow focus chạy song song (vd. lia tới cửa thoát phase) tự lo.
+        public async UniTask RestoreGoalZoomAsync(CancellationToken token)
+        {
+            if (_goalZoomBaseSize <= 0f || virtualCamera == null) return;
+
+            var baseSize = _goalZoomBaseSize;
+            await TweenOrthographicSizeAsync(baseSize, goalZoomRestoreDuration, 0f, goalZoomRestoreEase, token);
+            ApplyOrthographicSize(baseSize);
+            _goalZoomBaseSize = 0f;
+            InvalidateVirtualCamera();
+        }
+
+        // Đích zoom tính theo minOrthographicSize (mức gần nhất người chơi pinch được) để mọi người thấy cùng khung hình;
+        // _goalZoomBaseSize giữ size người chơi đang để, chỉ dùng khi Restore.
+        private async UniTask GoalZoomAsync(Vector3 targetLocalPosition, float multiplier, float duration, Ease ease,
+            CancellationToken token)
+        {
+            if (virtualCamera == null) return;
+
+            _activeFinger = null;
+            KillReturnTween();
+            _state = CameraState.Returning;
+
+            if (_goalZoomBaseSize <= 0f)
+                _goalZoomBaseSize = virtualCamera.m_Lens.OrthographicSize;
+
+            NormalizeZoomLimits();
+            var targetSize = minOrthographicSize * multiplier;
+            InvalidateVirtualCamera();
+
+            try
+            {
+                if (duration <= 0f)
+                {
+                    Anchor.localPosition = targetLocalPosition;
+                    ApplyOrthographicSize(targetSize);
+                    return;
+                }
+
+                _returnTween = Anchor
+                    .DOLocalMove(targetLocalPosition, duration)
+                    .SetEase(ease);
+
+                await UniTask.WhenAll(
+                    _returnTween.ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, cancellationToken: token),
+                    TweenOrthographicSizeAsync(targetSize, duration, 0f, ease, token));
+
+                ApplyOrthographicSize(targetSize);
+            }
+            finally
+            {
+                _returnTween = null;
+                _state = CameraState.Following;
+                InvalidateVirtualCamera();
+            }
+        }
+
         [Button("Focus Player")]
         public void FocusPlayer()
         {
@@ -749,6 +851,8 @@ namespace HeroTower.Camera
         public void ResetCamera()
         {
             KillReturnTween();
+            KillZoomTween();
+            _goalZoomBaseSize = 0f;
             _activeFinger = null;
             _state = CameraState.Following;
             Anchor.localPosition = _followLocalPosition;
@@ -798,6 +902,7 @@ namespace HeroTower.Camera
             if (IsUserControllingCamera) return;
 
             StartFocusTweenSpeedBased(focusMoveSpeed);
+            _returnTweenIsAutoFollow = true;
         }
 
         public void NotifyTargetWarped(Vector3 delta)

@@ -432,7 +432,7 @@ namespace HeroTower.Player
             Func<CancellationToken, UniTask> sequence,
             CancellationToken ct)
         {
-            var cameraController = GameManager.Instance?.CameraController;
+            var cameraController = _player.CameraController;
             var cameraFocused = false;
 
             _leverSkipCts?.Cancel();
@@ -447,7 +447,7 @@ namespace HeroTower.Player
                     cameraController.SetInputEnabled(false);
                     cameraController.FocusWorldPositionAsync(worldTarget, ct).Forget(); // pan song song với sequence
                     cameraFocused = true;
-                    UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(true);
+                    EventBus<LeverCameraFocusChangedEvent>.Raise(new LeverCameraFocusChangedEvent { Active = true });
                 }
 
                 await sequence(ct).AttachExternalCancellation(skipToken);
@@ -460,7 +460,7 @@ namespace HeroTower.Player
             }
             finally
             {
-                UIManager.Instance?.InGameUI?.SetLeverCameraSkipVisible(false);
+                EventBus<LeverCameraFocusChangedEvent>.Raise(new LeverCameraFocusChangedEvent { Active = false });
 
                 _leverSkipCts?.Dispose();
                 _leverSkipCts = null;
@@ -701,12 +701,12 @@ namespace HeroTower.Player
                     _player.PlayCollectVFX(InteractionResultType.BuffCollected, firstItemReward, playSfx: false);
 
                 UniTask CoinFlyIfAnyAsync() => pendingCoinAmount > 0
-                    ? GameManager.Instance.PlayCoinRewardFlyAsync(pendingCoinAmount, rewardRoom.CoinFlyWorldPosition,
+                    ? GameManager.Instance.GrantCoinRewardAsync(pendingCoinAmount, rewardRoom.CoinFlyWorldPosition,
                         ct)
                     : UniTask.CompletedTask;
 
                 UniTask KeyFlyIfAnyAsync() => pendingKeyAmount > 0
-                    ? GameManager.Instance.PlayKeyRewardFlyAsync(pendingKeyAmount, rewardRoom.CoinFlyWorldPosition, ct)
+                    ? GameManager.Instance.GrantKeyRewardAsync(pendingKeyAmount, rewardRoom.CoinFlyWorldPosition, ct)
                     : UniTask.CompletedTask;
 
                 async UniTask KeyThenCoinFlyAsync()
@@ -913,7 +913,7 @@ namespace HeroTower.Player
                 {
                     bool isKillingHit = remainingHitEvents - 1 <= 0;
                     var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
-                    preset = GameManager.Instance?.PlayerAttackFeelDatabase?.GetPreset(feelType, comboHitIndex, isKillingHit);
+                    preset = _player.PlayerAttackFeelDatabase?.GetPreset(feelType, comboHitIndex, isKillingHit);
                     comboHitIndex++;
 
                     if (preset != null && preset.hitStopDuration > 0f)
@@ -927,7 +927,7 @@ namespace HeroTower.Player
                     }
 
                     if (preset != null && preset.shakeType != CameraShakeType.None)
-                        GameManager.Instance?.PlayShake(preset.shakeType);
+                        EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
                 }
 
                 if (hitEvent?.hitVfxPrefab != null && enemy != null)
@@ -1013,7 +1013,7 @@ namespace HeroTower.Player
                     AudioManager.Instance?.PlayPlayerHurt();
 
                 var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
-                var preset = GameManager.Instance?.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalHit);
+                var preset = _player.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalHit);
 
                 if (preset != null && preset.hitStopDuration > 0f)
                 {
@@ -1026,7 +1026,7 @@ namespace HeroTower.Player
                 }
 
                 if (preset != null && preset.shakeType != CameraShakeType.None)
-                    GameManager.Instance?.PlayShake(preset.shakeType);
+                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
 
                 _player.PlayKnockback(enemy.transform.position, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
 

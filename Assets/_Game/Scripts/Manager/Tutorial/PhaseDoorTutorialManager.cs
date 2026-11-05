@@ -1,4 +1,5 @@
 ﻿using System.Threading;
+using HeroTower.Level;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
 using HeroTower.Core;
@@ -62,7 +63,7 @@ public class PhaseDoorTutorialManager : MonoBehaviour
         try
         {
             // ResumeAfterPhaseGoal vừa bật input player → khoá lại tới khi overlay hiện.
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
             GetCameraController()?.SetInputEnabled(false);
 
@@ -90,7 +91,7 @@ public class PhaseDoorTutorialManager : MonoBehaviour
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
             GetPlayer()?.SetInputEnabled(true);
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
     }

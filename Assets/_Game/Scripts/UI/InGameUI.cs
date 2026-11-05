@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using DG.Tweening;
 using HeroTower.Booster;
 using HeroTower.Core;
@@ -14,7 +15,7 @@ using Cysharp.Text;
 
 namespace HeroTower.UI
 {
-    public class InGameUI : MonoBehaviour
+    public class InGameUI : MonoBehaviour, IGameplayHudPresenter
     {
         [SerializeField] private Button homeButton;
         [SerializeField] private Button replayButton;
@@ -68,6 +69,7 @@ namespace HeroTower.UI
         private bool _countdownBlinking;
         private Vector3 _objectiveRootBaseScale;
         private bool _isHiddenUI = false;
+        private GameplayHudState _hudState = GameplayHudState.AllOpen;
 
         private void Awake()
         {
@@ -83,6 +85,14 @@ namespace HeroTower.UI
             var timer = GameManager.Instance != null ? GameManager.Instance.LevelTimer : null;
             if (timer != null)
                 RenderTimer(timer.Remaining, timer.State);
+
+            if (GameManager.Instance != null)
+                ApplyHudState(GameManager.Instance.HudGate.State);
+
+            EventBus<GameplayHudStateChangedEvent>.Subscribe(OnHudStateChanged);
+            EventBus<LeverCameraFocusChangedEvent>.Subscribe(OnLeverCameraFocusChanged);
+            if (boosterBar != null)
+                boosterBar.SlotsRebuilt += ApplyBoosterState;
         }
 
         private void OnDisable()
@@ -90,7 +100,110 @@ namespace HeroTower.UI
             EventBus<LevelStartedEvent>.Unsubscribe(OnLevelStarted);
             EventBus<PhaseStartedEvent>.Unsubscribe(OnPhaseStarted);
             EventBus<LevelTimerChangedEvent>.Unsubscribe(OnLevelTimerChanged);
+            EventBus<GameplayHudStateChangedEvent>.Unsubscribe(OnHudStateChanged);
+            EventBus<LeverCameraFocusChangedEvent>.Unsubscribe(OnLeverCameraFocusChanged);
+            if (boosterBar != null)
+                boosterBar.SlotsRebuilt -= ApplyBoosterState;
             StopCountdownBlink();
+        }
+
+        private void OnHudStateChanged(GameplayHudStateChangedEvent evt) => ApplyHudState(evt.State);
+
+        private void OnLeverCameraFocusChanged(LeverCameraFocusChangedEvent evt)
+        {
+            if (skipLeverFocusButton != null)
+                skipLeverFocusButton.gameObject.SetActive(evt.Active);
+        }
+
+        private void ApplyHudState(GameplayHudState state)
+        {
+            _hudState = state;
+            RefreshHudInput();
+            currentRelicsPanel?.SetTabInteractable(state.RelicTabInteractable);
+            ApplyBoosterState();
+        }
+
+        private void ApplyBoosterState()
+        {
+            boosterBar?.SetAllInteractable(_hudState.BoosterBarEnabled);
+            GetBoosterSlot(DivineSwordDataSO.ID)?.SetExternalInteractable(_hudState.BoosterBarEnabled && _hudState.SwordAvailable);
+            GetBoosterSlot(GodBlessingDataSO.ID)?.SetExternalInteractable(_hudState.BoosterBarEnabled && _hudState.GodBlessingAvailable);
+        }
+
+        private void RefreshHudInput() => SetHudInputEnabled(_hudState.HudInputEnabled && _enterSequence == null);
+
+        void IGameplayHudPresenter.ShowHiddenLayout()
+        {
+            KillEnterTween();
+            SetGameplayControlsImmediate(false);
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(false);
+        }
+
+        void IGameplayHudPresenter.ShowIntroLayout()
+        {
+            KillEnterTween();
+            SetGameplayControlsImmediate(false);
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(true);
+        }
+
+        async UniTask IGameplayHudPresenter.ShowGameplayLayoutAsync(bool animate, CancellationToken token)
+        {
+            if (!animate)
+            {
+                ShowGameplayLayoutImmediate();
+                return;
+            }
+
+            var tween = PlayGameplayEnterTween();
+            await tween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
+        }
+
+        public void ShowGameplayLayoutImmediate()
+        {
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(false);
+
+            KillEnterTween();
+            SetGameplayControlsImmediate(true);
+        }
+
+        private Tween PlayGameplayEnterTween()
+        {
+            CacheLayout();
+            KillEnterTween();
+
+            if (skipIntroButton != null)
+                skipIntroButton.gameObject.SetActive(false);
+
+            PrepareButtonForEnter(homeButton, _homeButtonRect, _homeButtonPosition, -1f);
+            PrepareButtonForEnter(replayButton, _replayButtonRect, _replayButtonPosition, 1f);
+            boosterBar?.PrepareEnterTweenHidden();
+            PrepareObjectViewForEnter();
+
+            _enterSequence = DOTween.Sequence()
+                .SetUpdate(true)
+                .SetLink(gameObject);
+            AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, buttonEnterDelay);
+            AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, buttonEnterDelay);
+            AddObjectViewEnterTween(_enterSequence, objectiveRoot, _objectiveRootBaseScale, themeProgressEnterDelay);
+
+            var boosterTween = boosterBar?.PlayEnterTween();
+            if (boosterTween != null)
+                _enterSequence.Insert(boosterEnterDelay, boosterTween);
+
+            _enterSequence.OnComplete(() =>
+            {
+                _enterSequence = null;
+                SetGameplayControlsImmediate(true);
+                RefreshHudInput();
+            });
+
+            RefreshHudInput();
+            return _enterSequence;
         }
 
         private void Start()
@@ -165,115 +278,9 @@ namespace HeroTower.UI
             EventBus<MarketingCleanModeChangedEvent>.Raise(new MarketingCleanModeChangedEvent { Hidden = hidden });
         }
 
-        public Tween SetIntroMode(bool active, bool playEnterTween = false, bool enableHudInputOnComplete = true)
-        {
-            if (active)
-            {
-                KillEnterTween();
-                SetHudInputEnabled(true);
-                SetGameplayControlsImmediate(false);
-
-                if (skipIntroButton != null)
-                    skipIntroButton.gameObject.SetActive(true);
-
-                return null;
-            }
-
-            if (skipIntroButton != null)
-                skipIntroButton.gameObject.SetActive(false);
-
-            if (playEnterTween)
-            {
-                return PlayEnterTween(enableHudInputOnComplete);
-            }
-            else
-            {
-                KillEnterTween();
-                SetHudInputEnabled(enableHudInputOnComplete);
-                SetGameplayControlsImmediate(true);
-                return null;
-            }
-        }
-
-        public void SetIntroFadeMode()
-        {
-            KillEnterTween();
-            SetHudInputEnabled(false);
-            SetGameplayControlsImmediate(false);
-
-            if (skipIntroButton != null)
-                skipIntroButton.gameObject.SetActive(false);
-        }
-
-        public Tween PlayEnterTween(bool enableHudInputOnComplete = true)
-        {
-            CacheLayout();
-            KillEnterTween();
-            SetHudInputEnabled(false);
-
-            if (skipIntroButton != null)
-                skipIntroButton.gameObject.SetActive(false);
-
-            PrepareButtonForEnter(homeButton, _homeButtonRect, _homeButtonPosition, -1f);
-            PrepareButtonForEnter(replayButton, _replayButtonRect, _replayButtonPosition, 1f);
-            boosterBar?.PrepareEnterTweenHidden();
-            PrepareObjectViewForEnter();
-            
-            _enterSequence = DOTween.Sequence()
-                .SetUpdate(true)
-                .SetLink(gameObject);
-            AddButtonEnterTween(_enterSequence, _homeButtonRect, _homeButtonPosition, buttonEnterDelay);
-            AddButtonEnterTween(_enterSequence, _replayButtonRect, _replayButtonPosition, buttonEnterDelay);
-            AddObjectViewEnterTween(_enterSequence, objectiveRoot, _objectiveRootBaseScale, themeProgressEnterDelay);
-            
-            var boosterTween = boosterBar?.PlayEnterTween();
-            if (boosterTween != null)
-                _enterSequence.Insert(boosterEnterDelay, boosterTween);
-
-            _enterSequence.OnComplete(() =>
-            {
-                SetGameplayControlsImmediate(true);
-                if (enableHudInputOnComplete)
-                    SetHudInputEnabled(true);
-            });
-
-            return _enterSequence;
-        }
-
-        public void SetInteractableSwordBooster(bool interactable)
-        {
-            var swordBoosterSlot = GetBoosterSlot(DivineSwordDataSO.ID);
-
-            if (swordBoosterSlot != null)
-            {
-                swordBoosterSlot.SetExternalInteractable(interactable);
-            }
-        }
-        
-        public void SetInteractableGodBlessingBooster(bool interactable)
-        {
-            var godBlessingBoosterSlot = GetBoosterSlot(GodBlessingDataSO.ID);
-
-            if (godBlessingBoosterSlot != null)
-            {
-                godBlessingBoosterSlot.SetExternalInteractable(interactable);
-            }
-        }
-
         public BoosterSlot GetBoosterSlot(string boosterId) => boosterBar != null
             ? boosterBar.GetSlot(boosterId)
             : null;
-
-        public void SetGameplayHudInputEnabled(bool interactable)
-        {
-            SetHudInputEnabled(interactable);
-        }
-
-        public void SetLeverCameraSkipVisible(bool visible) 
-        {
-            if (skipLeverFocusButton != null)
-                skipLeverFocusButton.gameObject.SetActive(visible);
-        }
 
         public KeyDisplay RewardKeyDisplay => rewardKeyDisplay;
         public RelicTabButton RelicTabButton => relicTabButton;
@@ -456,8 +463,14 @@ namespace HeroTower.UI
 
         private void KillEnterTween()
         {
-            _enterSequence?.Kill();
+            if (_enterSequence == null)
+                return;
+
+            _enterSequence.Kill();
             _enterSequence = null;
+
+            if (_layoutCached)
+                RefreshHudInput();
         }
 
         #region Timer
@@ -545,8 +558,6 @@ namespace HeroTower.UI
             _countdownBlinkTween = null;
         }
         
-        public void SetBoosterBarInteractable(bool interactable) => boosterBar?.SetAllInteractable(interactable);
-
         #endregion
         
         private void OnDestroy()

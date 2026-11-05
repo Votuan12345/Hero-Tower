@@ -88,7 +88,8 @@ namespace HeroTower.Player
 
                 if (isBoss)
                 {
-                    if (boss != null) await boss.PlayRoarAsync(ct);
+                    PlayGoalCameraZoom(boss.transform.position, ct);
+                    await boss.PlayRoarAsync(ct);
                 }
 
                 if (isWin)
@@ -209,14 +210,14 @@ namespace HeroTower.Player
             {
                 bool isKillingHit = _remainingPowerHitEvents - 1 <= 0;
                 var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
-                preset = GameManager.Instance?.PlayerAttackFeelDatabase?.GetPreset(feelType, _comboHitIndex, isKillingHit);
+                preset = player.PlayerAttackFeelDatabase?.GetPreset(feelType, _comboHitIndex, isKillingHit);
                 _comboHitIndex++;
 
                 if (preset != null && preset.hitStopDuration > 0f)
                     await PlayHitStopAsync(preset.hitStopDuration, ct);
 
                 if (preset != null && preset.shakeType != CameraShakeType.None)
-                    GameManager.Instance?.PlayShake(preset.shakeType);
+                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
             }
 
             if (hitEvent?.hitVfxPrefab != null)
@@ -283,7 +284,7 @@ namespace HeroTower.Player
                     AudioManager.Instance?.PlayPlayerHurt();
 
                 var feelType = hit.Source?.feelType ?? CombatFeelSequenceType.Combo;
-                var preset = GameManager.Instance?.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalKillingHit);
+                var preset = player.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalKillingHit);
 
                 player.PlayKnockback(knockbackSource, preset?.knockbackDistance ?? -1f,
                     preset?.knockbackDuration ?? -1f);
@@ -292,7 +293,7 @@ namespace HeroTower.Player
                     await PlayHitStopAsync(preset.hitStopDuration, ct);
 
                 if (preset != null && preset.shakeType != CameraShakeType.None)
-                    GameManager.Instance?.PlayShake(preset.shakeType);
+                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
 
                 if (isFinalKillingHit)
                 {

@@ -1,3 +1,4 @@
+using HeroTower.Level;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -82,6 +83,7 @@ public class BoosterTutorialManager : MonoBehaviour
         finally
         {
             overlay.Hide();
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
     }
@@ -137,7 +139,7 @@ public class BoosterTutorialManager : MonoBehaviour
 
         try
         {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
 
             await FocusCameraToDivineSwordTargetAsync(targetPosition, token);

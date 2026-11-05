@@ -1,7 +1,7 @@
 import json, sys
 
 src, outdir = sys.argv[1], sys.argv[2]
-d = json.load(open(src, encoding="utf-8"))["LevelDatabase_Normal"]
+d = json.load(open(src, encoding="utf-8"))[sys.argv[3] if len(sys.argv) > 3 else "LevelDatabase_Normal"]
 
 def fmt(n):
     if n is None: return ""

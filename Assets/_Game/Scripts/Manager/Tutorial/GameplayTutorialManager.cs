@@ -1,3 +1,4 @@
+using HeroTower.Level;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
@@ -71,6 +72,7 @@ public class GameplayTutorialManager : MonoBehaviour
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(false);
             GetPlayer()?.SetInputEnabled(false);
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
     }
@@ -91,7 +93,7 @@ public class GameplayTutorialManager : MonoBehaviour
 
         try
         {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
             SetGuideActive(swipeGuideObject, true);
             camera.SetInputMode(CameraController.CameraInputMode.PanOnly);
@@ -126,7 +128,7 @@ public class GameplayTutorialManager : MonoBehaviour
 
         try
         {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
             SetGuideActive(zoomGuideObject, true);
             camera.SetInputMode(CameraController.CameraInputMode.ZoomOnly);
@@ -171,7 +173,7 @@ public class GameplayTutorialManager : MonoBehaviour
 
         try
         {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
             GetCameraController()?.SetInputEnabled(false);
 

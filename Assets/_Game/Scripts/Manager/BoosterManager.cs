@@ -504,7 +504,7 @@ public class BoosterManager : Singleton<BoosterManager>
             if (ActiveSword != null)
                 await ActiveSword.PlayDivineSwordAsync(GetSwordTargetPosition(targetNode), token);
 
-            var preset = GameManager.Instance?.PlayerAttackFeelDatabase?
+            var preset = player?.PlayerAttackFeelDatabase?
                 .GetSpecialPreset(CombatFeelSequenceType.DivineSword);
 
             if (ActiveSword != null)
@@ -517,7 +517,7 @@ public class BoosterManager : Singleton<BoosterManager>
             var shakeType = preset != null && preset.shakeType != CameraShakeType.None
                 ? preset.shakeType
                 : CameraShakeType.Skill;
-            GameManager.Instance.PlayShake(shakeType);
+            EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = shakeType });
 
             EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
             {

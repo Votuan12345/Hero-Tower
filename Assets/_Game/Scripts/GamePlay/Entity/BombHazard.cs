@@ -296,7 +296,7 @@ namespace HeroTower.Entities
             if (shadowObj != null) shadowObj.SetActive(false);
 
             AudioManager.Instance.PlaySFX(explosionSfx);
-            GameManager.Instance.PlayShake(CameraShakeType.Skill);
+            EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = CameraShakeType.Skill });
 
             HidePowerText();
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using HeroTower.Booster;
@@ -64,7 +65,11 @@ public class BoosterBar : MonoBehaviour
         }
 
         RebuildLayout();
+        SlotsRebuilt?.Invoke();
     }
+
+    // Slot.Setup reset cờ interactable ngoài → chủ BoosterBar phải áp lại trạng thái khoá.
+    public event Action SlotsRebuilt;
 
     public void SetInteractable(bool interactable, int indexSlots = 0)
     {

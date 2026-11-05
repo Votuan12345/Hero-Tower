@@ -124,6 +124,41 @@ namespace HeroTower.Events
         public LevelTimerState State;
     }
 
+    public struct GameplayHudStateChangedEvent
+    {
+        public GameplayHudState State;
+    }
+
+    public struct LeverCameraFocusChangedEvent
+    {
+        public bool Active;
+    }
+
+    public struct CameraShakeRequestedEvent
+    {
+        public CameraShakeType Type;
+    }
+
+    public struct LevelWonEvent
+    {
+        public int NextLevelId;
+        public int CoinEarned;
+        public bool HasTreasure;
+    }
+
+    public struct LevelLostEvent
+    {
+        public bool CanRevive;
+    }
+
+    public struct HomeEnteredEvent
+    {
+    }
+
+    public struct LevelLoadCanceledEvent
+    {
+    }
+
     public struct LeverActivatedEvent
     {
         public int TriggerId;

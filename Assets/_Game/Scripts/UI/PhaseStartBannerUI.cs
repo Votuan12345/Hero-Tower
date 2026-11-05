@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Level;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace HeroTower.UI
 {
-    public class PhaseStartBannerUI : MonoBehaviour
+    public class PhaseStartBannerUI : MonoBehaviour, IPhaseBannerPresenter
     {
         [Serializable]
         private struct PhaseDot

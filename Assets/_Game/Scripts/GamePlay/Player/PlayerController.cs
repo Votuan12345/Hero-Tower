@@ -1,5 +1,6 @@
 ﻿using Cysharp.Threading.Tasks;
 using DG.Tweening;
+using HeroTower.Camera;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
@@ -21,6 +22,12 @@ namespace HeroTower.Player
     public class PlayerController : MonoBehaviour
     {
         #region Inspector Field
+
+        [Header("Scene References")]
+        [SerializeField] private CombatFeelPresetDatabaseSO playerAttackFeelDatabase;
+        [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
+        [SerializeField] private NodeEffectController nodeEffectController;
+        [SerializeField] private CameraController cameraController;
 
         [SerializeField] private float powerDuration = 0.35f;
 
@@ -113,7 +120,10 @@ namespace HeroTower.Player
             return transform.position;
         }
         public PlayerAppearanceController AppearanceController => appearanceController;
-        public NodeEffectController NodeEffectController { get; private set; }
+        public NodeEffectController NodeEffectController => nodeEffectController;
+        public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
+        public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
+        public CameraController CameraController => cameraController;
         public PathVisualizer PathVisualizer
         {
             get
@@ -246,7 +256,6 @@ namespace HeroTower.Player
 
         private void Start()
         {
-            NodeEffectController = GameManager.Instance?.NodeEffectController;
             vfxPowerUp?.SetActive(false);
             vfxRevive?.SetActive(false);
             godBlessingVFX?.SetActive(false);

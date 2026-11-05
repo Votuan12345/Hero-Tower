@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using HeroTower.Level;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
@@ -95,14 +96,14 @@ public class TeleportTutorialManager : MonoBehaviour
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
             GetPlayer()?.SetInputEnabled(true);
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
     }
 
     private async UniTask<bool> PlayTapTeleportStepAsync(MapNode targetNode, Vector3 targetPosition, CancellationToken token)
     {
-        UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+        GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
         GetPlayer()?.SetInputEnabled(false);
         GetCameraController()?.SetInputEnabled(false);
 

@@ -539,8 +539,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         var token = BeginSequence();
         currentPlayer.SetInputEnabled(false);
 
-        var inGameUI = UIManager.Instance != null ? UIManager.Instance.InGameUI : null;
-        inGameUI?.SetBoosterBarInteractable(false);
+        GameManager.Instance?.HudGate.Lock(HudLockReason.RelicSword);
         GameManager.Instance?.LevelTimer.Pause();
 
         try
@@ -560,7 +559,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         }
         finally
         {
-            inGameUI?.SetBoosterBarInteractable(true);
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.RelicSword);
             GameManager.Instance?.LevelTimer.Resume();
 
             if (EndSequence(token))

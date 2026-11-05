@@ -127,7 +127,7 @@ namespace HeroTower.Entities
 
             if (shakeCamera)
             {
-                GameManager.Instance?.PlayShake(CameraShakeType.Skill);
+                EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = CameraShakeType.Skill });
             }
 
             await visualTask;

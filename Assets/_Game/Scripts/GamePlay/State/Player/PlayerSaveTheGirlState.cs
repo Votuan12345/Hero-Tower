@@ -36,6 +36,7 @@ namespace HeroTower.Player
 
                 if (princess != null)
                 {
+                    PlayGoalCameraZoom(princess.transform.position, ct);
                     await player.MoveToPrincessInteractionPointAsync(princess, ct);
 
                     player.PlayIdleVisualOnly();

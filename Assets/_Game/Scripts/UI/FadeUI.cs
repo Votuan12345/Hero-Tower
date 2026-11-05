@@ -2,10 +2,11 @@ using UnityEngine;
 using DG.Tweening;
 using System;
 using Cysharp.Threading.Tasks;
+using HeroTower.Level;
 using Sirenix.OdinInspector;
 
 [RequireComponent(typeof(CanvasGroup))]
-public class FadeUI : MonoBehaviour
+public class FadeUI : MonoBehaviour, IScreenFader
 {
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField] private bool ignoreTimeScale;
@@ -131,6 +132,10 @@ public class FadeUI : MonoBehaviour
         canvasGroup.alpha = 0f;
         canvasGroup.gameObject.SetActive(false);
     }
+
+    UniTask IScreenFader.FadeInAsync(float duration, float delay) => FadeInAsync(duration, delay);
+
+    UniTask IScreenFader.FadeOutAsync(float duration, float delay) => FadeOutAsync(duration, delay);
 
     private void OnDestroy()
     {

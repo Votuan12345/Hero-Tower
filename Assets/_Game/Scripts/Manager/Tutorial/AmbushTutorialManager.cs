@@ -1,3 +1,4 @@
+using HeroTower.Level;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -74,7 +75,7 @@ public class AmbushTutorialManager : MonoBehaviour
 
         try
         {
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(false);
+            GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
             GetPlayer()?.SetInputEnabled(false);
             GetCameraController()?.SetInputEnabled(false);
 
@@ -92,7 +93,7 @@ public class AmbushTutorialManager : MonoBehaviour
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
             GetPlayer()?.SetInputEnabled(true);
-            UIManager.Instance?.InGameUI?.SetGameplayHudInputEnabled(true);
+            GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
     }

@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
 using HeroTower.Player;
 using HeroTower.Shared;
-using HeroTower.UI;
 using UnityEngine;
 
 namespace HeroTower.Level
@@ -18,12 +17,20 @@ namespace HeroTower.Level
 
         private CameraController _cameraController;
         private PlayerController _player;
+        private GameplayHudGate _hud;
+        private IScreenFader _fader;
+        private ILevelLoadingPresenter _loading;
 
-        public void Initialize(CameraController cameraController, PlayerController player)
+        public void Initialize(CameraController cameraController, PlayerController player, GameplayHudGate hud)
         {
             _cameraController = cameraController;
             _player = player;
+            _hud = hud;
         }
+
+        public void SetScreenFader(IScreenFader fader) => _fader = fader;
+
+        public void SetLoadingPresenter(ILevelLoadingPresenter loading) => _loading = loading;
 
         public async UniTask LoadWithLoadingScreenAsync(
             int levelId, bool playIntro, CancellationToken flowToken,
@@ -33,19 +40,14 @@ namespace HeroTower.Level
         {
             PrepareLevelTransition();
 
-            var ui = UIManager.Instance;
-            var fadeUI = ui.FadeUI;
-
-            if (fadeUI != null)
-                await fadeUI.FadeInAsync(duration: LoadingFadeDuration);
+            await FadeInAsync(LoadingFadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
             ShowGameplayForLevelLoad();
-            ui.ShowLoadingLevel(levelId);
+            _loading?.ShowLoading(levelId);
 
-            if (fadeUI != null)
-                await fadeUI.FadeOutAsync(duration: LoadingFadeDuration);
+            await FadeOutAsync(LoadingFadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
@@ -58,13 +60,12 @@ namespace HeroTower.Level
             float fadeDelay = Mathf.Max(0f, MinLoadingVisibleTime - loadElapsedTime);
             await DelayRealtimeIfNeeded(fadeDelay, flowToken);
 
-            if (fadeUI != null)
-                await fadeUI.FadeInAsync(duration: LoadingFadeDuration);
+            await FadeInAsync(LoadingFadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
-            ui.HideLoadingLevel();
-            await FinishTransitionAsync(loaded, playIntro, fadeUI, LoadingFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
+            _loading?.HideLoading();
+            await FinishTransitionAsync(loaded, playIntro, LoadingFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
         public async UniTask LoadWithQuickFadeAsync(
@@ -75,12 +76,9 @@ namespace HeroTower.Level
         {
             PrepareLevelTransition();
 
-            var ui = UIManager.Instance;
-            var fadeUI = ui.FadeUI;
-            ui.HideLoadingLevel();
+            _loading?.HideLoading();
 
-            if (fadeUI != null)
-                await fadeUI.FadeInAsync(duration: QuickFadeDuration);
+            await FadeInAsync(QuickFadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
@@ -95,7 +93,7 @@ namespace HeroTower.Level
             float fadeDelay = Mathf.Max(0f, MinQuickFadeVisibleTime - loadElapsedTime);
             await DelayRealtimeIfNeeded(fadeDelay, flowToken);
 
-            await FinishTransitionAsync(loaded, playIntro, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
+            await FinishTransitionAsync(loaded, playIntro, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
         // Multi-Phase: như LoadWithQuickFadeAsync nhưng load theo config phase kế, luôn chơi intro.
@@ -107,12 +105,9 @@ namespace HeroTower.Level
         {
             PrepareLevelTransition();
 
-            var ui = UIManager.Instance;
-            var fadeUI = ui.FadeUI;
-            ui.HideLoadingLevel();
+            _loading?.HideLoading();
 
-            if (fadeUI != null)
-                await fadeUI.FadeInAsync(duration: QuickFadeDuration);
+            await FadeInAsync(QuickFadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
@@ -127,11 +122,11 @@ namespace HeroTower.Level
             float fadeDelay = Mathf.Max(0f, MinQuickFadeVisibleTime - loadElapsedTime);
             await DelayRealtimeIfNeeded(fadeDelay, flowToken);
 
-            await FinishTransitionAsync(loaded, true, fadeUI, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
+            await FinishTransitionAsync(loaded, true, QuickFadeDuration, flowToken, finishIntroPhaseAsync, prepareCameraForReveal);
         }
 
         private async UniTask FinishTransitionAsync(
-            bool loaded, bool playIntro, FadeUI fadeUI, float fadeDuration,
+            bool loaded, bool playIntro, float fadeDuration,
             CancellationToken flowToken,
             Func<bool, CancellationToken, UniTask> finishIntroPhaseAsync,
             Action prepareCameraForReveal)
@@ -140,18 +135,16 @@ namespace HeroTower.Level
             {
                 _player?.SetInputEnabled(true);
                 _cameraController?.SetInputEnabled(true);
-                LevelIntroFlow.SetRelicTabInteractable(true);
+                _hud.Unlock(HudLockReason.GameplayNotReady);
 
-                if (fadeUI != null)
-                    await fadeUI.FadeOutAsync(duration: fadeDuration);
+                await FadeOutAsync(fadeDuration);
 
                 return;
             }
 
             prepareCameraForReveal?.Invoke();
 
-            if (fadeUI != null)
-                await fadeUI.FadeOutAsync(duration: fadeDuration);
+            await FadeOutAsync(fadeDuration);
 
             flowToken.ThrowIfCancellationRequested();
 
@@ -162,15 +155,21 @@ namespace HeroTower.Level
         {
             _player?.SetInputEnabled(false);
             _cameraController?.SetInputEnabled(false);
-            LevelIntroFlow.SetRelicTabInteractable(false);
-            UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+            _hud.Lock(HudLockReason.LevelLoading | HudLockReason.GameplayNotReady);
+            _hud.ShowHiddenLayout();
         }
 
-        private static void ShowGameplayForLevelLoad()
+        private void ShowGameplayForLevelLoad()
         {
-            UIManager.Instance?.ShowGameplay(hideLoading: false);
-            UIManager.Instance?.InGameUI?.SetIntroFadeMode();
+            _loading?.ShowGameplayScreen();
+            _hud.ShowHiddenLayout();
         }
+
+        private UniTask FadeInAsync(float duration) =>
+            _fader != null ? _fader.FadeInAsync(duration, 0f) : UniTask.CompletedTask;
+
+        private UniTask FadeOutAsync(float duration) =>
+            _fader != null ? _fader.FadeOutAsync(duration, 0f) : UniTask.CompletedTask;
 
         private static async UniTask DelayRealtimeIfNeeded(float delay, CancellationToken token)
         {

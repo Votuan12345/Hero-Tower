@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Level;
 using HeroTower.Relic;
 using HeroTower.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class UIManager : Singleton<UIManager>
+public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
 {
     [Header("Canvases")]
     [SerializeField] private HomePanel homeUI;
@@ -46,6 +48,7 @@ public class UIManager : Singleton<UIManager>
 
     [Header("Multi-Phase")]
     [SerializeField] private PhaseStartBannerUI phaseStartBanner;
+    [SerializeField] private BattleStartBannerUI battleStartBanner;
 
     public FadeUI FadeUI => fadeUI;
     public InGameUI InGameUI => gameplayUI;
@@ -69,7 +72,33 @@ public class UIManager : Singleton<UIManager>
 
         _currencyRect = currencyDisplay.GetComponent<RectTransform>();
         _currencyRectPosition = _currencyRect.anchoredPosition;
+
+        GameManager.Instance?.SetScreenFader(fadeUI);
+        GameManager.Instance?.HudGate.SetPresenter(gameplayUI);
+        GameManager.Instance?.SetLevelLoadingPresenter(this);
+        GameManager.Instance?.SetPhaseBannerPresenter(phaseStartBanner);
+        GameManager.Instance?.SetBattleStartPresenter(battleStartBanner);
     }
+
+    void ILevelLoadingPresenter.ShowLoading(int levelId) => ShowLoadingLevel(levelId);
+    void ILevelLoadingPresenter.HideLoading() => HideLoadingLevel();
+    void ILevelLoadingPresenter.ShowGameplayScreen() => ShowGameplay(hideLoading: false);
+
+    private void OnEnable()
+    {
+        EventBus<HomeEnteredEvent>.Subscribe(HandleHomeEntered);
+        EventBus<LevelLoadCanceledEvent>.Subscribe(HandleLevelLoadCanceled);
+    }
+
+    private void OnDisable()
+    {
+        EventBus<HomeEnteredEvent>.Unsubscribe(HandleHomeEntered);
+        EventBus<LevelLoadCanceledEvent>.Unsubscribe(HandleLevelLoadCanceled);
+    }
+
+    private void HandleHomeEntered(HomeEnteredEvent evt) => ShowHome();
+
+    private void HandleLevelLoadCanceled(LevelLoadCanceledEvent evt) => HideLoadingLevel();
 
     private void Start()
     {
@@ -133,7 +162,7 @@ public class UIManager : Singleton<UIManager>
         homeUI.SetLevelTxt(DataManager.Instance.PlayerData.CurrentLevelId);
         homeUI.gameObject.SetActive(true);
 
-        gameplayUI.SetIntroMode(false);
+        gameplayUI.ShowGameplayLayoutImmediate();
         gameplayUI.gameObject.SetActive(false);
     }
 
@@ -148,7 +177,7 @@ public class UIManager : Singleton<UIManager>
         gameplayUI?.RewardKeyDisplay?.ResetForReuse();
 
         homeUI.gameObject.SetActive(false);
-        gameplayUI.SetIntroMode(false);
+        gameplayUI.ShowGameplayLayoutImmediate();
         gameplayUI.gameObject.SetActive(true);
     }
 
@@ -169,8 +198,10 @@ public class UIManager : Singleton<UIManager>
         losePopup.Setup(onRestart, onRevive, canRevive, () =>
         {
             AudioManager.Instance.StopSfx(index);
+            SetDisplayInGame();
         });
 
+        ResetDisplay();
         losePopup.Show();
     }
 

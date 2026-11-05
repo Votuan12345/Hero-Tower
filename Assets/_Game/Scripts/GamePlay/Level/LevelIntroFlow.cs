@@ -18,6 +18,11 @@ namespace HeroTower.Level
 
         private CameraController _cameraController;
         private PlayerController _player;
+        private GameplayHudGate _hud;
+        private LevelIntroTutorials _tutorials;
+        private IPhaseBannerPresenter _phaseBanner;
+        private IBattleStartPresenter _battleStart;
+        private bool _battleStartPending;
 
         private CancellationTokenSource _introCts;
         private bool _introRunning;
@@ -31,11 +36,21 @@ namespace HeroTower.Level
             TargetFirst
         }
 
-        public void Initialize(CameraController cameraController, PlayerController player)
+        public void Initialize(
+            CameraController cameraController,
+            PlayerController player,
+            GameplayHudGate hud,
+            LevelIntroTutorials tutorials)
         {
             _cameraController = cameraController;
             _player = player;
+            _hud = hud;
+            _tutorials = tutorials;
         }
+
+        public void SetPhaseBannerPresenter(IPhaseBannerPresenter banner) => _phaseBanner = banner;
+
+        public void SetBattleStartPresenter(IBattleStartPresenter battleStart) => _battleStart = battleStart;
 
         public async UniTask PlayIntroAsync(LevelConfigSO config, CancellationToken flowToken, Action onGameplayReady)
         {
@@ -44,15 +59,17 @@ namespace HeroTower.Level
             _introCts = CancellationTokenSource.CreateLinkedTokenSource(flowToken);
             var introToken = _introCts.Token;
 
-            _ = UIManager.Instance.InGameUI.SetIntroMode(true);
+            _hud.Unlock(HudLockReason.LevelLoading);
+            _hud.Lock(HudLockReason.GameplayNotReady);
+            _hud.ShowIntroLayout();
 
             _introRunning = true;
             _introCompletionHandled = false;
+            _battleStartPending = true;
             _activeIntroBossEntities = null;
             _activeIntroEndRoomEntities = null;
             _player.SetInputEnabled(false);
             _cameraController.SetInputEnabled(false);
-            SetRelicTabInteractable(false);
 
             try
             {
@@ -97,6 +114,7 @@ namespace HeroTower.Level
             if (flowToken.IsCancellationRequested) return;
 
             _introCompletionHandled = false;
+            _battleStartPending = false;
             CompleteIntroForGameplay(playEnterTween: true, onGameplayReady);
         }
 
@@ -129,8 +147,8 @@ namespace HeroTower.Level
             _introCompletionHandled = true;
             _introRunning = false;
 
-            var gameplayTutorialManager = GameManager.Instance.GameplayTutorialManager;
-            var boosterTutorialManager = GameManager.Instance.BoosterTutorialManager;
+            var gameplayTutorialManager = _tutorials.Gameplay;
+            var boosterTutorialManager = _tutorials.Booster;
 
             var levelId = GameManager.Instance.CurrentProgressLevelId;
             var hasGameplayTutorial = gameplayTutorialManager != null
@@ -158,7 +176,6 @@ namespace HeroTower.Level
             Action onGameplayReady)
         {
             var token = GameManager.Instance.CurrentFlowToken;
-            var inGameUI = UIManager.Instance.InGameUI;
             var levelId = GameManager.Instance.CurrentProgressLevelId;
 
             _player.SetInputEnabled(false);
@@ -166,21 +183,15 @@ namespace HeroTower.Level
 
             try
             {
-                var enterTween = inGameUI?.SetIntroMode(
-                    false,
-                    playEnterTween,
-                    enableHudInputOnComplete: false);
-
-                if (enterTween != null)
-                {
-                    await enterTween.ToUniTask(
-                        TweenCancelBehaviour.CancelAwait,
-                        cancellationToken: token);
-                }
+                _hud.Unlock(HudLockReason.LevelLoading);
+                _hud.Lock(HudLockReason.PreGameplay);
+                await _hud.ShowGameplayLayoutAsync(playEnterTween, token);
 
                 var playedPhaseBanner = ShouldPlayPhaseStart();
                 if (playedPhaseBanner)
                     await PlayPhaseStartAsync(token);
+                else if (ShouldPlayBattleStart())
+                    await PlayBattleStartAsync(token);
 
                 if (gameplayTutorialManager != null
                     && gameplayTutorialManager.HasPendingTutorial(levelId))
@@ -191,20 +202,18 @@ namespace HeroTower.Level
                 if (boosterTutorialManager != null
                     && boosterTutorialManager.HasPendingUnlockTutorial(levelId))
                 {
-                    inGameUI?.SetGameplayHudInputEnabled(true);
+                    _hud.Unlock(HudLockReason.PreGameplay);
                     await boosterTutorialManager.TryPlayUnlockTutorialAsync(levelId, token);
                 }
 
-                inGameUI?.SetGameplayHudInputEnabled(true);
+                _hud.Unlock(HudLockReason.PreGameplay);
                 GameManager.Instance.CheckInteractableSwordBooster();
                 _cameraController?.SetInputEnabled(true);
-                SetRelicTabInteractable(true);
+                _hud.Unlock(HudLockReason.GameplayNotReady);
                 EnablePlayerInputIfIdle();
                 if (playedPhaseBanner)
                     RelicManager.Instance?.RunIdleQueue();
-                GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady();
-                GameManager.Instance.TeleportTutorialManager?.NotifyGameplayReady();
-                GameManager.Instance.LeverTutorialManager?.NotifyGameplayReady();
+                _tutorials.NotifyGameplayReady();
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)
@@ -214,12 +223,18 @@ namespace HeroTower.Level
 
         private async UniTaskVoid EnableGameplayInputAfterIntroAsync(bool playEnterTween, Action onGameplayReady)
         {
-            // Có banner phase: giữ khoá input player/camera/HUD tới khi banner ẩn.
+            // Có banner (phase / vào trận): giữ khoá input player/camera/HUD tới khi banner cho phép chơi.
             var playPhaseBanner = ShouldPlayPhaseStart();
-            var inGameUI = UIManager.Instance.InGameUI;
-            var enterTween = inGameUI.SetIntroMode(false, playEnterTween, enableHudInputOnComplete: !playPhaseBanner);
+            var playBattleStart = !playPhaseBanner && ShouldPlayBattleStart();
+            var holdInput = playPhaseBanner || playBattleStart;
+            var token = GameManager.Instance.CurrentFlowToken;
 
-            if (!playPhaseBanner)
+            _hud.Unlock(HudLockReason.LevelLoading);
+            if (holdInput)
+                _hud.Lock(HudLockReason.PreGameplay);
+            var enterTask = _hud.ShowGameplayLayoutAsync(playEnterTween, token);
+
+            if (!holdInput)
             {
                 EnableGameplayInput();
             }
@@ -230,26 +245,27 @@ namespace HeroTower.Level
                 _cameraController.SetInputEnabled(false);
             }
 
-            var token = GameManager.Instance.CurrentFlowToken;
-
             try
             {
-                if (enterTween != null)
-                    await enterTween.ToUniTask(TweenCancelBehaviour.CancelAwait, cancellationToken: token);
+                await enterTask;
 
                 if (playPhaseBanner)
                 {
                     await PlayPhaseStartAsync(token);
-                    inGameUI?.SetGameplayHudInputEnabled(true);
+                    _hud.Unlock(HudLockReason.PreGameplay);
                     EnableGameplayInput();
 
                     // Idle queue relic bị chặn lúc Relic Intro / banner chạy → chạy lại sau khi mở input.
                     RelicManager.Instance?.RunIdleQueue();
                 }
+                else if (playBattleStart)
+                {
+                    await PlayBattleStartAsync(token);
+                    _hud.Unlock(HudLockReason.PreGameplay);
+                    EnableGameplayInput();
+                }
 
-                GameManager.Instance.WeaponTrapTutorialManager?.NotifyGameplayReady();
-                GameManager.Instance.TeleportTutorialManager?.NotifyGameplayReady();
-                GameManager.Instance.LeverTutorialManager?.NotifyGameplayReady();
+                _tutorials.NotifyGameplayReady();
                 onGameplayReady?.Invoke();
             }
             catch (OperationCanceledException)
@@ -271,12 +287,8 @@ namespace HeroTower.Level
             GameManager.Instance.CheckInteractableSwordBooster();
             _cameraController.SetInputEnabled(true);
             _player.SetInputEnabled(true);
-            SetRelicTabInteractable(true);
+            _hud.Unlock(HudLockReason.GameplayNotReady);
         }
-
-        // Nút tab Relic khoá từ đầu intro tới khi vào gameplay (bấm nhầm lúc intro → panel che màn hình).
-        public static void SetRelicTabInteractable(bool interactable) =>
-            UIManager.Instance?.InGameUI?.CurrentRelicsPanel?.SetTabInteractable(interactable);
 
         // ─── Relic Intro + Phase Start Banner (Multi-Phase) ──────────────────
         // Level ≥2 phase: [Relic Intro (chỉ phase 1)] → banner, sau intro, trước tutorial/gameplay. Level 1 phase → không hiện.
@@ -286,7 +298,16 @@ namespace HeroTower.Level
             return phaseRun != null && phaseRun.IsMultiPhase;
         }
 
-        private static async UniTask PlayPhaseStartAsync(CancellationToken token)
+        // Level 1 phase, chỉ khi vào level có camera intro (Home / Next); Replay và Revive không hiện.
+        private bool ShouldPlayBattleStart() => _battleStartPending && _battleStart != null && !ShouldPlayPhaseStart();
+
+        private UniTask PlayBattleStartAsync(CancellationToken token)
+        {
+            _battleStartPending = false;
+            return _battleStart.PlayAsync(GameManager.Instance.CurrentProgressLevelId + 1, token);
+        }
+
+        private async UniTask PlayPhaseStartAsync(CancellationToken token)
         {
             var phaseRun = GameManager.Instance.PhaseRun;
             var relicManager = RelicManager.Instance;
@@ -294,9 +315,8 @@ namespace HeroTower.Level
             if (relicManager != null && relicManager.ShouldPlayIntro(phaseRun.CurrentPhaseIndex))
                 await relicManager.PlayIntroAsync(token);
 
-            var banner = UIManager.Instance != null ? UIManager.Instance.PhaseStartBanner : null;
-            if (banner != null)
-                await banner.PlayAsync(phaseRun.CurrentPhaseIndex, phaseRun.PhaseCount, token);
+            if (_phaseBanner != null)
+                await _phaseBanner.PlayAsync(phaseRun.CurrentPhaseIndex, phaseRun.PhaseCount, token);
         }
 
         // ─── Camera path ─────────────────────────────────────────────────────

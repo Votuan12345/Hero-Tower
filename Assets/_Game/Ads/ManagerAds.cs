@@ -234,6 +234,7 @@ public class ManagerAds : MonoBehaviour
         _interNativeShowing = false;
         isAdsShowing = false;
         _endCardFlow?.NotifyNativeFinished(); // [EndCard] tắt lớp phủ
+        AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown] ads đóng → countdown inter đếm tiếp
         LoadInterNative();
         ShowBanner();
     }
@@ -300,7 +301,8 @@ public class ManagerAds : MonoBehaviour
     private void OnRewardEndCardOpened(string adUnitId)
     {
         _rewardEndCardFlow?.NotifyNativeOpened();
-        FirebaseAnalytics.LogEvent("SHOW_ENDCARD_REWARD");
+        FirebaseAnalytics.LogEvent("SHOW_NATIVE_REWARD"); // [EndCard] was: SHOW_ENDCARD_REWARD
+        FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE"); // [EndCard] SHOW_INTER_NATIVE gộp cả Native thường + 2 EndCard
     }
 
     // Native không mở sau timeout: huỷ ad (không cho mở muộn), kết thúc như khi đóng
@@ -323,6 +325,7 @@ public class ManagerAds : MonoBehaviour
         _rewardEndCardShowing = false;
         isAdsShowing = false;
         _rewardEndCardFlow?.NotifyNativeFinished(); // tắt lớp phủ
+        AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown]
         LoadRewardEndCard();
         ShowBanner();
     }
@@ -400,6 +403,7 @@ public class ManagerAds : MonoBehaviour
         //// Interstitial ad failed to display. AppLovin recommends that you load the next ad.
         _endCardFlow?.Cancel(); // [EndCard] inter lỗi → tắt lớp phủ, không có endcard
         isAdsShowing = false;
+        AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown]
         LoadInterstitialMax();
         ShowBanner();
     }
@@ -415,6 +419,7 @@ public class ManagerAds : MonoBehaviour
         CompleteInterstitial();
         if (endCardShowing) return; // [EndCard] đang hiện Native: giữ isAdsShowing, banner vẫn ẩn
         isAdsShowing = false;
+        AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown]
         ShowBanner();
     }
 
@@ -459,6 +464,7 @@ public class ManagerAds : MonoBehaviour
         receivedRewardComplete = false;
         CompleteRewardedVideo(false);
         isAdsShowing = false;
+        AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown]
         ShowBanner();
 
         // Rewarded ad failed to display. AppLovin recommends that you load the next ad.
@@ -475,7 +481,11 @@ public class ManagerAds : MonoBehaviour
         isAdsShowing = endCardShowing; // [EndCard] was: isAdsShowing = false; đang hiện EndCard thì giữ để chặn AOA
         LoadRewardedAd();
 
-        if (!endCardShowing) ShowBanner(); // [EndCard] was: ShowBanner(); banner hiện lại khi EndCard đóng
+        if (!endCardShowing)
+        {
+            AdsCountDownManager.Instance?.NotifyAdFinished(); // [AdsCountdown]
+            ShowBanner(); // [EndCard] was: ShowBanner(); banner hiện lại khi EndCard đóng
+        }
 
         if (!receivedRewardComplete && !_rewardedFinished) // [AdsSegment] closed early: still finish the flow
             StartCoroutine(CompleteRewardedIfNoReward(_rewardedShowId));
@@ -649,11 +659,9 @@ public class ManagerAds : MonoBehaviour
         isAdsShowing = true;
         HideBanner();
         _rewardEndCardFlow?.Arm(); // [EndCard] Native EndCard sẵn sàng → bật lớp phủ trước khi Reward đóng
+        AdsCountDownManager.Instance?.NotifyRewardedStarted(); // [AdsCountdown] dừng countdown khi mở Reward (was: gọi sau ShowRewardedAd)
         MaxSdk.ShowRewardedAd(rewardedAdsAdUnitId, placeId);
         FirebaseAnalytics.LogEvent("SHOW_REWARDED");
-
-        // COde new
-        AdsCountDownManager.Instance?.NotifyRewardedStarted();
     }
 
     private void CompleteRewardedVideo(bool success)
@@ -663,8 +671,8 @@ public class ManagerAds : MonoBehaviour
         OnCompleteRewardMethod = null;
         callback?.Invoke(success);
 
-        // Code them rieng
-        AdsCountDownManager.Instance?.NotifyRewardedFinished(success);
+        // Ghi nhận reward/bonus; countdown chỉ chạy lại khi MAX và endCard đều kết thúc.
+        AdsCountDownManager.Instance?.NotifyRewardedResult(success); // [AdsCountdown] was: NotifyRewardedFinished(success)
     }
 
     #region OPEN ADS

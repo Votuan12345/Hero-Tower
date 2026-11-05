@@ -51,8 +51,10 @@ namespace HeroTower.UI
         [Header("Win Juice")]
         [Tooltip("Banner VICTORY (TitleVictoryImg).")]
         [SerializeField] private RectTransform bannerRoot;
-        [Tooltip("Object CHA bọc CenterImage — animate cái này để sau thay Spine không ảnh hưởng.")]
+        [Tooltip("Object CHA bọc 2 Spine nhân vật — chỉ trồi lên + hiện dần 1 lần, không nhấp nhô.")]
         [SerializeField] private RectTransform characterRoot;
+        [SerializeField] private CanvasGroup characterGroup;
+        [SerializeField] private List<SkeletonGraphic> characterSpines;
         [Tooltip("Icon tiến độ (12%). Để trống = dùng transform của itemUnlockProgressUI.")]
         [SerializeField] private RectTransform progressIconRoot;
         [Tooltip("Thanh nhân X2..X5. Để trống = dùng transform của multiplierSlider.")]
@@ -62,7 +64,6 @@ namespace HeroTower.UI
         [Tooltip("Text số coin trên nút COLLECT (RewardPriceTxt).")]
         [SerializeField] private TextMeshProUGUI collectCoinText;
         [SerializeField] private float characterJumpOffset = 250f;
-        [SerializeField] private float characterBobOffset = 12f;
         [SerializeField] private float multiplierSlideOffset = 150f;
         [SerializeField] private float adsPulseScale = 1.08f;
         [SerializeField] private float coinCountDuration = 0.45f;
@@ -177,6 +178,7 @@ namespace HeroTower.UI
             // Ẩn trước các phần sẽ pop-in lần lượt.
             if (bannerRoot != null) bannerRoot.localScale = Vector3.zero;
             if (characterRoot != null) characterRoot.localScale = Vector3.zero;
+            if (characterGroup != null) characterGroup.alpha = 0f;
             var progressRoot = ProgressIconRoot;
             if (progressRoot != null) progressRoot.localScale = Vector3.zero;
             var multiplier = MultiplierRoot;
@@ -435,6 +437,12 @@ namespace HeroTower.UI
                 characterRoot.anchoredPosition = _characterPos;
             }
 
+            if (characterGroup != null)
+            {
+                characterGroup.DOKill();
+                characterGroup.alpha = 1f;
+            }
+
             var progress = ProgressIconRoot;
             if (progress != null)
             {
@@ -545,30 +553,44 @@ namespace HeroTower.UI
                 });
         }
 
-        /// <summary>Animate object CHA của CenterImage — không phụ thuộc Image hay Spine bên trong.</summary>
+        // Nhân vật đã có anim Spine riêng → chỉ trồi lên 1 lần rồi đứng yên.
         private void PlayCharacterIn()
         {
+            RestartSpines();
+
+            if (characterGroup != null)
+            {
+                characterGroup.DOKill();
+                characterGroup.DOFade(1f, 0.25f)
+                    .SetEase(Ease.OutSine)
+                    .SetUpdate(true)
+                    .SetTarget(characterGroup);
+            }
+
             if (characterRoot == null) return;
 
             characterRoot.DOKill();
-            characterRoot.localScale = _characterScale * 0.6f;
+            characterRoot.localScale = _characterScale * 0.8f;
             characterRoot.anchoredPosition = _characterPos - new Vector2(0f, characterJumpOffset);
 
             DOTween.Sequence()
                 .Append(characterRoot.DOAnchorPos(_characterPos, 0.45f).SetEase(Ease.OutBack))
                 .Join(characterRoot.DOScale(_characterScale, 0.45f).SetEase(Ease.OutBack))
-                .Append(characterRoot.DOPunchScale(_characterScale * 0.12f, 0.3f, vibrato: 5))
                 .SetUpdate(true)
-                .SetTarget(characterRoot)
-                .OnComplete(() =>
-                {
-                    // Idle: nhấp nhô lên xuống
-                    characterRoot.DOAnchorPosY(_characterPos.y + characterBobOffset, 0.9f)
-                        .SetEase(Ease.InOutSine)
-                        .SetLoops(-1, LoopType.Yoyo)
-                        .SetUpdate(true)
-                        .SetLink(characterRoot.gameObject);
-                });
+                .SetTarget(characterRoot);
+        }
+
+        private void RestartSpines()
+        {
+            if (characterSpines == null) return;
+
+            foreach (var spine in characterSpines)
+            {
+                if (spine == null || string.IsNullOrEmpty(spine.startingAnimation)) continue;
+
+                spine.Initialize(false);
+                spine.AnimationState?.SetAnimation(0, spine.startingAnimation, spine.startingLoop);
+            }
         }
 
         private void PlayProgressIconIn()

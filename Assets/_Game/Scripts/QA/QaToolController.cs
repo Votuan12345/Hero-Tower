@@ -44,7 +44,11 @@ public static class QaToolController
     public static void SetKeyCollected(int amount) => DataManager.Instance?.SetKeyCollectedDebug(amount);
 
     public static void GoToLevel(int levelId) => GameManager.Instance?.QaGoToLevel(levelId);
-    public static void SkipLevel() => GameManager.Instance?.QaSkipLevel();
+    public static void SkipLevel()
+    {
+        UIManager.Instance?.InGameUI?.ResetHiddenWhenLoadLevel();
+        GameManager.Instance?.QaSkipLevel();
+    }
     public static void RestartLevel() => GameManager.Instance?.RestartLevel();
 #endif
 }
