@@ -11,7 +11,6 @@ using HeroTower.Level;
 using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Shared;
-using HeroTower.UI;
 using UnityEngine;
 
 public sealed class GameManager : Singleton<GameManager>
