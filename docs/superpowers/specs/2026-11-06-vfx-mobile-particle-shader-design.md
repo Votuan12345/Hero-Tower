@@ -56,12 +56,12 @@ Không có code runtime; không đụng Gameplay/UI.
 ### 4.2 Hợp đồng chung
 
 - **Giữ đúng tên property** mà material đang lưu (`_MainTex`, `_Noise`, `_Flow`, `_Mask`, `_SpeedMainTexUVNoiseZW`, `_DistortionSpeedXYPowerZ`, `_Emission`, `_Opacity`, `_Usecenterglow`, `_MainTexture`, `_EmissionTex`, `_Dissolve`, `_SpeedFlow`, `_Flowpower`, `_AddColor`, `_Remap`, `_Desaturation`, `_Usesmoothdissolve`…) → đổi `m_Shader` là giữ giá trị.
-- Render state lấy từ property có sẵn trên material: `Blend [_SrcBlend] [_DstBlend], [_SrcBlendAlpha] [_DstBlendAlpha]`, `ZWrite [_ZWrite]`, `ZTest [_ZTest]`, `Cull [_Cull]`. Default property khớp default Shader Graph (Alpha blend, ZWrite Off, ZTest LEqual, Cull Off) cho material thiếu field.
+- Render state (Particle Blend) lấy từ property có sẵn trên material, default khớp graph `_SrcBlend 1, _DstBlend 0, _SrcBlendAlpha 1, _DstBlendAlpha 0`: `Blend [_SrcBlend] [_DstBlend], [_SrcBlendAlpha] [_DstBlendAlpha]`, `ZWrite [_ZWrite]`, `ZTest [_ZTest]`, `Cull [_Cull]`. **Sword Slash: render state cố định** như graph (`Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha`, Cull Off, ZWrite Off, ZTest LEqual) — graph không bật material override nên `_SrcBlend` trên material bị bỏ qua.
 - Queue `Transparent`, 1 pass `UniversalForward`, không ShadowCaster/DepthOnly. Không fog, không instancing.
 - `CBUFFER_START(UnityPerMaterial)` chứa mọi property (kể cả `_ST`) → SRP Batcher.
 - Vertex input: `TEXCOORD0` float4, `TEXCOORD1` float4, `COLOR` — đúng như Shader Graph đọc (custom data của Particle System nằm ở `.zw` / UV1).
 - Panning theo `_Time.y` tính ở **vertex** (tuyến tính → nội suy chính xác). UV giữ `float` (thời gian lớn), màu dùng `half`. Không `frac` offset (texture Clamp sẽ đổi hình).
-- **Tiling của texture KHÔNG nhân vào UV** (giống graph: UV0 thô, chỉ tốc độ chia cho tiling). Builder xác minh lại trên graph.
+- **Sửa 2026-11-09 (đọc code sinh ra từ graph):** Shader Graph sample bằng `GetTransformedUV` → **có áp `_ST`** cho mọi texture. Pan `(uv + speed/tiling*t)*ST + offset` = `uv*ST.xy + ST.zw + speed*t`; phần `+ speed*t` cộng ở fragment (nội suy giá trị thời gian lớn từ vertex mất độ chính xác). Thời gian dùng `_TimeParameters.x` như graph (khác `_Time.y` ở Edit mode).
 - Texture null → sample texture mặc định của property graph (xác minh `white`/`grey`/`black` từng property trong graph và đặt default `.shader` khớp).
 
 ### 4.3 VfxParticleBlend (≡ HS_Blend_CG với Fresnel = 0, Depth = vô hiệu)
@@ -78,7 +78,7 @@ flowOff  = 0
 mainUV   = uv0.xy + _SpeedMainTexUVNoiseZW.xy / tiling(_MainTex) * t - flowOff
 col      = MainTex(mainUV)                      // rgba
 #if _NOISE_ON
-  noiseUV = uv0.xy + _SpeedMainTexUVNoiseZW.zw / tiling(_Noise) * t + fmod(uv0.w, 1)
+  noiseUV = uv0.xy + _SpeedMainTexUVNoiseZW.zw / tiling(_Noise) * t + fmod(uv0.w, 0.9999)   // hằng số trong graph là 0.9999
   col    *= Noise(noiseUV)
 #endif
 rgb      = col.rgb

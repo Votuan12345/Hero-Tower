@@ -19,7 +19,6 @@ public class BoosterManager : Singleton<BoosterManager>
 {
     [SerializeField] private BoosterDatabaseSO database;
     [SerializeField] private PlayerController player;
-    [SerializeField] private HintPathVisualizer hintPathVisualizer;
     [SerializeField] private DivineSwordTargeting divineSwordTargeting;
     [SerializeField] private VibrationType divineSwordImpactVibration = VibrationType.Medium;
 
@@ -31,7 +30,6 @@ public class BoosterManager : Singleton<BoosterManager>
 
     // ─── Runtime flags ───────────────────────────────────────────────────────
     public bool IsGodBlessingActive { get; private set; }
-    public bool IsGodGuidesActive { get; private set; }
     public bool IsDivineSwordActive { get; private set; }
     public bool IsRelicSwordActive { get; private set; }
     public bool IsExecutingBooster => _isExecutingBooster;
@@ -80,7 +78,6 @@ public class BoosterManager : Singleton<BoosterManager>
         if (evt.PhaseIndex <= 0) return;
 
         _currentConfig = evt.Config;
-        hintPathVisualizer?.HidePath();
         if (IsDivineSwordActive) CancelDivineSword();
     }
 
@@ -183,9 +180,6 @@ public class BoosterManager : Singleton<BoosterManager>
             case GodBlessingDataSO.ID:
                 ActivateGodBlessing(data as GodBlessingDataSO);
                 break;
-            case GodGuidesDataSO.ID:
-                ActivateGodGuides(data as GodGuidesDataSO);
-                break;
             case DivineSwordDataSO.ID:
                 ActivateDivineSword(data as DivineSwordDataSO);
                 break;
@@ -222,58 +216,6 @@ public class BoosterManager : Singleton<BoosterManager>
     private void ResetGodBlessingVisual()
     {
         // TODO: restore original sprite / stop VFX
-    }
-
-
-    private void ActivateGodGuides(GodGuidesDataSO data)
-    {
-        if (data == null) return;
-        if (_currentConfig == null || player == null || player.CurrentNode == null)
-        {
-            GameLogger.LogError("[BoosterManager] GodGuides: missing level context.");
-            return;
-        }
-
-        if (MapController.Current == null)
-        {
-            GameLogger.LogError("[BoosterManager] GodGuides: MapController not ready.");
-            return;
-        }
-        
-        bool isMoving = player.StateMachine.IsState<PlayerMovingState>();
-        MapNode startNode = isMoving
-            ? player.StateMachine.MovingState.Destination
-            : player.CurrentNode;
-        
-        var hintNodes = GodGuidesPathfinder.FindHintPath(
-            startNode,
-            player.GodGuidesPower,
-            player.CurrentWeapon,
-            IsGodBlessingActive,
-            _currentConfig.levelType,
-            MapController.Current);
-        
-        if (hintNodes.Count == 0)
-        {
-            GameLogger.LogWarning("[BoosterManager] GodGuides: no path found.");
-            return;
-        }
-        
-        var worldSegments = BuildHintWorldPathSegments(startNode, hintNodes);
-        if (worldSegments == null || worldSegments.Count == 0) return;
-
-        hintPathVisualizer.Setup(
-            data.arrowSpacing,
-            data.minArrows,
-            data.maxArrows,
-            data.flowSpeed,
-            data.arrowScale);
-
-        hintPathVisualizer.ShowPath(worldSegments);
-
-        IsGodGuidesActive = true;
-
-        GameLogger.Log($"[BoosterManager] God Guides activated. Path: {hintNodes.Count} nodes.");
     }
 
     private static bool TryGetTeleportOffset(MapNode from, MapNode to, out Vector2 offset)
@@ -620,12 +562,10 @@ public class BoosterManager : Singleton<BoosterManager>
     private void ResetAll()
     {
         IsGodBlessingActive = false;
-        IsGodGuidesActive = false;
 
         if (IsDivineSwordActive) CancelDivineSword();
 
         ResetGodBlessingVisual();
-        hintPathVisualizer?.HidePath();
     }
 
 
@@ -633,7 +573,6 @@ public class BoosterManager : Singleton<BoosterManager>
         boosterId switch
         {
             GodBlessingDataSO.ID => IsGodBlessingActive,
-            GodGuidesDataSO.ID => IsGodGuidesActive,
             DivineSwordDataSO.ID => IsDivineSwordActive,
             _ => false
         };

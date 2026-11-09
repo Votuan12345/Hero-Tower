@@ -144,11 +144,13 @@ namespace HeroTower.Events
         public int NextLevelId;
         public int CoinEarned;
         public bool HasTreasure;
+        public bool IsRescueLevel;
     }
 
     public struct LevelLostEvent
     {
         public bool CanRevive;
+        public bool IsRescueLevel;
     }
 
     public struct HomeEnteredEvent

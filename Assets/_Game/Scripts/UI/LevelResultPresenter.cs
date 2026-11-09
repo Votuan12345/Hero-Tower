@@ -43,7 +43,12 @@ namespace HeroTower.UI
         {
             _lastWin = evt;
             _ui.ShowWinPopup(
-                new WinData { LevelId = evt.NextLevelId, CoinEarned = evt.CoinEarned },
+                new WinData
+                {
+                    LevelId = evt.NextLevelId,
+                    CoinEarned = evt.CoinEarned,
+                    ShowPrincess = evt.IsRescueLevel
+                },
                 onClosed: HandleWinPopupClosed,
                 onShown: HandleWinPopupShown,
                 onMultiplyClicked: CancelPendingPopups);
@@ -54,7 +59,8 @@ namespace HeroTower.UI
             _ui.ShowLosePopup(
                 onRestart: () => GameManager.Instance?.RestartLevel(),
                 onRevive: () => GameManager.Instance?.Revive(),
-                canRevive: evt.CanRevive);
+                canRevive: evt.CanRevive,
+                showPrincess: evt.IsRescueLevel);
         }
 
         private void HandleWinPopupClosed()

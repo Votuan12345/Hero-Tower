@@ -418,12 +418,17 @@ public sealed class GameManager : Singleton<GameManager>
         {
             NextLevelId = _currentLevelId + 1,
             CoinEarned = CoinEarned,
-            HasTreasure = _run.ConsumePendingTreasure()
+            HasTreasure = _run.ConsumePendingTreasure(),
+            IsRescueLevel = _phaseRun?.IsRescueLevel ?? false
         });
     }
 
     private void RaiseLevelLost() =>
-        EventBus<LevelLostEvent>.Raise(new LevelLostEvent { CanRevive = _run.CanRevive });
+        EventBus<LevelLostEvent>.Raise(new LevelLostEvent
+        {
+            CanRevive = _run.CanRevive,
+            IsRescueLevel = _phaseRun?.IsRescueLevel ?? false
+        });
 
     public void ShowAdsInter(string placement)
     {
