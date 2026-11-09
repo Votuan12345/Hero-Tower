@@ -455,12 +455,10 @@ namespace HeroTower.Player
             ShowFlyArrow(false);
 
             var currentStepIndex = -1;
-            var arrowReleasedInStep = false;
 
             void OnStepStartedWithIndex(WeaponAttackStep step, CancellationToken token)
             {
                 currentStepIndex++;
-                arrowReleasedInStep = false;
                 ApplyStepAim(stepPlans, currentStepIndex);
                 onStepStarted?.Invoke(step, token);
             }
@@ -469,9 +467,6 @@ namespace HeroTower.Player
             {
                 if (e.Data.Name == "arrow_appear")
                 {
-                    // 1 step chi ban 1 lan: arrow_appear sau khi da ban (clip co event thua) thi bo qua.
-                    if (arrowReleasedInStep) return;
-
                     var idleTransform = stepPlans != null && currentStepIndex >= 0 && currentStepIndex < stepPlans.Count
                         ? stepPlans[currentStepIndex].IdleArrowTransform
                         : null;
@@ -486,7 +481,6 @@ namespace HeroTower.Player
                 else if (e.Data.Name == "arrow_release")
                 {
                     var stepIndex = currentStepIndex;
-                    arrowReleasedInStep = true;
                     if (stepPlans == null || stepIndex < 0 || stepIndex >= stepPlans.Count)
                         return;
 
