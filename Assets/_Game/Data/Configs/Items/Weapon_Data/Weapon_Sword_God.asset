@@ -45,6 +45,7 @@ MonoBehaviour:
         delay: 0.95
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: -2, y: 2, z: 2}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -53,6 +54,7 @@ MonoBehaviour:
         delay: 0.3
         localRotation: {x: 0, y: 0, z: 90}
         localScale: {x: -0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0.2
       - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -61,6 +63,7 @@ MonoBehaviour:
         delay: 0.65
         localRotation: {x: 0, y: 0, z: 90}
         localScale: {x: 0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0.25
       - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
@@ -69,6 +72,7 @@ MonoBehaviour:
         delay: 0.95
         localRotation: {x: -35, y: 0, z: 0}
         localScale: {x: 1.5, y: 1.5, z: 1.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       worldTargetVfxEvents: []
@@ -87,12 +91,16 @@ MonoBehaviour:
         vfxEvents:
         - vfxPrefab: {fileID: 8782729844101546154, guid: 7d38bf0196eb33f4bb82800a7929acb7,
             type: 3}
-          offset: {x: 1.677, y: 2.625, z: 0}
+          offset: {x: 1.873, y: 2.988, z: 0}
           delay: 0.46
           localRotation: {x: -90, y: 0, z: 0}
-          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          localScale: {x: 0.3, y: 0.3, z: 0.3}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.45
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -137,6 +145,7 @@ MonoBehaviour:
         delay: 0.13
         localRotation: {x: 0, y: -90, z: -45}
         localScale: {x: -1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       worldTargetVfxEvents: []
@@ -153,6 +162,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -168,7 +180,7 @@ MonoBehaviour:
       fallbackDuration: 0.4
     - animationName: sword_attacks_3
       hitEvents:
-      - delay: 0.3
+      - delay: 0.367
         playTargetHurt: 1
         feelType: 0
         overrideDeathLaunch: 1
@@ -190,9 +202,10 @@ MonoBehaviour:
       - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
           type: 3}
         offset: {x: -1.4, y: 1.4, z: 0}
-        delay: 0.22
+        delay: 0.287
         localRotation: {x: 45, y: 0, z: 0}
         localScale: {x: -1, y: 1, z: -1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       worldTargetVfxEvents: []
@@ -209,6 +222,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -243,6 +259,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 1
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -297,6 +316,7 @@ MonoBehaviour:
           delay: 0.037
           localRotation: {x: 0, y: 0, z: -20}
           localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.18
         - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -305,6 +325,7 @@ MonoBehaviour:
           delay: 0.037
           localRotation: {x: 0, y: 0, z: -20}
           localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.18
         - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -313,6 +334,7 @@ MonoBehaviour:
           delay: 0.037
           localRotation: {x: 0, y: 0, z: -20}
           localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.18
         - vfxPrefab: {fileID: 3448577880339993317, guid: da6cae5c1d6449d458204c0d3986f2a7,
@@ -321,8 +343,12 @@ MonoBehaviour:
           delay: 0.03
           localRotation: {x: 0, y: 90, z: 0}
           localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.5
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -345,6 +371,7 @@ MonoBehaviour:
         delay: 0.12
         localRotation: {x: 0, y: -90, z: -45}
         localScale: {x: -1, y: 1, z: 1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -353,6 +380,7 @@ MonoBehaviour:
         delay: 0.35
         localRotation: {x: 0, y: 0, z: 90}
         localScale: {x: -0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0.2
       - vfxPrefab: {fileID: 297113609916474047, guid: b3b618ab4e64f3b4f83e017c46f07169,
@@ -361,6 +389,7 @@ MonoBehaviour:
         delay: 0.65
         localRotation: {x: 0, y: 0, z: 90}
         localScale: {x: 0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0.25
       worldTargetVfxEvents: []
@@ -383,8 +412,12 @@ MonoBehaviour:
           delay: 0.66
           localRotation: {x: -90, y: 0, z: 0}
           localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.25
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -400,7 +433,7 @@ MonoBehaviour:
       fallbackDuration: 0.4
     - animationName: sword_attacks_3
       hitEvents:
-      - delay: 0.3
+      - delay: 0.367
         playTargetHurt: 1
         feelType: 0
         overrideDeathLaunch: 0
@@ -422,9 +455,10 @@ MonoBehaviour:
       - vfxPrefab: {fileID: 4666376496458557548, guid: a16b6fcef415a854a96a9f60d0a09429,
           type: 3}
         offset: {x: -1.4, y: 1.4, z: 0}
-        delay: 0.21
+        delay: 0.277
         localRotation: {x: 45, y: 0, z: 0}
         localScale: {x: -1, y: 1, z: -1}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       worldTargetVfxEvents: []
@@ -441,6 +475,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -473,12 +510,16 @@ MonoBehaviour:
         vfxEvents:
         - vfxPrefab: {fileID: 8782729844101546154, guid: 7d38bf0196eb33f4bb82800a7929acb7,
             type: 3}
-          offset: {x: 1.42, y: 3.87, z: 0}
+          offset: {x: 2.1, y: 2.748, z: 0}
           delay: 0.46
           localRotation: {x: -90, y: 0, z: 0}
-          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          localScale: {x: 0.3, y: 0.3, z: 0.3}
+          attachToBowAnchor: 0
           disableOnStepEnd: 0
           autoDisableAfter: 0.25
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0
@@ -520,6 +561,7 @@ MonoBehaviour:
         delay: 0.16
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: -2, y: 2, z: 2}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       - vfxPrefab: {fileID: 4298450423588667090, guid: db7d3ad7039256a40bb329d14dd7d7ea,
@@ -528,6 +570,7 @@ MonoBehaviour:
         delay: 0.16
         localRotation: {x: -35, y: 0, z: 0}
         localScale: {x: 1.5, y: 1.5, z: 1.5}
+        attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
       worldTargetVfxEvents: []
@@ -544,6 +587,9 @@ MonoBehaviour:
         waitBeforeAnimation: 0
         waitForComplete: 0
         vfxEvents: []
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
       flyArrowPrefabOverride: {fileID: 0}
       overrideProjectileFlightTiming: 0
       projectileFlightTiming: 0

@@ -559,7 +559,18 @@ namespace HeroTower.Player
             {
                 var trapPosition = trap.transform.position;
 
-                await _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight, forcedVariant: AttackVariant.B);
+                var arrowHit = new UniTaskCompletionSource();
+                UniTask OnArrowHit(AttackHitEvent _, CancellationToken __)
+                {
+                    arrowHit.TrySetResult();
+                    return UniTask.CompletedTask;
+                }
+
+                var attack = _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight,
+                    onHit: OnArrowHit, forcedVariant: AttackVariant.B).Preserve();
+
+                // Bẫy nổ ngay lúc mũi tên trúng, phần còn lại của anim bắn chạy song song.
+                await UniTask.WhenAny(arrowHit.Task, attack);
 
                 // Boom Master: bẫy bom bị bắn vẫn đảo dấu → player nhận phần cộng như khi đi vào bẫy.
                 var bombResult = trap.IsBomb
@@ -569,6 +580,7 @@ namespace HeroTower.Player
 
                 await trap.PlayInteractVisualAsync(ct);
                 trap.Collect();
+                await attack;
 
                 trapNode.MarkVisited();
                 await _player.MoveToNodeCenterAsync(trapNode, ct);

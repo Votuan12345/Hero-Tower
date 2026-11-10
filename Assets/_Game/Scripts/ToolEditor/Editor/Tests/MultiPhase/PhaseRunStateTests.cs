@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HeroTower.Level;
+using HeroTower.Shared;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -58,6 +59,14 @@ namespace HeroTower.Tests.MultiPhase
             var nested = Cfg(Cfg());
             var s = new PhaseRunState(Cfg(nested));
             Assert.AreEqual(2, s.PhaseCount);
+        }
+
+        [Test]
+        public void IsRescueLevel_TrueWhenAnyPhaseIsSaveTheGirl()
+        {
+            var last = Cfg(); last.levelType = LevelType.SaveTheGirl;
+            Assert.IsTrue(new PhaseRunState(Cfg(Cfg(), last)).IsRescueLevel);
+            Assert.IsFalse(new PhaseRunState(Cfg(Cfg())).IsRescueLevel);
         }
     }
 }

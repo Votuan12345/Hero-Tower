@@ -45,6 +45,7 @@ namespace HeroTower.UI
             EventBus<RelicEnergyChangedEvent>.Subscribe(HandleEnergyChanged);
             EventBus<RelicMaxTooltipEvent>.Subscribe(HandleMaxTooltip);
             EventBus<RelicSystemStateChangedEvent>.Subscribe(HandleSystemStateChanged);
+            EventBus<RelicIntroVisibilityChangedEvent>.Subscribe(HandleIntroVisibilityChanged);
 
             if (maxTooltip != null) maxTooltip.SetActive(false);
             _systemEnabled = RelicManager.Instance != null && RelicManager.Instance.IsSystemEnabled;
@@ -59,6 +60,7 @@ namespace HeroTower.UI
             EventBus<RelicEnergyChangedEvent>.Unsubscribe(HandleEnergyChanged);
             EventBus<RelicMaxTooltipEvent>.Unsubscribe(HandleMaxTooltip);
             EventBus<RelicSystemStateChangedEvent>.Unsubscribe(HandleSystemStateChanged);
+            EventBus<RelicIntroVisibilityChangedEvent>.Unsubscribe(HandleIntroVisibilityChanged);
 
             _fillTween?.Kill();
             _fillTween = null;
@@ -74,9 +76,9 @@ namespace HeroTower.UI
         }
 
         // Relic Intro: ẩn tạm vòng (không đè ngôi sao/VFX), bật lại khi intro xong / huỷ.
-        public void SetIntroHidden(bool hidden)
+        private void HandleIntroVisibilityChanged(RelicIntroVisibilityChangedEvent evt)
         {
-            _introHidden = hidden;
+            _introHidden = evt.Hidden;
             RefreshRingVisible();
         }
 

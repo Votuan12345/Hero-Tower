@@ -28,13 +28,13 @@ namespace HeroTower.Editor.LevelGenerator
         private static readonly string[] Ranks = { "I", "II", "III" };
         private static readonly string[] Weapons = { "Sword", "Bow", "Armor" };
 
-        public static GenAssets Create(GenMap map, GenRequest request, LevelGeneratorConfigSO cfg)
+        public static GenAssets Create(GenMap map, GenRequest request, LevelGeneratorConfigSO cfg, System.Func<GenNode, Vector3> position = null)
         {
             var graph = ScriptableObject.CreateInstance<MapGraphSO>();
             graph.name = $"MapGraph_Layout_{request.LevelNumber}";
             var ordered = map.Nodes.Values.OrderBy(n => GenGraphBuilder.Number(n.Id)).ToList();
             foreach (var node in ordered)
-                graph.AddOrUpdateNode(node.Id, GenGraphBuilder.Position(node.Cell, cfg));
+                graph.AddOrUpdateNode(node.Id, position != null ? position(node) : GenGraphBuilder.Position(node.Cell, cfg));
             foreach (var node in ordered)
             {
                 foreach (var other in node.Neighbors)

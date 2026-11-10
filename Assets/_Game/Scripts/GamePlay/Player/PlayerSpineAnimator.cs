@@ -12,6 +12,8 @@ using UnityEngine;
 
 namespace HeroTower.Player
 {
+    // Chạy sau BoneFollower để đọc tư thế idle arrow của frame hiện tại.
+    [DefaultExecutionOrder(100)]
     public class PlayerSpineAnimator : MonoBehaviour
     {
         [SerializeField] private SkeletonAnimation skeletonAnimation;
@@ -20,8 +22,15 @@ namespace HeroTower.Player
 
         [Header("Arrow")] [SerializeField] private GameObject idleArrow;
         [SerializeField] private GameObject moveArrow;
+        [Tooltip("Điểm phóng mũi tên bay (tay kéo dây). Trống = vị trí idle arrow; anim cung tự cho bone arrow bay ra nên lúc thả idle arrow đã ở xa.")]
+        [SerializeField] private Transform arrowLaunchPoint;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
         [SerializeField] private SpineAimController aimController;
+        [SerializeField] private string arrowBoneName = "arrow";
+        [Tooltip("Tốc độ bone arrow (đơn vị trong file Spine/giây) vượt ngưỡng này = anim đang cho mũi tên bay đi: ẩn idle arrow, giữ tư thế lắp tên cuối để phóng mũi tên bay.")]
+        [SerializeField, Min(0f)] private float arrowBoneFlyingSpeed = 10000f;
+        [Tooltip("Bone arrow cách tư thế trước lúc bay dưới khoảng này (đơn vị trong file Spine) = đã về dây.")]
+        [SerializeField, Min(0f)] private float arrowBoneNockedRadius = 300f;
 
         [Header("Teleport VFX")] [SerializeField, Min(0f)]
         private float teleportOutDuration = 0.15f;
@@ -43,6 +52,19 @@ namespace HeroTower.Player
         private Vector3 _teleportScale;
 
         private GameObject _currentIdleArrowInstance;
+        private bool _hasNockedArrowPose;
+        private Vector3 _nockedArrowPosition;
+        private Quaternion _nockedArrowRotation;
+        private Bone _arrowBone;
+        private Skeleton _arrowBoneSkeleton;
+        private Vector2 _lastArrowBoneLocal;
+        private bool _hasLastArrowBoneLocal;
+        private bool _arrowBoneFlying;
+        private Vector2 _arrowBoneFlyStartLocal;
+        private bool _arrowBoneMixing;
+        private bool _reshowIdleArrowWhenNocked;
+        private bool _idleArrowVisualPending;
+        private ArrowIconTranform _reshowIdleArrowTransform;
         private Transform _shooterRoot;
 
         // Goc nguoi ban = root Player (Model co the bi dich khi step co motion).
@@ -449,24 +471,36 @@ namespace HeroTower.Player
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null,
-            Action<int, float, CancellationToken> onArrowReleased = null)
+            Action<int, bool, float, CancellationToken> onArrowReleased = null,
+            Action<WeaponAttackStep, bool, CancellationToken> onRelease = null)
         {
             ShowIdleArrow(false);
             ShowFlyArrow(false);
+            _hasNockedArrowPose = false;
+            _reshowIdleArrowWhenNocked = false;
+            _arrowBoneFlying = false;
 
             var currentStepIndex = -1;
+            var releaseIndex = 0;
+            WeaponAttackStep currentStep = null;
 
             void OnStepStartedWithIndex(WeaponAttackStep step, CancellationToken token)
             {
                 currentStepIndex++;
+                releaseIndex = 0;
+                currentStep = step;
                 ApplyStepAim(stepPlans, currentStepIndex);
                 onStepStarted?.Invoke(step, token);
             }
 
             void OnSpineEvent(TrackEntry entry, Spine.Event e)
             {
+                if (e.Data.Name.StartsWith("arrow_"))
+                    _reshowIdleArrowWhenNocked = false;
+
                 if (e.Data.Name == "arrow_appear")
                 {
+                    _hasNockedArrowPose = false;
                     var idleTransform = stepPlans != null && currentStepIndex >= 0 && currentStepIndex < stepPlans.Count
                         ? stepPlans[currentStepIndex].IdleArrowTransform
                         : null;
@@ -485,8 +519,12 @@ namespace HeroTower.Player
                         return;
 
                     var plan = stepPlans[stepIndex];
-                    var shots = plan.Shots;
-                    var pool = GetOrCreateFlyArrowPool(plan.FlyArrowPrefab);
+                    var isFinal = plan.IsFinalRelease(releaseIndex++);
+                    var shots = isFinal ? plan.FinalShots : plan.Shots;
+                    var shotHit = isFinal ? plan.FinalHitEvent : plan.HitEvent;
+                    var pool = GetOrCreateFlyArrowPool(isFinal ? plan.FinalFlyArrowPrefab : plan.FlyArrowPrefab);
+
+                    onRelease?.Invoke(currentStep, isFinal, ct);
 
                     if (moveArrow == null || idleArrow == null || pool == null
                         || shots == null || shots.Count == 0)
@@ -495,8 +533,16 @@ namespace HeroTower.Player
                     ShowIdleArrow(false);
                     ShowFlyArrow(true);
 
-                    moveArrow.transform.position = idleArrow.transform.position;
-                    moveArrow.transform.rotation = idleArrow.transform.rotation;
+                    // Bắn liên thanh không có arrow_appear giữa các phát: hiện lại idle arrow khi bone đã về dây.
+                    if (!isFinal && NextArrowEventName(entry.Animation, e.Time) == "arrow_release")
+                    {
+                        _reshowIdleArrowWhenNocked = true;
+                        _reshowIdleArrowTransform = plan.IdleArrowTransform;
+                    }
+
+                    moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
+                        : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
+                    moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
                     moveArrow.transform.localScale = idleArrow.transform.localScale;
 
                     var firstArrow = pool.Get();
@@ -508,10 +554,10 @@ namespace HeroTower.Player
                     ApplyArrowTransform(firstArrow.transform, plan.FlyArrowTransform);
                     var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
 
-                    var parallelVolley = plan.HitEvent?.shotMode == BowShotMode.ConvergingVolley;
+                    var parallelVolley = !plan.AimEnabled && shotHit?.shotMode == BowShotMode.ConvergingVolley;
                     FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, plan.FlyArrowTransform,
                         plan.AimEnabled, parallelVolley,
-                        (duration, token) => onArrowReleased?.Invoke(stepIndex, duration, token), ct);
+                        (duration, token) => onArrowReleased?.Invoke(stepIndex, isFinal, duration, token), ct);
                 }
             }
 
@@ -531,8 +577,31 @@ namespace HeroTower.Player
             {
                 skeletonAnimation.AnimationState.Event -= OnSpineEvent;
                 aimController?.EndAim();
+                _reshowIdleArrowWhenNocked = false;
                 ShowIdleArrow(false);
             }
+        }
+
+        private static string NextArrowEventName(Spine.Animation animation, float time)
+        {
+            string next = null;
+            var nextTime = float.MaxValue;
+            if (animation == null) return null;
+
+            foreach (var timeline in animation.Timelines)
+            {
+                if (timeline is not EventTimeline eventTimeline) continue;
+                foreach (var e in eventTimeline.Events)
+                {
+                    if (e.Time > time && e.Time < nextTime && e.Data.Name.StartsWith("arrow_"))
+                    {
+                        nextTime = e.Time;
+                        next = e.Data.Name;
+                    }
+                }
+            }
+
+            return next;
         }
 
         private void ApplyStepAim(IReadOnlyList<BowStepShotPlan> stepPlans, int stepIndex)
@@ -621,6 +690,25 @@ namespace HeroTower.Player
             }
         }
 
+        public int CountAnimationEvents(string animName, string eventName)
+        {
+            var animation = skeletonAnimation?.Skeleton?.Data?.FindAnimation(animName);
+            if (animation == null) return 0;
+
+            var count = 0;
+            foreach (var timeline in animation.Timelines)
+            {
+                if (timeline is not EventTimeline eventTimeline) continue;
+                foreach (var e in eventTimeline.Events)
+                {
+                    if (e.Data.Name == eventName)
+                        count++;
+                }
+            }
+
+            return count;
+        }
+
         public void PlayDanceWinLoop()
         {
             SpineAnimationUtility.TryPlayLoop(
@@ -637,8 +725,14 @@ namespace HeroTower.Player
 
         public void ShowIdleArrow(bool show)
         {
-            if (idleArrow != null)
-                idleArrow.SetActive(show);
+            if (idleArrow == null) return;
+
+            idleArrow.SetActive(show);
+
+            // BoneFollower vừa bật còn giữ vị trí cũ tới LateUpdate của nó → hiện clone mũi tên sau khi follower cập nhật.
+            _idleArrowVisualPending = show && _currentIdleArrowInstance != null;
+            if (_idleArrowVisualPending)
+                _currentIdleArrowInstance.SetActive(false);
         }
 
         public void ShowFlyArrow(bool show)
@@ -713,6 +807,14 @@ namespace HeroTower.Player
             if (_currentIdleArrowInstance != null)
                 Destroy(_currentIdleArrowInstance);
             _currentIdleArrowInstance = null;
+
+            // Clone mồ côi (không còn tham chiếu) vẫn bám BoneFollower và hiện lệch vị trí → dọn hết.
+            if (idleArrow == null) return;
+            foreach (Transform child in idleArrow.transform)
+            {
+                if (child.name.EndsWith("(Clone)"))
+                    Destroy(child.gameObject);
+            }
         }
 
         private void DisposeAllFlyArrowPools()
@@ -767,6 +869,106 @@ namespace HeroTower.Player
         public void ResetForReuse()
         {
             SpineAnimationUtility.ResetForReuse(skeletonAnimation);
+        }
+
+        private void LateUpdate()
+        {
+            UpdateArrowBoneFlying();
+            if (idleArrow == null) return;
+
+            if (_arrowBoneFlying)
+            {
+                // Chỉ ẩn clone; idle arrow vẫn "đang bật" để tự hiện lại khi bone về dây.
+                if (idleArrow.activeSelf && _currentIdleArrowInstance != null && _currentIdleArrowInstance.activeSelf)
+                {
+                    _currentIdleArrowInstance.SetActive(false);
+                    _idleArrowVisualPending = true;
+                }
+                return;
+            }
+
+            if (!idleArrow.activeSelf && _reshowIdleArrowWhenNocked)
+            {
+                _reshowIdleArrowWhenNocked = false;
+                ApplyArrowTransform(_currentIdleArrowInstance?.transform, _reshowIdleArrowTransform);
+                ShowIdleArrow(true);
+                return;
+            }
+
+            if (!idleArrow.activeInHierarchy) return;
+
+            if (_idleArrowVisualPending)
+            {
+                _idleArrowVisualPending = false;
+                _currentIdleArrowInstance?.SetActive(true);
+            }
+
+            _hasNockedArrowPose = true;
+            _nockedArrowPosition = idleArrow.transform.position;
+            _nockedArrowRotation = idleArrow.transform.rotation;
+        }
+
+        private void UpdateArrowBoneFlying()
+        {
+            var skeleton = skeletonAnimation != null ? skeletonAnimation.Skeleton : null;
+            if (skeleton == null || string.IsNullOrEmpty(arrowBoneName))
+            {
+                _arrowBoneFlying = false;
+                return;
+            }
+
+            if (skeleton != _arrowBoneSkeleton)
+            {
+                _arrowBoneSkeleton = skeleton;
+                _arrowBone = skeleton.FindBone(arrowBoneName);
+                _hasLastArrowBoneLocal = false;
+            }
+
+            if (_arrowBone == null)
+            {
+                _arrowBoneFlying = false;
+                return;
+            }
+
+            // Đang mix giữa 2 anim: bone bị blend từ tư thế anim trước → coi như đang bay, mix xong thì bắt đầu đo lại.
+            var entry = skeletonAnimation.AnimationState?.GetCurrent(0);
+            if (entry != null && entry.MixingFrom != null)
+            {
+                _arrowBoneMixing = true;
+                _arrowBoneFlying = true;
+                _hasLastArrowBoneLocal = false;
+                return;
+            }
+
+            if (_arrowBoneMixing)
+            {
+                _arrowBoneMixing = false;
+                _arrowBoneFlying = false;
+            }
+
+            var local = new Vector2(_arrowBone.X, _arrowBone.Y);
+            var animDelta = Time.deltaTime * skeletonAnimation.timeScale;
+            var dataScale = skeletonAnimation.skeletonDataAsset != null && skeletonAnimation.skeletonDataAsset.scale > 0f
+                ? skeletonAnimation.skeletonDataAsset.scale
+                : 1f;
+            if (_hasLastArrowBoneLocal && animDelta > 0.0001f)
+            {
+                var fast = (local - _lastArrowBoneLocal).magnitude / dataScale / animDelta > arrowBoneFlyingSpeed;
+                if (!_arrowBoneFlying && fast)
+                {
+                    _arrowBoneFlying = true;
+                    _arrowBoneFlyStartLocal = _lastArrowBoneLocal;
+                }
+                // Quanh đỉnh đường bay tốc độ có thể ~0: chỉ coi là đã về dây khi bone gần lại tư thế trước lúc bay.
+                else if (_arrowBoneFlying && !fast
+                         && (local - _arrowBoneFlyStartLocal).magnitude / dataScale < arrowBoneNockedRadius)
+                {
+                    _arrowBoneFlying = false;
+                }
+            }
+
+            _lastArrowBoneLocal = local;
+            _hasLastArrowBoneLocal = true;
         }
 
         private void OnDisable()

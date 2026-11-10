@@ -219,6 +219,25 @@ namespace HeroTower.Entities
         [ShowIf(nameof(overrideArrowTransform))]
         public ArrowIconTranform flyArrowTransformOverride;
 
+        [Header("Bow — Final Shot")]
+        [Tooltip("arrow_release cuối của anim bắn mũi riêng (finalShotHit). Hit = mỗi mũi trúng, đếm theo số arrow_release trong anim.")]
+        public bool hasFinalShot;
+
+        [ShowIf(nameof(hasFinalShot))]
+        public AttackHitEvent finalShotHit = new();
+
+        [ShowIf(nameof(hasFinalShot))]
+        [Tooltip("Để trống = dùng mũi tên của step.")]
+        public ArrowProjectile finalShotArrowPrefab;
+
+        [Tooltip("Bật mỗi lần arrow_release (trừ mũi cuối nếu có Final Shot). delay tính từ lúc thả.")]
+        public List<WeaponAttackVFXEvent> releaseVfxEvents = new();
+
+        [ShowIf(nameof(hasFinalShot))]
+        public List<WeaponAttackVFXEvent> finalReleaseVfxEvents = new();
+
+        public bool HasFinalShot => hasFinalShot && finalShotHit != null && finalShotHit.playTargetHurt;
+
         public float fallbackDuration = 0.4f;
     }
 

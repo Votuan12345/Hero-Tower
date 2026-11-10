@@ -169,6 +169,7 @@ namespace HeroTower.Player
         public CancellationToken InteractionToken => _interactionCts?.Token ?? CancellationToken.None;
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
+        private bool _movementInitialized;
         private PlayerMovementController MovementModule
         {
             get
@@ -176,8 +177,11 @@ namespace HeroTower.Player
                 if (movement == null)
                     movement = GetComponent<PlayerMovementController>();
 
-                if (movement != null)
+                if (movement != null && !_movementInitialized)
+                {
                     movement.Initialize(this);
+                    _movementInitialized = true;
+                }
 
                 return movement;
             }
@@ -196,21 +200,11 @@ namespace HeroTower.Player
         public GameObject RelicIntroVfx => relicIntroVfx;
         public Transform HeadAnchor => headAnchor != null ? headAnchor : PowerDisplayAnchor;
 
-        private HeroTower.UI.EnergyRingView _energyRing;
-        private bool _energyRingCached;
-
         // Relic Intro: ẩn Power + vòng Energy dưới chân (che/đè ngôi sao). Bật lại khi intro xong / huỷ / vào level mới.
         public void SetRelicIntroHidden(bool hidden)
         {
             powerDisplay?.SetRenderersVisible(!hidden);
-
-            if (!_energyRingCached)
-            {
-                _energyRing = GetComponentInChildren<HeroTower.UI.EnergyRingView>(true);
-                _energyRingCached = true;
-            }
-
-            _energyRing?.SetIntroHidden(hidden);
+            EventBus<RelicIntroVisibilityChangedEvent>.Raise(new RelicIntroVisibilityChangedEvent { Hidden = hidden });
         }
 
         #endregion
@@ -321,7 +315,6 @@ namespace HeroTower.Player
             StateMachine.ChangeState(StateMachine.IdleState, force: true);
             MovementModule?.RefreshSortingForCurrentNode();
             RefreshReachableGroundRings();
-            GameManager.Instance.CheckInteractableSwordBooster();
         }
 
         private void OnEnable()
@@ -569,7 +562,6 @@ namespace HeroTower.Player
 
         public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
 
-        public bool IsLockedForTimeUp => _lockedForTimeUp;
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
         public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
@@ -804,7 +796,8 @@ namespace HeroTower.Player
             Action<WeaponAttackStep> onStepEnded,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted)
         {
-            var stepPlans = BowShotPlanner.BuildStepPlans(CurrentWeaponData, sequence, variant, targetPositions, nodePosition);
+            var stepPlans = BowShotPlanner.BuildStepPlans(CurrentWeaponData, sequence, variant, targetPositions, nodePosition,
+                CountArrowReleases);
 
             var durationReferencePosition = targetPositions != null && targetPositions.Count > 1
                 ? nodePosition
@@ -820,20 +813,27 @@ namespace HeroTower.Player
                     ScheduleAttackStepHits(step, CurrentWeapon, onHit, hitTasks, token);
             }
 
-            void OnArrowReleased(int stepIndex, float duration, CancellationToken token)
+            void OnArrowReleased(int stepIndex, bool isFinal, float duration, CancellationToken token)
             {
                 if (stepIndex < 0 || stepIndex >= stepPlans.Count) return;
 
                 var plan = stepPlans[stepIndex];
-                if (!plan.UsesProjectileFlightTiming || !plan.HasHit) return;
+                var hitEvent = isFinal ? plan.FinalHitEvent : plan.HitEvent;
+                if (!plan.UsesProjectileFlightTiming || hitEvent == null) return;
 
-                hitTasks.Add(PlayBowHitAsync(duration, plan.HitEvent, CurrentWeapon, onHit, token));
+                hitTasks.Add(PlayBowHitAsync(duration, hitEvent, CurrentWeapon, onHit, token));
             }
+
+            void OnRelease(WeaponAttackStep step, bool isFinal, CancellationToken token) =>
+                _weaponVFXController.PlayReleaseVFX(step, isFinal, token);
 
             await spineAnimator.PlayBowAttackAsync(
                 CurrentWeaponData, variant, stepPlans, durationReferencePosition, arrowType, ct,
-                OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased);
+                OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased, OnRelease);
         }
+
+        private int CountArrowReleases(string animName) =>
+            spineAnimator != null ? spineAnimator.CountAnimationEvents(animName, "arrow_release") : 0;
 
         public int CountUpcomingAttackHitEvents(AttackVariant? forcedVariant = null)
         {
@@ -846,10 +846,19 @@ namespace HeroTower.Player
             if (sequence?.steps == null)
                 return 0;
 
+            var isBow = CurrentWeapon == WeaponType.Bow;
             var count = 0;
             foreach (var step in sequence.steps)
             {
-                if (step?.hitEvents == null) continue;
+                if (step == null) continue;
+
+                if (isBow)
+                {
+                    count += BowShotPlanner.CountStepHitSignals(step, sequence, CountArrowReleases(step.animationName));
+                    continue;
+                }
+
+                if (step.hitEvents == null) continue;
 
                 foreach (var hitEvent in step.hitEvents)
                 {
@@ -1141,7 +1150,7 @@ namespace HeroTower.Player
         // userInitiated = false: revive / tiếp tục sau revive — không tính là node user bấm (Forbidden Power).
         public void ResolveCurrentNode(bool userInitiated = false)
         {
-            ResolveDestinationInteraction(userInitiated);
+            _interactionHandler.ResolveDestinationInteraction(userInitiated);
         }
 
         private void ResolveTappedCurrentNode() => ResolveCurrentNode(true);
@@ -1177,11 +1186,6 @@ namespace HeroTower.Player
         }
         #endregion
 
-        private void ResolveDestinationInteraction(bool userInitiated)
-        {
-            _interactionHandler.ResolveDestinationInteraction(userInitiated);
-        }
-
         public void ResumePendingMovement()
         {
             var destination = MovementModule?.PendingDestination;
@@ -1215,12 +1219,12 @@ namespace HeroTower.Player
 
         internal int CalculateProjectedPowerForMovement(MapNode node, int startPower)
         {
-            return CalculateProjectedPower(node, startPower);
+            return _interactionHandler.CalculateProjectedPower(node, startPower);
         }
 
         internal void ResolveDestinationInteractionFromMovement()
         {
-            ResolveDestinationInteraction(true);
+            _interactionHandler.ResolveDestinationInteraction(true);
         }
 
         internal void ClearHoverFromMovement()
@@ -1251,11 +1255,6 @@ namespace HeroTower.Player
         {
             _projectedPower = Mathf.Max(0, power);
             _hasProjectedPower = true;
-        }
-
-        private int CalculateProjectedPower(MapNode node, int startPower)
-        {
-            return _interactionHandler.CalculateProjectedPower(node, startPower);
         }
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);

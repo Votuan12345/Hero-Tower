@@ -55,6 +55,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b72f3909ef72f74294be3f6414a8466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  playerAttackFeelDatabase: {fileID: 0}
+  enemyAttackFeelDatabase: {fileID: 0}
+  nodeEffectController: {fileID: 0}
+  cameraController: {fileID: 0}
   powerDuration: 0.35
   movement: {fileID: 1772935863072484216}
   powerOrbVFXController: {fileID: 1209804356594996205}
@@ -108,6 +112,8 @@ MonoBehaviour:
   nearNodeCenterThreshold: 1.5
   normalMovePreviewDelay: 0.25
   minMovePathLength: 0.2
+  passThroughSmoothThreshold: 0.3
+  samePortMergeDistance: 1
   player: {fileID: 6798414613224922482}
   pathVisualizer: {fileID: 0}
   visualRoot: {fileID: 1584212253687716699}
@@ -860,6 +866,7 @@ MonoBehaviour:
   - {fileID: 8159457270912471063}
   idleArrow: {fileID: 1344741067288676167}
   moveArrow: {fileID: 155859013366813269}
+  arrowLaunchPoint: {fileID: 4689810269386125849}
   arrowReleaseFraction: 0.75
   aimController: {fileID: 5416386519978065835}
   teleportOutDuration: 0.25

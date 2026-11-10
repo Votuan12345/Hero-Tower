@@ -10,7 +10,8 @@ namespace HeroTower.Core
     public enum CombatFeelSequenceType
     {
         Combo,
-        DivineSword
+        DivineSword,
+        RapidShot
     }
 
     public enum DeathLaunchMode
