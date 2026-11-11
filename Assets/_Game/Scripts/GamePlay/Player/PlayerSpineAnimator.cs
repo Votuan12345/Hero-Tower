@@ -32,6 +32,10 @@ namespace HeroTower.Player
         [Tooltip("Bone arrow cách tư thế trước lúc bay dưới khoảng này (đơn vị trong file Spine) = đã về dây.")]
         [SerializeField, Min(0f)] private float arrowBoneNockedRadius = 300f;
 
+        [Header("Princess")]
+        [Tooltip("Thời điểm (giây) trong anim unshackle bắt đầu cho dây công chúa rơi (rope_untie).")]
+        [SerializeField, Min(0f)] private float unshackleRopeReleaseTime = 0.85f;
+
         [Header("Teleport VFX")] [SerializeField, Min(0f)]
         private float teleportOutDuration = 0.15f;
 
@@ -39,6 +43,8 @@ namespace HeroTower.Player
 
         private const string AnimIdle = "idle";
         private const string AnimMove = "move";
+        private const string AnimMove2 = "move_2";
+        private const string AnimUnshackle = "unshackle";
         private const string AnimHurt = "hurt";
         private const string AnimDie = "die";
         private const string AnimDanceWin = "dance_win";
@@ -97,6 +103,13 @@ namespace HeroTower.Player
         };
 
 
+        public bool TryGetAimAngleLimits(out float maxUp, out float maxDown)
+        {
+            maxUp = aimController != null ? aimController.MaxUpAngle : 89f;
+            maxDown = aimController != null ? aimController.MaxDownAngle : 89f;
+            return aimController != null;
+        }
+
         public void PlayIdle()
         {
             SpineAnimationUtility.TryPlayLoop(
@@ -104,12 +117,27 @@ namespace HeroTower.Player
                 AnimIdle);
         }
 
+        public float UnshackleRopeReleaseTime => unshackleRopeReleaseTime;
+
         public void PlayMove()
         {
-            SpineAnimationUtility.TryPlayLoop(
-                skeletonAnimation,
-                AnimMove);
+            if (IsPlayingMove()) return;
+
+            var anim = UnityEngine.Random.value < 0.5f && SpineAnimationUtility.HasAnimation(skeletonAnimation, AnimMove2)
+                ? AnimMove2
+                : AnimMove;
+            SpineAnimationUtility.TryPlayLoop(skeletonAnimation, anim);
         }
+
+        private bool IsPlayingMove()
+        {
+            var current = skeletonAnimation != null ? skeletonAnimation.AnimationState?.GetCurrent(0) : null;
+            var name = current?.Animation?.Name;
+            return name == AnimMove || name == AnimMove2;
+        }
+
+        public UniTask PlayUnshackleAsync(CancellationToken ct) =>
+            SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimUnshackle, ct, AnimIdle);
 
         public async UniTask PlayAttackAsync(
             WeaponDataSO weaponData,

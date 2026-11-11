@@ -90,6 +90,10 @@ namespace HeroTower.Core
         [Header("Special (theo type, không theo index)")]
         public List<CombatFeelSpecialEntry> specialPresets = new();
 
+        [Header("Power Drain")]
+        [Range(0f, 1f), Tooltip("Tổng phần power hiển thị bị trừ bởi các đòn trước đòn cuối. Đòn cuối luôn trừ nốt về 0.")]
+        public float powerDrainComboShare = 0.55f;
+
         public CombatFeelPreset GetPreset(CombatFeelSequenceType feelType, int hitIndex, bool isFinalHit)
         {
             return feelType == CombatFeelSequenceType.Combo

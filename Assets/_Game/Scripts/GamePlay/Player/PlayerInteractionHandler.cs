@@ -131,6 +131,32 @@ namespace HeroTower.Player
             _player.RefreshReachableGroundRings();
         }
 
+        public bool PredictsCombatWin(MapNode node, int startPower)
+        {
+            if (node == null || !node.IsInteractable || !node.HasCombatEntity())
+                return false;
+
+            var result = InteractionResolver.Resolve(node, startPower, RelicManager.Instance);
+            return result.ResultType == InteractionResultType.CombatWin && !result.IsLethal;
+        }
+
+        // Thắng → đứng xa bắn cung. Thua mà node toàn quái Range → vẫn đứng xa để bị bắn từ xa.
+        public bool PredictsBowRangedCombat(MapNode node, int startPower)
+        {
+            if (PredictsCombatWin(node, startPower)) return true;
+            if (node == null || !node.IsInteractable || !node.HasCombatEntity()) return false;
+
+            var hasEnemy = false;
+            foreach (var entity in node.Entities)
+            {
+                if (entity is not EnemyEntity) continue;
+                if (entity is not RangeEnemyEntity) return false;
+                hasEnemy = true;
+            }
+
+            return hasEnemy;
+        }
+
         public int CalculateProjectedPower(MapNode node, int startPower)
         {
             if (node == null || !node.IsInteractable)

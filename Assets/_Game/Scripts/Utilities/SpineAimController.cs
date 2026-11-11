@@ -54,6 +54,8 @@ namespace Game.Core
         private Vector3 _aimWorldPosition;
 
         public bool IsAiming => _isAiming;
+        public float MaxUpAngle => maxUpAngle;
+        public float MaxDownAngle => maxDownAngle;
 
         private void Reset()
         {

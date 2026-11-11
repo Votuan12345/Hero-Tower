@@ -54,7 +54,8 @@ namespace HeroTower.Player
         [SerializeField] private PlayerAppearanceController appearanceController;
 
         [Header("Bow")]
-        [SerializeField] private float bowStopOffsetBonus = 1.5f;
+        [Tooltip("Khoảng cách tới node quái khi chắc thắng bằng cung. Chỉ áp dụng trên cạnh cuối (không bắn qua 2 node).")]
+        [SerializeField] private float bowShootDistance = 4f;
 
         [Header("Default Weapon")]
         [SerializeField] private WeaponDataSO unarmedWeaponData;
@@ -149,6 +150,7 @@ namespace HeroTower.Player
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _powerTween;
+        private int _shownPower;
         private bool _inputEnabled = true;
         private MapNode _hoveredNode;
         private bool _hoveredPathIsValid;
@@ -535,28 +537,37 @@ namespace HeroTower.Player
                 NewPower = CurrentPower
             });
 
-            UpdateCurrentPowerTxt(oldPower, false);
+            UpdateCurrentPowerTxt(false);
         }
 
-        private void UpdateCurrentPowerTxt(int oldPower, bool isAnimated = false)
+        private void UpdateCurrentPowerTxt(bool isAnimated)
         {
             if (powerDisplay == null) return;
 
             _powerTween?.Kill();
 
-            if (!isAnimated)
+            if (!isAnimated || _shownPower == CurrentPower)
             {
+                _shownPower = CurrentPower;
                 powerDisplay.Show(CurrentPower.ToString());
                 return;
             }
 
-            var from = oldPower;
-            _powerTween = DOTween.To(() => from, x =>
+            _powerTween = DOTween.To(() => _shownPower, x =>
             {
-                from = x;
+                _shownPower = x;
                 powerDisplay.Show(x.ToString());
             }, CurrentPower, powerDuration)
                 .SetEase(Ease.OutCubic);
+        }
+
+        public void PlayPowerDrain(int fromPower, int toPower, bool isFinal)
+        {
+            if (powerDisplay == null || fromPower == toPower) return;
+
+            _powerTween?.Kill();
+            _shownPower = toPower;
+            powerDisplay.PlayDrain(fromPower, toPower, isFinal);
         }
         #endregion
 
@@ -614,7 +625,7 @@ namespace HeroTower.Player
                 NewPower = CurrentPower
             });
 
-            UpdateCurrentPowerTxt(oldPower, true);
+            UpdateCurrentPowerTxt(true);
         }
 
         public void ClearProjectedPower()
@@ -1123,8 +1134,12 @@ namespace HeroTower.Player
         #endregion
 
         #region SetItem: Weapon/Armor
-        public float GetBowStopOffsetBonus() =>
-            CurrentWeapon == WeaponType.Bow ? bowStopOffsetBonus : 0f;
+        internal bool TryGetBowShootDistance(MapNode destination, out float distance)
+        {
+            distance = bowShootDistance;
+            return CurrentWeapon == WeaponType.Bow && bowShootDistance > 0f &&
+                   _interactionHandler.PredictsBowRangedCombat(destination, CurrentPower);
+        }
 
         public void SetWeaponVfxPaused(bool paused) => _weaponVFXController?.SetActiveVfxPaused(paused);
 

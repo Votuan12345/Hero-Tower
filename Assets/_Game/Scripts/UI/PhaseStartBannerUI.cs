@@ -71,23 +71,23 @@ namespace HeroTower.UI
 
             var sequence = DOTween.Sequence().SetUpdate(true);
             if (group != null)
-                sequence.Append(group.DOFade(1f, fadeInDuration));
+                _=sequence.Append(group.DOFade(1f, fadeInDuration));
 
             if (sliderImage != null)
-                sequence.Append(DOTween.To(() => sliderImage.fillAmount, v => sliderImage.fillAmount = v, toValue, fillDuration)
+                _=sequence.Append(DOTween.To(() => sliderImage.fillAmount, v => sliderImage.fillAmount = v, toValue, fillDuration)
                     .SetEase(Ease.OutQuad));
 
-            sequence.AppendCallback(() =>
+            _=sequence.AppendCallback(() =>
             {
                 if (currentDot.onRoot != null) currentDot.onRoot.SetActive(true);
             });
 
             if (currentDot.root != null && dotPunchDuration > 0f)
-                sequence.Append(currentDot.root.DOPunchScale(Vector3.one * dotPunchScale, dotPunchDuration, 1, 0f));
+                _=sequence.Append(currentDot.root.DOPunchScale(Vector3.one * dotPunchScale, dotPunchDuration, 1, 0f));
 
-            sequence.AppendInterval(holdDuration);
+            _=sequence.AppendInterval(holdDuration);
             if (group != null)
-                sequence.Append(group.DOFade(0f, fadeOutDuration));
+                _=sequence.Append(group.DOFade(0f, fadeOutDuration));
             _sequence = sequence;
 
             try

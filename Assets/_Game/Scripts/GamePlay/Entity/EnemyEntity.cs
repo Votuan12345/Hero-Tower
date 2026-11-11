@@ -340,6 +340,14 @@ namespace HeroTower.Entities
             powerDisplay.Show(_showPowerAsPenalty ? ZString.Concat("-", Power) : Power.ToString());
         }
 
+        public void PlayPowerDrain(int fromPower, int toPower, bool isFinal)
+        {
+            if (powerDisplay == null || _showPowerAsPenalty || fromPower == toPower) return;
+            powerDisplay.PlayDrain(fromPower, toPower, isFinal, FormatPowerText);
+        }
+
+        protected virtual string FormatPowerText(int value) => value.ToString();
+
         private static readonly IReadOnlyList<AttackHitEvent> DefaultAttackHitEvents =
             new[] { new AttackHitEvent() };
 

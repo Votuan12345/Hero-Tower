@@ -24,11 +24,13 @@ namespace HeroTower.Player
         private bool _powerApplied;
         private int _comboHitIndex;
         private int _remainingPowerHitEvents;
+        private int _totalPowerHitEvents;
         private bool _playerDeathStarted;
         private UniTask _playerDeathTask;
 
         private const float EnemyHitMergeWindow = 0.05f;
         private const float HitStopDuration = HitStopUtility.DefaultDuration;
+        private const float DefaultPowerDrainComboShare = 0.55f;
 
         private readonly struct MergedEnemyHit
         {
@@ -53,6 +55,7 @@ namespace HeroTower.Player
             _powerApplied = false;
             _comboHitIndex = 0;
             _remainingPowerHitEvents = 0;
+            _totalPowerHitEvents = 0;
             _playerDeathStarted = false;
             _playerDeathTask = default;
             _enemyDeathTasks.Clear();
@@ -104,7 +107,11 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteLoseSequence(CancellationToken ct)
         {
-            if (enemies.Count > 0)
+            if (IsBowRangedLose())
+            {
+                await PlayRangedEnemyHitsAsync(ct);
+            }
+            else if (enemies.Count > 0)
             {
                 await UniTask.WhenAll(
                     UniTask.WhenAll(enemies.Select(e => e.PlayAttackAsync(ct))),
@@ -134,7 +141,8 @@ namespace HeroTower.Player
         {
             AttackVariant? forcedVariant = isBoss ? AttackVariant.C : null;
             _remainingPowerHitEvents = player.CountUpcomingAttackHitEvents(forcedVariant);
-            
+            _totalPowerHitEvents = _remainingPowerHitEvents;
+
             var nodePosition = _targetNode.transform.position;
             var targetPositions = enemies.Select(e => e.GetAttackTargetPosition()).ToList();
             
@@ -247,6 +255,7 @@ namespace HeroTower.Player
                     enemy.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
                 }
 
+                PlayEnemyPowerDrain(_totalPowerHitEvents - _remainingPowerHitEvents);
                 _remainingPowerHitEvents--;
         
                 if (_remainingPowerHitEvents <= 0)
@@ -295,6 +304,8 @@ namespace HeroTower.Player
                 if (preset != null && preset.shakeType != CameraShakeType.None)
                     EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
 
+                PlayPlayerPowerDrain(i, hits.Count);
+
                 if (isFinalKillingHit)
                 {
                     player.PlayHitFeedbackAsync(ct).Forget();
@@ -305,6 +316,82 @@ namespace HeroTower.Player
                     player.PlayHurtAsync(ct).Forget();
                 }
             }
+        }
+
+        private bool IsBowRangedLose() =>
+            player.CurrentWeapon == WeaponType.Bow && enemies.Count > 0 && enemies.All(e => e is RangeEnemyEntity);
+
+        private async UniTask PlayRangedEnemyHitsAsync(CancellationToken ct)
+        {
+            var attackers = enemies.OfType<RangeEnemyEntity>().ToList();
+            var hitsDone = 0;
+
+            async UniTask OnHitAsync(RangeEnemyEntity source, CancellationToken hitCt)
+            {
+                if (_playerDeathStarted) return;
+
+                var hitIndex = hitsDone++;
+                bool isFinalKillingHit = hitsDone >= attackers.Count;
+                var preset = player.EnemyAttackFeelDatabase?.GetPreset(CombatFeelSequenceType.Combo, hitIndex, isFinalKillingHit);
+
+                player.PlayKnockback(source.transform.position, preset?.knockbackDistance ?? -1f,
+                    preset?.knockbackDuration ?? -1f);
+
+                if (preset != null && preset.shakeType != CameraShakeType.None)
+                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
+
+                PlayPlayerPowerDrain(hitIndex, attackers.Count);
+
+                if (isFinalKillingHit)
+                {
+                    player.PlayHitFeedbackAsync(ct).Forget();
+                    StartPlayerDeath(ct);
+                }
+                else
+                {
+                    AudioManager.Instance?.PlayPlayerHurt();
+                    await player.PlayHurtAsync(hitCt);
+                }
+            }
+
+            await UniTask.WhenAll(attackers.Select(e =>
+                e.PlayRangeAttackAsync(player.transform.position, player.GetCenterPosition(), OnHitAsync, ct)));
+        }
+
+        private void PlayEnemyPowerDrain(int hitsDone)
+        {
+            var share = player.PlayerAttackFeelDatabase?.powerDrainComboShare ?? DefaultPowerDrainComboShare;
+            var fromFraction = PowerDrainSchedule.RemainingFraction(hitsDone, _totalPowerHitEvents, share);
+            var toFraction = PowerDrainSchedule.RemainingFraction(hitsDone + 1, _totalPowerHitEvents, share);
+            var isFinal = hitsDone + 1 >= _totalPowerHitEvents;
+
+            if (enemies.Count > 1)
+            {
+                var totalPower = 0;
+                foreach (var enemy in enemies)
+                    if (enemy != null) totalPower += enemy.Power;
+
+                if (_targetNode.TryPlayPowerDrain(PowerDrainSchedule.Apply(totalPower, fromFraction),
+                        PowerDrainSchedule.Apply(totalPower, toFraction), isFinal))
+                    return;
+            }
+
+            foreach (var enemy in enemies)
+            {
+                if (enemy == null) continue;
+                enemy.PlayPowerDrain(PowerDrainSchedule.Apply(enemy.Power, fromFraction),
+                    PowerDrainSchedule.Apply(enemy.Power, toFraction), isFinal);
+            }
+        }
+
+        private void PlayPlayerPowerDrain(int hitsDone, int totalHits)
+        {
+            var share = player.EnemyAttackFeelDatabase?.powerDrainComboShare ?? DefaultPowerDrainComboShare;
+            var power = player.CurrentPower;
+            player.PlayPowerDrain(
+                PowerDrainSchedule.Apply(power, PowerDrainSchedule.RemainingFraction(hitsDone, totalHits, share)),
+                PowerDrainSchedule.Apply(power, PowerDrainSchedule.RemainingFraction(hitsDone + 1, totalHits, share)),
+                hitsDone + 1 >= totalHits);
         }
 
         private List<MergedEnemyHit> BuildMergedEnemyHits()
