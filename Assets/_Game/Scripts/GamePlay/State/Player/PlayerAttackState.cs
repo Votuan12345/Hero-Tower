@@ -485,41 +485,6 @@ namespace HeroTower.Player
                 await _playerDeathTask;
         }
 
-        private List<float> BuildMergedEnemyHitDelays()
-        {
-            var delays = new List<float>();
-            var hasConfiguredHitEvents = false;
-
-            foreach (var enemy in enemies)
-            {
-                if (enemy == null) continue;
-                hasConfiguredHitEvents |= enemy.HasConfiguredAttackHitEvents;
-
-                var hitEvents = enemy.GetAttackHitEvents();
-                if (hitEvents == null) continue;
-
-                foreach (var hitEvent in hitEvents)
-                {
-                    if (hitEvent != null && !hitEvent.playTargetHurt) continue;
-                    delays.Add(Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay));
-                }
-            }
-
-            if (delays.Count == 0 && !hasConfiguredHitEvents)
-                delays.Add(AttackHitEvent.DefaultDelay);
-
-            delays.Sort();
-
-            var merged = new List<float>();
-            foreach (var delay in delays)
-            {
-                if (merged.Count == 0 || delay - merged[^1] > EnemyHitMergeWindow)
-                    merged.Add(delay);
-            }
-
-            return merged;
-        }
-
         private async UniTask PlayHitStopAsync(float duration, CancellationToken ct)
         {
             var freezeActions = new List<Action<float>>
