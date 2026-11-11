@@ -213,19 +213,11 @@ namespace HeroTower.Player
         {
             bool isDamagingHit = hitEvent == null || hitEvent.playTargetHurt;
 
-            CombatFeelPreset preset = null;
             if (isDamagingHit)
             {
                 bool isKillingHit = _remainingPowerHitEvents - 1 <= 0;
-                var feelType = hitEvent?.feelType ?? CombatFeelSequenceType.Combo;
-                preset = player.PlayerAttackFeelDatabase?.GetPreset(feelType, _comboHitIndex, isKillingHit);
-                _comboHitIndex++;
-
-                if (preset != null && preset.hitStopDuration > 0f)
-                    await PlayHitStopAsync(preset.hitStopDuration, ct);
-
-                if (preset != null && preset.shakeType != CameraShakeType.None)
-                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
+                var comboIndex = _comboHitIndex++;
+                await CombatHitFeel.PlayPlayerStrikeAsync(player, enemies, hitEvent, comboIndex, isKillingHit, ct);
             }
 
             if (hitEvent?.hitVfxPrefab != null)
@@ -240,21 +232,6 @@ namespace HeroTower.Player
     
             if (isDamagingHit)
             {
-                EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent
-                {
-                    Type = VibrationType.Light
-                });
-        
-                var playerPos = player.transform.position;
-                bool isKillingHit = _remainingPowerHitEvents - 1 <= 0;
-                var deathLaunch = isKillingHit ? AttackHitEvent.ResolveDeathLaunch(hitEvent, preset) : null;
-                foreach (var enemy in enemies)
-                {
-                    if (enemy == null) continue;
-                    if (isKillingHit && enemy.TryPlayDeathLaunch(playerPos, deathLaunch)) continue;
-                    enemy.PlayKnockback(playerPos, preset?.knockbackDistance ?? -1f, preset?.knockbackDuration ?? -1f);
-                }
-
                 PlayEnemyPowerDrain(_totalPowerHitEvents - _remainingPowerHitEvents);
                 _remainingPowerHitEvents--;
         
@@ -292,17 +269,7 @@ namespace HeroTower.Player
                 if (!isFinalKillingHit)
                     AudioManager.Instance?.PlayPlayerHurt();
 
-                var feelType = hit.Source?.feelType ?? CombatFeelSequenceType.Combo;
-                var preset = player.EnemyAttackFeelDatabase?.GetPreset(feelType, i, isFinalKillingHit);
-
-                player.PlayKnockback(knockbackSource, preset?.knockbackDistance ?? -1f,
-                    preset?.knockbackDuration ?? -1f);
-
-                if (preset != null && preset.hitStopDuration > 0f)
-                    await PlayHitStopAsync(preset.hitStopDuration, ct);
-
-                if (preset != null && preset.shakeType != CameraShakeType.None)
-                    EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = preset.shakeType });
+                await CombatHitFeel.PlayEnemyStrikeAsync(player, enemies, knockbackSource, hit.Source, i, isFinalKillingHit, ct);
 
                 PlayPlayerPowerDrain(i, hits.Count);
 
@@ -485,22 +452,5 @@ namespace HeroTower.Player
                 await _playerDeathTask;
         }
 
-        private async UniTask PlayHitStopAsync(float duration, CancellationToken ct)
-        {
-            var freezeActions = new List<Action<float>>
-            {
-                player.SpineAnimator.SetTimeScale,
-                scale => player.SetWeaponVfxPaused(scale <= 0f)
-            };
-
-            foreach (var enemy in enemies)
-            {
-                if (enemy == null) continue;
-                freezeActions.Add(enemy.SetAnimationTimeScale);
-                freezeActions.Add(scale => enemy.SetActiveVfxPaused(scale <= 0f));
-            }
-
-            await HitStopUtility.PlayAsync(duration, ct, freezeActions.ToArray());
-        }
     }
 }
