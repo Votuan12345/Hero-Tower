@@ -95,7 +95,7 @@ public class TeleportTutorialManager : MonoBehaviour
         {
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
@@ -104,7 +104,7 @@ public class TeleportTutorialManager : MonoBehaviour
     private async UniTask<bool> PlayTapTeleportStepAsync(MapNode targetNode, Vector3 targetPosition, CancellationToken token)
     {
         GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-        GetPlayer()?.SetInputEnabled(false);
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
         GetCameraController()?.SetInputEnabled(false);
 
         return await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(

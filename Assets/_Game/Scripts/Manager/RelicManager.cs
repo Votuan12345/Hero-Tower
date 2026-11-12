@@ -118,6 +118,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _sequenceCts?.Dispose();
         _sequenceCts = null;
         _sequenceRunning = false;
+        GetPlayer()?.UnlockInput(PlayerInputLock.Relic);
         BoosterManager.Instance?.CancelRelicSword();
     }
 
@@ -333,7 +334,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             return true;
 
         var token = BeginSequence();
-        currentPlayer.SetInputEnabled(false);
+        currentPlayer.LockInput(PlayerInputLock.Relic);
 
         await UniTask.WaitUntil(() => !currentPlayer.IsPowerAnimating, cancellationToken: token)
             .SuppressCancellationThrow();
@@ -391,7 +392,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         else if (delta < 0)
         {
             var token = BeginSequence();
-            currentPlayer.SetInputEnabled(false);
+            currentPlayer.LockInput(PlayerInputLock.Relic);
 
             try
             {
@@ -434,11 +435,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         return true;
     }
 
-    private static void RestorePlayerInput(PlayerController currentPlayer)
-    {
-        if (currentPlayer != null && !currentPlayer.StateMachine.IsState<PlayerDeadState>())
-            currentPlayer.SetInputEnabled(true);
-    }
+    private static void RestorePlayerInput(PlayerController currentPlayer) =>
+        currentPlayer?.UnlockInput(PlayerInputLock.Relic);
 
     // Spec D26: player trừ Cost (≥ 1), enemy trên node có vòng sáng (gồm Boss) giảm theo effect.
     private async UniTaskVoid RunAcquireLossSequenceAsync(IRelicEnemyPowerEffect enemyEffect, int playerDelta)
@@ -447,7 +445,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         if (currentPlayer == null) return;
 
         var token = BeginSequence();
-        currentPlayer.SetInputEnabled(false);
+        currentPlayer.LockInput(PlayerInputLock.Relic);
 
         try
         {
@@ -585,7 +583,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _popupCts?.Dispose();
         _popupCts = new CancellationTokenSource();
 
-        GetPlayer()?.SetInputEnabled(false);
+        GetPlayer()?.LockInput(PlayerInputLock.Relic);
         GameManager.Instance?.LevelTimer.Pause();
         ui.ShowRelicChoosePopup(_cardData, CurrentRerollOption, Run.Reroll?.CoinCost ?? 0, HandleCardPicked, HandleRerollClicked);
     }
@@ -773,7 +771,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         var ui = UIManager.Instance;
         ui?.HideRelicChoosePopup();
         GameManager.Instance?.LevelTimer.Resume();
-        GetPlayer()?.SetInputEnabled(true);
+        GetPlayer()?.UnlockInput(PlayerInputLock.Relic);
     }
 
     private void RaiseEnergyChanged() =>

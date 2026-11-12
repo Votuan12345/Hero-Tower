@@ -101,6 +101,21 @@ namespace HeroTower.UI
             Refresh();
         }
 
+        public int SlotCount => keyItems.Count;
+
+        public RectTransform GetKeyIcon(int index) => keyItems[index].keyOn.transform as RectTransform;
+
+        public void PunchKey(int index)
+        {
+            if (index < 0 || index >= keyItems.Count) return;
+
+            var icon = keyItems[index].keyOn.transform;
+            icon.DOKill(true);
+            icon.DOPunchScale(Vector3.one * 0.45f, 0.35f, 6, 0.6f)
+                .SetUpdate(true)
+                .SetTarget(icon);
+        }
+
         public async UniTask ShowAsync(CancellationToken ct)
         {
             CancelAutoHide();

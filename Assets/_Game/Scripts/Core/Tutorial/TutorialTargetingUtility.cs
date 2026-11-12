@@ -97,7 +97,7 @@ public static class TutorialTargetingUtility
                 overlay.ShowForWorld(targetPosition, worldCamera, blocksRaycasts: true);
             }
 
-            player?.SetInputEnabled(true);
+            player?.UnlockInput(PlayerInputLock.Tutorial);
 
             await UniTask.WaitUntil(() => targetSelected, cancellationToken: token);
             overlay.Hide();

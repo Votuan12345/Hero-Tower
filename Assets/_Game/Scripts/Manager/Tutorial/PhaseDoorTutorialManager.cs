@@ -62,9 +62,8 @@ public class PhaseDoorTutorialManager : MonoBehaviour
 
         try
         {
-            // ResumeAfterPhaseGoal vừa bật input player → khoá lại tới khi overlay hiện.
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             GetCameraController()?.SetInputEnabled(false);
 
             var targetPosition = TutorialTargetingUtility.GetNodeFocusPosition(doorNode);
@@ -90,7 +89,7 @@ public class PhaseDoorTutorialManager : MonoBehaviour
         {
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }

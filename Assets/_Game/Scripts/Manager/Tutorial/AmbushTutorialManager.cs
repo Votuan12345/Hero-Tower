@@ -76,7 +76,7 @@ public class AmbushTutorialManager : MonoBehaviour
         try
         {
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             GetCameraController()?.SetInputEnabled(false);
 
             var succeeded = await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(
@@ -92,7 +92,7 @@ public class AmbushTutorialManager : MonoBehaviour
         {
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }

@@ -424,7 +424,7 @@ public sealed class GameManager : Singleton<GameManager>
             _hudGate.ResetAll();
             cameraController?.SetInputEnabled(true);
 
-            player?.SetInputEnabled(false);
+            player?.LockInput(PlayerInputLock.LevelFlow);
 
             if (_screenFader != null)
                 await _screenFader.FadeInAsync(FadeGoHomeDuration, 0f);
@@ -741,7 +741,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     private async UniTaskVoid EnterNextPhaseFlowAsync()
     {
-        player?.SetInputEnabled(false);
+        player?.LockInput(PlayerInputLock.LevelFlow);
         _hudGate.Lock(HudLockReason.LevelLoading);
 
         var flowCts = RestartFlowCts();

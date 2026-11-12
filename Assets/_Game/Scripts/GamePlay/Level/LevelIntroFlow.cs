@@ -68,7 +68,7 @@ namespace HeroTower.Level
             _battleStartPending = true;
             _activeIntroBossEntities = null;
             _activeIntroEndRoomEntities = null;
-            _player.SetInputEnabled(false);
+            _player.LockInput(PlayerInputLock.LevelFlow);
             _cameraController.SetInputEnabled(false);
 
             try
@@ -178,7 +178,7 @@ namespace HeroTower.Level
             var token = GameManager.Instance.CurrentFlowToken;
             var levelId = GameManager.Instance.CurrentProgressLevelId;
 
-            _player.SetInputEnabled(false);
+            _player.LockInput(PlayerInputLock.LevelFlow);
             _cameraController.SetInputEnabled(false);
 
             try
@@ -192,6 +192,9 @@ namespace HeroTower.Level
                     await PlayPhaseStartAsync(token);
                 else if (ShouldPlayBattleStart())
                     await PlayBattleStartAsync(token);
+
+                // Tutorial tự khoá Tutorial và chỉ mở khi chờ "tap đúng node" → phải nhả LevelFlow trước.
+                _player.UnlockInput(PlayerInputLock.LevelFlow);
 
                 if (gameplayTutorialManager != null
                     && gameplayTutorialManager.HasPendingTutorial(levelId))
@@ -235,15 +238,9 @@ namespace HeroTower.Level
             var enterTask = _hud.ShowGameplayLayoutAsync(playEnterTween, token);
 
             if (!holdInput)
-            {
                 EnableGameplayInput();
-            }
             else
-            {
-                // Restart / không camera intro: load map đã bật lại input player (ResetForNode) → khoá lại tới khi banner xong.
-                _player.SetInputEnabled(false);
                 _cameraController.SetInputEnabled(false);
-            }
 
             try
             {
@@ -286,6 +283,7 @@ namespace HeroTower.Level
         {
             GameManager.Instance.CheckInteractableSwordBooster();
             _cameraController.SetInputEnabled(true);
+            _player.UnlockInput(PlayerInputLock.LevelFlow);
             _player.SetInputEnabled(true);
             _hud.Unlock(HudLockReason.GameplayNotReady);
         }
