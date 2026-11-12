@@ -192,14 +192,15 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
         winPopup.Show(onShown);
     }
 
-    public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true)
+    public void ShowLosePopup(Action onRestart = null, Action onRevive = null, bool canRevive = true,
+        bool showPrincess = false)
     {
         int index = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxDefeat);
         losePopup.Setup(onRestart, onRevive, canRevive, () =>
         {
             AudioManager.Instance.StopSfx(index);
             SetDisplayInGame();
-        });
+        }, showPrincess);
 
         ResetDisplay();
         losePopup.Show();

@@ -39,11 +39,9 @@ namespace HeroTower.Player
                     PlayGoalCameraZoom(princess.transform.position, ct);
                     await player.MoveToPrincessInteractionPointAsync(princess, ct);
 
-                    player.PlayIdleVisualOnly();
-
                     player.FaceTarget(princess.transform.position);
 
-                    await princess.PlayRopeUntieAsync(ct);
+                    await PlayUnshackleAsync(princess, ct);
 
                     princess.SetFacing(player.transform.position.x >= princess.transform.position.x);
                     princess.PlayDanceLoop();
@@ -55,6 +53,20 @@ namespace HeroTower.Player
                 });
             }
             catch (OperationCanceledException) { }
+        }
+
+        private async UniTask PlayUnshackleAsync(PrincessEntity princess, CancellationToken ct)
+        {
+            var animator = player.SpineAnimator;
+            if (animator == null)
+            {
+                await princess.PlayRopeUntieAsync(ct);
+                return;
+            }
+
+            var unshackle = animator.PlayUnshackleAsync(ct);
+            await UniTask.Delay(TimeSpan.FromSeconds(animator.UnshackleRopeReleaseTime), cancellationToken: ct);
+            await UniTask.WhenAll(unshackle, princess.PlayRopeUntieAsync(ct));
         }
     }
 }

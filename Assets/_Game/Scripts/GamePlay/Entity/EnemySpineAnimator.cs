@@ -92,6 +92,9 @@ namespace HeroTower.Entities
 
             if (dieSkeleton != null)
             {
+                if (SpineAnimationUtility.HasAnimation(mainSkeleton, AnimDie))
+                    await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimDie, ct);
+
                 mainSkeleton.gameObject.SetActive(false);
 
                 SpineAnimationUtility.ResetForReuse(dieSkeleton);

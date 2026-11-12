@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HeroTower.Shared;
 
 namespace HeroTower.Level
 {
@@ -31,6 +32,7 @@ namespace HeroTower.Level
         public LevelConfigSO NextConfig => IsLastPhase ? null : _phases[CurrentPhaseIndex + 1];
         public bool IsMultiPhase => PhaseCount > 1;
         public bool IsLastPhase => CurrentPhaseIndex >= PhaseCount - 1;
+        public bool IsRescueLevel => _phases.Exists(p => p != null && p.levelType == LevelType.SaveTheGirl);
         public bool IsPhaseCompleted { get; private set; }
         public bool IsTransitioning { get; private set; }
 

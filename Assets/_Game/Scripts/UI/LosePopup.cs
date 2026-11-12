@@ -25,6 +25,11 @@ namespace HeroTower.UI
         [SerializeField] private RectTransform characterRoot;
         [SerializeField] private CanvasGroup characterGroup;
         [SerializeField] private List<SkeletonGraphic> characterSpines;
+        [Tooltip("Object bọc Spine hero + shadow của hero.")]
+        [SerializeField] private RectTransform heroRoot;
+        [SerializeField] private RectTransform heroSoloAnchor;
+        [SerializeField] private RectTransform heroWithPrincessAnchor;
+        [SerializeField] private GameObject princessRoot;
         [SerializeField, Range(0.5f, 1f)] private float characterIntroScale = 0.9f;
         [SerializeField] private float characterIntroDuration = 0.4f;
         [SerializeField] private float buttonPulseScale = 1.08f;
@@ -35,6 +40,7 @@ namespace HeroTower.UI
         private Action _onRevive;
         private Action _onClosed;
         private bool _canRevive;
+        private bool _showPrincess;
 
         private CancellationTokenSource _cts;
         private Tween _pulseTween;
@@ -54,12 +60,13 @@ namespace HeroTower.UI
         }
 
         public void Setup(Action onRestart = null, Action onRevive = null, bool canRevive = true,
-            Action onClosed = null)
+            Action onClosed = null, bool showPrincess = false)
         {
             _onRestart = onRestart;
             _onRevive = onRevive;
             _onClosed = onClosed;
             _canRevive = canRevive;
+            _showPrincess = showPrincess;
 
             reviveButton.gameObject.SetActive(canRevive);
             restartButton.gameObject.SetActive(canRevive);
@@ -127,6 +134,7 @@ namespace HeroTower.UI
             _cts = new CancellationTokenSource();
             _canClick = false;
 
+            ApplyCharacterLayout();
             SetBackgroundAlpha(0f);
             if (bannerRoot != null) bannerRoot.localScale = Vector3.zero;
             if (characterGroup != null) characterGroup.alpha = 0f;
@@ -138,6 +146,14 @@ namespace HeroTower.UI
             }
 
             base.Show(callback);
+        }
+
+        private void ApplyCharacterLayout()
+        {
+            if (princessRoot != null) princessRoot.SetActive(_showPrincess);
+
+            var anchor = _showPrincess ? heroWithPrincessAnchor : heroSoloAnchor;
+            if (heroRoot != null && anchor != null) heroRoot.position = anchor.position;
         }
 
         public override void Hide(Action callback = null)
@@ -253,7 +269,8 @@ namespace HeroTower.UI
 
             foreach (var spine in spines)
             {
-                if (spine == null || string.IsNullOrEmpty(spine.startingAnimation)) continue;
+                if (spine == null || !spine.gameObject.activeInHierarchy ||
+                    string.IsNullOrEmpty(spine.startingAnimation)) continue;
 
                 spine.Initialize(false);
                 spine.AnimationState?.SetAnimation(0, spine.startingAnimation, spine.startingLoop);

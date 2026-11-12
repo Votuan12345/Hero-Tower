@@ -7,5 +7,6 @@ namespace HeroTower.UI
     {
         public int LevelId;
         public int CoinEarned;
+        public bool ShowPrincess;
     }
 }

@@ -17,6 +17,14 @@ namespace HeroTower.Player
         [Header("Movement")]
         [SerializeField] private float moveDuration = 1f;
         [SerializeField] private float moveSpeed = 7.75f;
+        [SerializeField] private float backtrackTrimTolerance = 0.15f;
+        [SerializeField] private float minTrimmedMoveDuration = 0.2f;
+        [Tooltip("Tốc độ đi từ điểm đứng bắn cung về node (bấm lại node hiện tại, cứu công chúa…), đơn vị/giây.")]
+        [SerializeField] private float standPointReturnSpeed = 6f;
+        [Tooltip("Trừ vào giới hạn góc ngắm của SpineAimController khi chọn chỗ đứng bắn (góc đo từ chân, tay cầm cung cao hơn).")]
+        [SerializeField, Range(0f, 30f)] private float bowAimAngleMargin = 5f;
+        [Tooltip("Quãng đường tối thiểu tới quái khi đứng bắn cung (nếu đường cho phép) để không đứng dính vào quái.")]
+        [SerializeField, Min(0f)] private float bowMinShootDistance = 1.5f;
         [SerializeField, Min(1)] private int longPathBoostStartStepCount = 2;
         [SerializeField, Min(1)] private int longPathBoostMaxStepCount = 6;
         [SerializeField, Min(1f)] private float longPathMaxSpeedMultiplier = 2f;
@@ -44,6 +52,7 @@ namespace HeroTower.Player
         [SerializeField] private float knockbackDuration = 0.15f;
 
         private const float PathPointEpsilon = 0.001f;
+        private const float StandPointTolerance = 0.05f;
         private const float FaceTargetDeadZone = 0.05f;
         private const float SortingMarkerSearchDistance = 0.15f;
 
@@ -53,6 +62,28 @@ namespace HeroTower.Player
         private Vector3[] _currentWorldPath;
         private Vector3 _lastPosition;
         private Vector3 _currentMoveAnchorWorld;
+
+        // Player đứng bắn cung giữa đường: node logic là Ahead, còn người đứng lệch → lượt đi sau
+        // chọn đi tiếp qua Ahead hoặc quay về Behind (node vừa đi qua), lấy đường ngắn hơn.
+        private sealed class BowStandContext
+        {
+            public Vector3 Position;
+            public MapNode Ahead;
+            public MapNode Behind;
+            public Vector3[] ToAhead;
+            public Vector3[] ToBehind;
+        }
+
+        private struct PreparedMove
+        {
+            public List<MapNode> NodePath;
+            public Vector3[] WorldPath;
+            public float DurationScale;
+            public BowStandContext StandContext;
+        }
+
+        private BowStandContext _standContext;
+        private BowStandContext _movingStandContext;
         private CancellationTokenSource _movementPreviewCts;
         private bool _hasInitialRotation;
         private Tween _squashTween;
@@ -141,6 +172,8 @@ namespace HeroTower.Player
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
+            _standContext = null;
+            _movingStandContext = null;
             PendingDestination = null;
 
             SetFacing(isPlayerFaceRight);
@@ -163,6 +196,15 @@ namespace HeroTower.Player
                 return;
 
             var targetPosition = GetPrincessInteractionPosition(princess);
+            var stand = GetValidStandContext();
+            if (stand != null)
+            {
+                var path = (Vector3[])stand.ToAhead.Clone();
+                path[^1] = targetPosition;
+                await MoveAlongWorldPathAsync(path, ct);
+                return;
+            }
+
             await MoveToWorldPositionAsync(targetPosition, ct);
         }
 
@@ -182,6 +224,22 @@ namespace HeroTower.Player
             bool updateProjectedPower = true,
             bool pathAlreadyVisible = false,
             Vector3[] preparedWorldPath = null)
+        {
+            PreparedMove? prepared = preparedWorldPath == null
+                ? null
+                : new PreparedMove { NodePath = nodePath, WorldPath = preparedWorldPath, DurationScale = 1f };
+            StartMovement(nodePath, resolveOnComplete, onComplete, showPath, updateProjectedPower,
+                pathAlreadyVisible, prepared);
+        }
+
+        private void StartMovement(
+            List<MapNode> nodePath,
+            bool resolveOnComplete,
+            Action onComplete,
+            bool showPath,
+            bool updateProjectedPower,
+            bool pathAlreadyVisible,
+            PreparedMove? prepared)
         {
             if (!ResolvePlayer() || nodePath == null || nodePath.Count == 0)
                 return;
@@ -203,7 +261,12 @@ namespace HeroTower.Player
                 player.ClearProjectedPower();
 
             _currentMoveAnchorWorld = transform.position;
-            var worldPath = preparedWorldPath ?? BuildMovementWorldPath(nodePath, destination);
+            var move = prepared ?? BuildMove(nodePath, destination);
+            nodePath = move.NodePath;
+            var worldPath = move.WorldPath;
+            float durationScale = move.DurationScale;
+            _movingStandContext = move.StandContext;
+            _standContext = null;
 
             _currentWorldPath = worldPath;
             var sortingMarkers = BuildPathSortingMarkers(nodePath, worldPath, SortingMarkerMaxDistance);
@@ -233,10 +296,12 @@ namespace HeroTower.Player
 
             if (worldPath.Length <= 1)
             {
+                FaceTarget(destination.transform.position);
                 OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
-            float effectiveMovementDuration = GetMoveDurationForPath(nodePath);
+            float effectiveMovementDuration = Mathf.Max(minTrimmedMoveDuration,
+                GetMoveDurationForPath(nodePath) * durationScale);
             GameLogger.Log("Current Move Duration: " + effectiveMovementDuration);
 
             StartRunningSfx();
@@ -333,6 +398,8 @@ namespace HeroTower.Player
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
+            _standContext = null;
+            _movingStandContext = null;
             RefreshSortingForNode(player.CurrentNode);
             player?.CameraController?.InvalidateVirtualCamera();
 
@@ -370,6 +437,8 @@ namespace HeroTower.Player
             _lastPosition = transform.position;
             _currentMoveAnchorWorld = transform.position;
             _currentWorldPath = Array.Empty<Vector3>();
+            _standContext = null;
+            _movingStandContext = null;
             RefreshSortingForNode(player.CurrentNode);
 
             if (cameraController != null && cameraWorldPositionBeforeTeleport.HasValue)
@@ -471,7 +540,11 @@ namespace HeroTower.Player
             if (!ResolvePlayer() || node == null)
                 return;
 
-            await MoveToWorldPositionAsync(node.transform.position, ct);
+            var stand = GetValidStandContext();
+            if (stand != null && stand.Ahead == node)
+                await MoveAlongWorldPathAsync(stand.ToAhead, ct);
+            else
+                await MoveToWorldPositionAsync(node.transform.position, ct);
             player.SetCurrentNodeFromMovement(node);
             RefreshSortingForNode(node);
         }
@@ -535,8 +608,61 @@ namespace HeroTower.Player
             return targetPosition;
         }
 
+        private async UniTask MoveAlongWorldPathAsync(Vector3[] path, CancellationToken ct)
+        {
+            CancelMovementPreview();
+            _moveTween?.Kill();
+            pathVisualizer?.HidePath();
+            player.ClearHoverFromMovement();
+            player.StateMachine.ChangeState(player.StateMachine.MovingState);
+            _standContext = null;
+
+            var worldPath = (Vector3[])path.Clone();
+            worldPath[0] = transform.position;
+            CompactConsecutivePathPoints(ref worldPath);
+            if (worldPath.Length <= 1)
+                return;
+
+            player.SpineAnimator?.PlayMove();
+            _lastPosition = transform.position;
+            StartRunningSfx();
+
+            float duration = WorldPathUtility.Length(worldPath) / Mathf.Max(0.01f, standPointReturnSpeed);
+            var tween = transform
+                .DOPath(worldPath, duration, pathType)
+                .SetEase(Ease.Linear)
+                .OnUpdate(() =>
+                {
+                    var delta = transform.position - _lastPosition;
+                    if (Mathf.Abs(delta.x) > 0.001f)
+                        SetFacing(delta.x > 0);
+
+                    _lastPosition = transform.position;
+                });
+
+            _moveTween = tween;
+
+            try
+            {
+                await tween.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                tween.Kill();
+                throw;
+            }
+            finally
+            {
+                StopRunningSfx();
+            }
+
+            transform.rotation = _initialRotation;
+            _currentMoveAnchorWorld = transform.position;
+        }
+
         private async UniTask MoveToWorldPositionAsync(Vector3 targetPosition, CancellationToken ct)
         {
+            _standContext = null;
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
@@ -604,6 +730,8 @@ namespace HeroTower.Player
             transform.rotation = _initialRotation;
             player.SetCurrentNodeFromMovement(destination);
             _currentMoveAnchorWorld = transform.position;
+            _standContext = _movingStandContext;
+            _movingStandContext = null;
             PendingDestination = null;
             player.NotifyMovementCompletedFromMovement();
             RefreshSortingForNode(player.CurrentNode);
@@ -634,8 +762,8 @@ namespace HeroTower.Player
             player.SetInputEnabled(false);
             _currentMoveAnchorWorld = transform.position;
 
-            var worldPath = BuildMovementWorldPath(nodePath, destination);
-            pathVisualizer?.ShowPath(BuildVisualPath(transform.position, worldPath));
+            var move = BuildMove(nodePath, destination);
+            pathVisualizer?.ShowPath(BuildVisualPath(transform.position, move.WorldPath));
 
             try
             {
@@ -648,25 +776,134 @@ namespace HeroTower.Player
 
                 token.ThrowIfCancellationRequested();
                 CompleteMovementPreview(previewCts);
-                StartMovement(
-                    nodePath,
-                    resolveOnComplete: resolveOnComplete,
-                    onComplete: onArrived,
-                    pathAlreadyVisible: true,
-                    preparedWorldPath: worldPath,
-                    updateProjectedPower: resolveOnComplete);
+                StartMovement(nodePath, resolveOnComplete, onArrived, showPath: true,
+                    updateProjectedPower: resolveOnComplete, pathAlreadyVisible: true, prepared: move);
             }
             catch (OperationCanceledException) { }
         }
 
-        private Vector3[] BuildMovementWorldPath(List<MapNode> nodePath, MapNode destination)
+        private Vector3[] GetNodeWorldPath(List<MapNode> nodePath) =>
+            MapController.Current.GetFullMovePath(nodePath, passThroughSmoothThreshold, samePortMergeDistance);
+
+        private BowStandContext GetValidStandContext()
         {
-            var worldPath = MapController.Current.GetFullMovePath(nodePath, passThroughSmoothThreshold, samePortMergeDistance);
-            AlignPathStartToCurrentAnchor(ref worldPath);
-            ApplyDestinationStopOffset(destination, ref worldPath);
-            AlignFinalPointYToDestination(destination, ref worldPath);
-            PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
-            return worldPath;
+            var stand = _standContext;
+            if (stand == null || player == null || player.CurrentNode != stand.Ahead)
+                return null;
+
+            return ((Vector2)(transform.position - stand.Position)).sqrMagnitude <= StandPointTolerance * StandPointTolerance
+                ? stand
+                : null;
+        }
+
+        // head kết thúc tại tâm node mà tail bắt đầu → node đó là node đi ngang, làm mượt như GetFullMovePath.
+        private Vector3[] ConcatThroughNode(Vector3[] head, Vector3[] tail)
+        {
+            var result = new Vector3[head.Length + tail.Length];
+            head.CopyTo(result, 0);
+            tail.CopyTo(result, head.Length);
+
+            int junction = head.Length - 1;
+            int next = head.Length;
+            if (tail.Length > 0 && Vector3.Distance(tail[0], head[^1]) <= PathPointEpsilon)
+                next++;
+
+            if (junction > 0 && next < result.Length)
+                result[junction] = MapController.SmoothPassThroughPoint(result[junction - 1], result[junction],
+                    result[next], passThroughSmoothThreshold, samePortMergeDistance);
+
+            CompactConsecutivePathPoints(ref result);
+            return result;
+        }
+
+        private PreparedMove BuildMove(List<MapNode> nodePath, MapNode destination)
+        {
+            var effectiveNodePath = nodePath;
+            var stand = GetValidStandContext();
+            bool fromStandPoint = stand != null && nodePath[0] == stand.Ahead;
+            Vector3[] worldPath;
+
+            if (fromStandPoint)
+            {
+                worldPath = ConcatThroughNode(stand.ToAhead, GetNodeWorldPath(nodePath));
+
+                var behindPath = stand.Behind != null && stand.Behind != stand.Ahead
+                    ? MapController.Current.FindPath(stand.Behind, destination)
+                    : null;
+                if (behindPath != null && behindPath.Count > 0)
+                {
+                    var viaBehind = ConcatThroughNode(stand.ToBehind, GetNodeWorldPath(behindPath));
+                    if (WorldPathUtility.Length(viaBehind) < WorldPathUtility.Length(worldPath))
+                    {
+                        worldPath = viaBehind;
+                        effectiveNodePath = behindPath;
+                    }
+                }
+            }
+            else
+            {
+                worldPath = GetNodeWorldPath(nodePath);
+                AlignPathStartToCurrentAnchor(ref worldPath);
+            }
+
+            float referenceLength = WorldPathUtility.Length(GetNodeWorldPath(effectiveNodePath));
+            var trimmed = WorldPathUtility.TrimBacktrack(worldPath, backtrackTrimTolerance);
+            bool rescale = fromStandPoint || trimmed != worldPath;
+            worldPath = trimmed;
+
+            BowStandContext newStand = null;
+            if (worldPath.Length >= 2 && player.TryGetBowShootDistance(destination, out var bowDistance))
+            {
+                var beforePlan = worldPath;
+                float maxUp = 89f, maxDown = 89f;
+                if (player.SpineAnimator != null && player.SpineAnimator.TryGetAimAngleLimits(out maxUp, out maxDown))
+                {
+                    maxUp -= bowAimAngleMargin;
+                    maxDown -= bowAimAngleMargin;
+                }
+
+                worldPath = BowStandPointPlanner.Plan(beforePlan, bowDistance, GetDestinationStopOffset(destination),
+                    maxUp, maxDown, bowMinShootDistance, bowAimAngleMargin);
+                newStand = BuildStandContext(beforePlan, worldPath, effectiveNodePath, destination,
+                    fromStandPoint && effectiveNodePath == nodePath ? stand : null);
+                rescale = true;
+            }
+            else
+            {
+                ApplyDestinationStopOffset(destination, ref worldPath);
+                AlignFinalPointYToDestination(destination, ref worldPath);
+                PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
+            }
+
+            // Thời gian chạy tính theo số node → đường dài/ngắn hơn đường node chuẩn thì đổi theo tỉ lệ để giữ tốc độ.
+            float durationScale = rescale && referenceLength > PathPointEpsilon
+                ? Mathf.Clamp(WorldPathUtility.Length(worldPath) / referenceLength, 0f, 2f)
+                : 1f;
+
+            return new PreparedMove
+            {
+                NodePath = effectiveNodePath,
+                WorldPath = worldPath,
+                DurationScale = durationScale,
+                StandContext = newStand
+            };
+        }
+
+        private static BowStandContext BuildStandContext(Vector3[] beforePlan, Vector3[] planned,
+            List<MapNode> nodePath, MapNode destination, BowStandContext previous)
+        {
+            var nodePositions = nodePath.Select(n => n.transform.position).ToList();
+            var indices = BowStandPointPlanner.MapNodePointIndices(beforePlan, nodePositions);
+            var split = BowStandPointPlanner.Split(beforePlan, planned, indices, previous?.ToBehind);
+
+            return new BowStandContext
+            {
+                Position = planned[^1],
+                Ahead = destination,
+                Behind = split.BehindNodeIndex >= 0 ? nodePath[split.BehindNodeIndex] : previous?.Behind,
+                ToAhead = split.ToAhead,
+                ToBehind = split.ToBehind
+            };
         }
 
         private CancellationTokenSource RestartMovementPreviewCts()
@@ -802,12 +1039,7 @@ namespace HeroTower.Player
             worldPath[lastIndex] = Vector3.Lerp(worldPath[lastIndex - 1], worldPath[lastIndex], t);
         }
 
-        private float GetDestinationStopOffset(MapNode destination)
-        {
-            float entityOffset = destination.GetStopOffset();
-            float bowBonus = destination.HasCombatEntity() ? player.GetBowStopOffsetBonus() : 0f;
-            return entityOffset + bowBonus;
-        }
+        private static float GetDestinationStopOffset(MapNode destination) => destination.GetStopOffset();
 
         private static void AlignFinalPointYToDestination(MapNode destination, ref Vector3[] worldPath)
         {

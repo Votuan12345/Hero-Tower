@@ -193,21 +193,24 @@ namespace HeroTower.Map
                 foreach (var index in passThroughIndices)
                 {
                     var prev = index > 0 ? points[index - 1] : nodePath[0].transform.position;
-                    var next = points[index + 1];
-
-                    if (samePortMergeDistance > 0f && (next - prev).sqrMagnitude <= samePortMergeDistance * samePortMergeDistance)
-                    {
-                        points[index] = (prev + next) * 0.5f;
-                        continue;
-                    }
-
-                    var projected = ProjectOnSegment(points[index], prev, next);
-                    if ((projected - points[index]).sqrMagnitude <= passThroughSmoothThreshold * passThroughSmoothThreshold)
-                        points[index] = projected;
+                    points[index] = SmoothPassThroughPoint(prev, points[index], points[index + 1],
+                        passThroughSmoothThreshold, samePortMergeDistance);
                 }
             }
 
             return points.ToArray();
+        }
+
+        public static Vector3 SmoothPassThroughPoint(Vector3 prev, Vector3 point, Vector3 next,
+            float passThroughSmoothThreshold, float samePortMergeDistance)
+        {
+            if (samePortMergeDistance > 0f && (next - prev).sqrMagnitude <= samePortMergeDistance * samePortMergeDistance)
+                return (prev + next) * 0.5f;
+
+            var projected = ProjectOnSegment(point, prev, next);
+            return (projected - point).sqrMagnitude <= passThroughSmoothThreshold * passThroughSmoothThreshold
+                ? projected
+                : point;
         }
 
         private static Vector3 ProjectOnSegment(Vector3 point, Vector3 a, Vector3 b)

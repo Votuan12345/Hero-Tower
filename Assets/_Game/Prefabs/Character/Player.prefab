@@ -55,6 +55,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b72f3909ef72f74294be3f6414a8466, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  playerAttackFeelDatabase: {fileID: 11400000, guid: 77330101dc763db4fae4ea5bd8dd8c29,
+    type: 2}
+  enemyAttackFeelDatabase: {fileID: 11400000, guid: 6b2c0656b8be002418b7a5c9e5e127d1,
+    type: 2}
+  nodeEffectController: {fileID: 0}
+  cameraController: {fileID: 0}
   powerDuration: 0.35
   movement: {fileID: 1772935863072484216}
   powerOrbVFXController: {fileID: 1209804356594996205}
@@ -70,7 +76,7 @@ MonoBehaviour:
   hitFlashDuration: 0.12
   spineAnimator: {fileID: 1793271245705262673}
   appearanceController: {fileID: 9106792539557344669}
-  bowStopOffsetBonus: 5
+  bowShootDistance: 9
   unarmedWeaponData: {fileID: 11400000, guid: 905a2bf4c78d286489ab0cd4e553e914, type: 2}
   defaultSkinData: {fileID: 11400000, guid: d1d1dfbdb683b234d98f0044a70bdc81, type: 2}
   godBlessingVFX: {fileID: 6692998945514461954}
@@ -101,6 +107,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveDuration: 1
   moveSpeed: 7.75
+  backtrackTrimTolerance: 0.15
+  minTrimmedMoveDuration: 0.2
+  standPointReturnSpeed: 6
+  bowAimAngleMargin: 5
+  bowMinShootDistance: 1.5
   longPathBoostStartStepCount: 2
   longPathBoostMaxStepCount: 6
   longPathMaxSpeedMultiplier: 2
@@ -108,6 +119,8 @@ MonoBehaviour:
   nearNodeCenterThreshold: 1.5
   normalMovePreviewDelay: 0.25
   minMovePathLength: 0.2
+  passThroughSmoothThreshold: 0.3
+  samePortMergeDistance: 1
   player: {fileID: 6798414613224922482}
   pathVisualizer: {fileID: 0}
   visualRoot: {fileID: 1584212253687716699}
@@ -450,7 +463,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5061556105794009387
 Transform:
   m_ObjectHideFlags: 0
@@ -860,8 +873,12 @@ MonoBehaviour:
   - {fileID: 8159457270912471063}
   idleArrow: {fileID: 1344741067288676167}
   moveArrow: {fileID: 155859013366813269}
+  arrowLaunchPoint: {fileID: 4689810269386125849}
   arrowReleaseFraction: 0.75
   aimController: {fileID: 5416386519978065835}
+  arrowBoneName: arrow
+  arrowBoneFlyingSpeed: 10000
+  arrowBoneNockedRadius: 300
   teleportOutDuration: 0.25
   teleportInDuration: 0.28
 --- !u!114 &5416386519978065835

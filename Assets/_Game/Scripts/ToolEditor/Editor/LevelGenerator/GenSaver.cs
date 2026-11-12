@@ -9,6 +9,12 @@ using UnityEngine;
 
 namespace HeroTower.Editor.LevelGenerator
 {
+    public sealed class GenPrefabExtras
+    {
+        public bool DrawStraightPaths = true;
+        public System.Action<GameObject, MapGraphSO> Build;
+    }
+
     // Lưu biến thể ra LevelConfig / MapGraph / prefab demo (spec §9). Trùng file thì chặn cả 3, không ghi gì.
     public static class GenSaver
     {
@@ -26,7 +32,7 @@ namespace HeroTower.Editor.LevelGenerator
             return new[] { level, graph, prefab }.Where(File.Exists).ToList();
         }
 
-        public static bool Save(GenVariant v, GenRequest r, LevelGeneratorConfigSO cfg, out string error, string root = "Assets/_Game", bool addressable = true)
+        public static bool Save(GenVariant v, GenRequest r, LevelGeneratorConfigSO cfg, out string error, string root = "Assets/_Game", bool addressable = true, GenPrefabExtras extras = null)
         {
             error = null;
             if (v == null || !v.Passed || v.Assets == null)
@@ -47,7 +53,7 @@ namespace HeroTower.Editor.LevelGenerator
                 EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
 
             AssetDatabase.CreateAsset(v.Assets.Graph, paths.graph);
-            var prefab = BuildPrefab(v, r, cfg, paths.prefab);
+            var prefab = BuildPrefab(v, r, cfg, paths.prefab, extras);
 
             var graph = new SerializedObject(v.Assets.Graph);
             graph.FindProperty("mapPrefabEditor").objectReferenceValue = prefab;
@@ -66,7 +72,7 @@ namespace HeroTower.Editor.LevelGenerator
             return true;
         }
 
-        private static MapController BuildPrefab(GenVariant v, GenRequest r, LevelGeneratorConfigSO cfg, string path)
+        private static MapController BuildPrefab(GenVariant v, GenRequest r, LevelGeneratorConfigSO cfg, string path, GenPrefabExtras extras)
         {
             var reference = cfg.referenceMap;
             // Lấy bán kính collider của node mẫu đầu tiên có CircleCollider2D (so null kiểu Unity, không dùng "is {}").
@@ -109,7 +115,7 @@ namespace HeroTower.Editor.LevelGenerator
                 // Đường nối: sprite trắng kéo dài giữa hai node, hiện cả lúc chơi.
                 var pathsRoot = new GameObject("Paths").transform;
                 pathsRoot.SetParent(root.transform, false);
-                foreach (var conn in v.Assets.Graph.Connections)
+                foreach (var conn in extras == null || extras.DrawStraightPaths ? v.Assets.Graph.Connections : Enumerable.Empty<MapConnectionData>())
                 {
                     Vector3 a = v.Assets.Graph.GetNodeData(conn.fromId).localPosition, b = v.Assets.Graph.GetNodeData(conn.toId).localPosition;
                     var line = Tile($"{conn.fromId}-{conn.toId}", pathsRoot, (a + b) / 2, sprite, PathColor, -100);
@@ -145,6 +151,8 @@ namespace HeroTower.Editor.LevelGenerator
                 map.FindProperty("powerDisplayPrefab").objectReferenceValue = powerDisplay;
                 map.ApplyModifiedPropertiesWithoutUndo();
 
+                if (extras != null && !extras.DrawStraightPaths) Object.DestroyImmediate(pathsRoot.gameObject);
+                extras?.Build?.Invoke(root, v.Assets.Graph);
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
                 return saved.GetComponent<MapController>();
             }
