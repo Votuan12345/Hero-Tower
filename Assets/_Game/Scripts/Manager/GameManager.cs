@@ -175,6 +175,12 @@ public sealed class GameManager : Singleton<GameManager>
         {
             ManagerAds.ins.ShowBanner();
         }
+
+#if UNITY_EDITOR
+        // Test nhanh từ Level Authoring (chỉ Editor)
+        if (EditorLevelTestSession.IsActive)
+            LoadLevel(EditorLevelTestSession.Config.levelId, EditorLevelTestSession.PlayIntro);
+#endif
     }
 
     public void LoadLevel(int levelId, bool playIntro = true)
@@ -246,6 +252,14 @@ public sealed class GameManager : Singleton<GameManager>
         bool reuseMapInstance,
         CancellationToken flowToken)
     {
+#if UNITY_EDITOR
+        // Test nhanh từ Level Authoring (chỉ Editor): mọi lần load trong phiên test đều ra level test, bỏ LevelDatabase.
+        if (EditorLevelTestSession.IsActive)
+        {
+            await LoadEditorTestLevelAsync(reuseMapInstance, flowToken);
+            return;
+        }
+#endif
         int progressLevelId = Mathf.Max(0, levelId);
 
         // Level checkpoint: a level set locked meanwhile becomes active here (not on restart / revive).
@@ -265,6 +279,29 @@ public sealed class GameManager : Singleton<GameManager>
         _currentConfig = null;
 
         var config = await _levelLoader.LoadLevelAsync(configLevelId, reuseMapInstance, flowToken);
+        await FinishLoadAsync(config, progressLevelId, flowToken);
+    }
+
+#if UNITY_EDITOR
+    // Test nhanh từ Level Authoring (chỉ Editor)
+    private async UniTask LoadEditorTestLevelAsync(bool reuseMapInstance, CancellationToken flowToken)
+    {
+        var testConfig = EditorLevelTestSession.Config;
+        if (_levelLoader == null)
+            _levelLoader = new LevelLoader(LevelDatabase, player, mapParent, entityRoot);
+
+        _rewardRoomKeyTracker.PrepareForLevel(testConfig.levelId);
+        _currentLevelId = testConfig.levelId;
+        _currentConfigLevelId = testConfig.levelId;
+        _currentConfig = null;
+
+        var config = await _levelLoader.LoadConfigAsync(testConfig, reuseMapInstance, PlayerSpawnMode.FreshRun, flowToken);
+        await FinishLoadAsync(config, testConfig.levelId, flowToken);
+    }
+#endif
+
+    private async UniTask FinishLoadAsync(LevelConfigSO config, int progressLevelId, CancellationToken flowToken)
+    {
         if (config == null) return;
 
         BoosterManager.Instance?.SetLevelContext(config, progressLevelId);

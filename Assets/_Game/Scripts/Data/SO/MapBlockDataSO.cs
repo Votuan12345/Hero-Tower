@@ -35,6 +35,9 @@ public class MapBlockDataSO : ScriptableObject
     [MinValue(0.1f)]
     public float blockHeight = 1f;
 
+    [Tooltip("Số ô mỗi bước khi Kéo dòng trong Level Authoring (trục X, Y iso). Cho phép lẻ, tối thiểu 1.")]
+    public Vector2 dragStepCells = Vector2.one;
+
     public Vector2 anchorOffset = new Vector2(0.5f, 0f);
     public Vector2 visualOffset;
 

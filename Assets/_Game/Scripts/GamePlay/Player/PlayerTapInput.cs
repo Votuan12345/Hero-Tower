@@ -27,7 +27,7 @@ namespace HeroTower.Player
         private static bool IsDivineSwordMode =>
             BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
 
-        private bool IsBlocked => !_player.IsInputEnabled || _player.IsTimeUpLocked;
+        private bool IsBlocked => !_player.IsInputOpen;
 
         public void Enable()
         {

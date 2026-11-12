@@ -49,9 +49,23 @@ public class DataManager : Singleton<DataManager>
     }
 
     // ─── Save ────────────────────────────────────────────────────────────────
-    public void SavePlayerData() => JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
+    public void SavePlayerData()
+    {
+#if UNITY_EDITOR
+        // Test nhanh từ Level Authoring (chỉ Editor)
+        if (EditorLevelTestSession.IsActive) return;
+#endif
+        JsonDataHandler.SaveBase64(PlayerData, _playerFilePath);
+    }
 
-    public void SaveRelicData() => JsonDataHandler.SaveBase64(RelicData, _relicFilePath);
+    public void SaveRelicData()
+    {
+#if UNITY_EDITOR
+        // Test nhanh từ Level Authoring (chỉ Editor)
+        if (EditorLevelTestSession.IsActive) return;
+#endif
+        JsonDataHandler.SaveBase64(RelicData, _relicFilePath);
+    }
 
     private void SaveAll()
     {

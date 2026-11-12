@@ -145,15 +145,14 @@ namespace HeroTower.Player
         public event Action IdleStateEntered;
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
-        public bool IsInputEnabled => _inputEnabled;
+        public bool IsInputOpen => _inputGate.IsOpen;
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _powerTween;
         private int _shownPower;
-        private bool _inputEnabled = true;
+        private readonly PlayerInputGate _inputGate = new PlayerInputGate();
         private int _projectedPower;
         private bool _hasProjectedPower;
-        private bool _lockedForTimeUp;
         private List<RangeEnemyEntity> _pendingRangeAttackers;
         private bool _rangeAttackHoldActive;
         private PlayerTapInput _tapInput;
@@ -300,7 +299,7 @@ namespace HeroTower.Player
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
-            _lockedForTimeUp = false;
+            SetTimeUpLock(false);
 
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.ResetForReuse();
@@ -487,12 +486,12 @@ namespace HeroTower.Player
         }
         #endregion
 
-        public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
+        public void SetInputEnabled(bool enabled) => _inputGate.Set(PlayerInputLock.Busy, !enabled);
 
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
-        public void SetTimeUpLock(bool locked) => _lockedForTimeUp = locked;
-        public bool IsTimeUpLocked => _lockedForTimeUp;
+        public void SetTimeUpLock(bool locked) => _inputGate.Set(PlayerInputLock.TimeUp, locked);
+        public bool IsTimeUpLocked => _inputGate.IsLocked(PlayerInputLock.TimeUp);
         public void SetTimeScale(float timeScale) => spineAnimator?.SetTimeScale(timeScale);
         public void PauseMovementInPlace() => MovementModule?.PauseMovementInPlace();
         public void ResumeMovementInPlace() => MovementModule?.ResumeMovementInPlace();
