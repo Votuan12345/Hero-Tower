@@ -18,13 +18,13 @@ namespace HeroTower.Editor.PowerBalancer
         public static string Prepare()
         {
             var log = new StringBuilder();
-            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/Map/Map_Level10.prefab", Tmp + "/Map_Level10_GD.prefab") + " ");
-            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/MultiPhase_Map/Map_Level_10_P2.prefab", Tmp + "/P2_copy.prefab") + " ");
-            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/MultiPhase_Map/Map_Level_10_P3.prefab", Tmp + "/P3_copy.prefab") + " ");
+            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/Maps/MapNormal/Map_Level10.prefab", Tmp + "/Map_Level10_GD.prefab") + " ");
+            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/Maps/MultiPhase_Map/Map_Level_10_P2.prefab", Tmp + "/P2_copy.prefab") + " ");
+            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Prefabs/Maps/MultiPhase_Map/Map_Level_10_P3.prefab", Tmp + "/P3_copy.prefab") + " ");
             const string p1 = "Assets/_Game/Data/MultiPhase Map/Phase 1/Levels/Level_10_P1.asset";
             const string g1 = "Assets/_Game/Data/MultiPhase Map/Phase 1/MapGraphs/MapGraph_Layout_10_P1.asset";
-            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Data/Configs/Levels/Level_10.asset", p1) + " ");
-            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Data/Configs/Maps/MapGraph_Layout_10.asset", g1) + " ");
+            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Data/Configs/Normal/Levels/Level_10.asset", p1) + " ");
+            log.Append(AssetDatabase.CopyAsset("Assets/_Game/Data/Configs/Normal/MapGraphs/MapGraph_Layout_10.asset", g1) + " ");
             var cfg = AssetDatabase.LoadAssetAtPath<LevelConfigSO>(p1);
             var so = new SerializedObject(cfg);
             so.FindProperty("mapGraphSO").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>(g1);
