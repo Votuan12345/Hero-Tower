@@ -9,7 +9,7 @@ namespace HeroTower.Editor
     public sealed class QuickCreateTab
     {
         private const string Pref = "HeroTower.LevelAuthoring.QuickCreate.";
-        private const string DefaultReferenceMap = "Assets/_Game/Prefabs/Map/Map_Level20.prefab";
+        private const string DefaultReferenceMap = "Assets/_Game/Prefabs/Maps/MapNormal/Map_Level20.prefab";
         private static readonly QuickAssetKind[] Kinds = { QuickAssetKind.Level, QuickAssetKind.Graph, QuickAssetKind.Layout, QuickAssetKind.Prefab };
         private static readonly string[] KindLabels = { "Level Config", "Map Graph", "Map Layout", "Map Prefab" };
 
@@ -23,6 +23,15 @@ namespace HeroTower.Editor
         public void Draw()
         {
             EditorGUILayout.HelpBox("Tạo khung level mới: Level Config + Map Graph + Map Layout + prefab Map (MapController + node). Không đụng LevelDatabase.", MessageType.Info);
+
+            var nextSet = (QuickLevelSet)GUILayout.Toolbar((int)_request.Set, new[] { "Normal", "TapJoy" });
+            if (nextSet != _request.Set)
+            {
+                Save();
+                EditorPrefs.SetInt(Pref + "Set", (int)nextSet);
+                Load();
+                _lastResult = null;
+            }
 
             EditorGUI.BeginChangeCheck();
             _request.Level = Mathf.Max(1, EditorGUILayout.IntField("Level số", _request.Level));
@@ -38,7 +47,7 @@ namespace HeroTower.Editor
             GUILayout.Space(4);
             if (GUILayout.Button("Về đường dẫn mặc định", GUILayout.Width(180)))
             {
-                _request.Folders = QuickLevelFolders.Default();
+                _request.Folders = QuickLevelFolders.Default(_request.Set);
                 Save();
             }
 
@@ -81,7 +90,7 @@ namespace HeroTower.Editor
                 _ => ("Thiếu — ref để trống", new Color(1f, 0.8f, 0.3f))
             };
             var style = new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = color } };
-            EditorGUILayout.LabelField(QuickLevelBuilder.FileName(kind, _request.Level), text, style);
+            EditorGUILayout.LabelField(QuickLevelBuilder.FileName(kind, _request.Level, _request.Set), text, style);
             EditorGUILayout.EndVertical();
         }
 
@@ -90,7 +99,7 @@ namespace HeroTower.Editor
             if (_lastResult == null) return;
             foreach (var e in _lastResult.Errors) EditorGUILayout.HelpBox(e, MessageType.Error);
             foreach (var w in _lastResult.Warnings) EditorGUILayout.HelpBox(w, MessageType.Warning);
-            if (_lastResult.Ok) EditorGUILayout.HelpBox($"Đã tạo Level {_request.Level}. Level Config + Map Layout đã gán vào Level Authoring, prefab đã đặt lên scene ở (0,0,0).", MessageType.Info);
+            if (_lastResult.Ok) EditorGUILayout.HelpBox($"Đã tạo Level {_request.Level}{QuickLevelBuilder.Suffix(_request.Set)}. Level Config + Map Layout đã gán vào Level Authoring, prefab đã đặt lên scene ở (0,0,0).", MessageType.Info);
         }
 
         private static string PickFolder(string current)
@@ -107,19 +116,27 @@ namespace HeroTower.Editor
             return "Assets" + abs.Substring(dataPath.Length);
         }
 
+        // Normal giữ key cũ để không mất đường dẫn đã lưu; TapJoy có nhóm key riêng.
+        private string SetKey(string key) => _request.Set == QuickLevelSet.TapJoy ? Pref + "TJ." + key : Pref + key;
+
         private void Load()
         {
-            var d = QuickLevelFolders.Default();
+            _request.Set = (QuickLevelSet)EditorPrefs.GetInt(Pref + "Set", 0);
+            var d = QuickLevelFolders.Default(_request.Set);
             _request.Level = EditorPrefs.GetInt(Pref + "Number", 81);
             _request.NodeCount = EditorPrefs.GetInt(Pref + "Nodes", 1);
             _request.Folders = new QuickLevelFolders();
             _request.Create = new HashSet<QuickAssetKind>();
             foreach (var kind in Kinds)
             {
-                _request.Folders.Set(kind, EditorPrefs.GetString(Pref + kind, d.Get(kind)));
-                if (EditorPrefs.GetBool(Pref + "Create." + kind, true)) _request.Create.Add(kind);
+                // Thư mục đã lưu không còn (vd. sau khi đổi cấu trúc thư mục) → về mặc định, tránh tạo lại thư mục cũ.
+                var saved = EditorPrefs.GetString(SetKey(kind.ToString()), d.Get(kind));
+                _request.Folders.Set(kind, AssetDatabase.IsValidFolder(saved.TrimEnd('/')) ? saved : d.Get(kind));
+                if (EditorPrefs.GetBool(SetKey("Create." + kind), true)) _request.Create.Add(kind);
             }
-            _request.ReferenceMap = AssetDatabase.LoadAssetAtPath<GameObject>(EditorPrefs.GetString(Pref + "RefMap", DefaultReferenceMap));
+            var refPath = EditorPrefs.GetString(Pref + "RefMap", DefaultReferenceMap);
+            _request.ReferenceMap = AssetDatabase.LoadAssetAtPath<GameObject>(refPath)
+                                    ?? (string.IsNullOrEmpty(refPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(DefaultReferenceMap));
         }
 
         private void Save()
@@ -128,8 +145,8 @@ namespace HeroTower.Editor
             EditorPrefs.SetInt(Pref + "Nodes", _request.NodeCount);
             foreach (var kind in Kinds)
             {
-                EditorPrefs.SetString(Pref + kind, _request.Folders.Get(kind));
-                EditorPrefs.SetBool(Pref + "Create." + kind, _request.Create.Contains(kind));
+                EditorPrefs.SetString(SetKey(kind.ToString()), _request.Folders.Get(kind));
+                EditorPrefs.SetBool(SetKey("Create." + kind), _request.Create.Contains(kind));
             }
             EditorPrefs.SetString(Pref + "RefMap", _request.ReferenceMap != null ? AssetDatabase.GetAssetPath(_request.ReferenceMap) : string.Empty);
         }

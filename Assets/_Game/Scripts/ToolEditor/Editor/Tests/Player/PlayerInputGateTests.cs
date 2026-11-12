@@ -53,7 +53,7 @@ namespace HeroTower.Tests.PlayerInput
         {
             var gate = new PlayerInputGate();
             gate.Lock(PlayerInputLock.Tutorial);
-            gate.Unlock(PlayerInputLock.Booster);
+            gate.Unlock(PlayerInputLock.Relic);
             Assert.AreEqual(PlayerInputLock.Tutorial, gate.Locks);
         }
 

@@ -6,6 +6,8 @@ namespace HeroTower.Editor
 {
     public enum QuickAssetKind { Level, Graph, Layout, Prefab }
 
+    public enum QuickLevelSet { Normal, TapJoy }
+
     public sealed class QuickLevelFolders
     {
         public string Level;
@@ -13,13 +15,21 @@ namespace HeroTower.Editor
         public string Layout;
         public string Prefab;
 
-        public static QuickLevelFolders Default() => new()
-        {
-            Level = "Assets/_Game/Data/Configs/Levels",
-            Graph = "Assets/_Game/Data/Configs/Maps",
-            Layout = "Assets/_Game/Data/Configs/Create Map/Map",
-            Prefab = "Assets/_Game/Prefabs/Map"
-        };
+        public static QuickLevelFolders Default(QuickLevelSet set = QuickLevelSet.Normal) => set == QuickLevelSet.TapJoy
+            ? new()
+            {
+                Level = "Assets/_Game/Data/Configs/TapJoy/Levels",
+                Graph = "Assets/_Game/Data/Configs/TapJoy/MapGraphs",
+                Layout = "Assets/_Game/Data/Configs/Create Map/Map",
+                Prefab = "Assets/_Game/Prefabs/Maps/MapTapJoy"
+            }
+            : new()
+            {
+                Level = "Assets/_Game/Data/Configs/Normal/Levels",
+                Graph = "Assets/_Game/Data/Configs/Normal/MapGraphs",
+                Layout = "Assets/_Game/Data/Configs/Create Map/Map",
+                Prefab = "Assets/_Game/Prefabs/Maps/MapNormal"
+            };
 
         public string Get(QuickAssetKind kind) => kind switch
         {
@@ -45,16 +55,18 @@ namespace HeroTower.Editor
     {
         public static readonly Vector3 DefaultStep = new(6f, 3f, 0f);
 
-        public static string FileName(QuickAssetKind kind, int level) => kind switch
+        public static string Suffix(QuickLevelSet set) => set == QuickLevelSet.TapJoy ? "_TJ" : string.Empty;
+
+        public static string FileName(QuickAssetKind kind, int level, QuickLevelSet set = QuickLevelSet.Normal) => kind switch
         {
-            QuickAssetKind.Level => $"Level_{level}.asset",
-            QuickAssetKind.Graph => $"MapGraph_Layout_{level}.asset",
-            QuickAssetKind.Layout => $"MapLayout_{level}.asset",
-            _ => $"Map_Level{level}.prefab"
+            QuickAssetKind.Level => $"Level_{level}{Suffix(set)}.asset",
+            QuickAssetKind.Graph => $"MapGraph_Layout_{level}{Suffix(set)}.asset",
+            QuickAssetKind.Layout => $"MapLayout_{level}{Suffix(set)}.asset",
+            _ => $"Map_Level{level}{Suffix(set)}.prefab"
         };
 
-        public static string AssetPath(string folder, QuickAssetKind kind, int level) =>
-            $"{(folder ?? string.Empty).Replace('\\', '/').TrimEnd('/')}/{FileName(kind, level)}";
+        public static string AssetPath(string folder, QuickAssetKind kind, int level, QuickLevelSet set = QuickLevelSet.Normal) =>
+            $"{(folder ?? string.Empty).Replace('\\', '/').TrimEnd('/')}/{FileName(kind, level, set)}";
 
         public static string NodeId(int index) => $"Node_{index}";
 

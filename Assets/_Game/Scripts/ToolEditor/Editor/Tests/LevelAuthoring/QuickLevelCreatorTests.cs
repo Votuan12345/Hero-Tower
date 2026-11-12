@@ -26,7 +26,7 @@ namespace HeroTower.Tests.LevelAuthoring
                 NodeCount = nodes,
                 Folders = new QuickLevelFolders { Level = Root + "/Levels", Graph = Root + "/Maps", Layout = Root + "/Layouts", Prefab = Root + "/Prefabs" },
                 Create = new HashSet<QuickAssetKind>(all.Where(k => (only == null || k == only) && k != except)),
-                ReferenceMap = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Map/Map_Level20.prefab")
+                ReferenceMap = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Maps/MapNormal/Map_Level20.prefab")
             };
         }
 
@@ -49,6 +49,52 @@ namespace HeroTower.Tests.LevelAuthoring
             Assert.AreEqual(0.5f, r.Layout.cellHeight);
             Assert.IsTrue(File.Exists(Root + "/Levels/Level_981.asset"));
             Assert.IsTrue(File.Exists(Root + "/Layouts/MapLayout_981.asset"));
+        }
+
+        private static QuickCreateRequest TjReq(QuickAssetKind? only = null)
+        {
+            var r = Req(only: only);
+            r.Set = QuickLevelSet.TapJoy;
+            r.Folders = new QuickLevelFolders { Level = Root + "/TJ/Levels", Graph = Root + "/TJ/Maps", Layout = Root + "/Layouts", Prefab = Root + "/TJ/Prefabs" };
+            return r;
+        }
+
+        [Test]
+        public void TapJoy_CreatesSuffixedFiles()
+        {
+            var r = QuickLevelCreator.Create(TjReq());
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            Assert.IsTrue(File.Exists(Root + "/TJ/Levels/Level_981_TJ.asset"));
+            Assert.IsTrue(File.Exists(Root + "/TJ/Maps/MapGraph_Layout_981_TJ.asset"));
+            Assert.IsTrue(File.Exists(Root + "/Layouts/MapLayout_981_TJ.asset"));
+            Assert.IsTrue(File.Exists(Root + "/TJ/Prefabs/Map_Level981_TJ.prefab"));
+            Assert.AreEqual(980, r.Config.levelId);
+            Assert.AreSame(r.Graph, r.Config.mapGraphSO);
+        }
+
+        [Test]
+        public void NormalExists_TapJoyStillNew()
+        {
+            Assert.IsTrue(QuickLevelCreator.Create(Req()).Ok);
+            Assert.AreEqual(QuickAssetState.New, QuickLevelCreator.State(TjReq(), QuickAssetKind.Level));
+            Assert.IsTrue(QuickLevelCreator.Create(TjReq()).Ok);
+            Assert.IsFalse(QuickLevelCreator.Create(TjReq()).Ok);
+        }
+
+        [Test]
+        public void TapJoy_VariantPrefabCountsAsExisting()
+        {
+            Directory.CreateDirectory(Root + "/TJ/Prefabs");
+            AssetDatabase.Refresh();
+            var go = new GameObject("x");
+            go.AddComponent<MapController>();
+            PrefabUtility.SaveAsPrefabAsset(go, Root + "/TJ/Prefabs/Map_Level981_TJ Variant.prefab");
+            Object.DestroyImmediate(go);
+
+            Assert.AreEqual(QuickAssetState.Exists, QuickLevelCreator.State(TjReq(), QuickAssetKind.Prefab));
+            var r = QuickLevelCreator.Create(TjReq(only: QuickAssetKind.Graph));
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/TJ/Prefabs/Map_Level981_TJ Variant.prefab").GetComponent<MapController>(), r.Graph.MapPrefabEditor);
         }
 
         [Test]

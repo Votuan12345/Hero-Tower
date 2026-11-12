@@ -19,6 +19,7 @@ namespace HeroTower.Editor
         public QuickLevelFolders Folders = QuickLevelFolders.Default();
         public HashSet<QuickAssetKind> Create = new();
         public GameObject ReferenceMap;
+        public QuickLevelSet Set = QuickLevelSet.Normal;
     }
 
     public sealed class QuickCreateResult
@@ -38,11 +39,21 @@ namespace HeroTower.Editor
         private const float DefaultNodeRadius = 3f;
 
         public static string PathOf(QuickCreateRequest r, QuickAssetKind kind) =>
-            QuickLevelBuilder.AssetPath(r.Folders.Get(kind), kind, r.Level);
+            QuickLevelBuilder.AssetPath(r.Folders.Get(kind), kind, r.Level, r.Set);
+
+        // Prefab TapJoy cũ được tạo dạng Variant ("Map_LevelN_TJ Variant.prefab") → coi là đã có.
+        public static string ExistingPath(QuickCreateRequest r, QuickAssetKind kind)
+        {
+            var path = PathOf(r, kind);
+            if (File.Exists(path)) return path;
+            if (kind != QuickAssetKind.Prefab || r.Set != QuickLevelSet.TapJoy) return null;
+            var variant = path.Substring(0, path.Length - ".prefab".Length) + " Variant.prefab";
+            return File.Exists(variant) ? variant : null;
+        }
 
         public static QuickAssetState State(QuickCreateRequest r, QuickAssetKind kind)
         {
-            if (File.Exists(PathOf(r, kind))) return QuickAssetState.Exists;
+            if (ExistingPath(r, kind) != null) return QuickAssetState.Exists;
             return r.Create.Contains(kind) ? QuickAssetState.New : QuickAssetState.Missing;
         }
 
@@ -50,7 +61,7 @@ namespace HeroTower.Editor
         {
             var result = new QuickCreateResult();
             foreach (var kind in r.Create.Where(k => State(r, k) == QuickAssetState.Exists))
-                result.Errors.Add($"Đã có file, không ghi đè: {PathOf(r, kind)}");
+                result.Errors.Add($"Đã có file, không ghi đè: {ExistingPath(r, kind)}");
             foreach (var kind in r.Create.Where(k => !IsUnderAssets(r.Folders.Get(k))))
                 result.Errors.Add($"Thư mục phải nằm trong Assets: {r.Folders.Get(kind)}");
             if (result.Errors.Count > 0) return result;
@@ -90,9 +101,9 @@ namespace HeroTower.Editor
 
         private static T LoadExisting<T>(QuickCreateRequest r, QuickAssetKind kind, QuickCreateResult result) where T : Object
         {
-            var path = PathOf(r, kind);
-            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset == null) result.Warnings.Add($"Không tạo và chưa có file, ref để trống: {path}");
+            var path = ExistingPath(r, kind);
+            var asset = path != null ? AssetDatabase.LoadAssetAtPath<T>(path) : null;
+            if (asset == null) result.Warnings.Add($"Không tạo và chưa có file, ref để trống: {PathOf(r, kind)}");
             return asset;
         }
 
@@ -151,7 +162,7 @@ namespace HeroTower.Editor
                 : null;
             if (powerDisplay == null) result.Warnings.Add("Map mẫu không có PowerDisplay — node sẽ không hiện số.");
 
-            var root = new GameObject($"Map_Level{r.Level}");
+            var root = new GameObject($"Map_Level{r.Level}{QuickLevelBuilder.Suffix(r.Set)}");
             try
             {
                 var controller = root.AddComponent<MapController>();

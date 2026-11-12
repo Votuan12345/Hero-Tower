@@ -7,7 +7,7 @@ namespace HeroTower.Tests.LevelAuthoring
     public class EditorLevelTestSessionTests
     {
         private static LevelConfigSO Level80 =>
-            AssetDatabase.LoadAssetAtPath<LevelConfigSO>("Assets/_Game/Data/Configs/Levels/Level_80.asset");
+            AssetDatabase.LoadAssetAtPath<LevelConfigSO>("Assets/_Game/Data/Configs/Normal/Levels/Level_80.asset");
 
         [TearDown]
         public void TearDown() => EditorLevelTestSession.Clear();
