@@ -22,9 +22,9 @@ namespace HeroTower.Editor.LevelGenerator
         private static readonly Color FogColor = new(0.35f, 0.38f, 0.45f, 0.85f);
 
         public static (string level, string graph, string prefab) Paths(int levelNumber, string root = "Assets/_Game") =>
-            ($"{root}/Data/Configs/Levels/Level_{levelNumber}.asset",
-                $"{root}/Data/Configs/Maps/MapGraph_Layout_{levelNumber}.asset",
-                $"{root}/Prefabs/Map/Map_Level{levelNumber}.prefab");
+            ($"{root}/Data/Configs/Normal/Levels/Level_{levelNumber}.asset",
+                $"{root}/Data/Configs/Normal/MapGraphs/MapGraph_Layout_{levelNumber}.asset",
+                $"{root}/Prefabs/Maps/MapNormal/Map_Level{levelNumber}.prefab");
 
         public static List<string> Conflicts(int levelNumber, string root = "Assets/_Game")
         {

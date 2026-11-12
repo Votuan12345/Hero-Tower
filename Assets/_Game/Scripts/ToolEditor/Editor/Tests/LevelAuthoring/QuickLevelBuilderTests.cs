@@ -17,6 +17,25 @@ namespace HeroTower.Tests.LevelAuthoring
         }
 
         [Test]
+        public void FileNames_TapJoySuffix()
+        {
+            Assert.AreEqual("Level_81_TJ.asset", QuickLevelBuilder.FileName(QuickAssetKind.Level, 81, QuickLevelSet.TapJoy));
+            Assert.AreEqual("MapGraph_Layout_81_TJ.asset", QuickLevelBuilder.FileName(QuickAssetKind.Graph, 81, QuickLevelSet.TapJoy));
+            Assert.AreEqual("MapLayout_81_TJ.asset", QuickLevelBuilder.FileName(QuickAssetKind.Layout, 81, QuickLevelSet.TapJoy));
+            Assert.AreEqual("Map_Level81_TJ.prefab", QuickLevelBuilder.FileName(QuickAssetKind.Prefab, 81, QuickLevelSet.TapJoy));
+        }
+
+        [Test]
+        public void Defaults_TapJoyFolders()
+        {
+            var f = QuickLevelFolders.Default(QuickLevelSet.TapJoy);
+            Assert.AreEqual("Assets/_Game/Data/Configs/TapJoy/Levels", f.Level);
+            Assert.AreEqual("Assets/_Game/Data/Configs/TapJoy/MapGraphs", f.Graph);
+            Assert.AreEqual("Assets/_Game/Data/Configs/Create Map/Map", f.Layout);
+            Assert.AreEqual("Assets/_Game/Prefabs/Maps/MapTapJoy", f.Prefab);
+        }
+
+        [Test]
         public void AssetPath_TrimsTrailingSlash()
         {
             Assert.AreEqual("Assets/X/Level_5.asset", QuickLevelBuilder.AssetPath("Assets/X/", QuickAssetKind.Level, 5));
@@ -27,10 +46,10 @@ namespace HeroTower.Tests.LevelAuthoring
         public void Defaults_MatchProjectFolders()
         {
             var f = QuickLevelFolders.Default();
-            Assert.AreEqual("Assets/_Game/Data/Configs/Levels", f.Level);
-            Assert.AreEqual("Assets/_Game/Data/Configs/Maps", f.Graph);
+            Assert.AreEqual("Assets/_Game/Data/Configs/Normal/Levels", f.Level);
+            Assert.AreEqual("Assets/_Game/Data/Configs/Normal/MapGraphs", f.Graph);
             Assert.AreEqual("Assets/_Game/Data/Configs/Create Map/Map", f.Layout);
-            Assert.AreEqual("Assets/_Game/Prefabs/Map", f.Prefab);
+            Assert.AreEqual("Assets/_Game/Prefabs/Maps/MapNormal", f.Prefab);
         }
 
         [Test]
