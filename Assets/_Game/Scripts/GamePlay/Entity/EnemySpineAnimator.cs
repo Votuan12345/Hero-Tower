@@ -56,6 +56,39 @@ namespace HeroTower.Entities
             }
         }
 
+        // Anim fight + Spine event "arrow_appear" / "arrow_release" (lúc đạn thực sự bay ra).
+        public async UniTask PlayShootAsync(
+            CancellationToken ct,
+            System.Action onArrowAppear,
+            System.Action onArrowReleased)
+        {
+            var animationState = mainSkeleton != null ? mainSkeleton.AnimationState : null;
+
+            void OnSpineEvent(Spine.TrackEntry entry, Spine.Event e)
+            {
+                if (e.Data.Name == "arrow_appear")
+                    onArrowAppear?.Invoke();
+                else if (e.Data.Name == "arrow_release")
+                    onArrowReleased?.Invoke();
+            }
+
+            if (animationState != null)
+                animationState.Event += OnSpineEvent;
+
+            try
+            {
+                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
+            }
+            finally
+            {
+                if (animationState != null)
+                    animationState.Event -= OnSpineEvent;
+            }
+        }
+
+        public UniTask PlayCastHoldAsync(CancellationToken ct) =>
+            SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: null);
+
         public UniTask PlayHurtAsync(
             CancellationToken ct,
             bool returnToIdle = true)

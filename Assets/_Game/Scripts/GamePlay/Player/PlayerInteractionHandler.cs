@@ -140,7 +140,7 @@ namespace HeroTower.Player
             return result.ResultType == InteractionResultType.CombatWin && !result.IsLethal;
         }
 
-        // Thắng → đứng xa bắn cung. Thua mà node toàn quái Range → vẫn đứng xa để bị bắn từ xa.
+        // Thắng → đứng xa bắn cung. Thua mà node toàn quái đánh xa → vẫn đứng xa để bị bắn từ xa.
         public bool PredictsBowRangedCombat(MapNode node, int startPower)
         {
             if (PredictsCombatWin(node, startPower)) return true;
@@ -149,8 +149,8 @@ namespace HeroTower.Player
             var hasEnemy = false;
             foreach (var entity in node.Entities)
             {
-                if (entity is not EnemyEntity) continue;
-                if (entity is not RangeEnemyEntity) return false;
+                if (entity is not EnemyEntity enemy) continue;
+                if (!enemy.IsRangedAttacker) return false;
                 hasEnemy = true;
             }
 

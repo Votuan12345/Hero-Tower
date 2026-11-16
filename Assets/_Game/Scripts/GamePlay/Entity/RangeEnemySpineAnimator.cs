@@ -34,45 +34,6 @@ namespace HeroTower.Entities
             return SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, Resleep, ct, nextAnimation: AnimSleep);
         }
 
-        /// <summary>
-        /// Choi AnimFight 1 lan, lang nghe 2 Spine event "arrow_appear"/"arrow_release" trong luc choi
-        /// (giong het PlayerSpineAnimator.PlayBowAttackAsync, nhung khong co multi-step/variant).
-        /// onArrowReleased la thoi diem thuc su ban ten - hit chi tinh tu day.
-        /// </summary>
-        public async UniTask PlayBowAttackAsync(
-            CancellationToken ct,
-            System.Action onArrowAppear,
-            System.Action onArrowReleased)
-        {
-            var animationState = mainSkeleton != null ? mainSkeleton.AnimationState : null;
-
-            void OnSpineEvent(TrackEntry entry, Spine.Event e)
-            {
-                if (e.Data.Name == "arrow_appear")
-                    onArrowAppear?.Invoke();
-                else if (e.Data.Name == "arrow_release")
-                    onArrowReleased?.Invoke();
-            }
-
-            if (animationState != null)
-                animationState.Event += OnSpineEvent;
-
-            try
-            {
-                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
-            }
-            finally
-            {
-                if (animationState != null)
-                    animationState.Event -= OnSpineEvent;
-            }
-        }
-
-        public async UniTask PlayCastHoldAsync(CancellationToken ct)
-        {
-            await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: null);
-        }
-
         public async UniTask PlayCastReverseAsync(CancellationToken ct, string idleAnim = AnimIdle)
         {
             var animationState = mainSkeleton != null ? mainSkeleton.AnimationState : null;
