@@ -429,6 +429,7 @@ namespace HeroTower.Editor.LevelAudit
             MapType.Map1 => "Map_Theme1",
             MapType.Map2 => "Map_Theme2",
             MapType.Map3 => "Map_Theme3",
+            MapType.Map4 => "Map_Theme4",
             _ => null
         };
 
