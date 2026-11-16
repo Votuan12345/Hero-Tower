@@ -10,8 +10,7 @@ namespace HeroTower.Player
         TimeUp = 1 << 1,
         LevelFlow = 1 << 2,
         Relic = 1 << 3,
-        Booster = 1 << 4,
-        Tutorial = 1 << 5,
+        Tutorial = 1 << 4,
     }
 
     public sealed class PlayerInputGate

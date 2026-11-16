@@ -69,6 +69,7 @@ public class BoosterTutorialManager : MonoBehaviour
         }
 
         _isRunning = true;
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
         ShownBoosterTutorials.Add(booster.BoosterId);
 
         try
@@ -83,6 +84,7 @@ public class BoosterTutorialManager : MonoBehaviour
         finally
         {
             overlay.Hide();
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
@@ -140,11 +142,11 @@ public class BoosterTutorialManager : MonoBehaviour
         try
         {
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
 
             await FocusCameraToDivineSwordTargetAsync(targetPosition, token);
 
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
 
             var targetCollider = targetNode != null ? targetNode.Collider : null;
             if (targetCollider == null

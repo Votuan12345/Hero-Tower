@@ -31,3 +31,11 @@ Spec `docs/superpowers/specs/2026-11-12-terrain-line-drag-design.md`, plan `docs
 - Code: `ToolEditor/LevelAuthoring/TerrainLineDrag.cs` (thuần, 13 test), `LevelAuthoringWindow.LineDrag.cs` (partial). `LevelAuthoringWindow` thành `partial`.
 - Sau Play test (user OK): Paint chỉ click (bỏ kéo), Erase vẫn kéo; phím tắt Shift+1..4 = None/Paint/Erase/Kéo dòng (`LevelAuthoringWindow.Shortcuts.cs`, đổi ở Edit > Shortcuts > HeroTower).
 - Play test: kéo X/Y/ngược; bước 2.5; nudge 1 viên rồi kéo từ nó; thả chuột ngoài SceneView / giữ Alt; Ctrl+Z rồi kéo lại (đếm object); bấm viên nằm dưới node/quái; map cũ không marker; Rebuild giữ flip; Sync giữ lệch.
+
+## Cập nhật cuối ngày 2026-11-12
+- Tạo nhanh có lựa chọn **Normal / TapJoy** (TapJoy: đuôi `_TJ`, thư mục + EditorPrefs riêng; `Map_LevelN_TJ Variant.prefab` có sẵn coi là đã có).
+- **Đổi cấu trúc thư mục** (MoveAsset trong Unity, giữ GUID):
+  - `Data/Configs/Levels` → `Data/Configs/Normal/Levels`; `Data/Configs/Maps` → `Data/Configs/Normal/MapGraphs` (TapJoy giữ `Data/Configs/TapJoy/Levels|MapGraphs`).
+  - `Prefabs/Map` → `Prefabs/Maps/MapNormal`; `Prefabs/Tayjoy` → `Prefabs/Maps/MapTapJoy`; `MultiPhase_Map`, `MapBlocks`, `OldMap`, `Dung GD` → `Prefabs/Maps/`.
+  - Đường dẫn cứng đã sửa: GenSaver, LevelGeneratorConfigSO, QuickLevelBuilder, QuickCreateTab, test, `docs/superpowers/scripts/ZZ_Split.cs`. Summary/spec cũ vẫn ghi đường dẫn cũ (lịch sử).
+- EditMode 740/745 (5 GraphToMap RED có chủ đích).

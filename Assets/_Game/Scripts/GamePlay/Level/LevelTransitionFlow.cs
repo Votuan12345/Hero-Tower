@@ -133,6 +133,7 @@ namespace HeroTower.Level
         {
             if (!loaded)
             {
+                _player?.UnlockInput(PlayerInputLock.LevelFlow);
                 _player?.SetInputEnabled(true);
                 _cameraController?.SetInputEnabled(true);
                 _hud.Unlock(HudLockReason.GameplayNotReady);
@@ -153,7 +154,7 @@ namespace HeroTower.Level
 
         private void PrepareLevelTransition()
         {
-            _player?.SetInputEnabled(false);
+            _player?.LockInput(PlayerInputLock.LevelFlow);
             _cameraController?.SetInputEnabled(false);
             _hud.Lock(HudLockReason.LevelLoading | HudLockReason.GameplayNotReady);
             _hud.ShowHiddenLayout();

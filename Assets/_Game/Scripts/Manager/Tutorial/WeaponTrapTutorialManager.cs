@@ -123,7 +123,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
             cameraController?.SetInputEnabled(true);
             cameraController?.FocusPlayer(); 
 
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
@@ -132,7 +132,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
     private async UniTask<bool> PlayWeaponStepAsync(MapNode weaponNode, Vector3 weaponPosition, CancellationToken token)
     {
         GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-        GetPlayer()?.SetInputEnabled(false);
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
         GetCameraController()?.SetInputEnabled(false);
 
         var selected = await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(
@@ -171,7 +171,7 @@ public class WeaponTrapTutorialManager : MonoBehaviour
 
     private async UniTask<bool> PlayTrapStepAsync(MapNode trapNode, Vector3 trapPosition, CancellationToken token)
     {
-        GetPlayer()?.SetInputEnabled(false);
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
         GetCameraController()?.SetInputEnabled(false);
 
         return await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(
