@@ -49,7 +49,8 @@ namespace HeroTower.Entities
         protected bool UsesAddressableRuntimePrefab =>
             IsEnemyData
             || this is ItemDataSO itemData && itemData.HasAddressablePrefab
-            || this is DecorDataSO decorData && decorData.HasAddressablePrefab;
+            || this is DecorDataSO decorData && decorData.HasAddressablePrefab
+            || this is IAddressableEntityData addressableData && addressableData.HasAddressablePrefab;
 
         protected bool IsItemData => this is ItemDataSO;
         protected bool ShowPowerText => IsEnemyData || IsItemData;

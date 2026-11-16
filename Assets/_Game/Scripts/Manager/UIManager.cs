@@ -9,7 +9,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
+public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicChoosePresenter
 {
     [Header("Canvases")]
     [SerializeField] private HomePanel homeUI;
@@ -57,8 +57,6 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
     public KeyDisplay KeyDisplay => keyDisplay;
     public QaPanel QaPanel => qaPanel;
     public RewardCollector RewardCollector => rewardCollector;
-    public RelicChoosePopup RelicChoosePopup => relicChoosePopup;
-    public PhaseStartBannerUI PhaseStartBanner => phaseStartBanner;
 
     private Vector2 _currencyRectPosition;
     private RectTransform _currencyRect;
@@ -78,6 +76,7 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
         GameManager.Instance?.SetLevelLoadingPresenter(this);
         GameManager.Instance?.SetPhaseBannerPresenter(phaseStartBanner);
         GameManager.Instance?.SetBattleStartPresenter(battleStartBanner);
+        RelicManager.Instance?.SetChoosePresenter(this);
     }
 
     void ILevelLoadingPresenter.ShowLoading(int levelId) => ShowLoadingLevel(levelId);
@@ -220,7 +219,7 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
         treasurePopup.Show();
     }
 
-    public bool ShowRelicChoosePopup(IReadOnlyList<RelicCardData> cards, RerollOption reroll, int coinCost,
+    bool IRelicChoosePresenter.Show(IReadOnlyList<RelicCardData> cards, RerollOption reroll, int coinCost,
         Action<int> onPick, Action onReroll)
     {
         if (relicChoosePopup == null) return false;
@@ -231,7 +230,10 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter
         return true;
     }
 
-    public void HideRelicChoosePopup()
+    void IRelicChoosePresenter.Refresh(IReadOnlyList<RelicCardData> cards, RerollOption reroll) =>
+        relicChoosePopup?.Refresh(cards, reroll);
+
+    void IRelicChoosePresenter.Hide()
     {
         if (relicChoosePopup == null) return;
         relicChoosePopup.Hide();

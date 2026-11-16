@@ -2,13 +2,14 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HeroTower.Player;
+using HeroTower.Relic;
 using UnityEngine;
 
 namespace HeroTower.UI
 {
     // Relic Intro (phase 1, level ≥2 phase): ngôi sao (object world, kèm VFX) hiện tại nút tab Relic → bay lên đầu player
     // → bật VFX player → chờ → bay về nút → thu nhỏ, tắt. Vị trí nút đổi UI → world mỗi lần dùng (đúng mọi tỉ lệ màn hình).
-    public class RelicIntroView : MonoBehaviour
+    public class RelicIntroView : MonoBehaviour, IRelicIntroPresenter
     {
         [SerializeField] private Transform star;
         [SerializeField] private RelicTabButton tabButton;
@@ -32,8 +33,8 @@ namespace HeroTower.UI
 
         private Vector3 _starScale = Vector3.one;
         private Sequence _sequence;
+        private RelicManager _relicManager;
 
-        public bool IsPlaying { get; private set; }
         public bool CanPlay => star != null && tabButton != null;
 
         private void Awake()
@@ -44,8 +45,16 @@ namespace HeroTower.UI
             star.gameObject.SetActive(false);
         }
 
+        private void OnEnable()
+        {
+            _relicManager = RelicManager.Instance;
+            if (_relicManager != null) _relicManager.SetIntroPresenter(this);
+        }
+
         private void OnDisable()
         {
+            if (_relicManager != null) _relicManager.ClearIntroPresenter(this);
+            _relicManager = null;
             KillSequence();
             if (star != null) star.gameObject.SetActive(false);
         }
@@ -55,7 +64,6 @@ namespace HeroTower.UI
             if (!CanPlay || player == null) return;
 
             KillSequence();
-            IsPlaying = true;
             player.SetRelicIntroHidden(true);
 
             var vfx = player.RelicIntroVfx;
@@ -92,7 +100,6 @@ namespace HeroTower.UI
                 if (star != null) star.gameObject.SetActive(false);
                 if (vfx != null) vfx.SetActive(false);
                 if (player != null) player.SetRelicIntroHidden(false);
-                IsPlaying = false;
             }
         }
 

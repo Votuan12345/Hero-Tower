@@ -489,6 +489,7 @@ namespace HeroTower.Player
         public void SetInputEnabled(bool enabled) => _inputGate.Set(PlayerInputLock.Busy, !enabled);
         public void LockInput(PlayerInputLock reason) => _inputGate.Lock(reason);
         public void UnlockInput(PlayerInputLock reason) => _inputGate.Unlock(reason);
+        public bool IsInputLocked(PlayerInputLock reason) => _inputGate.IsLocked(reason);
 
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 

@@ -11,7 +11,6 @@ using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Relic;
 using HeroTower.Shared;
-using HeroTower.UI;
 using UnityEngine;
 
 public class RelicManager : Singleton<RelicManager>, IRelicModifierView
@@ -24,8 +23,6 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     [SerializeField] private RelicPowerFeedback feedback;
     [Tooltip("Chờ thêm sau khi số Power của player chạy xong (cho vfxPowerUp) rồi mới mở popup relic.")]
     [SerializeField, Min(0f)] private float popupOpenDelay = 0.3f;
-    [Tooltip("Relic Intro đầu phase 1 (level ≥2 phase). Trống = không chạy intro.")]
-    [SerializeField] private RelicIntroView introView;
 
     private static KillSource _killSource = KillSource.Combat;
 
@@ -36,6 +33,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private readonly Dictionary<RelicRuntime, string> _ownedDescriptions = new();
     private readonly System.Random _rng = new();
     private CancellationTokenSource _popupCts;
+    private IRelicChoosePresenter _choosePresenter;
+    private IRelicIntroPresenter _introPresenter;
 
     private RelicRunState _run;
     private LevelConfigSO _config;
@@ -61,10 +60,26 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     // Relic Intro chỉ ở phase 1 của level có relic (Restart/Skip intro vẫn chạy).
     public bool ShouldPlayIntro(int phaseIndex) =>
-        _systemEnabled && phaseIndex == 0 && introView != null && introView.CanPlay && GetPlayer() != null;
+        _systemEnabled && phaseIndex == 0 && _introPresenter != null && _introPresenter.CanPlay && GetPlayer() != null;
 
     public UniTask PlayIntroAsync(CancellationToken token) =>
-        introView != null ? introView.PlayAsync(GetPlayer(), token) : UniTask.CompletedTask;
+        _introPresenter != null ? _introPresenter.PlayAsync(GetPlayer(), token) : UniTask.CompletedTask;
+
+    public void SetChoosePresenter(IRelicChoosePresenter presenter) => _choosePresenter = presenter;
+
+    public void ClearChoosePresenter(IRelicChoosePresenter presenter)
+    {
+        if (_choosePresenter == presenter)
+            _choosePresenter = null;
+    }
+
+    public void SetIntroPresenter(IRelicIntroPresenter presenter) => _introPresenter = presenter;
+
+    public void ClearIntroPresenter(IRelicIntroPresenter presenter)
+    {
+        if (_introPresenter == presenter)
+            _introPresenter = null;
+    }
 
     public RelicPowerFeedback Feedback
     {
@@ -365,13 +380,11 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsAnyIdleTutorialRunning
                && !(gm.PhaseRun?.IsTransitioning ?? false)
                && !gm.IsPhaseExitRevealRunning
-               && !(introView != null && introView.IsPlaying)
-               && !(UIManager.Instance != null && UIManager.Instance.PhaseStartBanner != null
-                    && UIManager.Instance.PhaseStartBanner.IsPlaying)
                && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
                && !_sequenceRunning
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
+               && !currentPlayer.IsInputLocked(PlayerInputLock.LevelFlow)
                && currentPlayer.StateMachine.IsState<PlayerIdleState>()
                && !_popupOpen;
     }
@@ -571,8 +584,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         RelicRoller.Roll(_eligibleBuffer, null, _rng, _currentChoices);
         BuildCardData();
 
-        var ui = UIManager.Instance;
-        if (ui == null || ui.RelicChoosePopup == null)
+        if (_choosePresenter == null
+            || !_choosePresenter.Show(_cardData, CurrentRerollOption, Run.Reroll?.CoinCost ?? 0, HandleCardPicked, HandleRerollClicked))
         {
             GameLogger.LogWarning($"[RelicManager] RelicChoosePopup chưa gán trong UIManager. Choices: {DescribeChoices()}");
             return;
@@ -585,7 +598,6 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
         GetPlayer()?.LockInput(PlayerInputLock.Relic);
         GameManager.Instance?.LevelTimer.Pause();
-        ui.ShowRelicChoosePopup(_cardData, CurrentRerollOption, Run.Reroll?.CoinCost ?? 0, HandleCardPicked, HandleRerollClicked);
     }
 
     private void HandleCardPicked(int index)
@@ -610,7 +622,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         if (!_popupOpen) return;
 
         // Luôn refresh (kể cả reroll thất bại) để mở khoá nút trên popup.
-        UIManager.Instance?.RelicChoosePopup?.Refresh(_cardData, CurrentRerollOption);
+        _choosePresenter?.Refresh(_cardData, CurrentRerollOption);
     }
 
     public void SelectRelic(RelicDataSO data)
@@ -768,8 +780,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _popupCts?.Dispose();
         _popupCts = null;
 
-        var ui = UIManager.Instance;
-        ui?.HideRelicChoosePopup();
+        _choosePresenter?.Hide();
         GameManager.Instance?.LevelTimer.Resume();
         GetPlayer()?.UnlockInput(PlayerInputLock.Relic);
     }
