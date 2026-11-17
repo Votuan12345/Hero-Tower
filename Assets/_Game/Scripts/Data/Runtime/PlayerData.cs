@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using HeroTower.Level;
 
 [System.Serializable]
 public class PlayerData
@@ -33,6 +34,8 @@ public class PlayerData
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
 
+    [SerializeField] private LevelAttemptRecord levelAttempts;
+
     public bool IsSoundOn => SoundVolume > 0f;
     public bool IsMusicOn => MusicVolume > 0f;
     public float SoundVolume => Mathf.Clamp01(soundVolume);
@@ -55,6 +58,7 @@ public class PlayerData
     public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
     public bool HasRatedApp => hasRatedApp;
     public int LastRatePopupShownLevel => lastRatePopupShownLevel;
+    public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
 
     public double VideoMeterSecondsRemaining
     {
@@ -92,6 +96,7 @@ public class PlayerData
         videoMeterExpiryUtcTicks = 0;
         hasRatedApp = false;
         lastRatePopupShownLevel = 0;
+        levelAttempts = new LevelAttemptRecord();
     }
 
     public void SetCurrentLevel(int levelId)

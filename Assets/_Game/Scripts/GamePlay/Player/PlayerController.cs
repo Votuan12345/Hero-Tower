@@ -138,14 +138,25 @@ namespace HeroTower.Player
         public SkinDataSO CurrentSkinData { get; private set; }
 
         public PlayerStateMachine StateMachine { get; private set; }
-        public MapNode CurrentNode { get; private set; }
+        public MapNode CurrentNode => movement != null ? movement.CurrentNode : null;
 
-        public event Action MovementStarted;
-        public event Action MovementCompleted;
+        public event Action MovementStarted
+        {
+            add { if (MovementModule != null) MovementModule.Started += value; }
+            remove { if (movement != null) movement.Started -= value; }
+        }
+
+        public event Action MovementCompleted
+        {
+            add { if (MovementModule != null) MovementModule.Completed += value; }
+            remove { if (movement != null) movement.Completed -= value; }
+        }
+
         public event Action IdleStateEntered;
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
         public bool IsInputOpen => _inputGate.IsOpen;
+        internal IPlayerTapOverride TapOverride { get; private set; }
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _powerTween;
@@ -178,6 +189,8 @@ namespace HeroTower.Player
                 if (movement != null && !_movementInitialized)
                 {
                     movement.Initialize(this);
+                    movement.InteractionMoveStarted += HandleInteractionMoveStarted;
+                    movement.InteractionArrived += HandleInteractionArrived;
                     _movementInitialized = true;
                 }
 
@@ -257,6 +270,11 @@ namespace HeroTower.Player
 
         private void OnDestroy()
         {
+            if (movement != null)
+            {
+                movement.InteractionMoveStarted -= HandleInteractionMoveStarted;
+                movement.InteractionArrived -= HandleInteractionArrived;
+            }
             MovementModule?.Dispose();
             _powerTween?.Kill();
             _interactionCts?.Cancel();
@@ -278,7 +296,6 @@ namespace HeroTower.Player
 
         private void ResetForNode(MapNode startNode, bool isPlayerFaceRight, bool resetLoadout, int startPower)
         {
-            CurrentNode = startNode;
             ClearProjectedPower();
             if (resetLoadout) SetStartPower(startPower);
             SetTimeScale(1f);
@@ -400,25 +417,6 @@ namespace HeroTower.Player
             MovementModule?.RefreshSortingForCurrentNode();
         }
 
-        public void StartMovement(
-            List<MapNode> nodePath,
-            bool resolveOnComplete = true,
-            Action onComplete = null,
-            bool showPath = true,
-            bool updateProjectedPower = true,
-            bool pathAlreadyVisible = false,
-            Vector3[] preparedWorldPath = null)
-        {
-            MovementModule?.StartMovement(
-                nodePath,
-                resolveOnComplete,
-                onComplete,
-                showPath,
-                updateProjectedPower,
-                pathAlreadyVisible,
-                preparedWorldPath);
-        }
-
         public async UniTask MoveToNodeWithoutInteractionAsync(MapNode destination, CancellationToken ct)
         {
             if (MovementModule != null)
@@ -430,11 +428,37 @@ namespace HeroTower.Player
             MovementModule?.TeleportToNode(node, forceIdle, offset);
         }
 
-        public UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
+        public async UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
         {
-            return MovementModule != null
-                ? MovementModule.TeleportToNodeWithEffectAsync(node, teleportOffset, ct)
-                : UniTask.CompletedTask;
+            if (MovementModule == null || node == null)
+                return;
+
+            await MovementModule.TeleportToNodeWithEffectAsync(node, teleportOffset, ct);
+
+            if (!StateMachine.IsState<PlayerDeadState>())
+            {
+                SetPendingRangeAttackersOnArrival(node);
+                StateMachine.ChangeState(StateMachine.IdleState, force: true);
+            }
+        }
+
+        private void HandleInteractionMoveStarted(MapNode destination)
+        {
+            SetProjectedPower(_interactionHandler.CalculateProjectedPower(destination, CurrentPower));
+        }
+
+        private void HandleInteractionArrived(MapNode destination)
+        {
+            HideGroundRingsOnNodeAnimated(destination);
+            SetPendingRangeAttackersOnArrival(destination);
+            ResolveCurrentNode(true);
+        }
+
+        internal void SetPendingRangeAttackersOnArrival(MapNode node)
+        {
+            var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(node);
+            if (rangeAttackers != null && rangeAttackers.Count > 0)
+                SetPendingRangeAttackers(rangeAttackers);
         }
         #endregion
 
@@ -784,37 +808,20 @@ namespace HeroTower.Player
             MovementModule?.ResumeMovementInPlace();
         }
 
-        internal void SetCurrentNodeFromMovement(MapNode node)
+        public void SetTapOverride(IPlayerTapOverride tapOverride) => TapOverride = tapOverride;
+
+        public void ClearTapOverride(IPlayerTapOverride tapOverride)
         {
-            CurrentNode = node;
+            if (TapOverride == tapOverride)
+                TapOverride = null;
         }
 
-        internal void NotifyMovementStartedFromMovement()
-        {
-            MovementStarted?.Invoke();
-        }
-
-        internal void NotifyMovementCompletedFromMovement()
-        {
-            MovementCompleted?.Invoke();
-        }
-
-        internal void NotifyIdleStateEnteredFromState()
+        internal void NotifyIdleStateEntered()
         {
             IdleStateEntered?.Invoke();
         }
 
-        internal int CalculateProjectedPowerForMovement(MapNode node, int startPower)
-        {
-            return _interactionHandler.CalculateProjectedPower(node, startPower);
-        }
-
-        internal void ResolveDestinationInteractionFromMovement()
-        {
-            _interactionHandler.ResolveDestinationInteraction(true);
-        }
-
-        internal void ClearHoverFromMovement() => _tapInput.ClearHover();
+        internal void ClearHover() => _tapInput.ClearHover();
 
         #region Range Attack Pending
         public bool HasPendingRangeAttackers => _pendingRangeAttackers != null && _pendingRangeAttackers.Count > 0;

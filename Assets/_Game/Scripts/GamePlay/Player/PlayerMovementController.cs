@@ -92,6 +92,12 @@ namespace HeroTower.Player
 
         public PathVisualizer PathVisualizer => pathVisualizer;
         public MapNode PendingDestination { get; private set; }
+        public MapNode CurrentNode { get; private set; }
+
+        public event Action Started;
+        public event Action Completed;
+        public event Action<MapNode> InteractionMoveStarted;
+        public event Action<MapNode> InteractionArrived;
 
         private readonly struct PathSortingMarker
         {
@@ -166,7 +172,7 @@ namespace HeroTower.Player
             _knockbackTween?.Kill();
             _squashTween?.Kill();
 
-            player.SetCurrentNodeFromMovement(startNode);
+            CurrentNode = startNode;
             transform.position = startNode.transform.position;
             transform.rotation = _initialRotation;
             _lastPosition = transform.position;
@@ -221,15 +227,13 @@ namespace HeroTower.Player
             bool resolveOnComplete = true,
             Action onComplete = null,
             bool showPath = true,
-            bool updateProjectedPower = true,
             bool pathAlreadyVisible = false,
             Vector3[] preparedWorldPath = null)
         {
             PreparedMove? prepared = preparedWorldPath == null
                 ? null
                 : new PreparedMove { NodePath = nodePath, WorldPath = preparedWorldPath, DurationScale = 1f };
-            StartMovement(nodePath, resolveOnComplete, onComplete, showPath, updateProjectedPower,
-                pathAlreadyVisible, prepared);
+            StartMovement(nodePath, resolveOnComplete, onComplete, showPath, pathAlreadyVisible, prepared);
         }
 
         private void StartMovement(
@@ -237,7 +241,6 @@ namespace HeroTower.Player
             bool resolveOnComplete,
             Action onComplete,
             bool showPath,
-            bool updateProjectedPower,
             bool pathAlreadyVisible,
             PreparedMove? prepared)
         {
@@ -247,16 +250,16 @@ namespace HeroTower.Player
             var destination = nodePath[^1];
             player.StateMachine.MovingState.Setup(nodePath);
             player.StateMachine.ChangeState(player.StateMachine.MovingState);
-            player.NotifyMovementStartedFromMovement();
-            RefreshSortingForNode(player.CurrentNode);
+            Started?.Invoke();
+            RefreshSortingForNode(CurrentNode);
 
             PendingDestination = destination;
 
             foreach (var node in nodePath)
                 node?.MarkVisited();
 
-            if (updateProjectedPower)
-                player.SetProjectedPower(player.CalculateProjectedPowerForMovement(destination, player.CurrentPower));
+            if (resolveOnComplete)
+                InteractionMoveStarted?.Invoke(destination);
             else
                 player.ClearProjectedPower();
 
@@ -344,14 +347,14 @@ namespace HeroTower.Player
 
             ct.ThrowIfCancellationRequested();
 
-            if (MapController.Current == null || player.CurrentNode == null)
+            if (MapController.Current == null || CurrentNode == null)
             {
                 GameLogger.LogWarning("[PlayerMovementController] Missing map/current node. Fallback teleport for booster movement.");
                 TeleportToNode(destination, forceIdle: false);
                 return;
             }
 
-            var path = MapController.Current.FindPath(player.CurrentNode, destination);
+            var path = MapController.Current.FindPath(CurrentNode, destination);
             if (path == null || path.Count == 0)
             {
                 GameLogger.LogWarning($"[PlayerMovementController] Could not find path to {destination.NodeId}. Fallback teleport for booster movement.");
@@ -367,8 +370,7 @@ namespace HeroTower.Player
                     path,
                     resolveOnComplete: false,
                     onComplete: () => completion.TrySetResult(),
-                    showPath: true,
-                    updateProjectedPower: false);
+                    showPath: true);
 
                 await completion.Task.AttachExternalCancellation(ct);
             }
@@ -387,10 +389,10 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
-            player.ClearHoverFromMovement();
+            player.ClearHover();
             player.ClearProjectedPower();
 
-            player.SetCurrentNodeFromMovement(node);
+            CurrentNode = node;
             node.MarkVisited();
 
             transform.position = node.transform.position + (Vector3)offset;
@@ -400,7 +402,7 @@ namespace HeroTower.Player
             _currentWorldPath = Array.Empty<Vector3>();
             _standContext = null;
             _movingStandContext = null;
-            RefreshSortingForNode(player.CurrentNode);
+            RefreshSortingForNode(CurrentNode);
             player?.CameraController?.InvalidateVirtualCamera();
 
             player.SpineAnimator?.PlayIdle();
@@ -417,7 +419,7 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
-            player.ClearHoverFromMovement();
+            player.ClearHover();
             player.ClearProjectedPower();
             player.SpineAnimator?.PlayIdle();
 
@@ -429,7 +431,7 @@ namespace HeroTower.Player
                 ? cameraController.AnchorWorldPosition
                 : (Vector3?)null;
 
-            player.SetCurrentNodeFromMovement(node);
+            CurrentNode = node;
             node.MarkVisited();
 
             transform.position = node.transform.position + (Vector3)teleportOffset;
@@ -439,19 +441,13 @@ namespace HeroTower.Player
             _currentWorldPath = Array.Empty<Vector3>();
             _standContext = null;
             _movingStandContext = null;
-            RefreshSortingForNode(player.CurrentNode);
+            RefreshSortingForNode(CurrentNode);
 
             if (cameraController != null && cameraWorldPositionBeforeTeleport.HasValue)
                 cameraController.HandleTeleportCameraTransition(cameraWorldPositionBeforeTeleport.Value, ct);
 
             if (player.SpineAnimator != null)
                 await player.SpineAnimator.PlayTeleportInAsync(ct);
-
-            if (!player.StateMachine.IsState<PlayerDeadState>())
-            {
-                SetPendingRangeAttackOnArrival(node);
-                player.StateMachine.ChangeState(player.StateMachine.IdleState, force: true);
-            }
         }
 
         private void TryApplyDoorCrossoverSorting(List<MapNode> doorNodesInPath)
@@ -495,7 +491,7 @@ namespace HeroTower.Player
             if (!ResolvePlayer())
                 return;
 
-            RefreshSortingForNode(player.CurrentNode);
+            RefreshSortingForNode(CurrentNode);
         }
 
         public bool IsMovingAlongPath => _moveTween != null && _moveTween.IsActive() && _moveTween.IsPlaying();
@@ -545,7 +541,7 @@ namespace HeroTower.Player
                 await MoveAlongWorldPathAsync(stand.ToAhead, ct);
             else
                 await MoveToWorldPositionAsync(node.transform.position, ct);
-            player.SetCurrentNodeFromMovement(node);
+            CurrentNode = node;
             RefreshSortingForNode(node);
         }
 
@@ -613,7 +609,7 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
-            player.ClearHoverFromMovement();
+            player.ClearHover();
             player.StateMachine.ChangeState(player.StateMachine.MovingState);
             _standContext = null;
 
@@ -666,7 +662,7 @@ namespace HeroTower.Player
             CancelMovementPreview();
             _moveTween?.Kill();
             pathVisualizer?.HidePath();
-            player.ClearHoverFromMovement();
+            player.ClearHover();
             player.StateMachine.ChangeState(player.StateMachine.MovingState);
 
             // Đứng sát/trùng đích (vd. bấm lại cổng teleport đang đứng) → snap luôn, không chạy tween
@@ -728,19 +724,17 @@ namespace HeroTower.Player
         private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
         {
             transform.rotation = _initialRotation;
-            player.SetCurrentNodeFromMovement(destination);
+            CurrentNode = destination;
             _currentMoveAnchorWorld = transform.position;
             _standContext = _movingStandContext;
             _movingStandContext = null;
             PendingDestination = null;
-            player.NotifyMovementCompletedFromMovement();
-            RefreshSortingForNode(player.CurrentNode);
+            Completed?.Invoke();
+            RefreshSortingForNode(CurrentNode);
 
             if (resolveInteraction)
             {
-                player.HideGroundRingsOnNodeAnimated(destination);
-                SetPendingRangeAttackOnArrival(destination);
-                player.ResolveDestinationInteractionFromMovement();
+                InteractionArrived?.Invoke(destination);
                 onComplete?.Invoke();
                 return;
             }
@@ -777,7 +771,7 @@ namespace HeroTower.Player
                 token.ThrowIfCancellationRequested();
                 CompleteMovementPreview(previewCts);
                 StartMovement(nodePath, resolveOnComplete, onArrived, showPath: true,
-                    updateProjectedPower: resolveOnComplete, pathAlreadyVisible: true, prepared: move);
+                    pathAlreadyVisible: true, prepared: move);
             }
             catch (OperationCanceledException) { }
         }
@@ -788,7 +782,7 @@ namespace HeroTower.Player
         private BowStandContext GetValidStandContext()
         {
             var stand = _standContext;
-            if (stand == null || player == null || player.CurrentNode != stand.Ahead)
+            if (stand == null || player == null || CurrentNode != stand.Ahead)
                 return null;
 
             return ((Vector2)(transform.position - stand.Position)).sqrMagnitude <= StandPointTolerance * StandPointTolerance
@@ -1154,13 +1148,6 @@ namespace HeroTower.Player
 
             _knockbackTween?.Kill();
             _knockbackTween = visualRoot.DOPunchPosition(punch, duration, vibrato: 1, elasticity: 0.3f);
-        }
-
-        private void SetPendingRangeAttackOnArrival(MapNode destination)
-        {
-            var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(destination);
-            if (rangeAttackers != null && rangeAttackers.Count > 0)
-                player.SetPendingRangeAttackers(rangeAttackers);
         }
 
         public void RestorePathVisualizerIfPending()

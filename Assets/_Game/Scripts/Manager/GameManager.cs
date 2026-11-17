@@ -341,6 +341,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
         LogLevelStartEvent();
+        BeginLevelAttempt();
 
         RelicManager.Instance?.BeginRun(_currentLevelId, _currentConfig);
         RaisePhaseStarted();
@@ -396,6 +397,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void RestartLevel()
     {
+        EndLevelAttempt(LevelAttemptResult.Quit);
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         // Đóng popup relic / trình tự relic ngay, không đợi BeginRun sau khi fade xong.
@@ -408,6 +410,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void GoHome()
     {
+        EndLevelAttempt(LevelAttemptResult.Quit);
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         RelicManager.Instance?.EndRun();
@@ -554,6 +557,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (!_run.TryBeginRevive()) return;
 
+        DataManager.Instance?.MarkLevelAttemptRevived();
         RelicManager.Instance?.NotifyRevived();
         EnsureReviveCountdown();
         _reviveFlow.RunAsync(
@@ -631,6 +635,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_fail_" + (_currentLevelId + 1));
         LogLevelFailEvent();
+        DataManager.Instance?.MarkLevelAttemptLost(LevelLoseReason.EnemyOrTrap);
         LoseFlowAsync(loseToken).Forget();
     }
 
@@ -688,6 +693,7 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<LevelTimeExpiredEvent>.Raise(new LevelTimeExpiredEvent { LevelId = _currentLevelId });
         FirebaseAnalytics.LogEvent("Level_timeout_" + (_currentLevelId + 1));
         LogLevelFailEvent();
+        DataManager.Instance?.MarkLevelAttemptLost(LevelLoseReason.Timeout);
 
         ShowAdsInter("Lose_Level");
         RaiseLevelLost();
@@ -820,6 +826,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
         LogLevelCompleteEvent();
+        EndLevelAttempt(LevelAttemptResult.Win);
         WinFlowAsync(winToken).Forget();
     }
 
@@ -877,6 +884,25 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     private long GetLevelPlayDurationSec() => _run.GetPlayDurationSec(Time.realtimeSinceStartup);
+
+    // Lượt chơi còn mở trong save = app bị kill giữa level → kết thúc (exit / lose) trước khi mở lượt mới.
+    private void BeginLevelAttempt()
+    {
+        var data = DataManager.Instance;
+        if (data == null) return;
+
+        if (data.TryEndLevelAttempt(LevelAttemptResult.Exit, out var interrupted))
+            LevelAnalytics.LogLevelEnd(interrupted, 0);
+
+        LevelAnalytics.LogLevelStart(data.BeginLevelAttempt(_currentLevelId));
+    }
+
+    private void EndLevelAttempt(LevelAttemptResult resultIfNotLost)
+    {
+        var data = DataManager.Instance;
+        if (data != null && data.TryEndLevelAttempt(resultIfNotLost, out var end))
+            LevelAnalytics.LogLevelEnd(end, GetLevelPlayDurationSec());
+    }
 
     private void SaveNextLevelProgress()
     {

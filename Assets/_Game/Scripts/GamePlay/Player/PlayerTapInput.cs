@@ -24,9 +24,6 @@ namespace HeroTower.Player
             _nodeEffects = nodeEffects;
         }
 
-        private static bool IsDivineSwordMode =>
-            BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive;
-
         private bool IsBlocked => !_player.IsInputOpen;
 
         public void Enable()
@@ -76,7 +73,8 @@ namespace HeroTower.Player
         {
             if (IsBlocked || finger.IsOverGui) return;
 
-            if (IsDivineSwordMode)
+            var tapOverride = _player.TapOverride;
+            if (tapOverride != null)
             {
                 if (!_player.StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
@@ -87,7 +85,7 @@ namespace HeroTower.Player
                     return;
                 }
 
-                if (BoosterManager.Instance.OnDivineSwordHover(node))
+                if (tapOverride.OnHover(node))
                     BeginHover(node);
 
                 return;
@@ -109,12 +107,13 @@ namespace HeroTower.Player
         {
             if (IsBlocked || finger.IsOverGui) return;
 
-            if (IsDivineSwordMode)
+            var tapOverride = _player.TapOverride;
+            if (tapOverride != null)
             {
                 if (!_player.StateMachine.IsState<PlayerIdleState>()) return;
                 var node = GetNodeAtScreenPos(finger.ScreenPosition);
                 if (node == null) return;
-                BoosterManager.Instance.OnDivineSwordTap(node);
+                tapOverride.OnTap(node);
                 ClearHover();
                 return;
             }
@@ -136,8 +135,7 @@ namespace HeroTower.Player
         {
             if (IsBlocked) return;
 
-            if (IsDivineSwordMode)
-                BoosterManager.Instance.OnDivineSwordHoverEnd();
+            _player.TapOverride?.OnHoverEnd();
 
             ClearHover();
         }

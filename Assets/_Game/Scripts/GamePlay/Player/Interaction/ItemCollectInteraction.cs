@@ -1,4 +1,3 @@
-using Firebase.Analytics;
 using HeroTower.Ads;
 using Cysharp.Threading.Tasks;
 using HeroTower.Core;
@@ -74,7 +73,7 @@ namespace HeroTower.Player
 
                     if (itemData.itemType == ItemType.Buff || itemData.itemType == ItemType.Multiplier)
                     {
-                        LogItemCollect(itemData);
+                        ItemAnalytics.LogItemCollect(itemData);
                     }
 
                     if (result.IsLethal)
@@ -249,28 +248,6 @@ namespace HeroTower.Player
 
             item.OnRemoved();
             item.RequestDespawn();
-        }
-
-        private void LogItemCollect(ItemDataSO itemData)
-        {
-            string[] parts = itemData.displayName.Split(' ');
-            string itemName = itemData.displayName.ToLower().Replace(" ", "_");
-            string itemType = parts[0].ToLower();
-            int itemTier = parts[1]
-                switch
-            {
-                "I" => 1,
-                "II" => 2,
-                "III" => 3,
-                "IV" => 4,
-                "V" => 5,
-                _ => 0
-            };
-
-            FirebaseAnalytics.LogEvent("item_collect",
-                new Parameter("item_name", itemName),
-                new Parameter("item_type", itemType),
-                new Parameter("item_tier", itemTier));
         }
     }
 }

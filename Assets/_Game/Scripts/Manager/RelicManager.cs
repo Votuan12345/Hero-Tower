@@ -19,8 +19,6 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     [SerializeField] private RelicDatabaseSO database;
     [SerializeField] private PlayerController player;
-    [Tooltip("Để trống = tự lấy component cùng GameObject.")]
-    [SerializeField] private RelicPowerFeedback feedback;
     [Tooltip("Chờ thêm sau khi số Power của player chạy xong (cho vfxPowerUp) rồi mới mở popup relic.")]
     [SerializeField, Min(0f)] private float popupOpenDelay = 0.3f;
 
@@ -35,6 +33,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     private CancellationTokenSource _popupCts;
     private IRelicChoosePresenter _choosePresenter;
     private IRelicIntroPresenter _introPresenter;
+    private IRelicPowerFeedbackPresenter _powerFeedbackPresenter;
 
     private RelicRunState _run;
     private LevelConfigSO _config;
@@ -81,15 +80,12 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             _introPresenter = null;
     }
 
-    public RelicPowerFeedback Feedback
-    {
-        get
-        {
-            if (feedback == null)
-                feedback = GetComponent<RelicPowerFeedback>();
+    public void SetPowerFeedbackPresenter(IRelicPowerFeedbackPresenter presenter) => _powerFeedbackPresenter = presenter;
 
-            return feedback;
-        }
+    public void ClearPowerFeedbackPresenter(IRelicPowerFeedbackPresenter presenter)
+    {
+        if (_powerFeedbackPresenter == presenter)
+            _powerFeedbackPresenter = null;
     }
 
     public bool IsSequenceRunning => _sequenceRunning;
@@ -412,8 +408,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                 currentPlayer.SetPower(before + delta);
                 RaiseDebtChanged();
 
-                if (Feedback != null)
-                    await Feedback.PlayPlayerLossAsync(before - currentPlayer.CurrentPower, token);
+                if (_powerFeedbackPresenter != null)
+                    await _powerFeedbackPresenter.PlayPlayerLossAsync(currentPlayer, before - currentPlayer.CurrentPower, token);
             }
             finally
             {
@@ -463,7 +459,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         try
         {
             var tasks = new List<UniTask>();
-            var fx = Feedback;
+            var fx = _powerFeedbackPresenter;
 
             if (playerDelta < 0)
             {
@@ -472,7 +468,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                 currentPlayer.SetPower(newPower);
 
                 if (fx != null)
-                    tasks.Add(fx.PlayPlayerLossAsync(before - newPower, token));
+                    tasks.Add(fx.PlayPlayerLossAsync(currentPlayer, before - newPower, token));
             }
 
             if (enemyEffect != null)
@@ -563,8 +559,8 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             charged.ConsumeCharge();
             EventBus<RelicActivatedEvent>.Raise(new RelicActivatedEvent { Relic = (charged as RelicRuntime)?.Data });
 
-            if (Feedback != null)
-                Feedback.PlayPlayerLossAsync(before - newPower, token).Forget();
+            if (_powerFeedbackPresenter != null)
+                _powerFeedbackPresenter.PlayPlayerLossAsync(currentPlayer, before - newPower, token).Forget();
 
             await BoosterManager.Instance.RunRelicSwordAsync(token);
         }

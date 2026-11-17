@@ -105,9 +105,7 @@ namespace HeroTower.Player
                 }
 
                 // Bắn bẫy rồi mới vào node (không qua luồng arrival thường) → Range Enemy trong tầm dậy và bắn player.
-                var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(trapNode);
-                if (rangeAttackers != null && rangeAttackers.Count > 0)
-                    _player.SetPendingRangeAttackers(rangeAttackers);
+                _player.SetPendingRangeAttackersOnArrival(trapNode);
             }
             catch (OperationCanceledException)
             {

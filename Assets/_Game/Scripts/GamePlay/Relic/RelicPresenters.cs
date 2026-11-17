@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using HeroTower.Entities;
 using HeroTower.Player;
 
 namespace HeroTower.Relic
@@ -18,5 +19,11 @@ namespace HeroTower.Relic
     {
         bool CanPlay { get; }
         UniTask PlayAsync(PlayerController player, CancellationToken token);
+    }
+
+    public interface IRelicPowerFeedbackPresenter
+    {
+        UniTask PlayPlayerLossAsync(PlayerController player, int amount, CancellationToken ct);
+        UniTask PlayEnemyLossAsync(EnemyEntity enemy, int amount, CancellationToken ct);
     }
 }

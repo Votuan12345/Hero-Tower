@@ -15,7 +15,7 @@ using System.Linq;
 using System.Threading;
 using UnityEngine;
 
-public class BoosterManager : Singleton<BoosterManager>
+public class BoosterManager : Singleton<BoosterManager>, IPlayerTapOverride
 {
     [SerializeField] private BoosterDatabaseSO database;
     [SerializeField] private PlayerController player;
@@ -282,7 +282,7 @@ public class BoosterManager : Singleton<BoosterManager>
         _activeSword = divineSwordTargeting;
         _swordKillSource = KillSource.DivineSword;
         IsRelicSwordActive = false;
-        IsDivineSwordActive = true;
+        SetDivineSwordActive(true);
 
         ActiveSword?.Show(player.transform.position);
 
@@ -304,7 +304,7 @@ public class BoosterManager : Singleton<BoosterManager>
         _divineSwordHoveredNode = null;
         _relicSwordTcs = new UniTaskCompletionSource();
         IsRelicSwordActive = true;
-        IsDivineSwordActive = true;
+        SetDivineSwordActive(true);
 
         var tcs = _relicSwordTcs;
 
@@ -514,7 +514,7 @@ public class BoosterManager : Singleton<BoosterManager>
         }
         finally
         {
-            IsDivineSwordActive = false;
+            SetDivineSwordActive(false);
             _divineSwordHoveredNode = null;
             _divineSwordData = null;
             _isExecutingBooster = false;
@@ -548,7 +548,7 @@ public class BoosterManager : Singleton<BoosterManager>
         if (!IsDivineSwordActive) return;
 
         _divineSwordCts?.Cancel();
-        IsDivineSwordActive = false;
+        SetDivineSwordActive(false);
         _divineSwordHoveredNode = null;
         _divineSwordData = null;
         _isExecutingBooster = false;
@@ -557,6 +557,21 @@ public class BoosterManager : Singleton<BoosterManager>
 
         GameLogger.Log("[BoosterManager] Divine Sword cancelled.");
     }
+
+    private void SetDivineSwordActive(bool active)
+    {
+        IsDivineSwordActive = active;
+        if (player == null) return;
+
+        if (active)
+            player.SetTapOverride(this);
+        else
+            player.ClearTapOverride(this);
+    }
+
+    bool IPlayerTapOverride.OnHover(MapNode node) => OnDivineSwordHover(node);
+    void IPlayerTapOverride.OnTap(MapNode node) => OnDivineSwordTap(node);
+    void IPlayerTapOverride.OnHoverEnd() => OnDivineSwordHoverEnd();
 
 
     private void ResetAll()

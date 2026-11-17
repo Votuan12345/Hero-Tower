@@ -283,6 +283,16 @@ public class DataManager : Singleton<DataManager>
         }
     }
 
+    // ─── Helpers: Level Attempt (analytics) ──────────────────────────────────
+    public LevelAttemptStart BeginLevelAttempt(int levelId) => PlayerData.LevelAttempts.BeginAttempt(levelId);
+
+    public void MarkLevelAttemptLost(LevelLoseReason reason) => PlayerData.LevelAttempts.MarkLost(reason);
+
+    public void MarkLevelAttemptRevived() => PlayerData.LevelAttempts.MarkRevived();
+
+    public bool TryEndLevelAttempt(LevelAttemptResult resultIfNotLost, out LevelAttemptEnd end) =>
+        PlayerData.LevelAttempts.TryEndAttempt(resultIfNotLost, out end);
+
 #if UNITY_EDITOR
     [FoldoutGroup("Debug")]
     [Button("Open Save Folder")]
