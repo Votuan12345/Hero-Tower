@@ -3,6 +3,7 @@ using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Level;
+using HeroTower.Shop;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -281,6 +282,33 @@ public class DataManager : Singleton<DataManager>
                 SecondsRemaining = PlayerData.VideoMeterSecondsRemaining
             });
         }
+    }
+
+    // ─── Helpers: Coin Shop ──────────────────────────────────────────────────
+    public RewardedCoinPackRecord RewardedCoinPack => PlayerData.RewardedCoinPack;
+
+    public bool TryClaimRewardedCoinPack(CoinShopConfigSO config)
+    {
+        var pack = config != null ? config.RewardedPack : null;
+        if (pack == null) return false;
+
+        var utcNow = System.DateTime.UtcNow;
+        var localNow = System.DateTime.Now;
+        if (!PlayerData.RewardedCoinPack.CanClaim(utcNow, localNow, config.rewardedCooldownSeconds, config.rewardedDailyLimit))
+            return false;
+
+        PlayerData.RewardedCoinPack.Claim(utcNow, localNow);
+        AddCurrency(pack.coinAmount);
+        SavePlayerData();
+        return true;
+    }
+
+    public void GrantPurchasedCoins(int amount)
+    {
+        if (amount <= 0) return;
+
+        AddCurrency(amount);
+        SavePlayerData();
     }
 
     // ─── Helpers: Level Attempt (analytics) ──────────────────────────────────

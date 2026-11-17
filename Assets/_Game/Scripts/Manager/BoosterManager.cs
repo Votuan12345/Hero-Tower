@@ -15,10 +15,11 @@ using System.Linq;
 using System.Threading;
 using UnityEngine;
 
-public class BoosterManager : Singleton<BoosterManager>, IPlayerTapOverride
+public class BoosterManager : MonoBehaviour, IPlayerTapOverride
 {
     [SerializeField] private BoosterDatabaseSO database;
     [SerializeField] private PlayerController player;
+    [SerializeField] private RelicManager relicManager;
     [SerializeField] private DivineSwordTargeting divineSwordTargeting;
     [SerializeField] private VibrationType divineSwordImpactVibration = VibrationType.Medium;
 
@@ -430,7 +431,7 @@ public class BoosterManager : Singleton<BoosterManager>, IPlayerTapOverride
 
             int powerReward = enemies.Sum(enemy => enemy == null
                 ? 0
-                : RelicManager.Instance?.PreviewKillReward(enemy, enemy.Power, _swordKillSource) ?? enemy.Power);
+                : relicManager != null ? relicManager.PreviewKillReward(enemy, enemy.Power, _swordKillSource) : enemy.Power);
             string nodeId = targetNode.NodeId;
             var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
 

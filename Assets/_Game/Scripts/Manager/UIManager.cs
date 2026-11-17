@@ -39,6 +39,9 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     [SerializeField] private RemoveAdsOfferPopup removeAdsOfferPopup;
     [SerializeField] private VideoMeterOfferPopup videoMeterOfferPopup;
 
+    [Header("Shop")]
+    [SerializeField] private CoinShopPopup coinShopPopup;
+
     [Header("Rate")]
     [SerializeField] private RatePopup ratePopup;
 
@@ -319,6 +322,8 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
                 break;
         }
     }
+
+    public void ShowCoinShopPopup() => coinShopPopup?.Show();
 
     public bool ShowRatePopup(int level, Action onClosed = null)
     {

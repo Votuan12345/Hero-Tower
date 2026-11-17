@@ -22,6 +22,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private PlayerController player;
     [SerializeField] private GameplayTutorialManager gameplayTutorialManager;
     [SerializeField] private BoosterTutorialManager boosterTutorialManager;
+    [SerializeField] private BoosterManager boosterManager;
     [SerializeField] private TeleportTutorialManager teleportTutorialManager;
     [SerializeField] private WeaponTrapTutorialManager weaponTrapTutorialManager;
     [SerializeField] private LeverTutorialManager leverTutorialManager;
@@ -304,7 +305,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (config == null) return;
 
-        BoosterManager.Instance?.SetLevelContext(config, progressLevelId);
+        if (boosterManager != null) boosterManager.SetLevelContext(config, progressLevelId);
 
         if (levelBackgroundController != null)
             await levelBackgroundController.EnsureBackgroundAsync(config.mapType, flowToken);
@@ -711,8 +712,8 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void RefreshBoosterAvailability()
     {
-        var swordAvailable = BoosterManager.Instance != null
-                             && BoosterManager.Instance.HasAvailableDivineSwordTarget();
+        var swordAvailable = boosterManager != null
+                             && boosterManager.HasAvailableDivineSwordTarget();
 
         _hudGate.SetBoosterAvailability(swordAvailable, true);
     }

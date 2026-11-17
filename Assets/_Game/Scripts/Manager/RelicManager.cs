@@ -19,6 +19,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
 
     [SerializeField] private RelicDatabaseSO database;
     [SerializeField] private PlayerController player;
+    [SerializeField] private BoosterManager boosterManager;
     [Tooltip("Chờ thêm sau khi số Power của player chạy xong (cho vfxPowerUp) rồi mới mở popup relic.")]
     [SerializeField, Min(0f)] private float popupOpenDelay = 0.3f;
 
@@ -121,7 +122,10 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
     }
 
     // Spec D30: chết giữa kiếm đỏ → huỷ, không hoàn charge/Power.
-    private void HandleLevelFailed(LevelFailedEvent evt) => BoosterManager.Instance?.CancelRelicSword();
+    private void HandleLevelFailed(LevelFailedEvent evt)
+    {
+        if (boosterManager != null) boosterManager.CancelRelicSword();
+    }
 
     private void CancelSequences()
     {
@@ -130,7 +134,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         _sequenceCts = null;
         _sequenceRunning = false;
         GetPlayer()?.UnlockInput(PlayerInputLock.Relic);
-        BoosterManager.Instance?.CancelRelicSword();
+        if (boosterManager != null) boosterManager.CancelRelicSword();
     }
 
     #endregion
@@ -376,7 +380,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
                && !gm.IsAnyIdleTutorialRunning
                && !(gm.PhaseRun?.IsTransitioning ?? false)
                && !gm.IsPhaseExitRevealRunning
-               && !(BoosterManager.Instance != null && BoosterManager.Instance.IsDivineSwordActive)
+               && !(boosterManager != null && boosterManager.IsDivineSwordActive)
                && !_sequenceRunning
                && currentPlayer != null
                && !currentPlayer.IsTimeUpLocked
@@ -530,7 +534,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
         var charged = Run.FindPendingCharged();
         if (charged == null) return false;
 
-        var booster = BoosterManager.Instance;
+        var booster = boosterManager;
         if (booster == null || !IsIdleGateOpen() || !booster.HasAvailableDivineSwordTarget())
             return false;
 
@@ -562,7 +566,7 @@ public class RelicManager : Singleton<RelicManager>, IRelicModifierView
             if (_powerFeedbackPresenter != null)
                 _powerFeedbackPresenter.PlayPlayerLossAsync(currentPlayer, before - newPower, token).Forget();
 
-            await BoosterManager.Instance.RunRelicSwordAsync(token);
+            await boosterManager.RunRelicSwordAsync(token);
         }
         finally
         {

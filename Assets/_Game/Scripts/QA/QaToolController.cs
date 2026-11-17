@@ -20,8 +20,7 @@ public static class QaToolController
     }
 
 #if UNITY_EDITOR
-    // Editor: chạy thẳng scene không có ManagerAds vẫn dùng được QA tool.
-    public static bool IsEnabled => (ManagerAds.ins != null && ManagerAds.ins.isMarketing) || ManagerAds.ins == null;
+    public static bool IsEnabled => ManagerAds.ins != null && ManagerAds.ins.isMarketing;
 #else
     public static bool IsEnabled => ManagerAds.ins != null && ManagerAds.ins.isMarketing;
 #endif
