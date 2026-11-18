@@ -73,7 +73,6 @@ public class BoosterManager : MonoBehaviour, IPlayerTapOverride
 
     private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
 
-    // Đổi phase: giữ God Blessing + free booster theo run, chỉ cập nhật config map và dọn hint/targeting.
     private void HandlePhaseStarted(PhaseStartedEvent evt)
     {
         if (evt.PhaseIndex <= 0) return;
@@ -195,7 +194,6 @@ public class BoosterManager : MonoBehaviour, IPlayerTapOverride
         });
     }
 
-
     private void ActivateGodBlessing(GodBlessingDataSO data)
     {
         if (data == null) return;
@@ -290,8 +288,6 @@ public class BoosterManager : MonoBehaviour, IPlayerTapOverride
         GameLogger.Log("[BoosterManager] Divine Sword activated — waiting for target.");
     }
 
-    // Last Resort (spec D27): kiếm đỏ dùng chung luồng chọn target/execute của Divine Sword.
-    // Hoàn tất khi execute xong hoặc bị huỷ. Không tiêu booster, không raise event booster.
     public async UniTask RunRelicSwordAsync(CancellationToken ct)
     {
         if (player == null) return;

@@ -289,7 +289,6 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
 #if UNITY_EDITOR
-    // Test nhanh từ Level Authoring (chỉ Editor)
     private async UniTask LoadEditorTestLevelAsync(bool reuseMapInstance, CancellationToken flowToken)
     {
         var testConfig = EditorLevelTestSession.Config;
@@ -330,7 +329,6 @@ public sealed class GameManager : Singleton<GameManager>
             _currentConfigLevelId = config.levelId;
         }
 
-        // ─── Run (1 lần mỗi lượt chơi level) ───
         _phaseRun = config != null ? new PhaseRunState(config) : null;
         _run.BeginRun(maxRevivesPerLevel, DataManager.Instance?.HasEnoughKeys() == true);
         BeginPetRun();
@@ -354,7 +352,6 @@ public sealed class GameManager : Singleton<GameManager>
         RaisePhaseStarted();
     }
 
-    // Phase 2/3 (Multi-Phase): reset state theo map, giữ state theo run.
     private void StartPhase(LevelConfigSO config)
     {
         if (!ApplyPhaseState(config))
