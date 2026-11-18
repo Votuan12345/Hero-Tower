@@ -53,6 +53,12 @@ namespace HeroTower.Player
         [SerializeField] private PlayerSpineAnimator spineAnimator;
         [SerializeField] private PlayerAppearanceController appearanceController;
 
+        [Header("Hero Model")]
+        [Tooltip("Object Model: khung chứa model hero (motion root, flip, SlotVFX).")]
+        [SerializeField] private Transform modelFrame;
+        [Tooltip("Model hero mặc định. Trống = dùng spineAnimator / appearanceController / bowVfxAnchor gán trực tiếp ở trên.")]
+        [SerializeField] private HeroTower.Hero.HeroModelView defaultHeroModel;
+
         [Header("Bow")]
         [Tooltip("Khoảng cách tới node quái khi chắc thắng bằng cung. Chỉ áp dụng trên cạnh cuối (không bắn qua 2 node).")]
         [SerializeField] private float bowShootDistance = 4f;
@@ -180,6 +186,9 @@ namespace HeroTower.Player
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
         private PlayerAttackPipeline _attackPipeline;
+        private Transform _baseVfxSlot;
+        private Transform _baseHeadAnchor;
+        private Transform _baseCenterPoint;
         private bool _movementInitialized;
         private PlayerMovementController MovementModule
         {
@@ -244,8 +253,10 @@ namespace HeroTower.Player
         {
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
-            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
-            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration);
+            _baseVfxSlot = vfxSlot;
+            _baseHeadAnchor = headAnchor;
+            _baseCenterPoint = centerPoint;
+            BindHeroModel(defaultHeroModel);
             if (powerOrbVFXController == null)
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             if (damagePopupController == null)
@@ -257,6 +268,26 @@ namespace HeroTower.Player
                 reachableGroundRing = GetComponent<PlayerReachableGroundRingController>();
 
             reachableGroundRing?.Initialize(this);
+        }
+
+        private void BindHeroModel(HeroTower.Hero.HeroModelView view)
+        {
+            if (view != null)
+            {
+                spineAnimator = view.SpineAnimator;
+                appearanceController = view.Appearance;
+                bowVfxAnchor = view.BowVfxAnchor;
+                vfxSlot = view.VfxSlotOverride != null ? view.VfxSlotOverride : _baseVfxSlot;
+                headAnchor = view.HeadAnchorOverride != null ? view.HeadAnchorOverride : _baseHeadAnchor;
+                centerPoint = view.CenterOverride != null ? view.CenterOverride : _baseCenterPoint;
+            }
+
+            _weaponVFXController?.DestroySequenceVFX();
+            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
+            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration);
+
+            if (spineAnimator != null && modelFrame != null)
+                spineAnimator.BindMotionRoot(modelFrame);
         }
 
         private void Start()

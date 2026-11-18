@@ -314,7 +314,7 @@ namespace HeroTower.Player
             Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
-            AttackVariant? forceAttackVariant = AttackVariant.C;
+            AttackVariant? forceAttackVariant = AttackVariant.Chest;
 
             var remainingHitEvents = _player.CountUpcomingAttackHitEvents(forceAttackVariant);
             var comboHitIndex = 0;

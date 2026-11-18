@@ -31,6 +31,9 @@ namespace HeroTower.Entities
         [Header("Attack Sequence — Boss")]
         public WeaponAttackSequence attackC = new();
 
+        [Header("Attack Sequence — Chest (quái rương)")]
+        public WeaponAttackSequence attackChest = new();
+
         [Header("Arrow Prefabs")]
         [HideIf(nameof(IsHideArrowFields))]
         public GameObject idleArrowPrefab;
@@ -46,13 +49,17 @@ namespace HeroTower.Entities
 
         private bool IsShowMultiShot => weaponType == WeaponType.Bow;
 
+        // Ô trống lùi dần: Chest → C → A, B → A.
         public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
         {
-            AttackVariant.A => attackA,
-            AttackVariant.B => attackB,
-            AttackVariant.C => attackC,
+            AttackVariant.B => FilledOr(attackB, AttackVariant.A),
+            AttackVariant.C => FilledOr(attackC, AttackVariant.A),
+            AttackVariant.Chest => FilledOr(attackChest, AttackVariant.C),
             _ => attackA
         };
+
+        private WeaponAttackSequence FilledOr(WeaponAttackSequence sequence, AttackVariant fallback) =>
+            sequence != null && sequence.HasSteps ? sequence : GetAttackSequence(fallback);
 
         public ArrowProjectile GetFlyArrowPrefab(AttackVariant variant)
         {
@@ -82,7 +89,13 @@ namespace HeroTower.Entities
 
         [Button("Paste To Attack C"), BoxGroup("Clipboard")]
         private void PasteToAttackC() => PasteAttackSequence(ref attackC, "Paste Attack C");
-        
+
+        [Button("Copy Attack Chest"), BoxGroup("Clipboard")]
+        private void CopyAttackChest() => CopyAttackSequence(attackChest);
+
+        [Button("Paste To Attack Chest"), BoxGroup("Clipboard")]
+        private void PasteToAttackChest() => PasteAttackSequence(ref attackChest, "Paste Attack Chest");
+
         private static void CopyAttackSequence(WeaponAttackSequence sequence)
         {
             _attackSequenceClipboardJson = EditorJsonUtility.ToJson(sequence ?? new WeaponAttackSequence());
@@ -109,6 +122,7 @@ namespace HeroTower.Entities
             SetFeelTypeByAttack(attackA, value);
             SetFeelTypeByAttack(attackB, value);
             SetFeelTypeByAttack(attackC, value);
+            SetFeelTypeByAttack(attackChest, value);
 
             UnityEditor.EditorUtility.SetDirty(this);
             AssetDatabase.SaveAssets();
@@ -294,7 +308,8 @@ namespace HeroTower.Entities
     {
         A,
         B,
-        C
+        C,
+        Chest
     }
     
     public enum BowShotMode

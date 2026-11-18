@@ -205,6 +205,8 @@ namespace HeroTower.Player
             }
         }
 
+        public void BindMotionRoot(Transform motionRoot) => modelMotionRoot = motionRoot;
+
         private Transform GetModelMotionRoot()
         {
             if (modelMotionRoot != null) return modelMotionRoot;
