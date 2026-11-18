@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using HeroTower.Level;
+using HeroTower.Pet;
 using HeroTower.Shop;
 
 [System.Serializable]
@@ -37,6 +38,7 @@ public class PlayerData
 
     [SerializeField] private LevelAttemptRecord levelAttempts;
     [SerializeField] private RewardedCoinPackRecord rewardedCoinPack;
+    [SerializeField] private PetCollectionRecord petCollection;
 
     public bool IsSoundOn => SoundVolume > 0f;
     public bool IsMusicOn => MusicVolume > 0f;
@@ -62,6 +64,7 @@ public class PlayerData
     public int LastRatePopupShownLevel => lastRatePopupShownLevel;
     public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
     public RewardedCoinPackRecord RewardedCoinPack => rewardedCoinPack ??= new RewardedCoinPackRecord();
+    public PetCollectionRecord PetCollection => petCollection ??= new PetCollectionRecord();
 
     public double VideoMeterSecondsRemaining
     {
@@ -101,6 +104,7 @@ public class PlayerData
         lastRatePopupShownLevel = 0;
         levelAttempts = new LevelAttemptRecord();
         rewardedCoinPack = new RewardedCoinPackRecord();
+        petCollection = new PetCollectionRecord();
     }
 
     public void SetCurrentLevel(int levelId)

@@ -27,6 +27,7 @@ namespace HeroTower.Player
         [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
         [SerializeField] private NodeEffectController nodeEffectController;
         [SerializeField] private CameraController cameraController;
+        [SerializeField] private HeroTower.Pet.PetController pet;
 
         [SerializeField] private float powerDuration = 0.35f;
 
@@ -124,6 +125,7 @@ namespace HeroTower.Player
         public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
         public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
         public CameraController CameraController => cameraController;
+        public HeroTower.Pet.PetController Pet => pet;
         public PathVisualizer PathVisualizer
         {
             get
@@ -849,6 +851,7 @@ namespace HeroTower.Player
         }
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
+        public void ShowGainPopup(int amount) => damagePopupController?.ShowGain(amount);
         public void SkipLeverCameraFocus() => _interactionHandler.SkipLeverCameraFocus();
 
         // ─── Multi-Phase ─────────────────────────────────────────────────────────

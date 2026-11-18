@@ -3,6 +3,7 @@ using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Level;
+using HeroTower.Pet;
 using HeroTower.Shop;
 using Sirenix.OdinInspector;
 using UnityEngine;
@@ -309,6 +310,42 @@ public class DataManager : Singleton<DataManager>
 
         AddCurrency(amount);
         SavePlayerData();
+    }
+
+    // ─── Helpers: Pet ────────────────────────────────────────────────────────
+    public PetCollectionRecord PetCollection => PlayerData.PetCollection;
+
+    public void UnlockPet(string petId)
+    {
+        if (PlayerData.PetCollection.Unlock(petId))
+            CommitPetCollectionChange();
+    }
+
+    public void EquipPet(string petId)
+    {
+        if (PlayerData.PetCollection.Equip(petId))
+            CommitPetCollectionChange();
+    }
+
+    public void UnequipPet()
+    {
+        if (PlayerData.PetCollection.Unequip())
+            CommitPetCollectionChange();
+    }
+
+    public void ResetPetsDebug()
+    {
+        PlayerData.PetCollection.ClearDebug();
+        CommitPetCollectionChange();
+    }
+
+    private void CommitPetCollectionChange()
+    {
+        SavePlayerData();
+        EventBus<PetCollectionChangedEvent>.Raise(new PetCollectionChangedEvent
+        {
+            EquippedPetId = PlayerData.PetCollection.EquippedPetId
+        });
     }
 
     // ─── Helpers: Level Attempt (analytics) ──────────────────────────────────

@@ -21,6 +21,7 @@ namespace HeroTower.UI
         [SerializeField] private Button startButton;
         [SerializeField] private Button settingButton;
         [SerializeField] private Button relicBookButton;
+        [SerializeField] private Button petButton;
         [Tooltip("Chấm noti trên nút Book: còn relic đã mở khoá mà chưa xem.")]
         [SerializeField] private GameObject relicBookNoti;
         [SerializeField] private RectTransform parentButton;
@@ -57,6 +58,7 @@ namespace HeroTower.UI
             startButton.onClick.AddListener(OnClickStart);
             settingButton.onClick.AddListener(OnClickSetting);
             relicBookButton?.onClick.AddListener(OnClickRelicBook);
+            if (petButton != null) petButton.onClick.AddListener(OnClickPet);
 
             if (hiddenUIButton != null)
             {
@@ -127,6 +129,12 @@ namespace HeroTower.UI
             UIManager.Instance?.ShowRelicBook();
         }
 
+        private void OnClickPet()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowPetSelectPopup();
+        }
+
         private void HandleRelicBookSeenChanged(RelicBookSeenChangedEvent evt) => RefreshRelicBookNoti(evt.HasUnseen);
 
         private void RefreshRelicBookNoti(bool hasUnseen)
@@ -153,6 +161,7 @@ namespace HeroTower.UI
             startButton.onClick.RemoveListener(OnClickStart);
             settingButton.onClick.RemoveListener(OnClickSetting);
             relicBookButton?.onClick.RemoveListener(OnClickRelicBook);
+            if (petButton != null) petButton.onClick.RemoveListener(OnClickPet);
             hiddenUIButton?.onClick.RemoveListener(OnClickHiddenUI);
         }
 

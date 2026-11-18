@@ -432,7 +432,10 @@ public class BoosterManager : MonoBehaviour, IPlayerTapOverride
             int powerReward = enemies.Sum(enemy => enemy == null
                 ? 0
                 : relicManager != null ? relicManager.PreviewKillReward(enemy, enemy.Power, _swordKillSource) : enemy.Power);
+            if (player.Pet != null)
+                powerReward += player.Pet.KillRewardBonus(enemies.Count);
             string nodeId = targetNode.NodeId;
+            var killedPositions = enemies.Where(e => e != null).Select(e => e.transform.position).ToList();
             var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
 
             foreach (var enemy in enemies)
@@ -500,6 +503,8 @@ public class BoosterManager : MonoBehaviour, IPlayerTapOverride
             await player.MoveToNodeWithoutInteractionAsync(targetNode, token);
 
             player.SetPower(player.CurrentPower + powerReward);
+            if (player.Pet != null)
+                player.Pet.PlayKillReaction(killedPositions);
             RaiseDelayedDefeatEvents(defeatedEvents);
 
             if (HasPrincess(targetNode))

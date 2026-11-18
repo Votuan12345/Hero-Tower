@@ -45,7 +45,7 @@ namespace HeroTower.Gameplay
 
     public static class InteractionResolver
     {
-        public static InteractionResult Resolve(MapNode node, int playerPower, IRelicModifierView relics = null)
+        public static InteractionResult Resolve(MapNode node, int playerPower, IRelicModifierView relics = null, int petBonusPerKill = 0)
         {
             if (node == null || !node.IsInteractable)
                 return InteractionResult.Empty;
@@ -66,7 +66,7 @@ namespace HeroTower.Gameplay
             InteractionResult result;
 
             if (HasCombatTarget(node))
-                result = ResolveCombat(node, playerPower, relics);
+                result = ResolveCombat(node, playerPower, relics, petBonusPerKill);
             else if (node.Entities.OfType<TeleportGateEntity>().Any())         
                 result = new InteractionResult { ResultType = InteractionResultType.TeleportGateReached };
             else if (node.Entities.OfType<LeverEntity>().FirstOrDefault(l => l != null && l.IsActive && !l.IsActivated) is { } lever)
@@ -91,7 +91,7 @@ namespace HeroTower.Gameplay
             return node.Entities.Any(e => e.EntityType is EntityType.Enemy or EntityType.Boss or EntityType.RangeEnemy);
         }
 
-        private static InteractionResult ResolveCombat(MapNode node, int playerPower, IRelicModifierView relics)
+        private static InteractionResult ResolveCombat(MapNode node, int playerPower, IRelicModifierView relics, int petBonusPerKill)
         {
             var enemyPower = node.TotalPower;
             if (playerPower > enemyPower)
@@ -105,6 +105,9 @@ namespace HeroTower.Gameplay
 
                     reward = relics.PreviewKillReward(enemies.FirstOrDefault(), enemyPower, KillSource.Combat);
                 }
+
+                if (petBonusPerKill > 0)
+                    reward += petBonusPerKill * node.Entities.OfType<EnemyEntity>().Count();
 
                 return new InteractionResult
                 {

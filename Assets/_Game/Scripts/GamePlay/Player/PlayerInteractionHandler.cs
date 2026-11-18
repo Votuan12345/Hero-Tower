@@ -34,7 +34,8 @@ namespace HeroTower.Player
         public void ResolveDestinationInteraction(bool userInitiated)
         {
             var node = _player.CurrentNode;
-            var result = InteractionResolver.Resolve(node, _player.CurrentPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, _player.CurrentPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
 
             // Forbidden Power (D16): chỉ node user bấm tới và có tương tác.
             if (userInitiated && result.ResultType != InteractionResultType.Empty && node != null)
@@ -136,7 +137,8 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable || !node.HasCombatEntity())
                 return false;
 
-            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
             return result.ResultType == InteractionResultType.CombatWin && !result.IsLethal;
         }
 
@@ -162,7 +164,8 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable)
                 return startPower;
 
-            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
             if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
                 return 0;
 

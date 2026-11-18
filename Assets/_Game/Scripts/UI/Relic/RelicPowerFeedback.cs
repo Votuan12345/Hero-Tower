@@ -15,6 +15,7 @@ namespace HeroTower.UI
         [SerializeField] private DamagePopupView popupPrefab;
         [SerializeField, Min(0f)] private float effectDuration = 1f;
         [SerializeField] private Vector3 enemyPopupOffset = new(0f, 0.5f, 0f);
+        [SerializeField, Min(0.1f)] private float bossSizeMultiplier = 2.2f;
         [SerializeField, Min(1)] private int prewarmCount = 2;
 
         private ObjectPool<DamagePopupView> _pool;
@@ -60,9 +61,9 @@ namespace HeroTower.UI
 
             if (_pool != null)
             {
-                var position = enemy.transform.position + Vector3.up * enemy.GetDisplayHeight();
+                var position = enemy.transform.position + Vector3.up * enemy.GetDisplayHeight() + enemyPopupOffset;
                 var instance = _pool.Get();
-                instance.Play(amount, position, () => _pool.Release(instance));
+                instance.Play(amount, position, () => _pool.Release(instance), enemy is BossEntity ? bossSizeMultiplier : 1f);
             }
 
             await DelayAsync(ct);

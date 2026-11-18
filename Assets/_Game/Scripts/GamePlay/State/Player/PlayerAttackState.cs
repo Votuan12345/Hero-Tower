@@ -167,6 +167,8 @@ namespace HeroTower.Player
 
             ApplyPower();
 
+            if (player.Pet != null)
+                player.Pet.PlayKillReaction(_targetNode.Entities.OfType<EnemyEntity>().Select(e => e.transform.position).ToList());
             DefeatEntities(_targetNode);
             player.RefreshSortingForCurrentNode();
 

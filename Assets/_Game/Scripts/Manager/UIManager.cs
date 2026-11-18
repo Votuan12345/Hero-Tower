@@ -41,6 +41,7 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
 
     [Header("Shop")]
     [SerializeField] private CoinShopPopup coinShopPopup;
+    [SerializeField] private PetSelectPopup petSelectPopup;
 
     [Header("Rate")]
     [SerializeField] private RatePopup ratePopup;
@@ -324,6 +325,11 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     }
 
     public void ShowCoinShopPopup() => coinShopPopup?.Show();
+
+    public void ShowPetSelectPopup()
+    {
+        if (petSelectPopup != null) petSelectPopup.Show();
+    }
 
     public bool ShowRatePopup(int level, Action onClosed = null)
     {

@@ -34,7 +34,7 @@ namespace HeroTower.Player
             trapNode = null;
 
             if (path == null || path.Count < 2) return false;
-            if (_player.CurrentWeapon != WeaponType.Bow) return false;
+            if (!PetShootsTraps && _player.CurrentWeapon != WeaponType.Bow) return false;
 
             trapNode = path[^1];
             trap = trapNode?.Entities.OfType<TrapEntity>().FirstOrDefault(t => t != null && t.IsActive);
@@ -43,6 +43,8 @@ namespace HeroTower.Player
             approachPath = path.GetRange(0, path.Count - 1);
             return true;
         }
+
+        private bool PetShootsTraps => _player.Pet != null && _player.Pet.ShootsTraps;
 
         public void FireBowAtTrap(TrapEntity trap, MapNode trapNode)
         {
@@ -68,8 +70,10 @@ namespace HeroTower.Player
                     return UniTask.CompletedTask;
                 }
 
-                var attack = _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight,
-                    onHit: OnArrowHit, forcedVariant: AttackVariant.B).Preserve();
+                var attack = PetShootsTraps
+                    ? _player.Pet.ShootAsync(trapPosition, ct).Preserve()
+                    : _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight,
+                        onHit: OnArrowHit, forcedVariant: AttackVariant.B).Preserve();
 
                 // Bẫy nổ ngay lúc mũi tên trúng, phần còn lại của anim bắn chạy song song.
                 await UniTask.WhenAny(arrowHit.Task, attack);

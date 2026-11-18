@@ -1,0 +1,42 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+
+namespace HeroTower.Pet
+{
+    public interface IPetEnterTalent
+    {
+        bool RunsEveryPhase { get; }
+        UniTask RunAsync(PetEnterContext ctx, IPetActor actor, CancellationToken ct);
+    }
+
+    public interface IPetKillRewardBonus
+    {
+        int BonusPerKill { get; }
+    }
+
+    public interface IPetDeathGuard
+    {
+        bool CanGuard { get; }
+        void Consume();
+    }
+
+    public interface IPetSneakShotGuard { }
+
+    public interface IPetTrapShooter { }
+
+    public interface IPetAmbushGuard { }
+
+    public interface IPetActor
+    {
+        Vector3 Position { get; }
+        Vector3 BlockPoint { get; }
+        void FaceTarget(Vector3 worldPos);
+        void MoveToGuardPosition(Vector3 worldPos);
+        UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null);
+        UniTask ShootAsync(Vector3 target, CancellationToken ct);
+        void ShowPlayerGain(int amount);
+        void ShowEnemyLoss(Entities.EnemyEntity enemy, int amount);
+        void ShowBlock();
+    }
+}
