@@ -15,8 +15,10 @@ namespace HeroTower.Player
     public class PlayerMovementController : MonoBehaviour
     {
         [Header("Movement")]
-        [SerializeField] private float moveDuration = 1f;
-        [SerializeField] private float moveSpeed = 7.75f;
+        [Tooltip("Tốc độ chạy cơ bản, đơn vị/giây (đường dài được tăng tốc thêm theo longPath*).")]
+        [SerializeField, Min(0.01f)] private float moveSpeed = 7.75f;
+        [Tooltip("Tốc độ mà anim chạy ở 1× khớp bước chân. 0 = không đồng bộ tốc độ anim.")]
+        [SerializeField, Min(0f)] private float moveAnimSpeed = 7.75f;
         [SerializeField] private float backtrackTrimTolerance = 0.15f;
         [SerializeField] private float minTrimmedMoveDuration = 0.2f;
         [Tooltip("Tốc độ đi từ điểm đứng bắn cung về node (bấm lại node hiện tại, cứu công chúa…), đơn vị/giây.")]
@@ -78,7 +80,6 @@ namespace HeroTower.Player
         {
             public List<MapNode> NodePath;
             public Vector3[] WorldPath;
-            public float DurationScale;
             public BowStandContext StandContext;
         }
 
@@ -232,7 +233,7 @@ namespace HeroTower.Player
         {
             PreparedMove? prepared = preparedWorldPath == null
                 ? null
-                : new PreparedMove { NodePath = nodePath, WorldPath = preparedWorldPath, DurationScale = 1f };
+                : new PreparedMove { NodePath = nodePath, WorldPath = preparedWorldPath };
             StartMovement(nodePath, resolveOnComplete, onComplete, showPath, pathAlreadyVisible, prepared);
         }
 
@@ -267,7 +268,6 @@ namespace HeroTower.Player
             var move = prepared ?? BuildMove(nodePath, destination);
             nodePath = move.NodePath;
             var worldPath = move.WorldPath;
-            float durationScale = move.DurationScale;
             _movingStandContext = move.StandContext;
             _standContext = null;
 
@@ -303,8 +303,9 @@ namespace HeroTower.Player
                 OnMovementComplete(destination, resolveOnComplete, onComplete);
                 return;
             }
+            float pathSpeed = GetMoveSpeedForPath(nodePath);
             float effectiveMovementDuration = Mathf.Max(minTrimmedMoveDuration,
-                GetMoveDurationForPath(nodePath) * durationScale);
+                WorldPathUtility.Length(worldPath) / pathSpeed);
             GameLogger.Log("Current Move Duration: " + effectiveMovementDuration);
 
             StartRunningSfx();
@@ -317,6 +318,7 @@ namespace HeroTower.Player
                 .OnWaypointChange(ApplySortingMarkersUpTo)
                 .OnUpdate(() =>
                 {
+                    SyncMoveAnim(pathSpeed);
                     if (showPath)
                         pathVisualizer?.UpdateDotsByPlayerPosition(transform.position);
 
@@ -562,6 +564,8 @@ namespace HeroTower.Player
             _hasInitialRotation = true;
         }
 
+        public bool IsFacingRight => _isFacingRight;
+
         private void SetFacing(bool faceRight)
         {
             if (visualRoot == null || _isFacingRight == faceRight)
@@ -629,6 +633,7 @@ namespace HeroTower.Player
                 .SetEase(Ease.Linear)
                 .OnUpdate(() =>
                 {
+                    SyncMoveAnim(standPointReturnSpeed);
                     var delta = transform.position - _lastPosition;
                     if (Mathf.Abs(delta.x) > 0.001f)
                         SetFacing(delta.x > 0);
@@ -682,10 +687,11 @@ namespace HeroTower.Player
             StartRunningSfx();
 
             var tween = transform
-                .DOMove(targetPosition, moveDuration)
+                .DOMove(targetPosition, Vector3.Distance(transform.position, targetPosition) / moveSpeed)
                 .SetEase(Ease.Linear)
                 .OnUpdate(() =>
                 {
+                    SyncMoveAnim(moveSpeed);
                     var delta = transform.position - _lastPosition;
                     if (Mathf.Abs(delta.x) > 0.001f)
                         SetFacing(delta.x > 0);
@@ -840,9 +846,7 @@ namespace HeroTower.Player
                 AlignPathStartToCurrentAnchor(ref worldPath);
             }
 
-            float referenceLength = WorldPathUtility.Length(GetNodeWorldPath(effectiveNodePath));
             var trimmed = WorldPathUtility.TrimBacktrack(worldPath, backtrackTrimTolerance);
-            bool rescale = fromStandPoint || trimmed != worldPath;
             worldPath = trimmed;
 
             BowStandContext newStand = null;
@@ -860,7 +864,6 @@ namespace HeroTower.Player
                     maxUp, maxDown, bowMinShootDistance, bowAimAngleMargin);
                 newStand = BuildStandContext(beforePlan, worldPath, effectiveNodePath, destination,
                     fromStandPoint && effectiveNodePath == nodePath ? stand : null);
-                rescale = true;
             }
             else
             {
@@ -869,16 +872,10 @@ namespace HeroTower.Player
                 PushFinalPointAwayFromDestinationCenter(destination, ref worldPath);
             }
 
-            // Thời gian chạy tính theo số node → đường dài/ngắn hơn đường node chuẩn thì đổi theo tỉ lệ để giữ tốc độ.
-            float durationScale = rescale && referenceLength > PathPointEpsilon
-                ? Mathf.Clamp(WorldPathUtility.Length(worldPath) / referenceLength, 0f, 2f)
-                : 1f;
-
             return new PreparedMove
             {
                 NodePath = effectiveNodePath,
                 WorldPath = worldPath,
-                DurationScale = durationScale,
                 StandContext = newStand
             };
         }
@@ -1105,14 +1102,10 @@ namespace HeroTower.Player
             return moveSpeed * multiplier;
         }
 
-        private float GetMoveDurationForPath(IReadOnlyList<MapNode> nodePath)
+        private void SyncMoveAnim(float speed)
         {
-            if (nodePath == null)
-                return moveDuration;
-
-            int stepCount = Mathf.Max(0, nodePath.Count - 1);
-
-            return moveDuration * stepCount;
+            if (moveAnimSpeed > 0f)
+                player.SpineAnimator?.SyncMoveTimeScale(speed / moveAnimSpeed);
         }
 
         private void PlayLandingSquash()

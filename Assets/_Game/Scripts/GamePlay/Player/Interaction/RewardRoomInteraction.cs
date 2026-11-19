@@ -135,6 +135,8 @@ namespace HeroTower.Player
                     await CoinFlyIfAnyAsync();
                 }
 
+                await _player.PlayPendingEquipAnimationsAsync(ct);
+
                 if (hasSpecialReward && _player.SpineAnimator != null)
                 {
                     PlayerInteractionCommon.PlayClaimItemSfx();

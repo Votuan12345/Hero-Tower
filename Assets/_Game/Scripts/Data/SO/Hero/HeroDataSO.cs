@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using HeroTower.Entities;
+using HeroTower.Shared;
+using Sirenix.OdinInspector;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+
+namespace HeroTower.Hero
+{
+    [CreateAssetMenu(fileName = "Hero_", menuName = "HeroTower/Hero/Hero Data")]
+    public class HeroDataSO : ScriptableObject
+    {
+        [Header("Identity")]
+        public string heroId;
+        public string displayName;
+        public string rank;
+        [Tooltip("Chỉ hiển thị, chưa nối IAP.")]
+        public string priceLabel;
+        public Sprite icon;
+
+        [Header("Model")]
+        [Tooltip("Prefab có HeroModelView. Hero mặc định để trống (dùng model đặt sẵn trong Player).")]
+        public AssetReferenceGameObject modelPrefab;
+
+        [Header("Đồ (source = asset của hero mặc định mà item trên map trỏ tới)")]
+        [InfoBox("@" + nameof(MissingReport), InfoMessageType.Warning, nameof(HasMissing))]
+        public List<HeroWeaponPair> weapons = new();
+        public List<HeroSkinPair> skins = new();
+
+        [Header("God Blessing")]
+        [Tooltip("Trống = giữ đồ đang cầm, chỉ bật VFX God.")]
+        public WeaponDataSO godWeapon;
+        public SkinDataSO godSkin;
+
+        [Header("Anim nền theo đồ (trống = idle / move)")]
+        public List<HeroLocomotionEntry> locomotion = new();
+
+        private bool HasMissing => MissingReport.Length > 0;
+
+        private string MissingReport
+        {
+            get
+            {
+                var sb = new StringBuilder();
+                foreach (var pair in weapons)
+                    if (pair != null && pair.source != null && pair.hero == null) sb.Append(pair.source.name).Append(", ");
+                foreach (var pair in skins)
+                    if (pair != null && pair.source != null && pair.hero == null) sb.Append(pair.source.name).Append(", ");
+                if (godWeapon == null) sb.Append("godWeapon, ");
+                if (godSkin == null) sb.Append("godSkin, ");
+                return sb.Length == 0 ? string.Empty : "Còn trống: " + sb.ToString().TrimEnd(',', ' ');
+            }
+        }
+    }
+
+    [Serializable]
+    public class HeroWeaponPair
+    {
+        public WeaponDataSO source;
+        public WeaponDataSO hero;
+    }
+
+    [Serializable]
+    public class HeroSkinPair
+    {
+        public SkinDataSO source;
+        public SkinDataSO hero;
+    }
+
+    [Serializable]
+    public class HeroLocomotionEntry
+    {
+        public bool anyClothes = true;
+        [HideIf(nameof(anyClothes))] public ClothesType clothes;
+        public bool anyWeapon = true;
+        [HideIf(nameof(anyWeapon))] public WeaponType weapon;
+        public string idle;
+        public List<string> moves = new();
+    }
+}

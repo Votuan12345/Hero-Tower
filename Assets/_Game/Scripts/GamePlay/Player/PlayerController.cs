@@ -112,6 +112,7 @@ namespace HeroTower.Player
 
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
+        public bool IsFacingRight => MovementModule != null && MovementModule.IsFacingRight;
 
         public Vector3 GetCenterPosition()
         {
@@ -143,6 +144,8 @@ namespace HeroTower.Player
             }
         }
         public WeaponDataSO CurrentWeaponData { get; private set; }
+        public HeroTower.Hero.HeroLoadout Loadout { get; private set; } = HeroTower.Hero.HeroLoadout.Identity;
+        public HeroTower.Hero.HeroDataSO CurrentHero { get; private set; }
         public SkinDataSO CurrentSkinData { get; private set; }
 
         public PlayerStateMachine StateMachine { get; private set; }
@@ -189,6 +192,11 @@ namespace HeroTower.Player
         private Transform _baseVfxSlot;
         private Transform _baseHeadAnchor;
         private Transform _baseCenterPoint;
+        private readonly List<string> _pendingEquipAnimations = new();
+        private readonly Game.Core.AddressableHandleCache _heroModelCache = new();
+        private HeroTower.Hero.HeroModelView _spawnedHeroModel;
+        private HeroTower.Hero.HeroModelView _boundHeroModel;
+        private readonly HashSet<string> _failedHeroIds = new();
         private bool _movementInitialized;
         private PlayerMovementController MovementModule
         {
@@ -272,6 +280,7 @@ namespace HeroTower.Player
 
         private void BindHeroModel(HeroTower.Hero.HeroModelView view)
         {
+            _boundHeroModel = view;
             if (view != null)
             {
                 spineAnimator = view.SpineAnimator;
@@ -288,6 +297,82 @@ namespace HeroTower.Player
 
             if (spineAnimator != null && modelFrame != null)
                 spineAnimator.BindMotionRoot(modelFrame);
+        }
+
+        // Gọi lúc load level, trước khi spawn map và Initialize. Hero mới không load được → dùng hero mặc định.
+        public async UniTask ApplyHeroAsync(
+            HeroTower.Hero.HeroDataSO hero,
+            HeroTower.Hero.HeroDataSO defaultHero,
+            CancellationToken ct)
+        {
+            if (hero == null) hero = defaultHero;
+            if (hero == null || hero == CurrentHero) return;
+
+            HeroTower.Hero.HeroModelView view = defaultHeroModel;
+            string loadedKey = null;
+
+            if (hero != defaultHero)
+            {
+                view = await SpawnHeroModelAsync(hero, ct);
+                if (view != null)
+                {
+                    loadedKey = hero.modelPrefab.RuntimeKey.ToString();
+                }
+                else
+                {
+                    hero = defaultHero;
+                    view = defaultHeroModel;
+                    if (hero == CurrentHero) return;
+                }
+            }
+
+            if (view != _boundHeroModel)
+            {
+                spineAnimator?.Dispose();
+                if (_spawnedHeroModel != null && _spawnedHeroModel != view)
+                    Destroy(_spawnedHeroModel.gameObject);
+                if (defaultHeroModel != null)
+                    defaultHeroModel.gameObject.SetActive(view == defaultHeroModel);
+
+                _spawnedHeroModel = view != defaultHeroModel ? view : null;
+                BindHeroModel(view);
+            }
+
+            _heroModelCache.ReleaseAllExcept(loadedKey);
+            Loadout = HeroTower.Hero.HeroLoadout.From(hero, logMissing: hero != defaultHero);
+            spineAnimator?.SetLocomotion(new HeroTower.Hero.HeroLocomotionTable(hero.locomotion));
+            CurrentHero = hero;
+        }
+
+        // Trả null khi không dựng được (log 1 lần mỗi hero, các lần sau dùng thẳng hero mặc định).
+        // Load theo token huỷ của Player chứ không theo flow: Restart huỷ flow cũ không được giải phóng handle mà flow mới đang dùng chung.
+        private async UniTask<HeroTower.Hero.HeroModelView> SpawnHeroModelAsync(HeroTower.Hero.HeroDataSO hero, CancellationToken ct)
+        {
+            if (_failedHeroIds.Contains(hero.heroId)) return null;
+
+            if (defaultHeroModel == null)
+                return FailHeroModel(hero, "Player chưa gán defaultHeroModel");
+            if (hero.modelPrefab == null || !hero.modelPrefab.RuntimeKeyIsValid())
+                return FailHeroModel(hero, "modelPrefab trống");
+
+            var prefab = await _heroModelCache.LoadAsync(hero.modelPrefab, destroyCancellationToken, "PlayerController");
+            ct.ThrowIfCancellationRequested();
+            if (prefab == null)
+                return FailHeroModel(hero, "load Addressables lỗi");
+
+            var instance = Instantiate(prefab, modelFrame != null ? modelFrame : transform, false);
+            var view = instance.GetComponent<HeroTower.Hero.HeroModelView>();
+            if (view != null) return view;
+
+            Destroy(instance);
+            return FailHeroModel(hero, "prefab thiếu HeroModelView");
+        }
+
+        private HeroTower.Hero.HeroModelView FailHeroModel(HeroTower.Hero.HeroDataSO hero, string reason)
+        {
+            _failedHeroIds.Add(hero.heroId);
+            GameLogger.LogWarning($"[PlayerController] Không dựng được model hero '{hero.heroId}' ({reason}) → dùng hero mặc định.");
+            return null;
         }
 
         private void Start()
@@ -316,6 +401,7 @@ namespace HeroTower.Player
             _hurtReactionCts?.Dispose();
             _weaponVFXController?.DestroySequenceVFX();
             spineAnimator?.Dispose();
+            _heroModelCache.ReleaseAll();
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -334,10 +420,11 @@ namespace HeroTower.Player
             SetTimeScale(1f);
 
             _attackPipeline.ResetVariant();
+            _pendingEquipAnimations.Clear();
             if (resetLoadout)
             {
-                CurrentWeaponData = unarmedWeaponData;
-                CurrentSkinData = defaultSkinData;
+                CurrentWeaponData = ResolveWeapon(null);
+                CurrentSkinData = ResolveSkin(null);
                 _isGodBlessing = false;
             }
             SetInputEnabled(true);
@@ -353,6 +440,7 @@ namespace HeroTower.Player
 
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.ResetForReuse();
+            RefreshLocomotion();
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
@@ -640,8 +728,14 @@ namespace HeroTower.Player
 
         public void SetGodBlessingSkin(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
         {
-            SetWeapon(weaponDataSo);
-            SetSkin(skinDataSo);
+            if (_isGodBlessing) return;
+
+            // Chưa áp hero nào → dùng đồ God của booster như cũ; có hero → đồ God của hero, thiếu thì giữ đồ đang cầm.
+            bool noHero = Loadout == HeroTower.Hero.HeroLoadout.Identity;
+            var godWeapon = noHero ? weaponDataSo : Loadout.GodWeaponOr(CurrentWeaponData);
+            var godSkin = noHero ? skinDataSo : Loadout.GodSkinOr(CurrentSkinData);
+            ApplyWeapon(godWeapon != null ? godWeapon : CurrentWeaponData);
+            ApplySkin(godSkin != null ? godSkin : CurrentSkinData);
             _isGodBlessing = true;
             appearanceController.SetGodBlessing(true);
         }
@@ -804,20 +898,61 @@ namespace HeroTower.Player
         public void SetWeapon(WeaponDataSO weaponData)
         {
             if (_isGodBlessing) return;
-
-            CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
-            appearanceController?.SetWeapon(CurrentWeaponData);
-            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
-
-            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+            var resolved = ResolveWeapon(weaponData);
+            if (resolved != CurrentWeaponData) QueueEquipAnimation(resolved?.equipAnimation);
+            ApplyWeapon(resolved);
         }
 
         public void SetSkin(SkinDataSO skinData)
         {
             if (_isGodBlessing) return;
+            var resolved = ResolveSkin(skinData);
+            if (resolved != CurrentSkinData) QueueEquipAnimation(resolved?.equipAnimation);
+            ApplySkin(resolved);
+        }
 
-            CurrentSkinData = skinData != null ? skinData : defaultSkinData;
+        // Anim mặc đồ chờ chạy: luồng nhận đồ (nhặt item, rương) gọi trước điệu nhảy nhận thưởng.
+        public async UniTask PlayPendingEquipAnimationsAsync(CancellationToken ct)
+        {
+            while (_pendingEquipAnimations.Count > 0)
+            {
+                var animationName = _pendingEquipAnimations[0];
+                _pendingEquipAnimations.RemoveAt(0);
+                if (spineAnimator != null)
+                    await spineAnimator.PlayEquipAnimationAsync(animationName, ct);
+            }
+        }
+
+        private void QueueEquipAnimation(string animationName)
+        {
+            if (!string.IsNullOrEmpty(animationName))
+                _pendingEquipAnimations.Add(animationName);
+        }
+
+        private WeaponDataSO ResolveWeapon(WeaponDataSO weaponData) =>
+            Loadout.ResolveWeapon(weaponData != null ? weaponData : unarmedWeaponData);
+
+        private SkinDataSO ResolveSkin(SkinDataSO skinData) =>
+            Loadout.ResolveSkin(skinData != null ? skinData : defaultSkinData);
+
+        private void ApplyWeapon(WeaponDataSO weaponData)
+        {
+            CurrentWeaponData = weaponData;
+            appearanceController?.SetWeapon(CurrentWeaponData);
+            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
+            RefreshLocomotion();
+
+            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+        }
+
+        private void RefreshLocomotion() =>
+            spineAnimator?.RefreshLocomotion(CurrentSkinData != null ? CurrentSkinData.clothesType : ClothesType.Original, CurrentWeapon);
+
+        private void ApplySkin(SkinDataSO skinData)
+        {
+            CurrentSkinData = skinData;
             appearanceController?.SetSkin(CurrentSkinData);
+            RefreshLocomotion();
         }
 
         // userInitiated = false: revive / tiếp tục sau revive — không tính là node user bấm (Forbidden Power).

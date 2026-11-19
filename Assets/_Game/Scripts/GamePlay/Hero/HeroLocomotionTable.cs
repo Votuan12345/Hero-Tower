@@ -1,0 +1,42 @@
+using System.Collections.Generic;
+using HeroTower.Shared;
+
+namespace HeroTower.Hero
+{
+    // Chọn anim idle / move theo đồ đang mặc: khớp cả áo + vũ khí > khớp 1 trong 2 > any/any; hoà → entry đứng trước.
+    public sealed class HeroLocomotionTable
+    {
+        private readonly IReadOnlyList<HeroLocomotionEntry> _entries;
+
+        public HeroLocomotionTable(IReadOnlyList<HeroLocomotionEntry> entries)
+        {
+            _entries = entries;
+        }
+
+        public bool TryResolve(ClothesType clothes, WeaponType weapon, out string idle, out IReadOnlyList<string> moves)
+        {
+            idle = null;
+            moves = null;
+            if (_entries == null) return false;
+
+            HeroLocomotionEntry best = null;
+            int bestScore = -1;
+            foreach (var entry in _entries)
+            {
+                if (entry == null) continue;
+                if (!entry.anyClothes && entry.clothes != clothes) continue;
+                if (!entry.anyWeapon && entry.weapon != weapon) continue;
+
+                int score = (entry.anyClothes ? 0 : 1) + (entry.anyWeapon ? 0 : 1);
+                if (score <= bestScore) continue;
+                best = entry;
+                bestScore = score;
+            }
+
+            if (best == null) return false;
+            idle = best.idle;
+            moves = best.moves;
+            return true;
+        }
+    }
+}

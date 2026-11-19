@@ -13,24 +13,57 @@ MonoBehaviour:
   m_Name: Pet_MiniReaper
   m_EditorClassIdentifier: 
   petId: Mini_Reaper
-  displayName: "T\u1EED th\u1EA7n nh\xED"
+  displayName: Mini Reaper
   rank: 3
-  talentName: "Th\xE2u t\xF3m"
-  talentDescription: "Ti\xEAu di\u1EC7t 3 k\u1EBB \u0111\u1ECBch g\u1EA7n nh\u1EA5t
-    khi v\xE0o tr\u1EADn v\xE0 nh\u1EADn s\u1EE9c m\u1EA1nh c\u1EE7a ch\xFAng."
-  icon: {fileID: 0}
+  talentName: Soul Harvest
+  talentDescription: Defeats the 3 nearest enemies at the start of each stage and
+    takes their Power.
+  icon: {fileID: 21300000, guid: be2216434cdca614a994a9abcfc6c06f, type: 3}
   priceLabel: $4.99
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 7391790609670030526, guid: 561749ecec212314ea45859ba7269e6d,
+    type: 3}
   anims:
-    idle: Idle
-    move: 
-    win: Win
-    skill: Dominance
+    idle: idle
+    move: move
+    win: 
+    skill: move
     protect: 
     attack: 
     revive: 
     idleExtra: 
     idleExtraInterval: 0
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
   killCount: 3
   soulVfx: {fileID: 0}
   soulFlyDuration: 0.5

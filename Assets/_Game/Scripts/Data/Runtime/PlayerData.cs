@@ -39,6 +39,7 @@ public class PlayerData
     [SerializeField] private LevelAttemptRecord levelAttempts;
     [SerializeField] private RewardedCoinPackRecord rewardedCoinPack;
     [SerializeField] private PetCollectionRecord petCollection;
+    [SerializeField] private HeroTower.Hero.HeroCollectionRecord heroCollection;
 
     public bool IsSoundOn => SoundVolume > 0f;
     public bool IsMusicOn => MusicVolume > 0f;
@@ -65,6 +66,7 @@ public class PlayerData
     public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
     public RewardedCoinPackRecord RewardedCoinPack => rewardedCoinPack ??= new RewardedCoinPackRecord();
     public PetCollectionRecord PetCollection => petCollection ??= new PetCollectionRecord();
+    public HeroTower.Hero.HeroCollectionRecord HeroCollection => heroCollection ??= new HeroTower.Hero.HeroCollectionRecord();
 
     public double VideoMeterSecondsRemaining
     {
@@ -105,6 +107,7 @@ public class PlayerData
         levelAttempts = new LevelAttemptRecord();
         rewardedCoinPack = new RewardedCoinPackRecord();
         petCollection = new PetCollectionRecord();
+        heroCollection = new HeroTower.Hero.HeroCollectionRecord();
     }
 
     public void SetCurrentLevel(int levelId)

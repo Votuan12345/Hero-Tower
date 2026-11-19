@@ -24,6 +24,12 @@ namespace HeroTower.Entities
         [Tooltip("Tên skin trong Spine, ví dụ: weapon/bow_1, weapon/sword_2")]
         public string skinName;
 
+        [Header("Hero")]
+        [Tooltip("Hình item trên map khi hero dùng vũ khí này. Trống = giữ hình của prefab item.")]
+        public Sprite mapSprite;
+        [Tooltip("Anim chạy 1 lần khi nhặt. Trống = không chạy.")]
+        public string equipAnimation;
+
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
         public WeaponAttackSequence attackB = new();
@@ -175,6 +181,12 @@ namespace HeroTower.Entities
 
         [Tooltip("Để trống = dùng flyArrowPrefab mặc định của WeaponDataSO. Set riêng nếu đòn này cần hình dáng mũi tên khác.")]
         public ArrowProjectile flyArrowPrefabOverride;
+
+        [Header("Hero — Idle sau đòn")]
+        [Tooltip("Có giá trị: sau đòn này idle dùng anim này tới lần di chuyển kế tiếp (vd. đứng không có mây).")]
+        public string idleAfterAttack;
+        [Tooltip("Anim chạy 1 lần khi bắt đầu di chuyển lại sau idleAfterAttack (vd. nhảy lên mây). Trống = vào thẳng anim move.")]
+        public string moveResumeAnimation;
 
         public bool HasSteps => steps != null && steps.Count > 0;
     }

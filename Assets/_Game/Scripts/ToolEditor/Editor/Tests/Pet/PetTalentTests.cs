@@ -129,5 +129,37 @@ namespace HeroTower.Tests.Pet
 
             Assert.AreSame(so, so.CreateTalent().Data);
         }
+
+        [Test]
+        public void FrostShieldScale_StartsAtStartScale() =>
+            Assert.AreEqual(0.3f, FrostShieldScale.Evaluate(0f, 0.85f, 0.3f), 1e-4f);
+
+        [Test]
+        public void FrostShieldScale_Midway() =>
+            Assert.AreEqual(0.65f, FrostShieldScale.Evaluate(0.425f, 0.85f, 0.3f), 1e-4f);
+
+        [Test]
+        public void FrostShieldScale_ClampsAtOne() =>
+            Assert.AreEqual(1f, FrostShieldScale.Evaluate(2f, 0.85f, 0.3f), 1e-4f);
+
+        [Test]
+        public void FrostShieldCollapse_StartsFull() =>
+            Assert.AreEqual(1f, FrostShieldScale.Collapse(0f, 0.25f), 1e-4f);
+
+        [Test]
+        public void FrostShieldCollapse_EaseIn_Midway() =>
+            Assert.AreEqual(0.75f, FrostShieldScale.Collapse(0.125f, 0.25f), 1e-4f);
+
+        [Test]
+        public void FrostShieldCollapse_EndsAtZero() =>
+            Assert.AreEqual(0f, FrostShieldScale.Collapse(1f, 0.25f), 1e-4f);
+
+        [Test]
+        public void FrostShieldCollapse_ZeroDuration_IsZero() =>
+            Assert.AreEqual(0f, FrostShieldScale.Collapse(0f, 0f), 1e-4f);
+
+        [Test]
+        public void FrostShieldScale_ZeroDuration_IsOne() =>
+            Assert.AreEqual(1f, FrostShieldScale.Evaluate(0f, 0f, 0.3f), 1e-4f);
     }
 }

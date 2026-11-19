@@ -13,21 +13,53 @@ MonoBehaviour:
   m_Name: Pet_MushroomBuddy
   m_EditorClassIdentifier: 
   petId: Mushroom_buddy
-  displayName: "N\u1EA5m h\u1ED9 v\u1EC7"
+  displayName: Mushroom Buddy
   rank: 1
-  talentName: "An to\xE0n tuy\u1EC7t \u0111\u1ED1i"
-  talentDescription: "Ch\u1EB7n to\xE0n b\u1ED9 \u0111\u1EA1n b\u1EAFn ra t\u1EEB
-    qu\xE1i \u0111\xE1nh xa."
-  icon: {fileID: 0}
+  talentName: Guardian
+  talentDescription: Blocks every shot from ranged enemies.
+  icon: {fileID: 21300000, guid: a9f8d91026dfa1c47a9ef902f3d192b6, type: 3}
   priceLabel: 25.000
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 3571833866951281182, guid: d7910e391419dbb4f959bc0c3a590f1d,
+    type: 3}
   anims:
     idle: 
-    move: Walk
-    win: Win
+    move: walk
+    win: win
     skill: 
-    protect: Protect
+    protect: protect
     attack: 
     revive: 
     idleExtra: 
     idleExtraInterval: 0
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}

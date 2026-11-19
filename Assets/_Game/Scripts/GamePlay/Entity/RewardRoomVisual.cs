@@ -51,6 +51,10 @@ namespace HeroTower.Entities
         [SerializeField] private Sprite powerMultiplyIcon;
         [SerializeField] private Sprite fallbackItemIcon;
 
+        private System.Func<ItemDataSO, Sprite> _itemIconResolver;
+
+        public void SetItemIconResolver(System.Func<ItemDataSO, Sprite> resolver) => _itemIconResolver = resolver;
+
         public void ResetVisual()
         {
             foreach (var view in rewardViews)
@@ -92,6 +96,14 @@ namespace HeroTower.Entities
             }
         }
 
+        private Sprite GetItemIcon(ItemDataSO item)
+        {
+            if (item == null) return fallbackItemIcon;
+            var heroIcon = _itemIconResolver?.Invoke(item);
+            if (heroIcon != null) return heroIcon;
+            return item.icon != null ? item.icon : fallbackItemIcon;
+        }
+
         private Sprite GetRewardIcon(RewardRoomRewardEntry reward)
         {
             return reward.rewardType switch
@@ -101,9 +113,7 @@ namespace HeroTower.Entities
                 RewardRoomRewardType.Power => reward.powerMode == RewardRoomPowerMode.Multiply
                     ? powerMultiplyIcon
                     : powerAddIcon,
-                RewardRoomRewardType.Item => reward.itemData != null && reward.itemData.icon != null
-                    ? reward.itemData.icon
-                    : fallbackItemIcon,
+                RewardRoomRewardType.Item => GetItemIcon(reward.itemData),
                 _ => fallbackItemIcon
             };
         }

@@ -164,6 +164,8 @@ namespace HeroTower.Player
                 if (shouldApplyPowerBeforeRewardAnim)
                     _player.SetPower(finalPower, false, false);
 
+                await _player.PlayPendingEquipAnimationsAsync(ct);
+
                 if (hasSpecialEffect && _player.SpineAnimator != null)
                     await _player.SpineAnimator.PlayDanceRewardAsync(ct);
                 else

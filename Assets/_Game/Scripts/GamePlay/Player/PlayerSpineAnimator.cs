@@ -49,6 +49,13 @@ namespace HeroTower.Player
         private const string AnimDie = "die";
         private const string AnimDanceWin = "dance_win";
         private const string AnimDanceReward = "dance_reward";
+        private HeroTower.Hero.HeroLocomotionTable _locomotion;
+        private string _baseIdle = AnimIdle;
+        private IReadOnlyList<string> _baseMoves;
+        private string _idleOverride;
+        private string _moveResumeAnimation;
+        private string _activeResumeAnimation;
+        private readonly HashSet<string> _missingAnimLogged = new();
         private Tween _activeMotionTween;
         private TrackEntry _pausedMotionTrack;
         private float _pausedMotionTrackTimeScale = 1f;
@@ -110,11 +117,70 @@ namespace HeroTower.Player
             return aimController != null;
         }
 
+        private string CurrentIdleAnim => !string.IsNullOrEmpty(_idleOverride) ? _idleOverride : _baseIdle;
+
         public void PlayIdle()
         {
             SpineAnimationUtility.TryPlayLoop(
                 skeletonAnimation,
-                AnimIdle);
+                CurrentIdleAnim);
+        }
+
+        public void SetLocomotion(HeroTower.Hero.HeroLocomotionTable table)
+        {
+            _locomotion = table;
+            _baseIdle = AnimIdle;
+            _baseMoves = null;
+            ClearIdleOverride();
+        }
+
+        // Gọi mỗi khi đổi đồ: idle sau đòn của đồ cũ không còn đúng nên bỏ luôn.
+        public void RefreshLocomotion(ClothesType clothes, WeaponType weapon)
+        {
+            var previousIdle = CurrentIdleAnim;
+            ClearIdleOverride();
+            _baseIdle = AnimIdle;
+            _baseMoves = null;
+
+            if (_locomotion != null && _locomotion.TryResolve(clothes, weapon, out var idle, out var moves))
+            {
+                if (HasAnimationOrLog(idle)) _baseIdle = idle;
+                var valid = new List<string>();
+                if (moves != null)
+                    foreach (var move in moves)
+                        if (HasAnimationOrLog(move)) valid.Add(move);
+                if (valid.Count > 0) _baseMoves = valid;
+            }
+
+            if (CurrentIdleAnim != previousIdle && CurrentAnimationName() == previousIdle)
+                PlayIdle();
+        }
+
+        public UniTask PlayEquipAnimationAsync(string animationName, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(animationName) || !HasAnimationOrLog(animationName))
+                return UniTask.CompletedTask;
+
+            return SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, animationName, ct, CurrentIdleAnim);
+        }
+
+        private void ClearIdleOverride()
+        {
+            _idleOverride = null;
+            _activeResumeAnimation = null;
+            _moveResumeAnimation = null;
+        }
+
+        private string CurrentAnimationName() =>
+            skeletonAnimation != null ? skeletonAnimation.AnimationState?.GetCurrent(0)?.Animation?.Name : null;
+
+        private bool HasAnimationOrLog(string animName)
+        {
+            if (string.IsNullOrEmpty(animName)) return false;
+            if (SpineAnimationUtility.HasAnimation(skeletonAnimation, animName)) return true;
+            if (_missingAnimLogged.Add(animName))
+                GameLogger.LogWarning($"[PlayerSpineAnimator] '{name}' thiếu anim '{animName}' → dùng mặc định.");
+            return false;
         }
 
         public float UnshackleRopeReleaseTime => unshackleRopeReleaseTime;
@@ -123,21 +189,47 @@ namespace HeroTower.Player
         {
             if (IsPlayingMove()) return;
 
-            var anim = UnityEngine.Random.value < 0.5f && SpineAnimationUtility.HasAnimation(skeletonAnimation, AnimMove2)
+            var anim = PickMoveAnim();
+            var resume = _moveResumeAnimation;
+            ClearIdleOverride();
+
+            if (!string.IsNullOrEmpty(resume) && HasAnimationOrLog(resume) && skeletonAnimation?.AnimationState != null)
+            {
+                _activeResumeAnimation = resume;
+                skeletonAnimation.AnimationState.SetAnimation(0, resume, loop: false);
+                skeletonAnimation.AnimationState.AddAnimation(0, anim, loop: true, delay: 0f);
+                return;
+            }
+
+            SpineAnimationUtility.TryPlayLoop(skeletonAnimation, anim);
+        }
+
+        private string PickMoveAnim()
+        {
+            if (_baseMoves != null && _baseMoves.Count > 0)
+                return _baseMoves[UnityEngine.Random.Range(0, _baseMoves.Count)];
+
+            return UnityEngine.Random.value < 0.5f && SpineAnimationUtility.HasAnimation(skeletonAnimation, AnimMove2)
                 ? AnimMove2
                 : AnimMove;
-            SpineAnimationUtility.TryPlayLoop(skeletonAnimation, anim);
         }
 
         private bool IsPlayingMove()
         {
-            var current = skeletonAnimation != null ? skeletonAnimation.AnimationState?.GetCurrent(0) : null;
-            var name = current?.Animation?.Name;
+            var name = CurrentAnimationName();
+            if (name == null) return false;
+            if (name == _activeResumeAnimation) return true;
+            if (_baseMoves != null)
+            {
+                foreach (var move in _baseMoves)
+                    if (move == name) return true;
+                return false;
+            }
             return name == AnimMove || name == AnimMove2;
         }
 
         public UniTask PlayUnshackleAsync(CancellationToken ct) =>
-            SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimUnshackle, ct, AnimIdle);
+            SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimUnshackle, ct, CurrentIdleAnim);
 
         public async UniTask PlayAttackAsync(
             WeaponDataSO weaponData,
@@ -191,8 +283,9 @@ namespace HeroTower.Player
                         await motionTask;
                 }
 
+                ApplyIdleAfterAttack(weaponData?.GetAttackSequence(variant));
                 if (skeletonAnimation?.AnimationState != null)
-                    skeletonAnimation.AnimationState.AddAnimation(0, AnimIdle, loop: true, delay: 0f);
+                    skeletonAnimation.AnimationState.AddAnimation(0, CurrentIdleAnim, loop: true, delay: 0f);
             }
             finally
             {
@@ -388,6 +481,17 @@ namespace HeroTower.Player
             currentTrack.TimeScale = 0f;
         }
 
+        public Renderer MainRenderer => skeletonAnimation != null ? skeletonAnimation.GetComponent<MeshRenderer>() : null;
+
+        public void SyncMoveTimeScale(float scale)
+        {
+            if (!IsPlayingMove()) return;
+
+            var track = skeletonAnimation.AnimationState.GetCurrent(0);
+            if (track != null && track != _pausedMotionTrack)
+                track.TimeScale = scale;
+        }
+
         public void SetTimeScale(float scale)
         {
             if (skeletonAnimation != null)
@@ -411,7 +515,7 @@ namespace HeroTower.Player
                 skeletonAnimation,
                 AnimHurt,
                 ct,
-                nextAnimation: returnToIdle ? AnimIdle : null);
+                nextAnimation: returnToIdle ? CurrentIdleAnim : null);
         }
 
         public UniTask PlayHitFlashAsync(
@@ -785,7 +889,7 @@ namespace HeroTower.Player
                 skeletonAnimation,
                 AnimDanceReward,
                 ct,
-                AnimIdle);
+                CurrentIdleAnim);
         }
 
         private void PlayLoop(string animName)
@@ -801,6 +905,7 @@ namespace HeroTower.Player
         {
             if (!SpineAnimationUtility.HasAnimation(skeletonAnimation, animName))
             {
+                if (!string.IsNullOrEmpty(animName)) HasAnimationOrLog(animName);
                 await UniTask.Delay(
                     TimeSpan.FromSeconds(fallbackDuration),
                     cancellationToken: ct);
@@ -812,7 +917,7 @@ namespace HeroTower.Player
                 skeletonAnimation,
                 animName,
                 ct,
-                nextAnimation: returnToIdle ? AnimIdle : null);
+                nextAnimation: returnToIdle ? CurrentIdleAnim : null);
         }
 
         public void SetWeaponArrowVisual(WeaponDataSO weaponData)
@@ -896,8 +1001,18 @@ namespace HeroTower.Player
             SpineAnimationUtility.ResetHitFlash(_hitFlashState);
         }
 
+        private void ApplyIdleAfterAttack(WeaponAttackSequence sequence)
+        {
+            if (sequence == null || string.IsNullOrEmpty(sequence.idleAfterAttack)) return;
+            if (!HasAnimationOrLog(sequence.idleAfterAttack)) return;
+
+            _idleOverride = sequence.idleAfterAttack;
+            _moveResumeAnimation = sequence.moveResumeAnimation;
+        }
+
         public void ResetForReuse()
         {
+            ClearIdleOverride();
             SpineAnimationUtility.ResetForReuse(skeletonAnimation);
         }
 

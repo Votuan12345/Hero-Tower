@@ -30,6 +30,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private PhaseDoorTutorialManager phaseDoorTutorialManager;
     [SerializeField] private AmbushTutorialManager ambushTutorialManager;
     [SerializeField] private PetDatabaseSO petDatabase;
+    [SerializeField] private HeroTower.Hero.HeroDatabaseSO heroDatabase;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -284,8 +285,18 @@ public sealed class GameManager : Singleton<GameManager>
         _currentConfigLevelId = configLevelId;
         _currentConfig = null;
 
+        await ApplyEquippedHeroAsync(flowToken);
         var config = await _levelLoader.LoadLevelAsync(configLevelId, reuseMapInstance, flowToken);
         await FinishLoadAsync(config, progressLevelId, flowToken);
+    }
+
+    // Trước khi spawn map: item trên map lấy hình theo hero, Player.Initialize reset đồ theo hero.
+    private UniTask ApplyEquippedHeroAsync(CancellationToken flowToken)
+    {
+        if (heroDatabase == null || player == null) return UniTask.CompletedTask;
+
+        var hero = heroDatabase.FindOrDefault(DataManager.Instance?.HeroCollection.EquippedHeroId);
+        return player.ApplyHeroAsync(hero, heroDatabase.Default, flowToken);
     }
 
 #if UNITY_EDITOR
@@ -300,6 +311,7 @@ public sealed class GameManager : Singleton<GameManager>
         _currentConfigLevelId = testConfig.levelId;
         _currentConfig = null;
 
+        await ApplyEquippedHeroAsync(flowToken);
         var config = await _levelLoader.LoadConfigAsync(testConfig, reuseMapInstance, PlayerSpawnMode.FreshRun, flowToken);
         await FinishLoadAsync(config, testConfig.levelId, flowToken);
     }

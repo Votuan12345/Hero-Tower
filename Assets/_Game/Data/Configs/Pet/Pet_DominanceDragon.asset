@@ -13,24 +13,56 @@ MonoBehaviour:
   m_Name: Pet_DominanceDragon
   m_EditorClassIdentifier: 
   petId: Dominance_dragon
-  displayName: "H\u1ECFa long b\xE1 v\u01B0\u01A1ng"
+  displayName: Dominance Dragon
   rank: 4
-  talentName: "San ph\u1EB3ng b\xECnh \u0111\u1ECBa"
-  talentDescription: "Ph\xE1 hu\u1EF7 m\u1ECDi th\xF9ng n\u1ED5 v\xE0 gi\u1EA3m 5
-    s\u1EE9c m\u1EA1nh c\u1EE7a m\u1ECDi qu\xE1i (k\u1EC3 c\u1EA3 Boss) khi v\xE0o
-    tr\u1EADn."
-  icon: {fileID: 0}
+  talentName: Scorched Earth
+  talentDescription: Destroys all bomb barrels and lowers every enemy's Power by
+    5 (Bosses too) at the start of each stage.
+  icon: {fileID: 21300000, guid: 1f721f60c0af3fa46aaf1ece44595457, type: 3}
   priceLabel: $7.99
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 3480654753351294764, guid: b2d3419186ba8774b85162b4d06c78b6,
+    type: 3}
   anims:
-    idle: Idle_Fly1
-    move: 
-    win: Win
-    skill: Roar_Atk
+    idle: idle
+    move: idle
+    win: 
+    skill: roar
     protect: 
     attack: 
     revive: 
-    idleExtra: Idle_Fly2
+    idleExtra: yawn
     idleExtraInterval: 30
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
   enemyPowerReduction: 5
   playerBuffVfx: {fileID: 0}

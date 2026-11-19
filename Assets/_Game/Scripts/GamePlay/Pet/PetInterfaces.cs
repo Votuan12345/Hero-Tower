@@ -33,7 +33,11 @@ namespace HeroTower.Pet
         Vector3 BlockPoint { get; }
         void FaceTarget(Vector3 worldPos);
         void MoveToGuardPosition(Vector3 worldPos);
-        UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null);
+        UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null,
+            System.Action<string> onEvent = null);
+        Vector3 GetBonePoint(string bone, Vector2 localOffset);
+        bool HasAnimEvent(PetAnimRole role, string eventName);
+        void PlayFeedback(PetMomentFeedback feedback);
         UniTask ShootAsync(Vector3 target, CancellationToken ct);
         void ShowPlayerGain(int amount);
         void ShowEnemyLoss(Entities.EnemyEntity enemy, int amount);

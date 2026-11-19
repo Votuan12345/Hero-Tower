@@ -383,6 +383,8 @@ namespace HeroTower.Level
                     var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight, i);
                     if (entity != null)
                         _spawnedEntities.Add(entity);
+                    if (entity is HeroTower.Hero.IHeroItemVisualTarget heroVisual)
+                        heroVisual.ApplyHeroItemVisual(_player != null ? _player.Loadout : null);
                 }
 
                 node.RefreshPowerDisplay();

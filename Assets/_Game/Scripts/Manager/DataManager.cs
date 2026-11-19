@@ -348,6 +348,42 @@ public class DataManager : Singleton<DataManager>
         });
     }
 
+    // ─── Helpers: Hero ───────────────────────────────────────────────────────
+    public HeroTower.Hero.HeroCollectionRecord HeroCollection => PlayerData.HeroCollection;
+
+    public void UnlockHero(string heroId)
+    {
+        if (PlayerData.HeroCollection.Unlock(heroId))
+            CommitHeroCollectionChange();
+    }
+
+    public void EquipHero(string heroId)
+    {
+        if (PlayerData.HeroCollection.Equip(heroId))
+            CommitHeroCollectionChange();
+    }
+
+    public void EquipDefaultHero()
+    {
+        if (PlayerData.HeroCollection.UseDefault())
+            CommitHeroCollectionChange();
+    }
+
+    public void ResetHeroesDebug()
+    {
+        PlayerData.HeroCollection.ClearDebug();
+        CommitHeroCollectionChange();
+    }
+
+    private void CommitHeroCollectionChange()
+    {
+        SavePlayerData();
+        EventBus<HeroCollectionChangedEvent>.Raise(new HeroCollectionChangedEvent
+        {
+            EquippedHeroId = PlayerData.HeroCollection.EquippedHeroId
+        });
+    }
+
     // ─── Helpers: Level Attempt (analytics) ──────────────────────────────────
     public LevelAttemptStart BeginLevelAttempt(int levelId) => PlayerData.LevelAttempts.BeginAttempt(levelId);
 

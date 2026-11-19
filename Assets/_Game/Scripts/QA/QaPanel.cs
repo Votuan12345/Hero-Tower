@@ -26,6 +26,11 @@ public class QaPanel : PopupUI
     [SerializeField] private Button unlockAllPetsButton;
     [SerializeField] private Button resetPetsButton;
 
+    [Header("Hero")]
+    [SerializeField] private HeroTower.Hero.HeroDatabaseSO heroDatabase;
+    [SerializeField] private Button unlockAllHeroesButton;
+    [SerializeField] private Button resetHeroesButton;
+
     [Header("Level - Home Mode")]
     [SerializeField] private GameObject homeLevelControlsRoot;
     [SerializeField] private TMP_InputField homeLevelInput;
@@ -67,6 +72,16 @@ public class QaPanel : PopupUI
 
         if (unlockAllPetsButton != null) unlockAllPetsButton.onClick.AddListener(OnClickUnlockAllPets);
         if (resetPetsButton != null) resetPetsButton.onClick.AddListener(() => DataManager.Instance?.ResetPetsDebug());
+        if (unlockAllHeroesButton != null) unlockAllHeroesButton.onClick.AddListener(OnClickUnlockAllHeroes);
+        if (resetHeroesButton != null) resetHeroesButton.onClick.AddListener(() => DataManager.Instance?.ResetHeroesDebug());
+    }
+
+    private void OnClickUnlockAllHeroes()
+    {
+        if (heroDatabase == null || DataManager.Instance == null) return;
+
+        foreach (var hero in heroDatabase.Heroes)
+            if (hero != null && hero != heroDatabase.Default) DataManager.Instance.UnlockHero(hero.heroId);
     }
 
     private void OnClickUnlockAllPets()

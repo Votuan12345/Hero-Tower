@@ -65,6 +65,28 @@ namespace HeroTower.Pet
         public GameObject visualPrefab;
         public PetAnimNames anims = new();
 
+        [Header("Follow")]
+        [Tooltip("Vị trí sau lưng player (x âm = phía sau); tự lật khi player quay mặt.")]
+        public Vector2 followOffset = new(-1.5f, 0f);
+        [Min(0.01f)] public float followSmoothTime = 0.15f;
+        [Tooltip("Tốc độ (đơn vị/giây) mà anim move ở 1× khớp bước chân. 0 = không đồng bộ.")]
+        [Min(0f)] public float moveAnimSpeed = 5f;
+
+        [Header("Trail")]
+        [Tooltip("Phát khi pet di chuyển; particle nên để Simulation Space = World.")]
+        public GameObject moveTrailVfx;
+        [Tooltip("Vị trí trail so với pet (x tự lật theo hướng player).")]
+        public Vector2 trailOffset;
+
+        [Header("Step (chạm đất khi di chuyển)")]
+        public GameObject stepVfx;
+        public Vector2 stepOffset;
+        [Tooltip("Giây trong 1 vòng anim move lúc pet chạm đất (chưa có event spine thì đặt theo anim).")]
+        public float[] moveStepTimes;
+        [Tooltip("Chạm đất trong anim win. Trống VFX = dùng stepVfx.")]
+        public GameObject winStepVfx;
+        public float[] winStepTimes;
+
         [Header("Feedback (lúc event hit)")]
         public PetMomentFeedback skillFeedback = new();
         public PetMomentFeedback protectFeedback = new();
