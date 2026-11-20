@@ -40,6 +40,7 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     [SerializeField] private VideoMeterOfferPopup videoMeterOfferPopup;
 
     [Header("Shop")]
+    [SerializeField] private ShopPopup shopPopup;
     [SerializeField] private CoinShopPopup coinShopPopup;
     [SerializeField] private PetSelectPopup petSelectPopup;
     [SerializeField] private HeroSelectPopup heroSelectPopup;
@@ -325,11 +326,22 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
         }
     }
 
-    public void ShowCoinShopPopup() => coinShopPopup?.Show();
+    public void ShowShop(ShopTab tab)
+    {
+        if (shopPopup != null) shopPopup.ShowTab(tab);
+    }
+
+    public void ShowCoinShopPopup()
+    {
+        // Chỉ được gọi từ nút "+" trong màn chơi: không cho sang tab Pet vì pet chỉ áp dụng từ màn sau.
+        if (shopPopup != null) shopPopup.ShowTab(ShopTab.Coins, allowTabSwitch: false);
+        else coinShopPopup?.Show();
+    }
 
     public void ShowPetSelectPopup()
     {
-        if (petSelectPopup != null) petSelectPopup.Show();
+        if (shopPopup != null) shopPopup.ShowTab(ShopTab.Pet);
+        else if (petSelectPopup != null) petSelectPopup.Show();
     }
 
     public void ShowHeroSelectPopup()

@@ -56,6 +56,8 @@ namespace HeroTower.Player
         [Header("Hero Model")]
         [Tooltip("Object Model: khung chứa model hero (motion root, flip, SlotVFX).")]
         [SerializeField] private Transform modelFrame;
+        private Vector3 _visualLiftBase;
+        private bool _visualLifted;
         [Tooltip("Model hero mặc định. Trống = dùng spineAnimator / appearanceController / bowVfxAnchor gán trực tiếp ở trên.")]
         [SerializeField] private HeroTower.Hero.HeroModelView defaultHeroModel;
 
@@ -171,6 +173,8 @@ namespace HeroTower.Player
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _powerTween;
+        private bool _relicIntroHidden;
+        private bool _petRevivePowerHidden;
         private int _shownPower;
         private readonly PlayerInputGate _inputGate = new PlayerInputGate();
         private int _projectedPower;
@@ -230,7 +234,8 @@ namespace HeroTower.Player
         // Relic Intro: ẩn Power + vòng Energy dưới chân (che/đè ngôi sao). Bật lại khi intro xong / huỷ / vào level mới.
         public void SetRelicIntroHidden(bool hidden)
         {
-            powerDisplay?.SetRenderersVisible(!hidden);
+            _relicIntroHidden = hidden;
+            RefreshPowerDisplayVisibility();
             EventBus<RelicIntroVisibilityChangedEvent>.Raise(new RelicIntroVisibilityChangedEvent { Hidden = hidden });
         }
 
@@ -602,7 +607,7 @@ namespace HeroTower.Player
 
         private void UpdateCurrentPowerTxt(bool isAnimated)
         {
-            if (powerDisplay == null) return;
+            if (powerDisplay == null || _petRevivePowerHidden) return;
 
             _powerTween?.Kill();
 
@@ -651,6 +656,23 @@ namespace HeroTower.Player
             => MovementModule?.PlayKnockback(awayFromWorldPosition, distanceOverride, durationOverride);
 
         #region Power
+        internal void SetPetRevivePowerHidden(bool hidden, bool animateOnReveal = false)
+        {
+            if (_petRevivePowerHidden == hidden) return;
+
+            if (hidden)
+                UpdateCurrentPowerTxt(false);
+
+            _petRevivePowerHidden = hidden;
+            if (!hidden)
+                UpdateCurrentPowerTxt(animateOnReveal);
+
+            RefreshPowerDisplayVisibility();
+        }
+
+        private void RefreshPowerDisplayVisibility() =>
+            powerDisplay?.SetRenderersVisible(!_relicIntroHidden && !_petRevivePowerHidden);
+
         public void SetPower(int power, bool isVfx = true, bool isSfx = true)
         {
             if (power > 0 && isVfx)
@@ -710,6 +732,23 @@ namespace HeroTower.Player
 
             spineAnimator.ResetForReuse();
             spineAnimator.PlayIdle();
+        }
+
+        // Chỉ dịch hình (modelFrame), không đổi vị trí logic / node. 0 = trả về chỗ cũ.
+        public void SetVisualLift(float height)
+        {
+            if (modelFrame == null) return;
+
+            if (!_visualLifted)
+            {
+                if (Mathf.Approximately(height, 0f)) return;
+                _visualLiftBase = modelFrame.localPosition;
+                _visualLifted = true;
+            }
+
+            modelFrame.localPosition = _visualLiftBase + Vector3.up * height;
+            if (Mathf.Approximately(height, 0f))
+                _visualLifted = false;
         }
 
         public void ShowRevivePowerVFX()

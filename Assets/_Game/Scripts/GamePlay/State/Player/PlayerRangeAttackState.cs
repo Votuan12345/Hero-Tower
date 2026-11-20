@@ -63,9 +63,7 @@ namespace HeroTower.Player
 
                 if (pet != null)
                 {
-                    pet.FaceTarget(source.transform.position);
-                    pet.ShowBlock();
-                    pet.PlayAnimAsync(PetAnimRole.Protect, hitCt).Forget();
+                    pet.BlockHit(source.transform.position);
                     return;
                 }
 
@@ -95,17 +93,35 @@ namespace HeroTower.Player
                 }
             }
 
-            var tasks = new List<UniTask>(attackers.Count);
+            var shooters = new List<RangeEnemyEntity>(attackers.Count);
             foreach (var enemy in attackers)
+                if (enemy != null && enemy.IsAwake)
+                    shooters.Add(enemy);
+
+            var ground = player.transform.position;
+            var aim = player.GetCenterPosition();
+            if (pet != null && shooters.Count > 0)
             {
-                if (enemy == null || !enemy.IsAwake) continue; 
-                var ground = pet != null ? pet.Position : player.transform.position;
-                var aim = pet != null ? pet.BlockPoint : player.GetCenterPosition();
-                tasks.Add(enemy.PlayRangeAttackAsync(ground, aim, OnEnemyHitAsync, ct));
+                var shooterPositions = new List<Vector3>(shooters.Count);
+                foreach (var enemy in shooters)
+                    shooterPositions.Add(enemy.transform.position);
+                aim = pet.BeginGuard(shooterPositions);
+                ground = pet.GuardGround;
             }
 
-            if (tasks.Count > 0)
-                await UniTask.WhenAll(tasks);
+            try
+            {
+                var tasks = new List<UniTask>(shooters.Count);
+                foreach (var enemy in shooters)
+                    tasks.Add(enemy.PlayRangeAttackAsync(ground, aim, OnEnemyHitAsync, ct));
+
+                if (tasks.Count > 0)
+                    await UniTask.WhenAll(tasks);
+            }
+            finally
+            {
+                pet?.EndGuard();
+            }
 
             if (playerDied)
             {

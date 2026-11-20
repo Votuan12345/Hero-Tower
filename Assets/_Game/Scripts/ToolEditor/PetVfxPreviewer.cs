@@ -28,6 +28,13 @@ namespace HeroTower.ToolEditor
         [Tooltip("Knight Slime: vị trí quái giả (so với hero) để viên sáng bay từ đó.")]
         [SerializeField] private Vector3[] killOffsets = { new(3f, 1.5f, 0f), new(5f, 2.5f, 0f), new(4f, 0.5f, 0f) };
 
+        [Tooltip("Mushroom: đạn giả bay thẳng từ killOffsets vào mũ nấm.")]
+        [SerializeField] private GameObject previewBullet;
+        [SerializeField, Min(0.1f)] private float bulletSpeed = 18f;
+        [SerializeField, Min(0f)] private float bulletStagger = 0.15f;
+        [Tooltip("Mushroom: đạn bắn sau khi nấm bắt đầu nhảy ra bao lâu.")]
+        [SerializeField, Min(0f)] private float bulletLeadTime = 0.5f;
+
         private SkeletonAnimation _hero;
         private Transform _pet;
         private SkeletonAnimation _petSkeleton;
@@ -86,6 +93,13 @@ namespace HeroTower.ToolEditor
                 _trail = trail.GetComponentsInChildren<ParticleSystem>(true);
                 SetTrail(false);
             }
+
+            if (pet.auraVfx != null)
+            {
+                var aura = Instantiate(pet.auraVfx, _pet);
+                aura.transform.localPosition = pet.auraOffset;
+                PetVfx.MatchSorting(aura, _petRenderer);
+            }
         }
 
         private async UniTaskVoid LoopAsync(CancellationToken ct)
@@ -104,6 +118,10 @@ namespace HeroTower.ToolEditor
                 _status = "Skill";
                 if (pet is FrostFoxPetSO fox) await RoarAsync(fox, ct);
                 else if (pet is KnightSlimePetSO slime) await SwallowAsync(slime, ct);
+                else if (pet is MushroomBuddyPetSO mushroom) await GuardAsync(mushroom, ct);
+                else if (pet is MiniReaperPetSO reaper) await HarvestAsync(reaper, ct);
+                else if (pet is DominanceDragonPetSO dragon) await DragonRoarAsync(dragon, ct);
+                else if (pet is RedPhoenixPetSO phoenix) await RebirthAsync(phoenix, ct);
                 if (winDuration > 0f)
                 {
                     _status = "Win";
@@ -139,6 +157,12 @@ namespace HeroTower.ToolEditor
 
         private async UniTask WinAsync(CancellationToken ct)
         {
+            if (pet.winVisualPrefab != null)
+            {
+                await WinVisualAsync(ct);
+                return;
+            }
+
             var entry = Play(pet.anims.win, true, 1f);
             if (entry == null) return;
 
@@ -218,6 +242,392 @@ namespace HeroTower.ToolEditor
                 vfx.StopSuck();
                 Play(slime.anims.idle, true, 1f);
             }
+        }
+
+        private async UniTask GuardAsync(MushroomBuddyPetSO mushroom, CancellationToken ct)
+        {
+            var home = _pet.position;
+            var heroPos = _hero.transform.position;
+            var xs = new List<float>();
+            foreach (var offset in killOffsets)
+                xs.Add(heroPos.x + offset.x);
+
+            float side = MushroomGuardMath.GuardSide(heroPos.x, xs, 1f);
+            var spot = MushroomGuardMath.GuardSpot(heroPos, side, mushroom.guardDistance);
+            var vfx = new MushroomGuardVfx(mushroom, _petRenderer);
+            Vector3 Hat() => BonePoint(mushroom.hatBone, mushroom.hatOffset);
+
+            SetFacing(side > 0f);
+            var shots = new List<UniTask>();
+            for (int i = 0; i < killOffsets.Length; i++)
+                shots.Add(ShootAtHatAsync(heroPos + killOffsets[i], bulletLeadTime + i * bulletStagger, mushroom, vfx, Hat, ct));
+
+            await HopAsync(home, spot, mushroom, ct);
+            vfx.Land(spot);
+            Play(mushroom.anims.protect, false, 1f);
+            vfx.StartAura(Hat, ct);
+            try
+            {
+                await UniTask.WhenAll(shots);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(0.3f), cancellationToken: ct);
+            }
+            finally
+            {
+                vfx.StopAura();
+            }
+
+            var idle = Play(mushroom.anims.idle, true, 1f);
+            if (idle != null) idle.MixDuration = mushroom.deflateDuration;
+            await UniTask.Delay(System.TimeSpan.FromSeconds(mushroom.deflateDuration), cancellationToken: ct);
+            SetFacing(home.x >= _pet.position.x);
+            await HopAsync(spot, home, mushroom, ct);
+            Play(mushroom.anims.idle, true, 1f);
+        }
+
+        private async UniTask HopAsync(Vector3 from, Vector3 to, MushroomBuddyPetSO mushroom, CancellationToken ct)
+        {
+            Play(mushroom.anims.move, true, 1f);
+            for (float t = 0f; t < mushroom.guardHopDuration; t += Time.deltaTime)
+            {
+                _pet.position = PetArc.Evaluate(from, to, mushroom.guardHopHeight, t / mushroom.guardHopDuration);
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+
+            _pet.position = to;
+        }
+
+        private async UniTask ShootAtHatAsync(Vector3 from, float delay, MushroomBuddyPetSO mushroom, MushroomGuardVfx vfx,
+            System.Func<Vector3> hat, CancellationToken ct)
+        {
+            await UniTask.Delay(System.TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            if (previewBullet != null)
+            {
+                var bullet = Instantiate(previewBullet, from, Quaternion.identity);
+                PetVfx.MatchSorting(bullet, _petRenderer);
+                try
+                {
+                    while ((bullet.transform.position - hat()).sqrMagnitude > 0.01f)
+                    {
+                        bullet.transform.position = Vector3.MoveTowards(bullet.transform.position, hat(), bulletSpeed * Time.deltaTime);
+                        await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                    }
+                }
+                finally
+                {
+                    Destroy(bullet);
+                }
+            }
+
+            vfx.Impact(hat(), from);
+            _status = "BLOCK";
+            await BounceAsync(mushroom, from, ct);
+        }
+
+        private async UniTask BounceAsync(MushroomBuddyPetSO mushroom, Vector3 from, CancellationToken ct)
+        {
+            var baseScale = new Vector3(Mathf.Abs(_pet.localScale.x), _pet.localScale.y, _pet.localScale.z);
+            var basePos = _pet.position;
+            float push = Mathf.Sign(basePos.x - from.x) * mushroom.bounceKnockback;
+            for (float t = 0f; t < mushroom.bounceDuration; t += Time.deltaTime)
+            {
+                float k = Mathf.Sin(t / mushroom.bounceDuration * Mathf.PI);
+                var scale = Vector2.Lerp(Vector2.one, mushroom.bounceScale, k);
+                _pet.localScale = new Vector3(Mathf.Sign(_pet.localScale.x) * baseScale.x * scale.x, baseScale.y * scale.y, baseScale.z);
+                _pet.position = basePos + Vector3.right * (push * k);
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+
+            _pet.localScale = new Vector3(Mathf.Sign(_pet.localScale.x) * baseScale.x, baseScale.y, baseScale.z);
+            _pet.position = basePos;
+        }
+
+        // Reaper: quái giả = hero nhuộm tối ở killOffsets. Phase đầu (không camera) rồi bản gọn.
+        private async UniTask HarvestAsync(MiniReaperPetSO reaper, CancellationToken ct)
+        {
+            var vfx = new ReaperHarvestVfx(reaper, _hero.GetComponent<MeshRenderer>());
+            var home = _pet.position;
+            var dummies = new List<SkeletonAnimation>();
+            Vector3 Body() => _pet.position + (Vector3)reaper.bodyOffset;
+            Vector3 Aim(SkeletonAnimation d) => d.transform.position + Vector3.up * heroCenterHeight * 0.6f;
+            try
+            {
+                foreach (var offset in killOffsets)
+                    dummies.Add(SpawnDummy(_hero.transform.position + offset));
+
+                _status = "Harvest phase 1";
+                SetFacing(dummies[0].transform.position.x >= _pet.position.x);
+                vfx.Summon(Body());
+                await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.summonDuration), cancellationToken: ct);
+                vfx.Puff(Body());
+                _pet.gameObject.SetActive(false);
+
+                using var orbitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                vfx.OrbitLoopAsync(Body, orbitCts.Token).Forget();
+                var captures = new List<UniTask>();
+                foreach (var dummy in dummies)
+                {
+                    var target = dummy.transform.position;
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.cameraMoveDuration), cancellationToken: ct);
+                    _pet.position = ReaperMath.StandPoint(target, _hero.transform.position.x, 0.4f, reaper.standDistance, reaper.standHeight);
+                    _pet.gameObject.SetActive(true);
+                    SetFacing(target.x >= _pet.position.x);
+                    vfx.Puff(Body());
+
+                    var entry = Play(reaper.anims.skill, false, 1f);
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.skillFeedback.fallbackHitDelay), cancellationToken: ct);
+                    vfx.Beam(Body(), Aim(dummy));
+                    vfx.Hit(Aim(dummy));
+                    captures.Add(UniTask.WhenAll(DummyDieAsync(dummy, ct), vfx.CaptureSoulAsync(Aim(dummy), Body, ct)));
+                    if (entry != null)
+                        await UniTask.WaitUntil(() => entry.IsComplete, cancellationToken: ct);
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.perEnemyGap), cancellationToken: ct);
+                    vfx.Puff(Body());
+                    _pet.gameObject.SetActive(false);
+                }
+
+                await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.cameraMoveDuration), cancellationToken: ct);
+                _pet.position = home;
+                _pet.gameObject.SetActive(true);
+                SetFacing(_hero.transform.position.x >= home.x);
+                vfx.Puff(Body());
+                Play(reaper.anims.idle, true, 1f);
+                await UniTask.WhenAll(captures);
+                orbitCts.Cancel();
+                await vfx.ReleaseOrbitAsync(() => HeroCenter, ct);
+                _status = "+N";
+                await UniTask.Delay(System.TimeSpan.FromSeconds(1f), cancellationToken: ct);
+
+                _status = "Harvest phase 2+";
+                foreach (var dummy in dummies)
+                {
+                    dummy.gameObject.SetActive(true);
+                    dummy.transform.localScale = Vector3.one * heroScale * 0.8f;
+                }
+
+                SetFacing(dummies[0].transform.position.x >= _pet.position.x);
+                Play(reaper.anims.skill, false, 1f);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(reaper.skillFeedback.fallbackHitDelay), cancellationToken: ct);
+                var flights = new List<UniTask>();
+                for (int i = 0; i < dummies.Count; i++)
+                    flights.Add(QuickHarvestAsync(dummies[i], i * reaper.soulStagger, vfx, Body, Aim(dummies[i]), ct));
+                await UniTask.WhenAll(flights);
+                Play(reaper.anims.idle, true, 1f);
+            }
+            finally
+            {
+                vfx.Dispose();
+                foreach (var dummy in dummies)
+                    if (dummy != null) Destroy(dummy.gameObject);
+                if (_pet != null) _pet.gameObject.SetActive(true);
+            }
+        }
+
+        private async UniTask WinVisualAsync(CancellationToken ct)
+        {
+            var win = Instantiate(pet.winVisualPrefab, transform).transform;
+            try
+            {
+                win.position = _pet.position;
+                var s = win.localScale;
+                win.localScale = new Vector3(Mathf.Abs(s.x) * Mathf.Sign(_pet.localScale.x), s.y, s.z);
+                var skeleton = win.GetComponentInChildren<SkeletonAnimation>();
+                var meshRenderer = skeleton.GetComponent<MeshRenderer>();
+                meshRenderer.sortingLayerName = GameConst.EntitySortingLayer;
+                meshRenderer.sortingOrder = _petRenderer.sortingOrder;
+                if (pet.winVfx != null)
+                {
+                    var vfx = Instantiate(pet.winVfx, win);
+                    vfx.transform.localPosition = pet.winVfxOffset;
+                    PetVfx.MatchSorting(vfx, meshRenderer);
+                }
+
+                _pet.gameObject.SetActive(false);
+                if (!string.IsNullOrEmpty(pet.anims.win) && skeleton.Skeleton.Data.FindAnimation(pet.anims.win) != null)
+                    skeleton.AnimationState.SetAnimation(0, pet.anims.win, true);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(winDuration), cancellationToken: ct);
+            }
+            finally
+            {
+                if (win != null) Destroy(win.gameObject);
+                if (_pet != null) _pet.gameObject.SetActive(true);
+            }
+        }
+
+        // Dragon: thùng/quái giả = hero nhuộm tối ở killOffsets. Phase đầu (bay lên, 3 sóng, không camera) rồi bản gọn.
+        private async UniTask DragonRoarAsync(DominanceDragonPetSO dragon, CancellationToken ct)
+        {
+            var vfx = new DragonRoarVfx(dragon, _hero.GetComponent<MeshRenderer>());
+            var home = _pet.position;
+            var dummies = new List<SkeletonAnimation>();
+            try
+            {
+                foreach (var offset in killOffsets)
+                    dummies.Add(SpawnDummy(_hero.transform.position + offset));
+
+                for (int phase = 0; phase < 2; phase++)
+                {
+                    bool full = phase == 0;
+                    _status = full ? "Roar phase 1" : "Roar phase 2+";
+                    var aim = dummies[0].transform.position;
+                    foreach (var d in dummies)
+                        if ((d.transform.position - _hero.transform.position).sqrMagnitude > (aim - _hero.transform.position).sqrMagnitude)
+                            aim = d.transform.position;
+
+                    bool faceRight = aim.x >= _hero.transform.position.x;
+                    var stand = full ? DragonMath.StandPoint(_hero.transform.position, faceRight, dragon.standOffset) : home;
+                    SetFacing(faceRight);
+                    if (full)
+                        await MovePetAsync(home, stand, dragon.flyDuration, ct);
+
+                    var mouth = BonePoint(dragon.mouthBone, dragon.mouthOffset);
+                    vfx.Charge(mouth);
+                    var entry = Play(dragon.anims.skill, false, 1f);
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(dragon.skillFeedback.fallbackHitDelay), cancellationToken: ct);
+
+                    mouth = BonePoint(dragon.mouthBone, dragon.mouthOffset);
+                    float duration = full ? dragon.waveTravelDuration : dragon.quickWaveDuration;
+                    vfx.Roar(mouth, aim, full ? dragon.waveCount : 1, duration, ct);
+                    float max = 0f;
+                    foreach (var d in dummies)
+                        max = Mathf.Max(max, Vector2.Distance(d.transform.position, mouth));
+                    var hits = new List<UniTask>();
+                    foreach (var d in dummies)
+                        hits.Add(DragonHitDummyAsync(d, vfx, DragonMath.HitDelay(Vector2.Distance(d.transform.position, mouth), max, duration), ct));
+                    if (!full)
+                        vfx.Buff(HeroCenter);
+                    await UniTask.WhenAll(hits);
+                    if (entry != null)
+                        await UniTask.WaitUntil(() => entry.IsComplete, cancellationToken: ct);
+                    Play(dragon.anims.idle, true, 1f);
+
+                    if (full)
+                    {
+                        vfx.Buff(HeroCenter);
+                        await MovePetAsync(stand, home, dragon.flyDuration, ct);
+                    }
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(1f), cancellationToken: ct);
+                }
+            }
+            finally
+            {
+                vfx.Dispose();
+                foreach (var dummy in dummies)
+                    if (dummy != null) Destroy(dummy.gameObject);
+                if (_pet != null) _pet.position = home;
+            }
+        }
+
+        // Phoenix: hero giả ngã → phượng hoàng bay tới, dang cánh, hero được nâng lên rồi đáp (không camera, timeScale theo previewer).
+        private async UniTask RebirthAsync(RedPhoenixPetSO phoenix, CancellationToken ct)
+        {
+            var vfx = new PhoenixRebirthVfx(phoenix, _hero.GetComponent<MeshRenderer>());
+            var home = _pet.position;
+            var heroBase = _hero.transform.localPosition;
+            try
+            {
+                _status = "Rebirth";
+                SpineAnimationUtility.TryPlayLoop(_hero, "die");
+                await UniTask.Delay(System.TimeSpan.FromSeconds(0.6f), cancellationToken: ct);
+
+                var feet = _hero.transform.position;
+                SetFacing(feet.x >= _pet.position.x);
+                vfx.Gather(_pet.position + (Vector3)phoenix.bodyOffset);
+                Play(phoenix.anims.move, true, 1f);
+                await MovePetAsync(home, feet + (Vector3)phoenix.hoverOffset, phoenix.hoverFlyDuration, ct);
+
+                vfx.FeatherRain(_pet.position);
+                var entry = Play(phoenix.anims.revive, false, 1f);
+                await UniTask.Delay(System.TimeSpan.FromSeconds(phoenix.reviveFeedback.fallbackHitDelay), cancellationToken: ct);
+                vfx.Rebirth(feet);
+                for (float t = 0f; t < phoenix.liftDuration; t += Time.deltaTime)
+                {
+                    _hero.transform.localPosition = heroBase + Vector3.up * PhoenixMath.LiftAt(t / phoenix.liftDuration, phoenix.liftHeight);
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                }
+
+                SpineAnimationUtility.TryPlayLoop(_hero, "idle");
+                vfx.Revived(HeroCenter);
+                for (float t = 0f; t < phoenix.dropDuration; t += Time.deltaTime)
+                {
+                    _hero.transform.localPosition = heroBase + Vector3.up * PhoenixMath.DropAt(t / phoenix.dropDuration, phoenix.liftHeight);
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                }
+                _hero.transform.localPosition = heroBase;
+                vfx.Land(feet);
+
+                if (entry != null)
+                    await UniTask.WaitUntil(() => entry.IsComplete, cancellationToken: ct);
+                SetFacing(home.x >= _pet.position.x);
+                Play(phoenix.anims.move, true, 1f);
+                await MovePetAsync(_pet.position, home, phoenix.hoverFlyDuration, ct);
+                Play(phoenix.anims.idle, true, 1f);
+            }
+            finally
+            {
+                if (_hero != null)
+                {
+                    _hero.transform.localPosition = heroBase;
+                    SpineAnimationUtility.TryPlayLoop(_hero, "idle");
+                }
+                if (_pet != null) _pet.position = home;
+            }
+        }
+
+        private async UniTask MovePetAsync(Vector3 from, Vector3 to, float duration, CancellationToken ct)
+        {
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = t / duration;
+                _pet.position = Vector3.Lerp(from, to, k * k * (3f - 2f * k));
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+            _pet.position = to;
+        }
+
+        private async UniTask DragonHitDummyAsync(SkeletonAnimation dummy, DragonRoarVfx vfx, float delay, CancellationToken ct)
+        {
+            if (delay > 0f)
+                await UniTask.Delay(System.TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            vfx.Debuff(dummy.transform.position + Vector3.up * heroCenterHeight * 1.1f);
+            dummy.transform.localScale = Vector3.one * heroScale * 0.72f;
+            await UniTask.Delay(System.TimeSpan.FromSeconds(0.12f), cancellationToken: ct);
+            dummy.transform.localScale = Vector3.one * heroScale * 0.8f;
+        }
+
+        private async UniTask QuickHarvestAsync(SkeletonAnimation dummy, float delay, ReaperHarvestVfx vfx,
+            System.Func<Vector3> body, Vector3 aim, CancellationToken ct)
+        {
+            await UniTask.Delay(System.TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            vfx.Beam(body(), aim);
+            vfx.Hit(aim);
+            await UniTask.WhenAll(DummyDieAsync(dummy, ct), vfx.FlySoulAsync(aim, () => HeroCenter, ct));
+        }
+
+        private SkeletonAnimation SpawnDummy(Vector3 at)
+        {
+            var dummy = SkeletonAnimation.NewSkeletonAnimationGameObject(heroSkeleton);
+            dummy.name = "EnemyDummy";
+            dummy.transform.SetParent(transform, false);
+            dummy.transform.position = at;
+            dummy.transform.localScale = Vector3.one * heroScale * 0.8f;
+            dummy.Skeleton.SetColor(new Color(0.45f, 0.35f, 0.5f, 1f));
+            var meshRenderer = dummy.GetComponent<MeshRenderer>();
+            meshRenderer.sortingLayerName = GameConst.EntitySortingLayer;
+            meshRenderer.sortingOrder = 99;
+            SpineAnimationUtility.TryPlayLoop(dummy, "idle");
+            return dummy;
+        }
+
+        private static async UniTask DummyDieAsync(SkeletonAnimation dummy, CancellationToken ct)
+        {
+            var start = dummy.transform.localScale;
+            for (float t = 0f; t < 0.4f; t += Time.deltaTime)
+            {
+                dummy.transform.localScale = new Vector3(start.x, start.y * (1f - t / 0.4f), start.z);
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
+            }
+
+            dummy.gameObject.SetActive(false);
         }
 
         private Vector3 BonePoint(string boneName, Vector2 offset)

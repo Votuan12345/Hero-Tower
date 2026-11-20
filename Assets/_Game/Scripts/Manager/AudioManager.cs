@@ -33,6 +33,8 @@ public class AudioManager : Singleton<AudioManager>
     [SerializeField] private int sfxPoolSize = 10;
     private List<AudioSource> sfxSources;
     private int nextSfxIndex = 0;
+    private AudioSource movementLoopSource;
+    private float movementLoopBaseVolume = 1f;
 
     [Header("Music Clips")]
     public AudioClip[] bg;
@@ -119,6 +121,11 @@ public class AudioManager : Singleton<AudioManager>
             source.outputAudioMixerGroup = sfxMixer;
             sfxSources.Add(source);
         }
+
+        movementLoopSource = gameObject.AddComponent<AudioSource>();
+        movementLoopSource.playOnAwake = false;
+        movementLoopSource.loop = true;
+        movementLoopSource.outputAudioMixerGroup = sfxMixer;
     }
 
     #region Music
@@ -232,6 +239,25 @@ public class AudioManager : Singleton<AudioManager>
         
         var source = sfxSources[soundIndex];
         source.Stop();
+    }
+
+    public void PlayMovementLoop(AudioClip clip, float volume = 1f)
+    {
+        if (clip == null || movementLoopSource == null) return;
+
+        movementLoopBaseVolume = Mathf.Clamp01(volume);
+        movementLoopSource.volume = movementLoopBaseVolume * SoundVolume;
+
+        if (movementLoopSource.isPlaying && movementLoopSource.clip == clip) return;
+
+        movementLoopSource.clip = clip;
+        movementLoopSource.Play();
+    }
+
+    public void StopMovementLoop()
+    {
+        if (movementLoopSource != null)
+            movementLoopSource.Stop();
     }
     #endregion
 
@@ -348,6 +374,9 @@ public class AudioManager : Singleton<AudioManager>
             src.mute = false;
             src.volume = SoundVolume;
         }
+
+        if (movementLoopSource != null)
+            movementLoopSource.volume = movementLoopBaseVolume * SoundVolume;
     }
 
     public void SetMusic(bool isOn) => SetMusic(isOn ? 1f : 0f);

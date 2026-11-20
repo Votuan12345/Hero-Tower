@@ -23,5 +23,28 @@ namespace HeroTower.Pet
     public static class DragonMath
     {
         public static int ReducePower(int power, int amount) => Mathf.Max(1, power - amount);
+
+        // Sóng lan đều: mục tiêu xa nhất trúng đúng lúc hết duration.
+        public static float HitDelay(float distance, float maxDistance, float duration)
+            => maxDistance > 0.0001f ? Mathf.Clamp01(distance / maxDistance) * duration : 0f;
+
+        public static int FarthestIndex(IReadOnlyList<Vector2> points, Vector2 origin)
+        {
+            int best = -1;
+            float bestSqr = -1f;
+            for (int i = 0; i < points.Count; i++)
+            {
+                float sqr = (points[i] - origin).sqrMagnitude;
+                if (sqr > bestSqr)
+                {
+                    bestSqr = sqr;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        public static Vector3 StandPoint(Vector3 hero, bool faceRight, Vector2 offset)
+            => hero + new Vector3(faceRight ? offset.x : -offset.x, offset.y, 0f);
     }
 }

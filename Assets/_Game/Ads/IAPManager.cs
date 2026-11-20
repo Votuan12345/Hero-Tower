@@ -21,6 +21,9 @@ public class IAPManager : Singleton<IAPManager>
     [SerializeField] private CoinShopConfigSO coinShopConfig; // [CoinShop]
     public CoinShopConfigSO CoinShopConfig => coinShopConfig; // [CoinShop]
 
+    [SerializeField] private PetShopConfigSO petShopConfig; // [PetShop]
+    public PetShopConfigSO PetShopConfig => petShopConfig; // [PetShop]
+
     protected override void Awake()
     {
         base.Awake();
@@ -62,6 +65,16 @@ public class IAPManager : Singleton<IAPManager>
             {
                 if (pack.kind == CoinPackKind.Iap && !string.IsNullOrEmpty(pack.productId))
                     initialProductsToFetch.Add(new ProductDefinition(pack.productId, ProductType.Consumable));
+            }
+        }
+
+        // [PetShop] pet IAP = NonConsumable
+        if (petShopConfig != null)
+        {
+            foreach (var entry in petShopConfig.Entries)
+            {
+                if (entry.kind == PetPriceKind.Iap && !string.IsNullOrEmpty(entry.productId))
+                    initialProductsToFetch.Add(new ProductDefinition(entry.productId, ProductType.NonConsumable));
             }
         }
 
@@ -132,6 +145,10 @@ public class IAPManager : Singleton<IAPManager>
                 ProductId = product.definition.id,
                 CoinAmount = coinPack.coinAmount
             });
+        }
+        else if (petShopConfig != null && petShopConfig.TryGetIapByProductId(product.definition.id, out var petEntry)) // [PetShop]
+        {
+            DataManager.Instance?.UnlockPet(petEntry.petId);
         }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");
@@ -238,6 +255,10 @@ public class IAPManager : Singleton<IAPManager>
                 DataManager.Instance?.CompleteRemoveAdsPurchase(0);
                 restored = true;
                 Debug.Log("Remove Ads restored successfully.");
+            }
+            else if (petShopConfig != null && petShopConfig.TryGetIapByProductId(product.definition.id, out var petEntry)) // [PetShop]
+            {
+                DataManager.Instance?.UnlockPet(petEntry.petId);
             }
         }
         if (!restored)

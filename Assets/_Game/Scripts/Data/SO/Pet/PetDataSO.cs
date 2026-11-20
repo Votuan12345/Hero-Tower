@@ -63,6 +63,11 @@ namespace HeroTower.Pet
         public string priceLabel;
         [Tooltip("Spine pet. Null = không hiện pet nhưng talent vẫn chạy.")]
         public GameObject visualPrefab;
+        [Tooltip("Spine riêng cho lúc thắng (vd. rồng cầm guitar). Null = anim win trên visualPrefab.")]
+        public GameObject winVisualPrefab;
+        [Tooltip("Gắn vào winVisualPrefab, luôn bật lúc thắng.")]
+        public GameObject winVfx;
+        public Vector2 winVfxOffset;
         public PetAnimNames anims = new();
 
         [Header("Follow")]
@@ -77,6 +82,11 @@ namespace HeroTower.Pet
         public GameObject moveTrailVfx;
         [Tooltip("Vị trí trail so với pet (x tự lật theo hướng player).")]
         public Vector2 trailOffset;
+
+        [Header("Aura (luôn bật)")]
+        [Tooltip("Gắn vào visual: ẩn / lật theo pet. sortingOrder trên prefab = độ lệch so với pet (âm = sau lưng).")]
+        public GameObject auraVfx;
+        public Vector2 auraOffset;
 
         [Header("Step (chạm đất khi di chuyển)")]
         public GameObject stepVfx;

@@ -129,6 +129,7 @@ namespace HeroTower.Camera
         private Vector3 _originalTrackedObjectOffset;
         private bool _returnTweenIsAutoFollow;
         private float _goalZoomBaseSize;
+        private float _skillZoomBaseSize;
 
         private Transform Anchor => cameraAnchor != null ? cameraAnchor : transform;
         private const float DefaultPanSensitivity = 0.01f;
@@ -710,7 +711,10 @@ namespace HeroTower.Camera
             InvalidateVirtualCamera();
         }
 
-        public async UniTask FocusWorldPositionAsync(Vector3 worldPosition, float duration, CancellationToken token)
+        public UniTask FocusWorldPositionAsync(Vector3 worldPosition, float duration, CancellationToken token) =>
+            FocusWorldPositionAsync(worldPosition, duration, focusEase, token);
+
+        public async UniTask FocusWorldPositionAsync(Vector3 worldPosition, float duration, Ease ease, CancellationToken token)
         {
             _activeFinger = null;
             KillReturnTween();
@@ -729,7 +733,7 @@ namespace HeroTower.Camera
 
             _returnTween = Anchor
                 .DOLocalMove(targetLocalPosition, duration)
-                .SetEase(focusEase);
+                .SetEase(ease);
 
             await _returnTween.ToUniTask(
                 TweenCancelBehaviour.CancelAwait,
@@ -743,7 +747,10 @@ namespace HeroTower.Camera
         public UniTask FocusWorldPositionAsync(Vector3 worldPosition, CancellationToken token) =>
             FocusWorldPositionAsync(worldPosition, triggerFocusDuration, token);
 
-        public async UniTask ReturnToFollowAsync(float duration, CancellationToken token)
+        public UniTask ReturnToFollowAsync(float duration, CancellationToken token) =>
+            ReturnToFollowAsync(duration, focusEase, token);
+
+        public async UniTask ReturnToFollowAsync(float duration, Ease ease, CancellationToken token)
         {
             _activeFinger = null;
             KillReturnTween();
@@ -761,7 +768,7 @@ namespace HeroTower.Camera
 
             _returnTween = Anchor
                 .DOLocalMove(_followLocalPosition, duration)
-                .SetEase(focusEase);
+                .SetEase(ease);
 
             await _returnTween.ToUniTask(
                 TweenCancelBehaviour.CancelAwait,
@@ -774,6 +781,29 @@ namespace HeroTower.Camera
 
         public UniTask ReturnToFollowAsync(CancellationToken token) =>
             ReturnToFollowAsync(triggerReturnDuration, token);
+
+        // Zoom tạm cho skill (pet...): multiplier so với size lúc bắt đầu zoom; RestoreZoomAsync trả về size đó.
+        public async UniTask ZoomToAsync(float multiplier, float duration, Ease ease, CancellationToken token)
+        {
+            if (virtualCamera == null) return;
+
+            if (_skillZoomBaseSize <= 0f)
+                _skillZoomBaseSize = virtualCamera.m_Lens.OrthographicSize;
+
+            var targetSize = _skillZoomBaseSize * multiplier;
+            await TweenOrthographicSizeAsync(targetSize, duration, 0f, ease, token);
+            ApplyOrthographicSize(targetSize);
+        }
+
+        public async UniTask RestoreZoomAsync(float duration, Ease ease, CancellationToken token)
+        {
+            if (_skillZoomBaseSize <= 0f || virtualCamera == null) return;
+
+            var baseSize = _skillZoomBaseSize;
+            await TweenOrthographicSizeAsync(baseSize, duration, 0f, ease, token);
+            ApplyOrthographicSize(baseSize);
+            _skillZoomBaseSize = 0f;
+        }
 
         public UniTask PlayGoalNodeZoomAsync(Vector3 focusWorldPosition, CancellationToken token) =>
             GoalZoomAsync(GetAnchorLocalPositionForWorld(focusWorldPosition), endNodeZoomMultiplier,
@@ -853,6 +883,7 @@ namespace HeroTower.Camera
             KillReturnTween();
             KillZoomTween();
             _goalZoomBaseSize = 0f;
+            _skillZoomBaseSize = 0f;
             _activeFinger = null;
             _state = CameraState.Following;
             Anchor.localPosition = _followLocalPosition;

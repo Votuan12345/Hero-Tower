@@ -689,6 +689,7 @@ public sealed class GameManager : Singleton<GameManager>
 
             RelicManager.Instance?.NotifyRevived();
             await _reviveFlow.RunPetReviveAsync(player.Pet, token);
+            token.ThrowIfCancellationRequested();
             EnsureReviveCountdown();
             _levelTimer.Resume();
         }

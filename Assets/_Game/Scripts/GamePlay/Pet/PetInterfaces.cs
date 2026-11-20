@@ -21,6 +21,12 @@ namespace HeroTower.Pet
         void Consume();
     }
 
+    // Pet tự diễn màn hồi sinh; gọi revive() đúng 1 lần ở thời điểm hero sống lại.
+    public interface IPetReviveShow
+    {
+        UniTask PlayReviveAsync(PetReviveContext ctx, IPetActor actor, System.Action revive, CancellationToken ct);
+    }
+
     public interface IPetSneakShotGuard { }
 
     public interface IPetTrapShooter { }
@@ -33,6 +39,8 @@ namespace HeroTower.Pet
         Vector3 BlockPoint { get; }
         void FaceTarget(Vector3 worldPos);
         void MoveToGuardPosition(Vector3 worldPos);
+        void PlayMoveLoop();
+        void SetHidden(bool hidden);
         UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null,
             System.Action<string> onEvent = null);
         Vector3 GetBonePoint(string bone, Vector2 localOffset);

@@ -79,6 +79,32 @@ namespace HeroTower.Tests.Pet
         }
 
         [Test]
+        public void Dragon_HitDelay_LinearWithDistance()
+        {
+            Assert.AreEqual(0f, DragonMath.HitDelay(0f, 10f, 1f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.HitDelay(5f, 10f, 1f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.HitDelay(10f, 10f, 1f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.HitDelay(15f, 10f, 1f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.HitDelay(3f, 0f, 1f), 1e-5f);
+        }
+
+        [Test]
+        public void Dragon_FarthestIndex()
+        {
+            var points = new List<Vector2> { new(1f, 0f), new(-6f, 2f), new(4f, 0f) };
+            Assert.AreEqual(1, DragonMath.FarthestIndex(points, Vector2.zero));
+            Assert.AreEqual(-1, DragonMath.FarthestIndex(new List<Vector2>(), Vector2.zero));
+        }
+
+        [Test]
+        public void Dragon_StandPoint_MirrorsWithFacing()
+        {
+            var hero = new Vector3(2f, 1f, 0f);
+            Assert.AreEqual(new Vector3(3.5f, 3f, 0f), DragonMath.StandPoint(hero, true, new Vector2(1.5f, 2f)));
+            Assert.AreEqual(new Vector3(0.5f, 3f, 0f), DragonMath.StandPoint(hero, false, new Vector2(1.5f, 2f)));
+        }
+
+        [Test]
         public void Knight_BonusPerKill_FromAsset()
         {
             var talent = So<KnightSlimePetSO>().CreateTalent() as IPetKillRewardBonus;
@@ -99,6 +125,26 @@ namespace HeroTower.Tests.Pet
 
             talent.BeginRun();
             Assert.IsTrue(guard.CanGuard);
+        }
+
+        [Test]
+        public void Phoenix_HasReviveShow_OnlyWhenTalentsEnabled()
+        {
+            var so = So<RedPhoenixPetSO>();
+            Assert.IsNotNull(new PetRun(so.CreateTalent(), true).GetReviveShow());
+            Assert.IsNull(new PetRun(so.CreateTalent(), false).GetReviveShow());
+        }
+
+        [Test]
+        public void Phoenix_LiftRisesThenDrops()
+        {
+            Assert.AreEqual(0f, PhoenixMath.LiftAt(0f, 2f), 1e-5f);
+            Assert.AreEqual(2f, PhoenixMath.LiftAt(1f, 2f), 1e-5f);
+            Assert.Greater(PhoenixMath.LiftAt(0.5f, 2f), 1f);
+            Assert.AreEqual(2f, PhoenixMath.DropAt(0f, 2f), 1e-5f);
+            Assert.AreEqual(0f, PhoenixMath.DropAt(1f, 2f), 1e-5f);
+            Assert.Greater(PhoenixMath.DropAt(0.5f, 2f), 1f);
+            Assert.AreEqual(2f, PhoenixMath.LiftAt(3f, 2f), 1e-5f);
         }
 
         [Test]

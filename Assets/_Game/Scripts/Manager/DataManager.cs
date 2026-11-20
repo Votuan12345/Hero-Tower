@@ -321,6 +321,20 @@ public class DataManager : Singleton<DataManager>
             CommitPetCollectionChange();
     }
 
+    public bool TryBuyPetWithCoins(PetShopEntry entry)
+    {
+        var collection = PlayerData.PetCollection;
+        if (!PetShopLogic.CanBuyWithCoins(entry, collection.IsOwned(entry?.petId), PlayerData.Currency))
+            return false;
+
+        if (!SpendCurrency(entry.coinPrice))
+            return false;
+
+        collection.Unlock(entry.petId);
+        CommitPetCollectionChange();
+        return true;
+    }
+
     public void EquipPet(string petId)
     {
         if (PlayerData.PetCollection.Equip(petId))

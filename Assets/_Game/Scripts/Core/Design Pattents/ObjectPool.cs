@@ -230,7 +230,7 @@ public sealed class ObjectPool<T> where T : class
 
     private void DestroyObject(T obj)
     {
-        if (obj == null)
+        if (obj == null || (obj is UnityEngine.Object unityObject && unityObject == null))
             return;
 
         onDestroy?.Invoke(obj);

@@ -21,6 +21,9 @@ MonoBehaviour:
   priceLabel: $8.99
   visualPrefab: {fileID: 7115572927584996545, guid: 6b384be2ca536ca4b8f5ea64cb1b41b6,
     type: 3}
+  winVisualPrefab: {fileID: 0}
+  winVfx: {fileID: 0}
+  winVfxOffset: {x: 0, y: 0}
   anims:
     idle: idle
     move: fly
@@ -31,6 +34,19 @@ MonoBehaviour:
     revive: revive
     idleExtra: 
     idleExtraInterval: 0
+  followOffset: {x: -3, y: 2}
+  followSmoothTime: 0.15
+  moveAnimSpeed: 5
+  moveTrailVfx: {fileID: 7822952225510183679, guid: 927d284b422d9eb418f3481e47ec3ab7,
+    type: 3}
+  trailOffset: {x: 0, y: 0.8}
+  auraVfx: {fileID: 6176638773201034602, guid: cdde8436a036b614bbda1abbe1a728ef, type: 3}
+  auraOffset: {x: 0, y: 1}
+  stepVfx: {fileID: 0}
+  stepOffset: {x: 0, y: 0}
+  moveStepTimes: []
+  winStepVfx: {fileID: 0}
+  winStepTimes: []
   skillFeedback:
     hitEvent: hit
     fallbackHitDelay: 0.3
@@ -57,10 +73,32 @@ MonoBehaviour:
     vfx: {fileID: 0}
   reviveFeedback:
     hitEvent: hit
-    fallbackHitDelay: 0.3
+    fallbackHitDelay: 0.5
     sfx: {fileID: 0}
-    vibrate: 0
-    vibration: 0
+    vibrate: 1
+    vibration: 1
     cameraShake: 0
     vfx: {fileID: 0}
-  reviveVfx: {fileID: 0}
+  reviveVfx: {fileID: 3776409936250754692, guid: 7628c1d90807b6148af300d337a13113,
+    type: 3}
+  hoverOffset: {x: 0, y: 5.6}
+  hoverFlyDuration: 0.35
+  liftHeight: 1.2
+  liftDuration: 0.45
+  dropDuration: 0.35
+  slowTimeScale: 0.7
+  cameraZoom: 0.75
+  cameraZoomDuration: 0.5
+  cameraBurstZoom: 1.05
+  cameraBurstDuration: 0.2
+  cameraReturnDuration: 1.1
+  cameraEase: 4
+  gatherVfx: {fileID: 8987758593519351041, guid: 76e7b45dc94c5b24f82c017b8199c244,
+    type: 3}
+  featherRainVfx: {fileID: 521091128125584275, guid: 141f3cd56aba1ed49990f0599ae07c10,
+    type: 3}
+  featherRainOffset: {x: 0, y: -1.4}
+  rebirthVfx: {fileID: 2719535735631755860, guid: 05692779c15de2c47b6bfa9a1c5972c0,
+    type: 3}
+  landVfx: {fileID: 5696497877843483442, guid: 17d22489b01f04446950bf5c42b551f6, type: 3}
+  bodyOffset: {x: 0, y: 1}
