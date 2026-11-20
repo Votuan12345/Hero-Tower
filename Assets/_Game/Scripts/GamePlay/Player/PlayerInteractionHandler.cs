@@ -34,7 +34,8 @@ namespace HeroTower.Player
         public void ResolveDestinationInteraction(bool userInitiated)
         {
             var node = _player.CurrentNode;
-            var result = InteractionResolver.Resolve(node, _player.CurrentPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, _player.CurrentPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
 
             // Forbidden Power (D16): chỉ node user bấm tới và có tương tác.
             if (userInitiated && result.ResultType != InteractionResultType.Empty && node != null)
@@ -136,11 +137,12 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable || !node.HasCombatEntity())
                 return false;
 
-            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
             return result.ResultType == InteractionResultType.CombatWin && !result.IsLethal;
         }
 
-        // Thắng → đứng xa bắn cung. Thua mà node toàn quái Range → vẫn đứng xa để bị bắn từ xa.
+        // Thắng → đứng xa bắn cung. Thua mà node toàn quái đánh xa → vẫn đứng xa để bị bắn từ xa.
         public bool PredictsBowRangedCombat(MapNode node, int startPower)
         {
             if (PredictsCombatWin(node, startPower)) return true;
@@ -149,8 +151,8 @@ namespace HeroTower.Player
             var hasEnemy = false;
             foreach (var entity in node.Entities)
             {
-                if (entity is not EnemyEntity) continue;
-                if (entity is not RangeEnemyEntity) return false;
+                if (entity is not EnemyEntity enemy) continue;
+                if (!enemy.IsRangedAttacker) return false;
                 hasEnemy = true;
             }
 
@@ -162,7 +164,8 @@ namespace HeroTower.Player
             if (node == null || !node.IsInteractable)
                 return startPower;
 
-            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics);
+            var result = InteractionResolver.Resolve(node, startPower, PlayerInteractionCommon.Relics,
+                PlayerInteractionCommon.PetBonusPerKill(_player));
             if (result.IsLethal || result.ResultType == InteractionResultType.CombatLose)
                 return 0;
 

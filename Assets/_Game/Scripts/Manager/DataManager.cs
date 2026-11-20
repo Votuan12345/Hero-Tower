@@ -3,6 +3,8 @@ using HeroTower.Booster;
 using HeroTower.Core;
 using HeroTower.Events;
 using HeroTower.Level;
+using HeroTower.Pet;
+using HeroTower.Shop;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -282,6 +284,115 @@ public class DataManager : Singleton<DataManager>
             });
         }
     }
+
+    // ─── Helpers: Coin Shop ──────────────────────────────────────────────────
+    public RewardedCoinPackRecord RewardedCoinPack => PlayerData.RewardedCoinPack;
+
+    public bool TryClaimRewardedCoinPack(CoinShopConfigSO config)
+    {
+        var pack = config != null ? config.RewardedPack : null;
+        if (pack == null) return false;
+
+        var utcNow = System.DateTime.UtcNow;
+        var localNow = System.DateTime.Now;
+        if (!PlayerData.RewardedCoinPack.CanClaim(utcNow, localNow, config.rewardedCooldownSeconds, config.rewardedDailyLimit))
+            return false;
+
+        PlayerData.RewardedCoinPack.Claim(utcNow, localNow);
+        AddCurrency(pack.coinAmount);
+        SavePlayerData();
+        return true;
+    }
+
+    public void GrantPurchasedCoins(int amount)
+    {
+        if (amount <= 0) return;
+
+        AddCurrency(amount);
+        SavePlayerData();
+    }
+
+    // ─── Helpers: Pet ────────────────────────────────────────────────────────
+    public PetCollectionRecord PetCollection => PlayerData.PetCollection;
+
+    public void UnlockPet(string petId)
+    {
+        if (PlayerData.PetCollection.Unlock(petId))
+            CommitPetCollectionChange();
+    }
+
+    public void EquipPet(string petId)
+    {
+        if (PlayerData.PetCollection.Equip(petId))
+            CommitPetCollectionChange();
+    }
+
+    public void UnequipPet()
+    {
+        if (PlayerData.PetCollection.Unequip())
+            CommitPetCollectionChange();
+    }
+
+    public void ResetPetsDebug()
+    {
+        PlayerData.PetCollection.ClearDebug();
+        CommitPetCollectionChange();
+    }
+
+    private void CommitPetCollectionChange()
+    {
+        SavePlayerData();
+        EventBus<PetCollectionChangedEvent>.Raise(new PetCollectionChangedEvent
+        {
+            EquippedPetId = PlayerData.PetCollection.EquippedPetId
+        });
+    }
+
+    // ─── Helpers: Hero ───────────────────────────────────────────────────────
+    public HeroTower.Hero.HeroCollectionRecord HeroCollection => PlayerData.HeroCollection;
+
+    public void UnlockHero(string heroId)
+    {
+        if (PlayerData.HeroCollection.Unlock(heroId))
+            CommitHeroCollectionChange();
+    }
+
+    public void EquipHero(string heroId)
+    {
+        if (PlayerData.HeroCollection.Equip(heroId))
+            CommitHeroCollectionChange();
+    }
+
+    public void EquipDefaultHero()
+    {
+        if (PlayerData.HeroCollection.UseDefault())
+            CommitHeroCollectionChange();
+    }
+
+    public void ResetHeroesDebug()
+    {
+        PlayerData.HeroCollection.ClearDebug();
+        CommitHeroCollectionChange();
+    }
+
+    private void CommitHeroCollectionChange()
+    {
+        SavePlayerData();
+        EventBus<HeroCollectionChangedEvent>.Raise(new HeroCollectionChangedEvent
+        {
+            EquippedHeroId = PlayerData.HeroCollection.EquippedHeroId
+        });
+    }
+
+    // ─── Helpers: Level Attempt (analytics) ──────────────────────────────────
+    public LevelAttemptStart BeginLevelAttempt(int levelId) => PlayerData.LevelAttempts.BeginAttempt(levelId);
+
+    public void MarkLevelAttemptLost(LevelLoseReason reason) => PlayerData.LevelAttempts.MarkLost(reason);
+
+    public void MarkLevelAttemptRevived() => PlayerData.LevelAttempts.MarkRevived();
+
+    public bool TryEndLevelAttempt(LevelAttemptResult resultIfNotLost, out LevelAttemptEnd end) =>
+        PlayerData.LevelAttempts.TryEndAttempt(resultIfNotLost, out end);
 
 #if UNITY_EDITOR
     [FoldoutGroup("Debug")]

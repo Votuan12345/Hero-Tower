@@ -1,6 +1,7 @@
 ﻿using AdjustSdk;
 using HeroTower.Core;
 using HeroTower.Events;
+using HeroTower.Shop; // [CoinShop]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,9 @@ public class IAPManager : Singleton<IAPManager>
 
     [SerializeField] private int removeAdsBundleCoinReward = 2000;
     public int RemoveAdsBundleCoinReward => removeAdsBundleCoinReward;
+
+    [SerializeField] private CoinShopConfigSO coinShopConfig; // [CoinShop]
+    public CoinShopConfigSO CoinShopConfig => coinShopConfig; // [CoinShop]
 
     protected override void Awake()
     {
@@ -50,6 +54,16 @@ public class IAPManager : Singleton<IAPManager>
         {
             new(RemoveAdsBundleProductId, ProductType.NonConsumable)
         };
+
+        // [CoinShop] gói coin = Consumable
+        if (coinShopConfig != null)
+        {
+            foreach (var pack in coinShopConfig.Packs)
+            {
+                if (pack.kind == CoinPackKind.Iap && !string.IsNullOrEmpty(pack.productId))
+                    initialProductsToFetch.Add(new ProductDefinition(pack.productId, ProductType.Consumable));
+            }
+        }
 
         m_StoreController.FetchProducts(initialProductsToFetch);
     }
@@ -109,10 +123,33 @@ public class IAPManager : Singleton<IAPManager>
 
             Adjust.TrackEvent(adjustEvent);
         }
+        else if (coinShopConfig != null && coinShopConfig.TryGetIapPack(product.definition.id, out var coinPack)) // [CoinShop]
+        {
+            DataManager.Instance?.GrantPurchasedCoins(coinPack.coinAmount);
+            TrackCoinPackRevenue(product, coinPack, transactionId);
+            EventBus<CoinPackPurchasedEvent>.Raise(new CoinPackPurchasedEvent
+            {
+                ProductId = product.definition.id,
+                CoinAmount = coinPack.coinAmount
+            });
+        }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");
 
         m_StoreController.ConfirmPurchase(order);
+    }
+
+    // [CoinShop]
+    void TrackCoinPackRevenue(Product product, CoinPackEntry pack, string transactionId)
+    {
+        if (string.IsNullOrEmpty(pack.adjustToken)) return;
+
+        var adjustEvent = new AdjustEvent(pack.adjustToken);
+        adjustEvent.SetRevenue((double)product.metadata.localizedPrice, product.metadata.isoCurrencyCode);
+        if (!string.IsNullOrEmpty(transactionId))
+            adjustEvent.DeduplicationId = transactionId;
+
+        Adjust.TrackEvent(adjustEvent);
     }
 
     void OnPurchaseConfirmed(Order order)

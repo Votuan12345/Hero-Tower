@@ -41,7 +41,12 @@ public class PhaseDoorTutorialManager : MonoBehaviour
             return false;
 
         var gm = GameManager.Instance;
-        if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
+        return gm != null && gm.IsLevelActive && HasPendingTutorialForLevel(gm.CurrentProgressLevelId);
+    }
+
+    public bool HasPendingTutorialForLevel(int levelId)
+    {
+        if (levelId != tutorialLevelId)
             return false;
 
         var dataManager = DataManager.Instance;

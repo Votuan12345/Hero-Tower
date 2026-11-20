@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
+using HeroTower.Pet;
 using HeroTower.Shared;
 using System;
 using System.Collections.Generic;
@@ -54,10 +55,19 @@ namespace HeroTower.Player
 
             var playerDied = false;
             var killingDamage = 0;
+            var pet = player.Pet != null && player.Pet.BlocksSneakShot ? player.Pet : null;
 
             async UniTask OnEnemyHitAsync(RangeEnemyEntity source, CancellationToken hitCt)
             {
                 if (playerDied || source == null) return;
+
+                if (pet != null)
+                {
+                    pet.FaceTarget(source.transform.position);
+                    pet.ShowBlock();
+                    pet.PlayAnimAsync(PetAnimRole.Protect, hitCt).Forget();
+                    return;
+                }
 
                 var damage = Mathf.Max(0, source.RangeAttackDamage);
                 var newPower = Mathf.Max(0, player.CurrentPower - damage);
@@ -89,7 +99,9 @@ namespace HeroTower.Player
             foreach (var enemy in attackers)
             {
                 if (enemy == null || !enemy.IsAwake) continue; 
-                tasks.Add(enemy.PlayRangeAttackAsync(player.transform.position, player.GetCenterPosition(), OnEnemyHitAsync, ct));
+                var ground = pet != null ? pet.Position : player.transform.position;
+                var aim = pet != null ? pet.BlockPoint : player.GetCenterPosition();
+                tasks.Add(enemy.PlayRangeAttackAsync(ground, aim, OnEnemyHitAsync, ct));
             }
 
             if (tasks.Count > 0)

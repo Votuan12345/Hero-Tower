@@ -22,8 +22,12 @@ namespace HeroTower.UI
         [SerializeField] private Color damageColor = new(1f, 0.25f, 0.2f, 1f);
 
         private Sequence _sequence;
+        private float _baseFontSize;
 
-        public void Play(int amount, Vector3 worldPosition, Action onComplete)
+        public void Play(int amount, Vector3 worldPosition, Action onComplete, float sizeMultiplier = 1f) =>
+            PlayText("-" + amount, damageColor, worldPosition, onComplete, sizeMultiplier);
+
+        public void PlayText(string content, Color color, Vector3 worldPosition, Action onComplete, float sizeMultiplier = 1f)
         {
             _sequence?.Kill();
 
@@ -32,8 +36,11 @@ namespace HeroTower.UI
 
             if (text != null)
             {
-                text.text = "-" + amount;
-                text.color = damageColor;
+                // Popup lấy từ pool: luôn tính từ cỡ gốc của prefab để không phình dần.
+                if (_baseFontSize <= 0f) _baseFontSize = text.fontSize;
+                text.fontSize = _baseFontSize * sizeMultiplier;
+                text.text = content;
+                text.color = color;
             }
 
             var startPos = transform.position;

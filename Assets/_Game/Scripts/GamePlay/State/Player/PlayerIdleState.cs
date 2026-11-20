@@ -58,7 +58,7 @@ namespace HeroTower.Player
             }
 
             player.SetInputEnabled(true);
-            player.NotifyIdleStateEnteredFromState();
+            player.NotifyIdleStateEntered();
         }
     }
 }

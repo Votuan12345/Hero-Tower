@@ -107,7 +107,7 @@ namespace HeroTower.Player
 
         private async UniTask ExecuteLoseSequence(CancellationToken ct)
         {
-            if (IsBowRangedLose())
+            if (IsRangedLose())
             {
                 await PlayRangedEnemyHitsAsync(ct);
             }
@@ -167,6 +167,8 @@ namespace HeroTower.Player
 
             ApplyPower();
 
+            if (player.Pet != null)
+                player.Pet.PlayKillReaction(_targetNode.Entities.OfType<EnemyEntity>().Select(e => e.transform.position).ToList());
             DefeatEntities(_targetNode);
             player.RefreshSortingForCurrentNode();
 
@@ -285,15 +287,20 @@ namespace HeroTower.Player
             }
         }
 
-        private bool IsBowRangedLose() =>
-            player.CurrentWeapon == WeaponType.Bow && enemies.Count > 0 && enemies.All(e => e is RangeEnemyEntity);
+        // Node toàn quái đánh xa: cầm cung → mọi quái bắn; không cung → quái Range giữ đòn cận cũ, quái đánh xa khác vẫn bắn.
+        private bool IsRangedLose()
+        {
+            bool hasBow = player.CurrentWeapon == WeaponType.Bow;
+            return enemies.Count > 0 &&
+                   enemies.All(e => e.IsRangedAttacker && (hasBow || e is not RangeEnemyEntity));
+        }
 
         private async UniTask PlayRangedEnemyHitsAsync(CancellationToken ct)
         {
-            var attackers = enemies.OfType<RangeEnemyEntity>().ToList();
+            var attackers = enemies.Where(e => e != null).ToList();
             var hitsDone = 0;
 
-            async UniTask OnHitAsync(RangeEnemyEntity source, CancellationToken hitCt)
+            async UniTask OnHitAsync(EnemyEntity source, CancellationToken hitCt)
             {
                 if (_playerDeathStarted) return;
 
@@ -322,7 +329,7 @@ namespace HeroTower.Player
             }
 
             await UniTask.WhenAll(attackers.Select(e =>
-                e.PlayRangeAttackAsync(player.transform.position, player.GetCenterPosition(), OnHitAsync, ct)));
+                e.PlayRangedAttackAsync(player.transform.position, player.GetCenterPosition(), OnHitAsync, ct)));
         }
 
         private void PlayEnemyPowerDrain(int hitsDone)

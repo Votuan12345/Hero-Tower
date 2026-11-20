@@ -208,6 +208,7 @@ namespace HeroTower.UI
         public override void Hide(Action callback = null)
         {
             StopAll();
+            AudioManager.Instance?.ResumeBackgroundMusic();
             base.Hide(callback);
             Time.timeScale = 1f;
         }
@@ -487,7 +488,7 @@ namespace HeroTower.UI
                     .ToUniTask(cancellationToken: ct);
             }
 
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxVictory);
+            AudioManager.Instance?.PlayResultMusic(AudioManager.Instance.sfxVictory);
 
             // Đếm delay nút COLLECT từ đầu chuỗi (≈ 2s sau khi popup mở).
             ShowNoThanksButtonWithDelay(ct).Forget();

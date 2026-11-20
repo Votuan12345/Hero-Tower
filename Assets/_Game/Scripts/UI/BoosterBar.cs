@@ -11,6 +11,7 @@ public class BoosterBar : MonoBehaviour
 {
     [SerializeField] private BoosterDatabaseSO database;
     [SerializeField] private List<BoosterSlot> slots;
+    [SerializeField] private BoosterManager boosterManager;
 
     [Header("Enter Tween")]
     [SerializeField] private float enterOffsetY = 120f;
@@ -60,7 +61,7 @@ public class BoosterBar : MonoBehaviour
             }
 
             slot.gameObject.SetActive(true);
-            slot.Setup(allBoosters[i], evt.LevelId);
+            slot.Setup(allBoosters[i], evt.LevelId, boosterManager);
             slot.PrepareEnterTweenHidden(enterOffsetY);
         }
 

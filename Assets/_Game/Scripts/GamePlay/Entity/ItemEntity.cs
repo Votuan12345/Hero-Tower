@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace HeroTower.Entities
 {
-    public class ItemEntity : BaseEntity
+    public class ItemEntity : BaseEntity, HeroTower.Hero.IHeroItemVisualTarget
     {
         [SerializeField] protected GameObject adsObject;
         [SerializeField] protected SpriteRenderer adsSpriteRenderer;
@@ -39,6 +39,33 @@ namespace HeroTower.Entities
         public override bool IsDecorTarget => true;
         
         public T GetData<T>() where T : EntityDataSO => _itemData as T;
+
+        private SpriteRenderer _itemSpriteRenderer;
+        private Sprite _originalItemSprite;
+
+        public static Sprite PickSprite(Sprite original, Sprite heroOverride) =>
+            heroOverride != null ? heroOverride : original;
+
+        public static SpriteRenderer PickItemSpriteRenderer(Transform model, SpriteRenderer adsRenderer)
+        {
+            if (model == null) return null;
+            var renderer = model.GetComponent<SpriteRenderer>();
+            return renderer != adsRenderer ? renderer : null;
+        }
+
+        public void ApplyHeroItemVisual(HeroTower.Hero.HeroLoadout loadout)
+        {
+            if (_itemData == null || !_itemData.IsEquipment || model == null) return;
+
+            if (_itemSpriteRenderer == null)
+            {
+                _itemSpriteRenderer = PickItemSpriteRenderer(model, adsSpriteRenderer);
+                if (_itemSpriteRenderer == null) return;
+                _originalItemSprite = _itemSpriteRenderer.sprite;
+            }
+
+            _itemSpriteRenderer.sprite = PickSprite(_originalItemSprite, loadout?.ResolveMapSprite(_itemData));
+        }
 
 
         public virtual void Initialize(ItemDataSO data, MapNode node, int overriderValue = -1, float stopOffsetOverride = -1f, ItemType? overrideType = null,

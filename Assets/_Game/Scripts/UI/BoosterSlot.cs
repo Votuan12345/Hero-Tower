@@ -30,6 +30,7 @@ public class BoosterSlot : MonoBehaviour
     [SerializeField] private List<Graphic> dimmableGraphics = new();
 
     private BoosterDataSO _data;
+    private BoosterManager _boosterManager;
     private RectTransform _rectTransform;
     private Vector2 _visualBasePosition;
     private Vector3 _visualBaseScale;
@@ -82,9 +83,10 @@ public class BoosterSlot : MonoBehaviour
         KillVisualTween();
     }
 
-    public void Setup(BoosterDataSO data, int currentLevelId)
+    public void Setup(BoosterDataSO data, int currentLevelId, BoosterManager boosterManager)
     {
         _data = data;
+        _boosterManager = boosterManager;
         _currentLevelId = currentLevelId;
         _isUsed = false;
         _externalInteractable = true;
@@ -197,8 +199,8 @@ public class BoosterSlot : MonoBehaviour
 
         var dataManager = DataManager.Instance;
 
-        bool hasFreeUse = BoosterManager.Instance != null &&
-                          BoosterManager.Instance.HasFreeUse(_data.BoosterId);
+        bool hasFreeUse = _boosterManager != null &&
+                          _boosterManager.HasFreeUse(_data.BoosterId);
 
         int ownedCount = dataManager != null
             ? dataManager.GetBoosterCount(_data.BoosterId)

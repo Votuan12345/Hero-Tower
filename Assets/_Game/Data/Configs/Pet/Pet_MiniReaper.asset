@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b06255a9ffe174747867f6d9ebe1c4e6, type: 3}
+  m_Name: Pet_MiniReaper
+  m_EditorClassIdentifier: 
+  petId: Mini_Reaper
+  displayName: Mini Reaper
+  rank: 3
+  talentName: Soul Harvest
+  talentDescription: Defeats the 3 nearest enemies at the start of each stage and
+    takes their Power.
+  icon: {fileID: 21300000, guid: be2216434cdca614a994a9abcfc6c06f, type: 3}
+  priceLabel: $4.99
+  visualPrefab: {fileID: 7391790609670030526, guid: 561749ecec212314ea45859ba7269e6d,
+    type: 3}
+  anims:
+    idle: idle
+    move: move
+    win: 
+    skill: move
+    protect: 
+    attack: 
+    revive: 
+    idleExtra: 
+    idleExtraInterval: 0
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  killCount: 3
+  soulVfx: {fileID: 0}
+  soulFlyDuration: 0.5

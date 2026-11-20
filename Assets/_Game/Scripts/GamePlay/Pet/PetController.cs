@@ -1,0 +1,686 @@
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using HeroTower.Core;
+using HeroTower.Entities;
+using HeroTower.Events;
+using HeroTower.Player;
+using HeroTower.Shared;
+using Spine.Unity;
+using UnityEngine;
+
+namespace HeroTower.Pet
+{
+    public class PetController : MonoBehaviour, IPetActor
+    {
+        [SerializeField] private PlayerController player;
+        [SerializeField, Min(0f)] private float snapDistance = 6f;
+        [SerializeField, Min(0f)] private float moveSpeedThreshold = 0.3f;
+        [SerializeField] private Vector2 moveAnimTimeScaleRange = new(0.6f, 2.5f);
+        [SerializeField] private Vector3 blockPointOffset = new(0f, 0.5f, 0f);
+        [Tooltip("Art spine gốc quay mặt sang phải (quái hiện tại quay trái).")]
+        [SerializeField] private bool artFacesRight;
+
+        [Header("Popup")]
+        [SerializeField] private HeroTower.UI.DamagePopupView popupPrefab;
+        [SerializeField] private Color lossColor = new(1f, 0.25f, 0.2f, 1f);
+        [SerializeField] private Vector3 enemyPopupOffset = new(0f, 0.5f, 0f);
+        [SerializeField, Min(0.1f)] private float bossSizeMultiplier = 2.2f;
+        [SerializeField] private string blockText = "BLOCK";
+        [SerializeField] private Color blockColor = Color.white;
+        [SerializeField, Min(0f)] private float debuffVfxDuration = 1f;
+        [Tooltip("Knight nhiều kill: khoảng cách giữa các popup +N để không chồng lên nhau.")]
+        [SerializeField, Min(0f)] private float gainPopupInterval = 0.12f;
+
+        private ObjectPool<HeroTower.UI.DamagePopupView> _popupPool;
+
+        private readonly HashSet<string> _loggedMissing = new();
+        private readonly Dictionary<string, bool> _hitEventCache = new();
+
+        private PetDataSO _data;
+        private GameObject _visual;
+        private SkeletonAnimation _skeleton;
+        private MeshRenderer _renderer;
+        private GameObject _trail;
+        private ParticleSystem[] _trailSystems;
+        private int[] _trailSortingOffsets;
+        private bool _trailOn;
+        private EnemyRangedAttack _shooter;
+        private Vector3 _velocity;
+        private float _idleTime;
+        private readonly PetBusyTracker _busy = new();
+        private bool _isWin;
+        private string _loopAnim;
+        private float _lastStepAnimTime = -1f;
+        private Spine.TrackEntry _stepEntry;
+        private CancellationTokenSource _killCts;
+        private readonly List<System.Action> _pendingGains = new();
+
+        public PetRun Run { get; private set; } = PetRun.None;
+
+        public Vector3 Position => transform.position;
+        public Vector3 BlockPoint => transform.position + blockPointOffset;
+
+        public int KillRewardBonus(int killCount) => Run.KillRewardBonus(killCount);
+        public bool BlocksSneakShot => Run.BlocksSneakShot;
+        public bool ShootsTraps => Run.ShootsTraps;
+        public bool GuardsAmbush => Run.GuardsAmbush;
+        public bool TryConsumeDeathGuard() => Run.TryConsumeDeathGuard();
+        public bool HasEnterTalent(bool isFirstPhase) => Run.GetEnterTalent(isFirstPhase) != null;
+
+        private void Awake()
+        {
+            if (popupPrefab != null)
+                _popupPool = new ObjectPool<HeroTower.UI.DamagePopupView>(popupPrefab, transform.parent, prewarm: 2);
+        }
+
+        private void OnDestroy()
+        {
+            _popupPool?.Dispose();
+            _killCts?.Dispose();
+        }
+
+        private void OnEnable() => EventBus<LevelCompleteEvent>.Subscribe(HandleLevelComplete);
+        private void OnDisable() => EventBus<LevelCompleteEvent>.Unsubscribe(HandleLevelComplete);
+
+        public void BeginRun(PetDataSO data, bool talentsEnabled)
+        {
+            if (_data != data)
+            {
+                DestroyVisual();
+                _data = data;
+                if (data != null)
+                    CreateVisual(data);
+            }
+
+            _isWin = false;
+            CancelKillReactions(false);
+            _busy.Reset();
+            _idleTime = 0f;
+            _loopAnim = null;
+            Run = data != null ? new PetRun(data.CreateTalent(), talentsEnabled) : PetRun.None;
+            gameObject.SetActive(data != null);
+            SnapToPlayer();
+        }
+
+        public void OnPhaseEntered() => SnapToPlayer();
+
+        public UniTask RunEnterTalentAsync(bool isFirstPhase, PetEnterContext ctx, CancellationToken ct)
+        {
+            var talent = Run.GetEnterTalent(isFirstPhase);
+            return talent != null
+                ? RunBusyAsync(() => PetSafeRun.RunAsync(() => talent.RunAsync(ctx, this, ct)))
+                : UniTask.CompletedTask;
+        }
+
+        public void PlayKillReaction(IReadOnlyList<Vector3> killedAt)
+        {
+            int bonus = KillRewardBonus(1);
+            if (bonus <= 0 || killedAt == null || killedAt.Count == 0) return;
+
+            if (_isWin)
+            {
+                ShowGainsStaggeredAsync(killedAt.Count, bonus, this.GetCancellationTokenOnDestroy()).Forget();
+                return;
+            }
+
+            _killCts ??= CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+            KillReactionAsync(new List<Vector3>(killedAt), bonus, _killCts.Token).Forget();
+        }
+
+        // Thắng giữa lúc nuốt: bỏ diễn để sang anim win, popup +N vẫn hiện (điểm đã được cộng lúc giết).
+        private void CancelKillReactions(bool flushGains)
+        {
+            if (flushGains)
+                foreach (var showGains in _pendingGains.ToArray())
+                    showGains();
+            _pendingGains.Clear();
+
+            _killCts?.Cancel();
+            _killCts?.Dispose();
+            _killCts = null;
+        }
+
+        private async UniTaskVoid KillReactionAsync(List<Vector3> killedAt, int bonus, CancellationToken ct)
+        {
+            var destroyCt = this.GetCancellationTokenOnDestroy();
+            System.Action showGains = null;
+            showGains = () =>
+            {
+                if (!_pendingGains.Remove(showGains)) return;
+                ShowGainsStaggeredAsync(killedAt.Count, bonus, destroyCt).Forget();
+            };
+            _pendingGains.Add(showGains);
+
+            var knight = _data as KnightSlimePetSO;
+            var vfx = knight != null ? new SlimeSwallowVfx(knight, _renderer) : null;
+            Vector3 Mouth() => knight != null ? GetBonePoint(knight.mouthBone, knight.mouthOffset) : BlockPoint;
+            try
+            {
+                vfx?.StartSuck(Mouth, ct);
+                var orbs = vfx?.FlyOrbsAsync(killedAt, Mouth, ct) ?? UniTask.CompletedTask;
+                await PlayAnimAsync(PetAnimRole.Skill, ct, () =>
+                {
+                    vfx?.Gulp(Mouth());
+                    showGains();
+                });
+                await orbs;
+            }
+            catch (System.OperationCanceledException)
+            {
+            }
+            finally
+            {
+                _pendingGains.Remove(showGains);
+                vfx?.StopSuck();
+            }
+        }
+
+        private async UniTaskVoid ShowGainsStaggeredAsync(int count, int bonus, CancellationToken ct)
+        {
+            float waited = 0f;
+            foreach (var delay in PetPopupText.StaggerDelays(count, gainPopupInterval))
+            {
+                if (delay > waited)
+                {
+                    if (await UniTask.Delay(System.TimeSpan.FromSeconds(delay - waited), cancellationToken: ct)
+                            .SuppressCancellationThrow())
+                        return;
+                    waited = delay;
+                }
+
+                ShowPlayerGain(bonus);
+            }
+        }
+
+        public UniTask PlayReviveAsync(Vector3 playerCenter, CancellationToken ct, System.Action onHit)
+        {
+            FaceTarget(playerCenter);
+            return PlayAnimAsync(PetAnimRole.Revive, ct, () =>
+            {
+                if (_data is RedPhoenixPetSO phoenix)
+                    PetVfx.Spawn(phoenix.reviveVfx, playerCenter);
+                onHit?.Invoke();
+            });
+        }
+
+        public void ShowPlayerGain(int amount)
+        {
+            if (player != null && amount > 0)
+                player.ShowGainPopup(amount);
+        }
+
+        public void ShowEnemyLoss(EnemyEntity enemy, int amount)
+        {
+            if (enemy == null || amount <= 0) return;
+
+            var position = enemy.transform.position + Vector3.up * enemy.GetDisplayHeight() + enemyPopupOffset;
+            ShowPopup(PetPopupText.Loss(amount), lossColor, position, enemy is BossEntity ? bossSizeMultiplier : 1f);
+            PlayDebuffVfxAsync(enemy.RelicDebuffVfx).Forget();
+        }
+
+        public void ShowBlock() => ShowPopup(blockText, blockColor, BlockPoint);
+
+        private void ShowPopup(string content, Color color, Vector3 position, float sizeMultiplier = 1f)
+        {
+            if (_popupPool == null)
+            {
+                LogMissingOnce("popup", "chưa gán popupPrefab trên PetController");
+                return;
+            }
+
+            var instance = _popupPool.Get();
+            instance.PlayText(content, color, position, () => _popupPool.Release(instance), sizeMultiplier);
+        }
+
+        private async UniTaskVoid PlayDebuffVfxAsync(GameObject preset)
+        {
+            if (preset == null) return;
+
+            preset.SetActive(false);
+            preset.SetActive(true);
+            await UniTask.Delay(System.TimeSpan.FromSeconds(debuffVfxDuration),
+                cancellationToken: this.GetCancellationTokenOnDestroy()).SuppressCancellationThrow();
+            if (preset != null)
+                preset.SetActive(false);
+        }
+
+        public void FaceTarget(Vector3 worldPos) => SetFacing(worldPos.x >= transform.position.x);
+
+        public Vector3 GetBonePoint(string bone, Vector2 localOffset)
+        {
+            var spineBone = _skeleton != null && !string.IsNullOrEmpty(bone) ? _skeleton.Skeleton?.FindBone(bone) : null;
+            if (spineBone == null)
+            {
+                LogMissingOnce("bone:" + bone, $"thiếu bone '{bone}' → dùng vị trí pet");
+                return Position;
+            }
+
+            spineBone.LocalToWorld(localOffset.x, localOffset.y, out float worldX, out float worldY);
+            return _skeleton.transform.TransformPoint(worldX, worldY, 0f);
+        }
+
+        public void MoveToGuardPosition(Vector3 worldPos)
+        {
+            transform.position = worldPos;
+            _velocity = Vector3.zero;
+        }
+
+        public async UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null,
+            System.Action<string> onEvent = null)
+        {
+            var feedback = _data != null ? _data.GetFeedback(role) : null;
+            var gate = new PetHitGate(() =>
+            {
+                PlayFeedback(feedback);
+                onHit?.Invoke();
+            });
+
+            var animName = ResolveAnim(role);
+            if (animName == null && feedback == null)
+            {
+                gate.Finish(ct.IsCancellationRequested);
+                return;
+            }
+
+            var generation = _busy.Begin();
+            Spine.AnimationState.TrackEntryEventDelegate hitListener = null;
+            Spine.AnimationState.TrackEntryEventDelegate eventListener = null;
+            try
+            {
+                bool waitEvent = animName != null && feedback != null && HasHitEvent(animName, feedback.hitEvent);
+                if (!waitEvent && feedback != null)
+                    FireAfterDelayAsync(gate, feedback.fallbackHitDelay, ct).Forget();
+
+                if (animName == null)
+                {
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(feedback.fallbackHitDelay), cancellationToken: ct);
+                    return;
+                }
+
+                _skeleton.timeScale = 1f;
+                var entry = _skeleton.AnimationState.SetAnimation(0, animName, false);
+                _loopAnim = null;
+                if (waitEvent)
+                {
+                    var hitEvent = feedback.hitEvent;
+                    hitListener = (e, ev) =>
+                    {
+                        if (e == entry && ev.Data.Name == hitEvent) gate.Trigger();
+                    };
+                    _skeleton.AnimationState.Event += hitListener;
+                }
+
+                if (onEvent != null)
+                {
+                    eventListener = (e, ev) =>
+                    {
+                        if (e != entry) return;
+                        try
+                        {
+                            onEvent(ev.Data.Name);
+                        }
+                        catch (System.Exception ex)
+                        {
+                            Debug.LogException(ex);
+                        }
+                    };
+                    _skeleton.AnimationState.Event += eventListener;
+                }
+
+                var done = new UniTaskCompletionSource();
+                entry.Complete += _ => done.TrySetResult();
+                entry.Interrupt += _ => done.TrySetResult();
+                entry.End += _ => done.TrySetResult();
+                await done.Task.AttachExternalCancellation(ct);
+            }
+            finally
+            {
+                if (_skeleton != null)
+                {
+                    if (hitListener != null) _skeleton.AnimationState.Event -= hitListener;
+                    if (eventListener != null) _skeleton.AnimationState.Event -= eventListener;
+                }
+                gate.Finish(ct.IsCancellationRequested);
+                _busy.End(generation);
+            }
+        }
+
+        private static async UniTaskVoid FireAfterDelayAsync(PetHitGate gate, float delay, CancellationToken ct)
+        {
+            try
+            {
+                await UniTask.Delay(System.TimeSpan.FromSeconds(delay), cancellationToken: ct);
+                gate.Trigger();
+            }
+            catch (System.OperationCanceledException)
+            {
+            }
+        }
+
+        public void PlayFeedback(PetMomentFeedback feedback)
+        {
+            if (feedback == null) return;
+
+            if (feedback.sfx != null)
+                AudioManager.Instance?.PlaySFX(feedback.sfx);
+            if (feedback.vibrate)
+                EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent { Type = feedback.vibration });
+            if (feedback.cameraShake != CameraShakeType.None)
+                EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = feedback.cameraShake });
+            PetVfx.Spawn(feedback.vfx, transform.position);
+        }
+
+        public bool HasAnimEvent(PetAnimRole role, string eventName)
+        {
+            var animName = ResolveAnim(role);
+            return animName != null && HasHitEvent(animName, eventName);
+        }
+
+        private bool HasHitEvent(string animName, string eventName)
+        {
+            if (string.IsNullOrEmpty(eventName)) return false;
+
+            var key = animName + "|" + eventName;
+            if (_hitEventCache.TryGetValue(key, out var has)) return has;
+
+            var animation = _skeleton.Skeleton.Data.FindAnimation(animName);
+            if (animation != null)
+            {
+                foreach (var timeline in animation.Timelines)
+                {
+                    if (timeline is not Spine.EventTimeline eventTimeline) continue;
+                    foreach (var e in eventTimeline.Events)
+                    {
+                        if (e.Data.Name != eventName) continue;
+                        has = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!has)
+                LogMissingOnce("event:" + animName + "|" + eventName, $"anim '{animName}' không có event '{eventName}'");
+            _hitEventCache[key] = has;
+            return has;
+        }
+
+        public async UniTask ShootAsync(Vector3 target, CancellationToken ct)
+        {
+            FaceTarget(target);
+            var config = (_data as IceScorpionPetSO)?.shot;
+
+            bool hasShot = _shooter != null && config != null;
+            if (!hasShot)
+                LogMissingOnce("shooter", "thiếu EnemyRangedAttack trên visual hoặc config đạn → bẫy nổ ngay lúc hit");
+
+            var arrived = new UniTaskCompletionSource();
+            var anim = PlayAnimAsync(PetAnimRole.Attack, ct, () =>
+            {
+                if (!hasShot)
+                {
+                    arrived.TrySetResult();
+                    return;
+                }
+
+                FireShotAsync(config, target, arrived, ct).Forget();
+            }).Preserve();
+
+            await UniTask.WhenAny(arrived.Task, anim.ContinueWith(() => arrived.Task));
+        }
+
+        private async UniTaskVoid FireShotAsync(EnemyRangedAttackConfig config, Vector3 target,
+            UniTaskCompletionSource arrived, CancellationToken ct)
+        {
+            try
+            {
+                await _shooter.PlayAsync(null, config, target, target, 0f, _ =>
+                {
+                    arrived.TrySetResult();
+                    return UniTask.CompletedTask;
+                }, ct);
+            }
+            finally
+            {
+                arrived.TrySetResult();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_data == null || player == null) return;
+
+            SyncSortingWithPlayer();
+
+            var target = FollowTarget();
+            if ((target - transform.position).sqrMagnitude > snapDistance * snapDistance)
+                SnapToPlayer();
+            else if (!_busy.IsBusy)
+                transform.position = Vector3.SmoothDamp(transform.position, target, ref _velocity, _data.followSmoothTime);
+
+            bool moving = _velocity.sqrMagnitude > moveSpeedThreshold * moveSpeedThreshold;
+            UpdateTrail(moving && !_busy.IsBusy && !_isWin);
+
+            if (_busy.IsBusy || _skeleton == null) return;
+
+            SetFacing(player.IsFacingRight);
+            UpdateLoopAnim(moving);
+            _skeleton.timeScale = moving ? MoveAnimTimeScale() : 1f;
+            UpdateSteps();
+        }
+
+        private void UpdateSteps()
+        {
+            var entry = _skeleton.AnimationState.GetCurrent(0);
+            var animName = entry?.Animation.Name;
+            bool isWin = animName == _data.anims.win;
+            var vfx = isWin && _data.winStepVfx != null ? _data.winStepVfx : _data.stepVfx;
+            var times = isWin ? _data.winStepTimes : animName == _data.anims.move ? _data.moveStepTimes : null;
+            if (entry == null || vfx == null || times == null || entry.Animation.Duration <= 0f)
+            {
+                _stepEntry = null;
+                return;
+            }
+
+            float time = entry.TrackTime % entry.Animation.Duration;
+            if (entry == _stepEntry && PetStepClock.CountCrossed(_lastStepAnimTime, time, entry.Animation.Duration, times) > 0)
+            {
+                var offset = _data.stepOffset;
+                if (!player.IsFacingRight)
+                    offset.x = -offset.x;
+                PetVfx.MatchSorting(PetVfx.Spawn(vfx, transform.position + (Vector3)offset), _renderer);
+            }
+
+            _stepEntry = entry;
+            _lastStepAnimTime = time;
+        }
+
+        private void UpdateLoopAnim(bool moving)
+        {
+            if (_isWin)
+            {
+                SetLoop(PetAnimRole.Win);
+                return;
+            }
+
+            if (moving)
+            {
+                _idleTime = 0f;
+                SetLoop(PetAnimRole.Move);
+                return;
+            }
+
+            _idleTime += Time.deltaTime;
+            float interval = _data.anims.idleExtraInterval;
+            if (interval > 0f && _idleTime >= interval)
+            {
+                _idleTime = 0f;
+                PlayAnimAsync(PetAnimRole.IdleExtra, this.GetCancellationTokenOnDestroy()).Forget();
+                return;
+            }
+
+            SetLoop(PetAnimRole.Idle);
+        }
+
+        private void SetLoop(PetAnimRole role)
+        {
+            var animName = ResolveAnim(role);
+            if (animName == null || animName == _loopAnim) return;
+
+            _loopAnim = animName;
+            _skeleton.AnimationState.SetAnimation(0, animName, true);
+        }
+
+        private string ResolveAnim(PetAnimRole role)
+        {
+            if (_data == null) return null;
+
+            var animName = _data.anims.Get(role);
+            if (_skeleton == null || string.IsNullOrEmpty(animName)
+                || _skeleton.Skeleton?.Data.FindAnimation(animName) == null)
+            {
+                LogMissingOnce(role.ToString(), $"thiếu anim '{animName}'");
+                return null;
+            }
+
+            return animName;
+        }
+
+        private async UniTask RunBusyAsync(System.Func<UniTask> action)
+        {
+            var generation = _busy.Begin();
+            try
+            {
+                await action();
+            }
+            finally
+            {
+                _busy.End(generation);
+            }
+        }
+
+        private void HandleLevelComplete(LevelCompleteEvent evt)
+        {
+            _isWin = _data != null;
+            CancelKillReactions(true);
+        }
+
+        private void SnapToPlayer()
+        {
+            if (player == null) return;
+
+            transform.position = FollowTarget();
+            _velocity = Vector3.zero;
+        }
+
+        private Vector3 FollowTarget()
+        {
+            var offset = _data != null ? _data.followOffset : Vector2.zero;
+            if (!player.IsFacingRight)
+                offset.x = -offset.x;
+            return player.transform.position + (Vector3)offset;
+        }
+
+        private float MoveAnimTimeScale()
+        {
+            if (_data.moveAnimSpeed <= 0f) return 1f;
+
+            return Mathf.Clamp(_velocity.magnitude / _data.moveAnimSpeed, moveAnimTimeScaleRange.x, moveAnimTimeScaleRange.y);
+        }
+
+        private void SyncSortingWithPlayer()
+        {
+            var playerRenderer = player.SpineAnimator != null ? player.SpineAnimator.MainRenderer : null;
+            if (_renderer == null || playerRenderer == null) return;
+
+            _renderer.sortingLayerID = playerRenderer.sortingLayerID;
+            _renderer.sortingOrder = playerRenderer.sortingOrder + 1;
+
+            if (_trailSystems == null) return;
+            for (int i = 0; i < _trailSystems.Length; i++)
+            {
+                var trailRenderer = _trailSystems[i].GetComponent<ParticleSystemRenderer>();
+                trailRenderer.sortingLayerID = _renderer.sortingLayerID;
+                trailRenderer.sortingOrder = _renderer.sortingOrder + _trailSortingOffsets[i];
+            }
+        }
+
+        private void SetFacing(bool faceRight)
+        {
+            if (_visual == null) return;
+
+            var s = _visual.transform.localScale;
+            s.x = Mathf.Abs(s.x) * (faceRight == artFacesRight ? 1f : -1f);
+            _visual.transform.localScale = s;
+        }
+
+        private void CreateVisual(PetDataSO data)
+        {
+            if (data.visualPrefab == null)
+            {
+                LogMissingOnce("visual", "thiếu visualPrefab");
+                return;
+            }
+
+            _visual = Instantiate(data.visualPrefab, transform);
+            _visual.transform.localPosition = Vector3.zero;
+            _skeleton = _visual.GetComponentInChildren<SkeletonAnimation>();
+            _renderer = _skeleton != null ? _skeleton.GetComponent<MeshRenderer>() : null;
+            _shooter = _visual.GetComponentInChildren<EnemyRangedAttack>();
+            if (_skeleton == null)
+                LogMissingOnce("skeleton", "visualPrefab không có SkeletonAnimation");
+
+            if (data.moveTrailVfx != null)
+            {
+                _trail = Instantiate(data.moveTrailVfx, transform);
+                _trailSystems = _trail.GetComponentsInChildren<ParticleSystem>(true);
+                _trailSortingOffsets = new int[_trailSystems.Length];
+                for (int i = 0; i < _trailSystems.Length; i++)
+                    _trailSortingOffsets[i] = _trailSystems[i].GetComponent<ParticleSystemRenderer>().sortingOrder;
+                _trailOn = true;
+                UpdateTrail(false);
+            }
+        }
+
+        private void UpdateTrail(bool on)
+        {
+            if (_trail == null) return;
+
+            var offset = _data.trailOffset;
+            if (!player.IsFacingRight)
+                offset.x = -offset.x;
+            _trail.transform.localPosition = offset;
+
+            if (_trailOn == on) return;
+
+            _trailOn = on;
+            foreach (var system in _trailSystems)
+            {
+                if (on) system.Play(false);
+                else system.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        private void DestroyVisual()
+        {
+            if (_visual != null)
+                Destroy(_visual);
+            if (_trail != null)
+                Destroy(_trail);
+
+            _visual = null;
+            _trail = null;
+            _trailSystems = null;
+            _skeleton = null;
+            _shooter = null;
+            _loggedMissing.Clear();
+            _hitEventCache.Clear();
+        }
+
+        private void LogMissingOnce(string key, string message)
+        {
+            if (_loggedMissing.Add(key))
+                GameLogger.LogWarning($"[Pet] '{_data?.petId}': {message}");
+        }
+    }
+}

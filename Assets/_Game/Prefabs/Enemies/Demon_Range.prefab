@@ -96,6 +96,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7579302046122742234}
   - component: {fileID: 6891368601345397878}
+  - component: {fileID: 6491413977788776305}
   m_Layer: 0
   m_Name: Demon_Range
   m_TagString: Untagged
@@ -158,6 +159,22 @@ MonoBehaviour:
   _spineAnimator: {fileID: 7364099693792872467}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
   hitFlashDuration: 0.2
+  idleArrow: {fileID: 7096694781410820540}
+  moveArrow: {fileID: 6576935643357455769}
+  flyArrowPos: {x: 5.108, y: 0, z: 0}
+  aimController: {fileID: 8241958795710180943}
+--- !u!114 &6491413977788776305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5450158147973308896}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dac6c70f35aa444f8ecc92c96379535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
   idleArrow: {fileID: 7096694781410820540}
   moveArrow: {fileID: 6576935643357455769}
   flyArrowPos: {x: 5.108, y: 0, z: 0}
@@ -782,12 +799,12 @@ PrefabInstance:
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.35259756
+      value: -0.35263526
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2.5843537
+      value: 2.5843368
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -797,7 +814,7 @@ PrefabInstance:
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.006603626
+      value: 0.006562738
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -812,7 +829,7 @@ PrefabInstance:
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.9999782
+      value: -0.9999785
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}

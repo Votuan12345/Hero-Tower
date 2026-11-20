@@ -21,6 +21,8 @@ public class BoosterTutorialManager : MonoBehaviour
     [SerializeField] private Camera worldCamera;
     [SerializeField] private CameraController cameraController;
     [SerializeField] private PlayerController player;
+    [SerializeField] private BoosterManager boosterManager;
+    [SerializeField] private InGameUI inGameUI;
     [SerializeField] private float divineSwordFocusDuration = 0.25f;
     [SerializeField] private Vector2 divineSwordNodeHighlightPadding = new Vector2(70f, 70f);
 
@@ -47,7 +49,6 @@ public class BoosterTutorialManager : MonoBehaviour
         if (booster == null || ShownBoosterTutorials.Contains(booster.BoosterId))
             return false;
 
-        var inGameUI = UIManager.Instance != null ? UIManager.Instance.InGameUI : null;
         var slot = inGameUI != null ? inGameUI.GetBoosterSlot(booster.BoosterId) : null;
 
         if (overlay == null)
@@ -159,7 +160,7 @@ public class BoosterTutorialManager : MonoBehaviour
             overlay.Hide();
 
             await UniTask.WaitUntil(
-                () => BoosterManager.Instance == null || !BoosterManager.Instance.IsExecutingBooster,
+                () => boosterManager == null || !boosterManager.IsExecutingBooster,
                 cancellationToken: token);
         }
         finally
@@ -195,8 +196,8 @@ public class BoosterTutorialManager : MonoBehaviour
 
     private bool HasDivineSwordTutorialTarget()
     {
-        return BoosterManager.Instance != null
-               && BoosterManager.Instance.TryGetSuggestedDivineSwordTarget(out _, out _);
+        return boosterManager != null
+               && boosterManager.TryGetSuggestedDivineSwordTarget(out _, out _);
     }
 
     private bool TryGetDivineSwordTutorialTarget(out MapNode targetNode, out Vector3 position)
@@ -204,10 +205,10 @@ public class BoosterTutorialManager : MonoBehaviour
         targetNode = null;
         position = default;
 
-        if (BoosterManager.Instance == null)
+        if (boosterManager == null)
             return false;
 
-        if (!BoosterManager.Instance.TryGetSuggestedDivineSwordTarget(out targetNode, out EnemyEntity targetEnemy))
+        if (!boosterManager.TryGetSuggestedDivineSwordTarget(out targetNode, out EnemyEntity targetEnemy))
             return false;
 
         var targetCollider = targetNode != null ? targetNode.GetComponent<Collider2D>() : null;

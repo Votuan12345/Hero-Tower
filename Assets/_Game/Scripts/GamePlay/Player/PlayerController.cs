@@ -27,6 +27,7 @@ namespace HeroTower.Player
         [SerializeField] private CombatFeelPresetDatabaseSO enemyAttackFeelDatabase;
         [SerializeField] private NodeEffectController nodeEffectController;
         [SerializeField] private CameraController cameraController;
+        [SerializeField] private HeroTower.Pet.PetController pet;
 
         [SerializeField] private float powerDuration = 0.35f;
 
@@ -51,6 +52,12 @@ namespace HeroTower.Player
         [Header("Spine")]
         [SerializeField] private PlayerSpineAnimator spineAnimator;
         [SerializeField] private PlayerAppearanceController appearanceController;
+
+        [Header("Hero Model")]
+        [Tooltip("Object Model: khung chứa model hero (motion root, flip, SlotVFX).")]
+        [SerializeField] private Transform modelFrame;
+        [Tooltip("Model hero mặc định. Trống = dùng spineAnimator / appearanceController / bowVfxAnchor gán trực tiếp ở trên.")]
+        [SerializeField] private HeroTower.Hero.HeroModelView defaultHeroModel;
 
         [Header("Bow")]
         [Tooltip("Khoảng cách tới node quái khi chắc thắng bằng cung. Chỉ áp dụng trên cạnh cuối (không bắn qua 2 node).")]
@@ -105,6 +112,7 @@ namespace HeroTower.Player
 
         #region  Dependencies
         public PlayerSpineAnimator SpineAnimator => spineAnimator;
+        public bool IsFacingRight => MovementModule != null && MovementModule.IsFacingRight;
 
         public Vector3 GetCenterPosition()
         {
@@ -124,6 +132,7 @@ namespace HeroTower.Player
         public CombatFeelPresetDatabaseSO PlayerAttackFeelDatabase => playerAttackFeelDatabase;
         public CombatFeelPresetDatabaseSO EnemyAttackFeelDatabase => enemyAttackFeelDatabase;
         public CameraController CameraController => cameraController;
+        public HeroTower.Pet.PetController Pet => pet;
         public PathVisualizer PathVisualizer
         {
             get
@@ -135,17 +144,30 @@ namespace HeroTower.Player
             }
         }
         public WeaponDataSO CurrentWeaponData { get; private set; }
+        public HeroTower.Hero.HeroLoadout Loadout { get; private set; } = HeroTower.Hero.HeroLoadout.Identity;
+        public HeroTower.Hero.HeroDataSO CurrentHero { get; private set; }
         public SkinDataSO CurrentSkinData { get; private set; }
 
         public PlayerStateMachine StateMachine { get; private set; }
-        public MapNode CurrentNode { get; private set; }
+        public MapNode CurrentNode => movement != null ? movement.CurrentNode : null;
 
-        public event Action MovementStarted;
-        public event Action MovementCompleted;
+        public event Action MovementStarted
+        {
+            add { if (MovementModule != null) MovementModule.Started += value; }
+            remove { if (movement != null) movement.Started -= value; }
+        }
+
+        public event Action MovementCompleted
+        {
+            add { if (MovementModule != null) MovementModule.Completed += value; }
+            remove { if (movement != null) movement.Completed -= value; }
+        }
+
         public event Action IdleStateEntered;
 
         [ShowInInspector, ReadOnly] public int CurrentPower { get; private set; }
         public bool IsInputOpen => _inputGate.IsOpen;
+        internal IPlayerTapOverride TapOverride { get; private set; }
         public int GodGuidesPower => _hasProjectedPower ? _projectedPower : CurrentPower;
 
         private Tween _powerTween;
@@ -167,6 +189,14 @@ namespace HeroTower.Player
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
         private PlayerAttackPipeline _attackPipeline;
+        private Transform _baseVfxSlot;
+        private Transform _baseHeadAnchor;
+        private Transform _baseCenterPoint;
+        private readonly List<string> _pendingEquipAnimations = new();
+        private readonly Game.Core.AddressableHandleCache _heroModelCache = new();
+        private HeroTower.Hero.HeroModelView _spawnedHeroModel;
+        private HeroTower.Hero.HeroModelView _boundHeroModel;
+        private readonly HashSet<string> _failedHeroIds = new();
         private bool _movementInitialized;
         private PlayerMovementController MovementModule
         {
@@ -178,6 +208,8 @@ namespace HeroTower.Player
                 if (movement != null && !_movementInitialized)
                 {
                     movement.Initialize(this);
+                    movement.InteractionMoveStarted += HandleInteractionMoveStarted;
+                    movement.InteractionArrived += HandleInteractionArrived;
                     _movementInitialized = true;
                 }
 
@@ -229,8 +261,10 @@ namespace HeroTower.Player
         {
             StateMachine = new PlayerStateMachine(this);
             _interactionHandler = new PlayerInteractionHandler(this);
-            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
-            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration);
+            _baseVfxSlot = vfxSlot;
+            _baseHeadAnchor = headAnchor;
+            _baseCenterPoint = centerPoint;
+            BindHeroModel(defaultHeroModel);
             if (powerOrbVFXController == null)
                 powerOrbVFXController = GetComponent<PlayerPowerOrbVFXController>();
             if (damagePopupController == null)
@@ -242,6 +276,103 @@ namespace HeroTower.Player
                 reachableGroundRing = GetComponent<PlayerReachableGroundRingController>();
 
             reachableGroundRing?.Initialize(this);
+        }
+
+        private void BindHeroModel(HeroTower.Hero.HeroModelView view)
+        {
+            _boundHeroModel = view;
+            if (view != null)
+            {
+                spineAnimator = view.SpineAnimator;
+                appearanceController = view.Appearance;
+                bowVfxAnchor = view.BowVfxAnchor;
+                vfxSlot = view.VfxSlotOverride != null ? view.VfxSlotOverride : _baseVfxSlot;
+                headAnchor = view.HeadAnchorOverride != null ? view.HeadAnchorOverride : _baseHeadAnchor;
+                centerPoint = view.CenterOverride != null ? view.CenterOverride : _baseCenterPoint;
+            }
+
+            _weaponVFXController?.DestroySequenceVFX();
+            _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
+            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration);
+
+            if (spineAnimator != null && modelFrame != null)
+                spineAnimator.BindMotionRoot(modelFrame);
+        }
+
+        // Gọi lúc load level, trước khi spawn map và Initialize. Hero mới không load được → dùng hero mặc định.
+        public async UniTask ApplyHeroAsync(
+            HeroTower.Hero.HeroDataSO hero,
+            HeroTower.Hero.HeroDataSO defaultHero,
+            CancellationToken ct)
+        {
+            if (hero == null) hero = defaultHero;
+            if (hero == null || hero == CurrentHero) return;
+
+            HeroTower.Hero.HeroModelView view = defaultHeroModel;
+            string loadedKey = null;
+
+            if (hero != defaultHero)
+            {
+                view = await SpawnHeroModelAsync(hero, ct);
+                if (view != null)
+                {
+                    loadedKey = hero.modelPrefab.RuntimeKey.ToString();
+                }
+                else
+                {
+                    hero = defaultHero;
+                    view = defaultHeroModel;
+                    if (hero == CurrentHero) return;
+                }
+            }
+
+            if (view != _boundHeroModel)
+            {
+                spineAnimator?.Dispose();
+                if (_spawnedHeroModel != null && _spawnedHeroModel != view)
+                    Destroy(_spawnedHeroModel.gameObject);
+                if (defaultHeroModel != null)
+                    defaultHeroModel.gameObject.SetActive(view == defaultHeroModel);
+
+                _spawnedHeroModel = view != defaultHeroModel ? view : null;
+                BindHeroModel(view);
+            }
+
+            _heroModelCache.ReleaseAllExcept(loadedKey);
+            Loadout = HeroTower.Hero.HeroLoadout.From(hero, logMissing: hero != defaultHero);
+            spineAnimator?.SetLocomotion(new HeroTower.Hero.HeroLocomotionTable(hero.locomotion));
+            CurrentHero = hero;
+        }
+
+        // Trả null khi không dựng được (log 1 lần mỗi hero, các lần sau dùng thẳng hero mặc định).
+        // Load theo token huỷ của Player chứ không theo flow: Restart huỷ flow cũ không được giải phóng handle mà flow mới đang dùng chung.
+        private async UniTask<HeroTower.Hero.HeroModelView> SpawnHeroModelAsync(HeroTower.Hero.HeroDataSO hero, CancellationToken ct)
+        {
+            if (_failedHeroIds.Contains(hero.heroId)) return null;
+
+            if (defaultHeroModel == null)
+                return FailHeroModel(hero, "Player chưa gán defaultHeroModel");
+            if (hero.modelPrefab == null || !hero.modelPrefab.RuntimeKeyIsValid())
+                return FailHeroModel(hero, "modelPrefab trống");
+
+            var prefab = await _heroModelCache.LoadAsync(hero.modelPrefab, destroyCancellationToken, "PlayerController");
+            ct.ThrowIfCancellationRequested();
+            if (prefab == null)
+                return FailHeroModel(hero, "load Addressables lỗi");
+
+            var instance = Instantiate(prefab, modelFrame != null ? modelFrame : transform, false);
+            var view = instance.GetComponent<HeroTower.Hero.HeroModelView>();
+            if (view != null) return view;
+
+            Destroy(instance);
+            return FailHeroModel(hero, "prefab thiếu HeroModelView");
+        }
+
+        private HeroTower.Hero.HeroModelView FailHeroModel(HeroTower.Hero.HeroDataSO hero, string reason)
+        {
+            _failedHeroIds.Add(hero.heroId);
+            GameLogger.LogWarning($"[PlayerController] Không dựng được model hero '{hero.heroId}' ({reason}) → dùng hero mặc định.");
+            return null;
         }
 
         private void Start()
@@ -257,6 +388,11 @@ namespace HeroTower.Player
 
         private void OnDestroy()
         {
+            if (movement != null)
+            {
+                movement.InteractionMoveStarted -= HandleInteractionMoveStarted;
+                movement.InteractionArrived -= HandleInteractionArrived;
+            }
             MovementModule?.Dispose();
             _powerTween?.Kill();
             _interactionCts?.Cancel();
@@ -265,6 +401,7 @@ namespace HeroTower.Player
             _hurtReactionCts?.Dispose();
             _weaponVFXController?.DestroySequenceVFX();
             spineAnimator?.Dispose();
+            _heroModelCache.ReleaseAll();
         }
 
         private void Update() => StateMachine.OnUpdate();
@@ -278,16 +415,16 @@ namespace HeroTower.Player
 
         private void ResetForNode(MapNode startNode, bool isPlayerFaceRight, bool resetLoadout, int startPower)
         {
-            CurrentNode = startNode;
             ClearProjectedPower();
             if (resetLoadout) SetStartPower(startPower);
             SetTimeScale(1f);
 
             _attackPipeline.ResetVariant();
+            _pendingEquipAnimations.Clear();
             if (resetLoadout)
             {
-                CurrentWeaponData = unarmedWeaponData;
-                CurrentSkinData = defaultSkinData;
+                CurrentWeaponData = ResolveWeapon(null);
+                CurrentSkinData = ResolveSkin(null);
                 _isGodBlessing = false;
             }
             SetInputEnabled(true);
@@ -303,6 +440,7 @@ namespace HeroTower.Player
 
             MovementModule?.ResetForLevelStart(startNode, isPlayerFaceRight);
             spineAnimator?.ResetForReuse();
+            RefreshLocomotion();
             spineAnimator?.PlayIdle();
             spineAnimator?.ShowIdleArrow(false);
 
@@ -400,25 +538,6 @@ namespace HeroTower.Player
             MovementModule?.RefreshSortingForCurrentNode();
         }
 
-        public void StartMovement(
-            List<MapNode> nodePath,
-            bool resolveOnComplete = true,
-            Action onComplete = null,
-            bool showPath = true,
-            bool updateProjectedPower = true,
-            bool pathAlreadyVisible = false,
-            Vector3[] preparedWorldPath = null)
-        {
-            MovementModule?.StartMovement(
-                nodePath,
-                resolveOnComplete,
-                onComplete,
-                showPath,
-                updateProjectedPower,
-                pathAlreadyVisible,
-                preparedWorldPath);
-        }
-
         public async UniTask MoveToNodeWithoutInteractionAsync(MapNode destination, CancellationToken ct)
         {
             if (MovementModule != null)
@@ -430,11 +549,37 @@ namespace HeroTower.Player
             MovementModule?.TeleportToNode(node, forceIdle, offset);
         }
 
-        public UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
+        public async UniTask TeleportToNodeWithEffectAsync(MapNode node, Vector2 teleportOffset, CancellationToken ct)
         {
-            return MovementModule != null
-                ? MovementModule.TeleportToNodeWithEffectAsync(node, teleportOffset, ct)
-                : UniTask.CompletedTask;
+            if (MovementModule == null || node == null)
+                return;
+
+            await MovementModule.TeleportToNodeWithEffectAsync(node, teleportOffset, ct);
+
+            if (!StateMachine.IsState<PlayerDeadState>())
+            {
+                SetPendingRangeAttackersOnArrival(node);
+                StateMachine.ChangeState(StateMachine.IdleState, force: true);
+            }
+        }
+
+        private void HandleInteractionMoveStarted(MapNode destination)
+        {
+            SetProjectedPower(_interactionHandler.CalculateProjectedPower(destination, CurrentPower));
+        }
+
+        private void HandleInteractionArrived(MapNode destination)
+        {
+            HideGroundRingsOnNodeAnimated(destination);
+            SetPendingRangeAttackersOnArrival(destination);
+            ResolveCurrentNode(true);
+        }
+
+        internal void SetPendingRangeAttackersOnArrival(MapNode node)
+        {
+            var rangeAttackers = RangeEnemyEntity.ResolveAttackersOnArrival(node);
+            if (rangeAttackers != null && rangeAttackers.Count > 0)
+                SetPendingRangeAttackers(rangeAttackers);
         }
         #endregion
 
@@ -489,6 +634,7 @@ namespace HeroTower.Player
         public void SetInputEnabled(bool enabled) => _inputGate.Set(PlayerInputLock.Busy, !enabled);
         public void LockInput(PlayerInputLock reason) => _inputGate.Lock(reason);
         public void UnlockInput(PlayerInputLock reason) => _inputGate.Unlock(reason);
+        public bool IsInputLocked(PlayerInputLock reason) => _inputGate.IsLocked(reason);
 
         public bool IsMovingAlongPath => MovementModule?.IsMovingAlongPath ?? false;
 
@@ -582,8 +728,14 @@ namespace HeroTower.Player
 
         public void SetGodBlessingSkin(WeaponDataSO weaponDataSo, SkinDataSO skinDataSo)
         {
-            SetWeapon(weaponDataSo);
-            SetSkin(skinDataSo);
+            if (_isGodBlessing) return;
+
+            // Chưa áp hero nào → dùng đồ God của booster như cũ; có hero → đồ God của hero, thiếu thì giữ đồ đang cầm.
+            bool noHero = Loadout == HeroTower.Hero.HeroLoadout.Identity;
+            var godWeapon = noHero ? weaponDataSo : Loadout.GodWeaponOr(CurrentWeaponData);
+            var godSkin = noHero ? skinDataSo : Loadout.GodSkinOr(CurrentSkinData);
+            ApplyWeapon(godWeapon != null ? godWeapon : CurrentWeaponData);
+            ApplySkin(godSkin != null ? godSkin : CurrentSkinData);
             _isGodBlessing = true;
             appearanceController.SetGodBlessing(true);
         }
@@ -746,20 +898,61 @@ namespace HeroTower.Player
         public void SetWeapon(WeaponDataSO weaponData)
         {
             if (_isGodBlessing) return;
-
-            CurrentWeaponData = weaponData != null ? weaponData : unarmedWeaponData;
-            appearanceController?.SetWeapon(CurrentWeaponData);
-            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
-
-            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+            var resolved = ResolveWeapon(weaponData);
+            if (resolved != CurrentWeaponData) QueueEquipAnimation(resolved?.equipAnimation);
+            ApplyWeapon(resolved);
         }
 
         public void SetSkin(SkinDataSO skinData)
         {
             if (_isGodBlessing) return;
+            var resolved = ResolveSkin(skinData);
+            if (resolved != CurrentSkinData) QueueEquipAnimation(resolved?.equipAnimation);
+            ApplySkin(resolved);
+        }
 
-            CurrentSkinData = skinData != null ? skinData : defaultSkinData;
+        // Anim mặc đồ chờ chạy: luồng nhận đồ (nhặt item, rương) gọi trước điệu nhảy nhận thưởng.
+        public async UniTask PlayPendingEquipAnimationsAsync(CancellationToken ct)
+        {
+            while (_pendingEquipAnimations.Count > 0)
+            {
+                var animationName = _pendingEquipAnimations[0];
+                _pendingEquipAnimations.RemoveAt(0);
+                if (spineAnimator != null)
+                    await spineAnimator.PlayEquipAnimationAsync(animationName, ct);
+            }
+        }
+
+        private void QueueEquipAnimation(string animationName)
+        {
+            if (!string.IsNullOrEmpty(animationName))
+                _pendingEquipAnimations.Add(animationName);
+        }
+
+        private WeaponDataSO ResolveWeapon(WeaponDataSO weaponData) =>
+            Loadout.ResolveWeapon(weaponData != null ? weaponData : unarmedWeaponData);
+
+        private SkinDataSO ResolveSkin(SkinDataSO skinData) =>
+            Loadout.ResolveSkin(skinData != null ? skinData : defaultSkinData);
+
+        private void ApplyWeapon(WeaponDataSO weaponData)
+        {
+            CurrentWeaponData = weaponData;
+            appearanceController?.SetWeapon(CurrentWeaponData);
+            spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
+            RefreshLocomotion();
+
+            _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+        }
+
+        private void RefreshLocomotion() =>
+            spineAnimator?.RefreshLocomotion(CurrentSkinData != null ? CurrentSkinData.clothesType : ClothesType.Original, CurrentWeapon);
+
+        private void ApplySkin(SkinDataSO skinData)
+        {
+            CurrentSkinData = skinData;
             appearanceController?.SetSkin(CurrentSkinData);
+            RefreshLocomotion();
         }
 
         // userInitiated = false: revive / tiếp tục sau revive — không tính là node user bấm (Forbidden Power).
@@ -783,37 +976,20 @@ namespace HeroTower.Player
             MovementModule?.ResumeMovementInPlace();
         }
 
-        internal void SetCurrentNodeFromMovement(MapNode node)
+        public void SetTapOverride(IPlayerTapOverride tapOverride) => TapOverride = tapOverride;
+
+        public void ClearTapOverride(IPlayerTapOverride tapOverride)
         {
-            CurrentNode = node;
+            if (TapOverride == tapOverride)
+                TapOverride = null;
         }
 
-        internal void NotifyMovementStartedFromMovement()
-        {
-            MovementStarted?.Invoke();
-        }
-
-        internal void NotifyMovementCompletedFromMovement()
-        {
-            MovementCompleted?.Invoke();
-        }
-
-        internal void NotifyIdleStateEnteredFromState()
+        internal void NotifyIdleStateEntered()
         {
             IdleStateEntered?.Invoke();
         }
 
-        internal int CalculateProjectedPowerForMovement(MapNode node, int startPower)
-        {
-            return _interactionHandler.CalculateProjectedPower(node, startPower);
-        }
-
-        internal void ResolveDestinationInteractionFromMovement()
-        {
-            _interactionHandler.ResolveDestinationInteraction(true);
-        }
-
-        internal void ClearHoverFromMovement() => _tapInput.ClearHover();
+        internal void ClearHover() => _tapInput.ClearHover();
 
         #region Range Attack Pending
         public bool HasPendingRangeAttackers => _pendingRangeAttackers != null && _pendingRangeAttackers.Count > 0;
@@ -841,6 +1017,7 @@ namespace HeroTower.Player
         }
 
         public void ShowDamagePopup(int amount) => damagePopupController?.ShowDamage(amount);
+        public void ShowGainPopup(int amount) => damagePopupController?.ShowGain(amount);
         public void SkipLeverCameraFocus() => _interactionHandler.SkipLeverCameraFocus();
 
         // ─── Multi-Phase ─────────────────────────────────────────────────────────

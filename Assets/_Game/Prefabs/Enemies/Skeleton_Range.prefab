@@ -202,6 +202,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7579302046122742234}
   - component: {fileID: 6891368601345397878}
+  - component: {fileID: 433116008186018515}
   m_Layer: 0
   m_Name: Skeleton_Range
   m_TagString: Untagged
@@ -265,6 +266,22 @@ MonoBehaviour:
   _spineAnimator: {fileID: 7364099693792872467}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
   hitFlashDuration: 0.2
+  idleArrow: {fileID: 4951416209764882887}
+  moveArrow: {fileID: 8960709891428853215}
+  flyArrowPos: {x: 0, y: 0, z: 0}
+  aimController: {fileID: 0}
+--- !u!114 &433116008186018515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5450158147973308896}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dac6c70f35aa444f8ecc92c96379535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
   idleArrow: {fileID: 4951416209764882887}
   moveArrow: {fileID: 8960709891428853215}
   flyArrowPos: {x: 0, y: 0, z: 0}

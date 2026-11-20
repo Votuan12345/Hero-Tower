@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60e6b3a47065db34a912799a12ee2677, type: 3}
+  m_Name: CoinShopConfig
+  m_EditorClassIdentifier: 
+  packs:
+  - packId: remove_ads
+    kind: 2
+    productId: com.count.and.conquer_removeads
+    coinAmount: 0
+    badge: 
+    fallbackPrice: $7.99
+    adjustToken: 
+  - packId: free
+    kind: 1
+    productId: 
+    coinAmount: 1000
+    badge: 
+    fallbackPrice: 
+    adjustToken: 
+  - packId: coin_1
+    kind: 0
+    productId: com.count.and.conquer_coinpack_1
+    coinAmount: 20000
+    badge: 
+    fallbackPrice: $0.99
+    adjustToken: 
+  - packId: coin_2
+    kind: 0
+    productId: com.count.and.conquer_coinpack_2
+    coinAmount: 50000
+    badge: HOT
+    fallbackPrice: $2.99
+    adjustToken: 
+  - packId: coin_3
+    kind: 0
+    productId: com.count.and.conquer_coinpack_3
+    coinAmount: 250000
+    badge: SALE 50%
+    fallbackPrice: $4.99
+    adjustToken: 
+  - packId: coin_4
+    kind: 0
+    productId: com.count.and.conquer_coinpack_4
+    coinAmount: 750000
+    badge: BEST VALUE
+    fallbackPrice: $9.99
+    adjustToken: 
+  - packId: coin_5
+    kind: 0
+    productId: com.count.and.conquer_coinpack_5
+    coinAmount: 2000000
+    badge: HOT DEAL
+    fallbackPrice: $19.99
+    adjustToken: 
+  rewardedCooldownSeconds: 1800
+  rewardedDailyLimit: 5
+  rewardedPlacementId: CoinShop_Free

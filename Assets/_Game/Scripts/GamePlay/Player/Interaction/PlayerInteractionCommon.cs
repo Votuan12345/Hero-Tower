@@ -18,6 +18,9 @@ namespace HeroTower.Player
     {
         public static IRelicModifierView Relics => RelicManager.Instance;
 
+        public static int PetBonusPerKill(PlayerController player) =>
+            player != null && player.Pet != null ? player.Pet.KillRewardBonus(1) : 0;
+
         public static void ReturnToIdleIfAlive(PlayerController player)
         {
             if (player.StateMachine.IsState<PlayerDeadState>()) return;

@@ -35,6 +35,17 @@ namespace HeroTower.Entities
         [Tooltip("VFX attack sinh vao EnemyEntity vfxSlot, bat theo delay khi enemy attack.")]
         public List<EnemyAttackVFXConfig> attackVFXs = new();
 
+        [Header("Attack Style")]
+        [HideIf(nameof(AlwaysRanged))]
+        [Tooltip("Ranged = khi thua quái bắn đạn/VFX thay vì chém. Luật chơi không đổi. Prefab cần component EnemyRangedAttack.")]
+        public EnemyAttackStyle attackStyle = EnemyAttackStyle.Melee;
+
+        [ShowIf(nameof(IsRangedAttacker))]
+        public EnemyRangedAttackConfig rangedAttack = new();
+
+        protected virtual bool AlwaysRanged => false;
+        public bool IsRangedAttacker => AlwaysRanged || attackStyle == EnemyAttackStyle.Ranged;
+
         [Header("Power Orb VFX")]
         [Min(0)]
         [Tooltip("So hat sang bay ve player sau khi enemy bi tieu diet.")]

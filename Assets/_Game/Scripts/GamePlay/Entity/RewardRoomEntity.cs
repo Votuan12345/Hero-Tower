@@ -8,8 +8,11 @@ using UnityEngine.Serialization;
 
 namespace HeroTower.Entities
 {
-    public class RewardRoomEntity : BaseEntity
+    public class RewardRoomEntity : BaseEntity, HeroTower.Hero.IHeroItemVisualTarget
     {
+        public void ApplyHeroItemVisual(HeroTower.Hero.HeroLoadout loadout) =>
+            visual?.SetItemIconResolver(loadout != null ? loadout.ResolveMapSprite : null);
+
         [SerializeField] protected float openDelay = 0.2f;
         [SerializeField] protected ChestSpineAnimator chestAnimator;
         [SerializeField] protected RewardRoomVisual visual;

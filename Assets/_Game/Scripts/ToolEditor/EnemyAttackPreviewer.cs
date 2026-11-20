@@ -214,11 +214,11 @@ namespace HeroTower.ToolEditor
             _enemy.PlayIdle();
             _attackStart = Time.time;
 
-            if (_enemy is RangeEnemyEntity range)
+            if (_enemy.IsRangedAttacker)
             {
-                await range.EnsureAwakeAsync();
+                if (_enemy is RangeEnemyEntity range) await range.EnsureAwakeAsync();
                 _attackStart = Time.time;
-                await range.PlayRangeAttackAsync(_hero.transform.position, _hero.transform.position + Vector3.up,
+                await _enemy.PlayRangedAttackAsync(_hero.transform.position, _hero.transform.position + Vector3.up,
                     (_, hitCt) =>
                     {
                         OnHeroHit(hitCt);

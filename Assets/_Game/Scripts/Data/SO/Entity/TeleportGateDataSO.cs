@@ -4,14 +4,22 @@ using Sirenix.OdinInspector;
 using UnityEditor;
 #endif
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using static HeroTower.Entities.TeleportGateDataSO;
 
 namespace HeroTower.Entities
 {
     [CreateAssetMenu(fileName = "TeleportGate_", menuName = "HeroTower/Entities/Teleport Gate Data")]
-    public class TeleportGateDataSO : EntityDataSO
+    public class TeleportGateDataSO : EntityDataSO, IAddressableEntityData
     {
         public int teleportPairId;
+
+        [Header("Addressables")]
+        [Tooltip("Optional runtime prefab loaded through Addressables. Leave empty to use the base prefab field.")]
+        public AssetReferenceGameObject addressablePrefab;
+
+        public AssetReferenceGameObject AddressablePrefab => addressablePrefab;
+        public bool HasAddressablePrefab => addressablePrefab != null && addressablePrefab.RuntimeKeyIsValid();
 
         public enum VisualMode
         {

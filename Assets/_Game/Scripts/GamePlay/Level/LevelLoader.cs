@@ -27,6 +27,7 @@ namespace HeroTower.Level
         private readonly ItemAddressableProvider _itemAddressableProvider;
         private readonly MapAddressableProvider _mapAddressableProvider;
         private readonly DecorAddressableProvider _decorAddressableProvider;
+        private readonly LevelEntityAddressableProvider _levelEntityAddressableProvider;
         private readonly EntitySpawner _spawner;
 
         private MapController _currentMapInstance;
@@ -49,7 +50,9 @@ namespace HeroTower.Level
             _itemAddressableProvider = new ItemAddressableProvider();
             _mapAddressableProvider = new MapAddressableProvider();
             _decorAddressableProvider = new DecorAddressableProvider();
-            _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider, _decorAddressableProvider);
+            _levelEntityAddressableProvider = new LevelEntityAddressableProvider();
+            _spawner     = new EntitySpawner(_poolManager, _enemyAddressableProvider, _itemAddressableProvider,
+                _decorAddressableProvider, _levelEntityAddressableProvider);
         }
 
         // Level set (Normal / TapJoy, Remote level_set) can change at a level checkpoint.
@@ -137,6 +140,19 @@ namespace HeroTower.Level
             if (!decorAssetsReady)
             {
                 GameLogger.LogError($"[LevelLoader] Failed to load decor addressables for '{config.name}'.");
+                UnloadCurrentLevel(
+                    clearThemedPools: themeChanged,
+                    destroyMapInstance: true,
+                    releaseMapAddressables: mapTypeChanged,
+                    clearLevelAddressablePools: true,
+                    releaseItemAddressables: true);
+                return null;
+            }
+
+            bool levelEntityAssetsReady = await _levelEntityAddressableProvider.PreloadAsync(config, cancellationToken);
+            if (!levelEntityAssetsReady)
+            {
+                GameLogger.LogError($"[LevelLoader] Failed to load door/gate addressables for '{config.name}'.");
                 UnloadCurrentLevel(
                     clearThemedPools: themeChanged,
                     destroyMapInstance: true,
@@ -295,6 +311,7 @@ namespace HeroTower.Level
             _poolManager.ClearLevelAddressablePools();
             _itemAddressableProvider.ReleaseAll();
             _decorAddressableProvider.ReleaseAll();
+            _levelEntityAddressableProvider.ReleaseAll();
         }
 
         public void DespawnEntity(BaseEntity entity)
@@ -366,6 +383,8 @@ namespace HeroTower.Level
                     var entity = SpawnEntry(entry, node, spawnPos, cfg.faceRight, i);
                     if (entity != null)
                         _spawnedEntities.Add(entity);
+                    if (entity is HeroTower.Hero.IHeroItemVisualTarget heroVisual)
+                        heroVisual.ApplyHeroItemVisual(_player != null ? _player.Loadout : null);
                 }
 
                 node.RefreshPowerDisplay();

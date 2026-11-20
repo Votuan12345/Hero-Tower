@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06ebf6b8e0a76ec4dacf73a4d3d69048, type: 3}
+  m_Name: Pet_DominanceDragon
+  m_EditorClassIdentifier: 
+  petId: Dominance_dragon
+  displayName: Dominance Dragon
+  rank: 4
+  talentName: Scorched Earth
+  talentDescription: Destroys all bomb barrels and lowers every enemy's Power by
+    5 (Bosses too) at the start of each stage.
+  icon: {fileID: 21300000, guid: 1f721f60c0af3fa46aaf1ece44595457, type: 3}
+  priceLabel: $7.99
+  visualPrefab: {fileID: 3480654753351294764, guid: b2d3419186ba8774b85162b4d06c78b6,
+    type: 3}
+  anims:
+    idle: idle
+    move: idle
+    win: 
+    skill: roar
+    protect: 
+    attack: 
+    revive: 
+    idleExtra: yawn
+    idleExtraInterval: 30
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  enemyPowerReduction: 5
+  playerBuffVfx: {fileID: 0}

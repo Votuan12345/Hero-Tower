@@ -9,6 +9,7 @@ using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Level;
 using HeroTower.Map;
+using HeroTower.Pet;
 using HeroTower.Player;
 using HeroTower.Shared;
 using UnityEngine;
@@ -22,10 +23,14 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private PlayerController player;
     [SerializeField] private GameplayTutorialManager gameplayTutorialManager;
     [SerializeField] private BoosterTutorialManager boosterTutorialManager;
+    [SerializeField] private BoosterManager boosterManager;
     [SerializeField] private TeleportTutorialManager teleportTutorialManager;
     [SerializeField] private WeaponTrapTutorialManager weaponTrapTutorialManager;
     [SerializeField] private LeverTutorialManager leverTutorialManager;
     [SerializeField] private PhaseDoorTutorialManager phaseDoorTutorialManager;
+    [SerializeField] private AmbushTutorialManager ambushTutorialManager;
+    [SerializeField] private PetDatabaseSO petDatabase;
+    [SerializeField] private HeroTower.Hero.HeroDatabaseSO heroDatabase;
     [SerializeField] private Transform mapParent;
     [SerializeField] private Transform entityRoot;
     [SerializeField] private float winPopupDelay = 2.0f;
@@ -36,6 +41,7 @@ public sealed class GameManager : Singleton<GameManager>
     private const int CoinEarned = 200;
 
     private LevelLoader _levelLoader;
+    private LevelIntroTutorials _introTutorials;
     private LevelConfigSO _currentConfig;
     private int _currentLevelId;
     private int _currentConfigLevelId = -1;
@@ -112,12 +118,13 @@ public sealed class GameManager : Singleton<GameManager>
         GameLogger.EnableLogging = enableLog;
         _levelLoader = new LevelLoader(LevelDatabase, player, mapParent, entityRoot);
         timeUpCutscene.Initialize(cameraController, player);
-        _levelIntro.Initialize(cameraController, player, _hudGate, new LevelIntroTutorials(
+        _introTutorials = new LevelIntroTutorials(
             gameplayTutorialManager,
             boosterTutorialManager,
             weaponTrapTutorialManager,
             teleportTutorialManager,
-            leverTutorialManager));
+            leverTutorialManager);
+        _levelIntro.Initialize(cameraController, player, _hudGate, _introTutorials);
         _levelTransition.Initialize(cameraController, player, _hudGate);
         _reviveFlow.Initialize(cameraController, player, _hudGate, timeUpCutscene);
         _timeUpFlow.Initialize(cameraController, player, _hudGate, _run, timeUpCutscene);
@@ -278,12 +285,21 @@ public sealed class GameManager : Singleton<GameManager>
         _currentConfigLevelId = configLevelId;
         _currentConfig = null;
 
+        await ApplyEquippedHeroAsync(flowToken);
         var config = await _levelLoader.LoadLevelAsync(configLevelId, reuseMapInstance, flowToken);
         await FinishLoadAsync(config, progressLevelId, flowToken);
     }
 
+    // Trước khi spawn map: item trên map lấy hình theo hero, Player.Initialize reset đồ theo hero.
+    private UniTask ApplyEquippedHeroAsync(CancellationToken flowToken)
+    {
+        if (heroDatabase == null || player == null) return UniTask.CompletedTask;
+
+        var hero = heroDatabase.FindOrDefault(DataManager.Instance?.HeroCollection.EquippedHeroId);
+        return player.ApplyHeroAsync(hero, heroDatabase.Default, flowToken);
+    }
+
 #if UNITY_EDITOR
-    // Test nhanh từ Level Authoring (chỉ Editor)
     private async UniTask LoadEditorTestLevelAsync(bool reuseMapInstance, CancellationToken flowToken)
     {
         var testConfig = EditorLevelTestSession.Config;
@@ -295,6 +311,7 @@ public sealed class GameManager : Singleton<GameManager>
         _currentConfigLevelId = testConfig.levelId;
         _currentConfig = null;
 
+        await ApplyEquippedHeroAsync(flowToken);
         var config = await _levelLoader.LoadConfigAsync(testConfig, reuseMapInstance, PlayerSpawnMode.FreshRun, flowToken);
         await FinishLoadAsync(config, testConfig.levelId, flowToken);
     }
@@ -304,7 +321,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (config == null) return;
 
-        BoosterManager.Instance?.SetLevelContext(config, progressLevelId);
+        if (boosterManager != null) boosterManager.SetLevelContext(config, progressLevelId);
 
         if (levelBackgroundController != null)
             await levelBackgroundController.EnsureBackgroundAsync(config.mapType, flowToken);
@@ -324,9 +341,9 @@ public sealed class GameManager : Singleton<GameManager>
             _currentConfigLevelId = config.levelId;
         }
 
-        // ─── Run (1 lần mỗi lượt chơi level) ───
         _phaseRun = config != null ? new PhaseRunState(config) : null;
         _run.BeginRun(maxRevivesPerLevel, DataManager.Instance?.HasEnoughKeys() == true);
+        BeginPetRun();
 
         if (!ApplyPhaseState(config))
         {
@@ -341,12 +358,12 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_start_" + (_currentLevelId + 1));
         LogLevelStartEvent();
+        BeginLevelAttempt();
 
         RelicManager.Instance?.BeginRun(_currentLevelId, _currentConfig);
         RaisePhaseStarted();
     }
 
-    // Phase 2/3 (Multi-Phase): reset state theo map, giữ state theo run.
     private void StartPhase(LevelConfigSO config)
     {
         if (!ApplyPhaseState(config))
@@ -356,7 +373,22 @@ public sealed class GameManager : Singleton<GameManager>
         }
 
         RelicManager.Instance?.EnterPhase(CurrentPhaseIndex, config);
+        if (player.Pet != null) player.Pet.OnPhaseEntered();
         RaisePhaseStarted();
+    }
+
+    private void BeginPetRun()
+    {
+        if (player.Pet == null) return;
+
+        var equippedId = DataManager.Instance?.PetCollection.EquippedPetId;
+        var petData = petDatabase != null ? petDatabase.Find(equippedId) : null;
+        if (petData == null && !string.IsNullOrEmpty(equippedId))
+            GameLogger.LogWarning($"[GameManager] Pet '{equippedId}' không có trong PetDatabase → chơi không pet.");
+
+        bool talentsEnabled = !LevelTutorialGate.HasAnyPending(
+            _currentLevelId, _introTutorials, ambushTutorialManager, phaseDoorTutorialManager);
+        player.Pet.BeginRun(petData, talentsEnabled);
     }
 
     private bool ApplyPhaseState(LevelConfigSO config)
@@ -396,6 +428,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void RestartLevel()
     {
+        EndLevelAttempt(LevelAttemptResult.Quit);
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         // Đóng popup relic / trình tự relic ngay, không đợi BeginRun sau khi fade xong.
@@ -408,6 +441,7 @@ public sealed class GameManager : Singleton<GameManager>
 
     public void GoHome()
     {
+        EndLevelAttempt(LevelAttemptResult.Quit);
         player?.ForceStop();
         timeUpCutscene.Cleanup();
         RelicManager.Instance?.EndRun();
@@ -554,6 +588,7 @@ public sealed class GameManager : Singleton<GameManager>
     {
         if (!_run.TryBeginRevive()) return;
 
+        DataManager.Instance?.MarkLevelAttemptRevived();
         RelicManager.Instance?.NotifyRevived();
         EnsureReviveCountdown();
         _reviveFlow.RunAsync(
@@ -622,6 +657,12 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void HandleLevelFailed(LevelFailedEvent evt)
     {
+        if (IsPlaying && player.Pet != null && player.Pet.TryConsumeDeathGuard())
+        {
+            PetReviveFlowAsync(CurrentFlowToken).Forget();
+            return;
+        }
+
         if (!_run.TryLose(LevelLoseReason.EnemyOrTrap)) return;
 
         _hudGate.Lock(HudLockReason.LevelEnd);
@@ -631,7 +672,29 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_fail_" + (_currentLevelId + 1));
         LogLevelFailEvent();
+        DataManager.Instance?.MarkLevelAttemptLost(LevelLoseReason.EnemyOrTrap);
         LoseFlowAsync(loseToken).Forget();
+    }
+
+    // Không tính là thua: không TryLose / analytics / ads / revive_count.
+    private async UniTaskVoid PetReviveFlowAsync(CancellationToken token)
+    {
+        _hudGate.Lock(HudLockReason.LevelEnd);
+        _levelTimer.Pause();
+
+        try
+        {
+            // LevelFailedEvent được raise trước ChangeState(DeadState); player.Revive cần đã ở DeadState.
+            await UniTask.WaitUntil(() => player.StateMachine.IsState<PlayerDeadState>(), cancellationToken: token);
+
+            RelicManager.Instance?.NotifyRevived();
+            await _reviveFlow.RunPetReviveAsync(player.Pet, token);
+            EnsureReviveCountdown();
+            _levelTimer.Resume();
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async UniTask LoseFlowAsync(CancellationToken token)
@@ -688,6 +751,7 @@ public sealed class GameManager : Singleton<GameManager>
         EventBus<LevelTimeExpiredEvent>.Raise(new LevelTimeExpiredEvent { LevelId = _currentLevelId });
         FirebaseAnalytics.LogEvent("Level_timeout_" + (_currentLevelId + 1));
         LogLevelFailEvent();
+        DataManager.Instance?.MarkLevelAttemptLost(LevelLoseReason.Timeout);
 
         ShowAdsInter("Lose_Level");
         RaiseLevelLost();
@@ -705,8 +769,8 @@ public sealed class GameManager : Singleton<GameManager>
 
     private void RefreshBoosterAvailability()
     {
-        var swordAvailable = BoosterManager.Instance != null
-                             && BoosterManager.Instance.HasAvailableDivineSwordTarget();
+        var swordAvailable = boosterManager != null
+                             && boosterManager.HasAvailableDivineSwordTarget();
 
         _hudGate.SetBoosterAvailability(swordAvailable, true);
     }
@@ -820,6 +884,7 @@ public sealed class GameManager : Singleton<GameManager>
 
         FirebaseAnalytics.LogEvent("Level_complete_" + (_currentLevelId + 1));
         LogLevelCompleteEvent();
+        EndLevelAttempt(LevelAttemptResult.Win);
         WinFlowAsync(winToken).Forget();
     }
 
@@ -877,6 +942,25 @@ public sealed class GameManager : Singleton<GameManager>
     }
 
     private long GetLevelPlayDurationSec() => _run.GetPlayDurationSec(Time.realtimeSinceStartup);
+
+    // Lượt chơi còn mở trong save = app bị kill giữa level → kết thúc (exit / lose) trước khi mở lượt mới.
+    private void BeginLevelAttempt()
+    {
+        var data = DataManager.Instance;
+        if (data == null) return;
+
+        if (data.TryEndLevelAttempt(LevelAttemptResult.Exit, out var interrupted))
+            LevelAnalytics.LogLevelEnd(interrupted, 0);
+
+        LevelAnalytics.LogLevelStart(data.BeginLevelAttempt(_currentLevelId));
+    }
+
+    private void EndLevelAttempt(LevelAttemptResult resultIfNotLost)
+    {
+        var data = DataManager.Instance;
+        if (data != null && data.TryEndLevelAttempt(resultIfNotLost, out var end))
+            LevelAnalytics.LogLevelEnd(end, GetLevelPlayDurationSec());
+    }
 
     private void SaveNextLevelProgress()
     {

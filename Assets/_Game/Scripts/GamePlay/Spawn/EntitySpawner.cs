@@ -12,17 +12,20 @@ namespace HeroTower.Level
         private readonly EnemyAddressableProvider _addressableProvider;
         private readonly ItemAddressableProvider _itemAddressableProvider;
         private readonly DecorAddressableProvider _decorAddressableProvider;
-        
+        private readonly LevelEntityAddressableProvider _levelEntityAddressableProvider;
+
         public EntitySpawner(
             EntityPoolManager pool,
             EnemyAddressableProvider addressableProvider,
             ItemAddressableProvider itemAddressableProvider,
-            DecorAddressableProvider decorAddressableProvider)
+            DecorAddressableProvider decorAddressableProvider,
+            LevelEntityAddressableProvider levelEntityAddressableProvider)
         {
             _pool = pool;
             _addressableProvider = addressableProvider;
             _itemAddressableProvider = itemAddressableProvider;
             _decorAddressableProvider = decorAddressableProvider;
+            _levelEntityAddressableProvider = levelEntityAddressableProvider;
         }
 
         public EnemyEntity SpawnEnemy(EnemyDataSO data, MapNode node, Vector3 spawnPos,
@@ -193,7 +196,20 @@ namespace HeroTower.Level
                 GameLogger.LogError($"[EntitySpawner] Addressable decor prefab missing: {decorData.name}");
                 return null;
             }
-            
+
+            if (data is IAddressableEntityData { HasAddressablePrefab: true })
+            {
+                if (_levelEntityAddressableProvider != null &&
+                    _levelEntityAddressableProvider.TryGetPrefab(data, out var addressablePrefab))
+                {
+                    levelAddressablePool = true;
+                    return addressablePrefab;
+                }
+
+                GameLogger.LogError($"[EntitySpawner] Addressable prefab missing: {data.name}");
+                return null;
+            }
+
             return data.prefab;
         }
     }

@@ -66,6 +66,12 @@ namespace Game.Core
             _handlesByKey.Remove(key);
         }
 
+        public void ReleaseAllExcept(string keepKey)
+        {
+            foreach (var key in new List<string>(_handlesByKey.Keys))
+                if (key != keepKey) Release(key);
+        }
+
         public void ReleaseAll()
         {
             foreach (var key in new List<string>(_handlesByKey.Keys))

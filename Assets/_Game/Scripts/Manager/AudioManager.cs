@@ -61,6 +61,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxTapValid;
     public AudioClip sfxBuy;
     public AudioClip sfxTeleport;
+    public AudioClip sfxDoorOpen;
     public AudioClip sfxCoinAppear;
     public AudioClip sfxSwordBooster;
     public AudioClip sfxSmokePoof;
@@ -122,14 +123,14 @@ public class AudioManager : Singleton<AudioManager>
 
     #region Music
 
-    private async UniTask PlayMusics()
+    private async UniTask PlayMusics(int startIndex = 0)
     {
         cts?.Cancel();
         cts?.Dispose();
 
         cts = new CancellationTokenSource();
 
-        bgIndex = 0;
+        bgIndex = startIndex;
 
         try
         {
@@ -137,7 +138,7 @@ public class AudioManager : Singleton<AudioManager>
             {
                 var clip = bg[bgIndex];
 
-                PlayMusic(clip, loop: false);
+                PlayMusic(clip, volume: 0.9f, loop: false);
                 
                 int delayMs = Mathf.CeilToInt(clip.length * 1000f);
 
@@ -168,6 +169,22 @@ public class AudioManager : Singleton<AudioManager>
         cts?.Cancel();
         cts?.Dispose();
         cts = null;
+    }
+
+    // Dừng nhạc nền, phát nhạc kết quả (win...) trên kênh nhạc, không lặp.
+    public void PlayResultMusic(AudioClip clip)
+    {
+        if (clip == null) return;
+        StopMusic();
+        PlayMusic(clip, loop: false);
+    }
+
+    // Dừng nhạc kết quả nếu còn chạy, phát lại nhạc nền từ bài đang dở.
+    public void ResumeBackgroundMusic()
+    {
+        if (cts != null || bg == null || bg.Length == 0) return;
+        musicSource.Stop();
+        PlayMusics(bgIndex).Forget();
     }
     
     #endregion

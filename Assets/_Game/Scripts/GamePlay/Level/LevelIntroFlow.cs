@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
 using HeroTower.Entities;
 using HeroTower.Map;
+using HeroTower.Pet;
 using HeroTower.Player;
 using HeroTower.Shared;
 using UnityEngine;
@@ -193,6 +194,8 @@ namespace HeroTower.Level
                 else if (ShouldPlayBattleStart())
                     await PlayBattleStartAsync(token);
 
+                await RunPetEnterTalentAsync(token);
+
                 // Tutorial tự khoá Tutorial và chỉ mở khi chờ "tap đúng node" → phải nhả LevelFlow trước.
                 _player.UnlockInput(PlayerInputLock.LevelFlow);
 
@@ -229,7 +232,8 @@ namespace HeroTower.Level
             // Có banner (phase / vào trận): giữ khoá input player/camera/HUD tới khi banner cho phép chơi.
             var playPhaseBanner = ShouldPlayPhaseStart();
             var playBattleStart = !playPhaseBanner && ShouldPlayBattleStart();
-            var holdInput = playPhaseBanner || playBattleStart;
+            var playPetTalent = HasPetEnterTalent();
+            var holdInput = playPhaseBanner || playBattleStart || playPetTalent;
             var token = GameManager.Instance.CurrentFlowToken;
 
             _hud.Unlock(HudLockReason.LevelLoading);
@@ -249,6 +253,7 @@ namespace HeroTower.Level
                 if (playPhaseBanner)
                 {
                     await PlayPhaseStartAsync(token);
+                    await RunPetEnterTalentAsync(token);
                     _hud.Unlock(HudLockReason.PreGameplay);
                     EnableGameplayInput();
 
@@ -258,6 +263,13 @@ namespace HeroTower.Level
                 else if (playBattleStart)
                 {
                     await PlayBattleStartAsync(token);
+                    await RunPetEnterTalentAsync(token);
+                    _hud.Unlock(HudLockReason.PreGameplay);
+                    EnableGameplayInput();
+                }
+                else if (playPetTalent)
+                {
+                    await RunPetEnterTalentAsync(token);
                     _hud.Unlock(HudLockReason.PreGameplay);
                     EnableGameplayInput();
                 }
@@ -268,6 +280,20 @@ namespace HeroTower.Level
             catch (OperationCanceledException)
             {
             }
+        }
+
+        private static int CurrentPhaseIndex => GameManager.Instance?.PhaseRun?.CurrentPhaseIndex ?? 0;
+
+        private bool HasPetEnterTalent() => _player.Pet != null && _player.Pet.HasEnterTalent(CurrentPhaseIndex == 0);
+
+        private UniTask RunPetEnterTalentAsync(CancellationToken token)
+        {
+            if (!HasPetEnterTalent())
+                return UniTask.CompletedTask;
+
+            int phaseIndex = CurrentPhaseIndex;
+            var ctx = PetEnterContext.FromMap(MapController.Current, _player, phaseIndex);
+            return _player.Pet.RunEnterTalentAsync(phaseIndex == 0, ctx, token);
         }
 
         private void EnablePlayerInputIfIdle()

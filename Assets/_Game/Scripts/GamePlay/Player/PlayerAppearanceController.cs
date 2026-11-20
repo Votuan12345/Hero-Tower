@@ -94,15 +94,11 @@ namespace HeroTower.Player
             var skeleton = skeletonAnimation.Skeleton;
             var skin     = new Skin("runtime_combo");
 
-            string clothesName = _isGodBlessing
-                ? SkinDataSO.GetDefaultSkinName(ClothesType.Armor_God)
-                : string.IsNullOrWhiteSpace(_currentClothesSkinName)
-                    ? SkinDataSO.GetDefaultSkinName(_currentClothes)
-                    : _currentClothesSkinName;
-            
-            string weaponName = _isGodBlessing
-                ? WeaponDataSO.GetDefaultSkinName(WeaponType.Sword_God)
-                :string.IsNullOrWhiteSpace(_currentWeaponSkinName)
+            string clothesName = string.IsNullOrWhiteSpace(_currentClothesSkinName)
+                ? SkinDataSO.GetDefaultSkinName(_currentClothes)
+                : _currentClothesSkinName;
+
+            string weaponName = string.IsNullOrWhiteSpace(_currentWeaponSkinName)
                 ? WeaponDataSO.GetDefaultSkinName(_currentWeapon)
                 : _currentWeaponSkinName;
             

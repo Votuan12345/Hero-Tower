@@ -38,6 +38,7 @@ namespace HeroTower.Entities
         protected MapNode _nodeParent;
         protected int _power;
         protected EnemyDataSO _enemyData;
+        private EnemyRangedAttack _rangedAttack;
 
         private const float CrushSquashRatio = 0.35f;
         private Tween _crushTween;
@@ -77,6 +78,50 @@ namespace HeroTower.Entities
             SpawnDataAttackVFXs();
             DisableVFX();
             DisableHitVfx();
+
+            _rangedAttack = GetComponent<EnemyRangedAttack>();
+            _rangedAttack?.ResetVisuals();
+        }
+
+        public bool IsRangedAttacker => _enemyData != null && _enemyData.IsRangedAttacker;
+
+        public virtual async UniTask PlayRangedAttackAsync(
+            Vector3 groundPosition,
+            Vector3 aimPosition,
+            Func<EnemyEntity, CancellationToken, UniTask> onHit,
+            CancellationToken ct)
+        {
+            FaceTarget(groundPosition);
+
+            UniTask OnArrivedAsync(CancellationToken hitCt) =>
+                onHit != null ? onHit(this, hitCt) : UniTask.CompletedTask;
+
+            if (_rangedAttack == null || _enemyData?.rangedAttack == null)
+            {
+                GameLogger.LogWarning($"[EnemyEntity] '{name}' đánh xa nhưng thiếu component EnemyRangedAttack.");
+                await UniTask.WhenAll(PlayAttackAsync(ct), DelayedHitAsync(OnArrivedAsync, ct));
+                return;
+            }
+
+            AudioManager.Instance?.PlayEnemyAttack(AudioProfileId);
+            PlayAttackVFX(ct);
+
+            await _rangedAttack.PlayAsync(_spineAnimator, _enemyData.rangedAttack, groundPosition, aimPosition,
+                ResolveFirstHitDelay(), OnArrivedAsync, ct);
+        }
+
+        private async UniTask DelayedHitAsync(Func<CancellationToken, UniTask> onArrived, CancellationToken ct)
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(ResolveFirstHitDelay()), cancellationToken: ct);
+            await onArrived(ct);
+        }
+
+        private float ResolveFirstHitDelay()
+        {
+            var hitEvents = GetAttackHitEvents();
+            return hitEvents != null && hitEvents.Count > 0
+                ? Mathf.Max(0f, hitEvents[0]?.delay ?? AttackHitEvent.DefaultDelay)
+                : AttackHitEvent.DefaultDelay;
         }
 
 #if UNITY_EDITOR

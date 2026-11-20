@@ -15,10 +15,11 @@ using System.Linq;
 using System.Threading;
 using UnityEngine;
 
-public class BoosterManager : Singleton<BoosterManager>
+public class BoosterManager : MonoBehaviour, IPlayerTapOverride
 {
     [SerializeField] private BoosterDatabaseSO database;
     [SerializeField] private PlayerController player;
+    [SerializeField] private RelicManager relicManager;
     [SerializeField] private DivineSwordTargeting divineSwordTargeting;
     [SerializeField] private VibrationType divineSwordImpactVibration = VibrationType.Medium;
 
@@ -72,7 +73,6 @@ public class BoosterManager : Singleton<BoosterManager>
 
     private void HandleLevelStarted(LevelStartedEvent evt) => ResetAll();
 
-    // Đổi phase: giữ God Blessing + free booster theo run, chỉ cập nhật config map và dọn hint/targeting.
     private void HandlePhaseStarted(PhaseStartedEvent evt)
     {
         if (evt.PhaseIndex <= 0) return;
@@ -194,7 +194,6 @@ public class BoosterManager : Singleton<BoosterManager>
         });
     }
 
-
     private void ActivateGodBlessing(GodBlessingDataSO data)
     {
         if (data == null) return;
@@ -282,15 +281,13 @@ public class BoosterManager : Singleton<BoosterManager>
         _activeSword = divineSwordTargeting;
         _swordKillSource = KillSource.DivineSword;
         IsRelicSwordActive = false;
-        IsDivineSwordActive = true;
+        SetDivineSwordActive(true);
 
         ActiveSword?.Show(player.transform.position);
 
         GameLogger.Log("[BoosterManager] Divine Sword activated — waiting for target.");
     }
 
-    // Last Resort (spec D27): kiếm đỏ dùng chung luồng chọn target/execute của Divine Sword.
-    // Hoàn tất khi execute xong hoặc bị huỷ. Không tiêu booster, không raise event booster.
     public async UniTask RunRelicSwordAsync(CancellationToken ct)
     {
         if (player == null) return;
@@ -304,7 +301,7 @@ public class BoosterManager : Singleton<BoosterManager>
         _divineSwordHoveredNode = null;
         _relicSwordTcs = new UniTaskCompletionSource();
         IsRelicSwordActive = true;
-        IsDivineSwordActive = true;
+        SetDivineSwordActive(true);
 
         var tcs = _relicSwordTcs;
 
@@ -430,8 +427,11 @@ public class BoosterManager : Singleton<BoosterManager>
 
             int powerReward = enemies.Sum(enemy => enemy == null
                 ? 0
-                : RelicManager.Instance?.PreviewKillReward(enemy, enemy.Power, _swordKillSource) ?? enemy.Power);
+                : relicManager != null ? relicManager.PreviewKillReward(enemy, enemy.Power, _swordKillSource) : enemy.Power);
+            if (player.Pet != null)
+                powerReward += player.Pet.KillRewardBonus(enemies.Count);
             string nodeId = targetNode.NodeId;
+            var killedPositions = enemies.Where(e => e != null).Select(e => e.transform.position).ToList();
             var defeatedEvents = new List<DivineSwordDefeatInfo>(enemies.Count);
 
             foreach (var enemy in enemies)
@@ -499,6 +499,8 @@ public class BoosterManager : Singleton<BoosterManager>
             await player.MoveToNodeWithoutInteractionAsync(targetNode, token);
 
             player.SetPower(player.CurrentPower + powerReward);
+            if (player.Pet != null)
+                player.Pet.PlayKillReaction(killedPositions);
             RaiseDelayedDefeatEvents(defeatedEvents);
 
             if (HasPrincess(targetNode))
@@ -514,7 +516,7 @@ public class BoosterManager : Singleton<BoosterManager>
         }
         finally
         {
-            IsDivineSwordActive = false;
+            SetDivineSwordActive(false);
             _divineSwordHoveredNode = null;
             _divineSwordData = null;
             _isExecutingBooster = false;
@@ -548,7 +550,7 @@ public class BoosterManager : Singleton<BoosterManager>
         if (!IsDivineSwordActive) return;
 
         _divineSwordCts?.Cancel();
-        IsDivineSwordActive = false;
+        SetDivineSwordActive(false);
         _divineSwordHoveredNode = null;
         _divineSwordData = null;
         _isExecutingBooster = false;
@@ -557,6 +559,21 @@ public class BoosterManager : Singleton<BoosterManager>
 
         GameLogger.Log("[BoosterManager] Divine Sword cancelled.");
     }
+
+    private void SetDivineSwordActive(bool active)
+    {
+        IsDivineSwordActive = active;
+        if (player == null) return;
+
+        if (active)
+            player.SetTapOverride(this);
+        else
+            player.ClearTapOverride(this);
+    }
+
+    bool IPlayerTapOverride.OnHover(MapNode node) => OnDivineSwordHover(node);
+    void IPlayerTapOverride.OnTap(MapNode node) => OnDivineSwordTap(node);
+    void IPlayerTapOverride.OnHoverEnd() => OnDivineSwordHoverEnd();
 
 
     private void ResetAll()

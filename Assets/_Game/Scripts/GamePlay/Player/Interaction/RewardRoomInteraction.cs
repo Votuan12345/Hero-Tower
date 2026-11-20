@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using HeroTower.Core;
+using HeroTower.Pet;
 using HeroTower.Entities;
 using HeroTower.Events;
 using HeroTower.Gameplay;
@@ -134,6 +135,8 @@ namespace HeroTower.Player
                     await CoinFlyIfAnyAsync();
                 }
 
+                await _player.PlayPendingEquipAnimationsAsync(ct);
+
                 if (hasSpecialReward && _player.SpineAnimator != null)
                 {
                     PlayerInteractionCommon.PlayClaimItemSfx();
@@ -260,6 +263,13 @@ namespace HeroTower.Player
                 return;
             }
 
+            if (_player.Pet != null && _player.Pet.GuardsAmbush)
+            {
+                await PlayRewardRoomAmbushPetGuardAsync(rewardRoom, enemy, enemySpawnPosition, ct);
+                _player.RefreshSortingForCurrentNode();
+                return;
+            }
+
             var startPower = _player.CurrentPower;
             var damage = Mathf.Max(0, enemy.Power);
             var playerDied = false;
@@ -306,7 +316,7 @@ namespace HeroTower.Player
             Vector3 enemySpawnPosition,
             CancellationToken ct)
         {
-            AttackVariant? forceAttackVariant = AttackVariant.C;
+            AttackVariant? forceAttackVariant = AttackVariant.Chest;
 
             var remainingHitEvents = _player.CountUpcomingAttackHitEvents(forceAttackVariant);
             var comboHitIndex = 0;
@@ -367,6 +377,55 @@ namespace HeroTower.Player
             rewardRoom.MarkAmbushResolved();
             rewardRoom.Collect();
             ResolveAmbushEnemy(enemy, true, killedByPlayer: true);
+
+            var petBonus = PlayerInteractionCommon.PetBonusPerKill(_player);
+            if (petBonus > 0)
+            {
+                _player.SetPower(_player.CurrentPower + petBonus);
+                _player.Pet.PlayKillReaction(new[] { enemySpawnPosition });
+            }
+        }
+
+        private async UniTask PlayRewardRoomAmbushPetGuardAsync(
+            RewardRoomEntity rewardRoom,
+            EnemyEntity enemy,
+            Vector3 enemySpawnPosition,
+            CancellationToken ct)
+        {
+            if (rewardRoom == null)
+                return;
+
+            var pet = _player.Pet;
+            pet.MoveToGuardPosition(Vector3.Lerp(_player.transform.position, enemySpawnPosition, 0.5f));
+            pet.FaceTarget(enemySpawnPosition);
+
+            await UniTask.WhenAll(enemy.PlayAttackAsync(ct), pet.PlayAnimAsync(PetAnimRole.Protect, ct),
+                ShowPetBlocksAsync(enemy, pet, ct));
+            await UniTask.Delay(TimeSpan.FromSeconds(0.1f), cancellationToken: ct);
+
+            if (rewardRoom != null)
+                rewardRoom.PlayAmbushCloseVFXAsync(enemySpawnPosition, CancellationToken.None).Forget();
+
+            await UniTask.Delay(TimeSpan.FromSeconds(rewardRoom.AmbushDelayVFX), cancellationToken: ct);
+
+            rewardRoom.MarkAmbushResolved();
+            rewardRoom.Collect();
+            ResolveAmbushEnemy(enemy, true, killedByPlayer: false);
+        }
+
+        private static async UniTask ShowPetBlocksAsync(EnemyEntity enemy, PetController pet, CancellationToken ct)
+        {
+            var elapsed = 0f;
+            foreach (var hitEvent in BuildAmbushEnemyHitEvents(enemy))
+            {
+                var delay = Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay);
+                var wait = Mathf.Max(0f, delay - elapsed);
+                if (wait > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+
+                elapsed = delay;
+                pet.ShowBlock();
+            }
         }
 
         private async UniTask<bool> PlayRewardRoomAmbushEnemyHitsAsync(

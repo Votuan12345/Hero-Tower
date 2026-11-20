@@ -1,5 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
+using HeroTower.Level;
+using HeroTower.Pet;
+using HeroTower.Shop;
 
 [System.Serializable]
 public class PlayerData
@@ -33,6 +36,11 @@ public class PlayerData
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
 
+    [SerializeField] private LevelAttemptRecord levelAttempts;
+    [SerializeField] private RewardedCoinPackRecord rewardedCoinPack;
+    [SerializeField] private PetCollectionRecord petCollection;
+    [SerializeField] private HeroTower.Hero.HeroCollectionRecord heroCollection;
+
     public bool IsSoundOn => SoundVolume > 0f;
     public bool IsMusicOn => MusicVolume > 0f;
     public float SoundVolume => Mathf.Clamp01(soundVolume);
@@ -55,6 +63,10 @@ public class PlayerData
     public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
     public bool HasRatedApp => hasRatedApp;
     public int LastRatePopupShownLevel => lastRatePopupShownLevel;
+    public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
+    public RewardedCoinPackRecord RewardedCoinPack => rewardedCoinPack ??= new RewardedCoinPackRecord();
+    public PetCollectionRecord PetCollection => petCollection ??= new PetCollectionRecord();
+    public HeroTower.Hero.HeroCollectionRecord HeroCollection => heroCollection ??= new HeroTower.Hero.HeroCollectionRecord();
 
     public double VideoMeterSecondsRemaining
     {
@@ -92,6 +104,10 @@ public class PlayerData
         videoMeterExpiryUtcTicks = 0;
         hasRatedApp = false;
         lastRatePopupShownLevel = 0;
+        levelAttempts = new LevelAttemptRecord();
+        rewardedCoinPack = new RewardedCoinPackRecord();
+        petCollection = new PetCollectionRecord();
+        heroCollection = new HeroTower.Hero.HeroCollectionRecord();
     }
 
     public void SetCurrentLevel(int levelId)

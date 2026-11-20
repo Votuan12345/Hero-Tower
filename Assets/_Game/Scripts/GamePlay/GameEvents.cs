@@ -194,6 +194,22 @@ namespace HeroTower.Events
         public string ProductId;
     }
 
+    public struct CoinPackPurchasedEvent
+    {
+        public string ProductId;
+        public int CoinAmount;
+    }
+
+    public struct PetCollectionChangedEvent
+    {
+        public string EquippedPetId;
+    }
+
+    public struct HeroCollectionChangedEvent
+    {
+        public string EquippedHeroId;
+    }
+
     // ─── Relic Events ────────────────────────────────────────────────────────────
 
     /// <summary>Mọi enemy bị tiêu diệt (mọi nguồn), raise từ RelicManager sau khi commit kill.</summary>
