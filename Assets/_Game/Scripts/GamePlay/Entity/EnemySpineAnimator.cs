@@ -9,13 +9,15 @@ namespace HeroTower.Entities
     public class EnemySpineAnimator : MonoBehaviour
     {
         [SerializeField] protected SkeletonAnimation mainSkeleton;
-        [SerializeField] protected SkeletonAnimation dieSkeleton; 
-        
+        [SerializeField] protected SkeletonAnimation dieSkeleton;
+        [Tooltip("Tên anim đánh trong Spine (vd. quai5_lv5: fight_khong_effect).")]
+        [SerializeField] private string fightAnimation = "fight";
+
         protected const float DieFadeDelay = 0.1f;
         protected const float FadeDieDuration = 0.15f;
         
         protected const string AnimIdle  = "idle";
-        protected const string AnimFight = "fight";
+        protected string AnimFight => string.IsNullOrEmpty(fightAnimation) ? "fight" : fightAnimation;
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
         

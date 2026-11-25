@@ -218,7 +218,7 @@ namespace HeroTower.ToolEditor
             {
                 if (_enemy is RangeEnemyEntity range) await range.EnsureAwakeAsync();
                 _attackStart = Time.time;
-                await _enemy.PlayRangedAttackAsync(_hero.transform.position, _hero.transform.position + Vector3.up,
+                await _enemy.PlayRangedAttackAsync(_hero.transform.position, HeroCenter(),
                     (_, hitCt) =>
                     {
                         OnHeroHit(hitCt);
@@ -228,6 +228,13 @@ namespace HeroTower.ToolEditor
             }
 
             await UniTask.WhenAll(_enemy.PlayAttackAsync(ct), PlayHitMarksAsync(ct));
+        }
+
+        // Game bắn vào PlayerController.GetCenterPosition (giữa người) → hình nhân lấy tâm bounds của mesh.
+        private Vector3 HeroCenter()
+        {
+            var meshRenderer = _hero.GetComponent<MeshRenderer>();
+            return meshRenderer != null ? meshRenderer.bounds.center : _hero.transform.position + Vector3.up;
         }
 
         private async UniTask PlayHitMarksAsync(CancellationToken ct)

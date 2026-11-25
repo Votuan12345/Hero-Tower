@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Core;
 using HeroTower.Player;
+using Spine.Unity;
 using UnityEngine;
 
 namespace HeroTower.Entities
@@ -92,20 +93,33 @@ namespace HeroTower.Entities
             {
                 if (flightStarted) return;
                 flightStarted = true;
+                aimController?.HoldAim();
 
                 ShowIdleArrow(false);
                 ShowFlyArrow(true);
                 flightTask = FireAndImpactAsync(config, targetPosition, onArrived, ct);
             }
 
-            if (animator != null)
-                await animator.PlayShootAsync(ct, OnArrowAppear, OnArrowReleased);
+            var animTask = animator != null
+                ? animator.PlayShootAsync(ct, OnArrowAppear, OnArrowReleased)
+                : UniTask.CompletedTask;
 
-            // Spine chưa có event arrow_release → bắn sau khi anim xong.
+            if (config.fallbackReleaseDelay > 0f)
+                await UniTask.WhenAll(animTask, ReleaseAfterAsync(config.fallbackReleaseDelay, OnArrowReleased, ct));
+            else
+                await animTask;
+
+            // Spine chưa có event arrow_release và không đặt fallbackReleaseDelay → bắn sau khi anim xong.
             if (!flightStarted)
                 OnArrowReleased();
 
             await flightTask;
+        }
+
+        private static async UniTask ReleaseAfterAsync(float delay, Action release, CancellationToken ct)
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            release();
         }
 
         private async UniTask PlayCastAsync(
@@ -182,6 +196,12 @@ namespace HeroTower.Entities
                 {
                     projectile.gameObject.SetActive(true);
 
+                    // Gốc đạn bám bone (vd. nòng súng) thì tách ra lúc bay, không thì cú giật súng kéo lệch đường bay.
+                    var poolParent = projectile.transform.parent;
+                    var flightParent = GetFlightParent(poolParent);
+                    if (flightParent != poolParent)
+                        projectile.transform.SetParent(flightParent, true);
+
                     try
                     {
                         await projectile.FlyToAsync(targetPosition, config.trajectoryType,
@@ -189,6 +209,8 @@ namespace HeroTower.Entities
                     }
                     finally
                     {
+                        if (flightParent != poolParent)
+                            projectile.transform.SetParent(poolParent, false);
                         pool.Release(projectile);
                     }
                 }
@@ -198,6 +220,18 @@ namespace HeroTower.Entities
 
             if (onArrived != null)
                 await onArrived(ct);
+        }
+
+        private Transform GetFlightParent(Transform poolParent)
+        {
+            var result = poolParent;
+            for (var t = poolParent; t != null && t != transform; t = t.parent)
+            {
+                if (t.GetComponent<BoneFollower>() != null)
+                    result = t.parent;
+            }
+
+            return result;
         }
 
         private ObjectPool<ArrowProjectile> GetOrCreateProjectilePool(ArrowProjectile prefab)
