@@ -20,6 +20,13 @@ namespace HeroTower.Pet
             return instance;
         }
 
+        public static GameObject Scale(GameObject instance, float scale)
+        {
+            if (instance != null && !Mathf.Approximately(scale, 1f))
+                instance.transform.localScale *= scale;
+            return instance;
+        }
+
         // sortingOrder trên prefab là độ lệch so với reference (âm = vẽ sau). Chỉ gọi 1 lần cho mỗi instance mới.
         public static void MatchSorting(GameObject instance, Renderer reference)
         {
@@ -33,11 +40,11 @@ namespace HeroTower.Pet
         }
 
         public static async UniTask FlyAsync(GameObject prefab, Vector3 from, Vector3 to, float duration, CancellationToken ct,
-            Renderer sortingReference = null)
+            Renderer sortingReference = null, float scale = 1f)
         {
             if (prefab == null || duration <= 0f) return;
 
-            var instance = Object.Instantiate(prefab, from, Quaternion.identity);
+            var instance = Scale(Object.Instantiate(prefab, from, Quaternion.identity), scale);
             MatchSorting(instance, sortingReference);
             try
             {

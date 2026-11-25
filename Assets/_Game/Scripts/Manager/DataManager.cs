@@ -226,6 +226,21 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
 
+    public int RegisterSession()
+    {
+        int count = PlayerData.RegisterSession();
+        SavePlayerData();
+        return count;
+    }
+
+    public void UnlockRemoveAdsOffer()
+    {
+        if (PlayerData.IsRemoveAdsOfferUnlocked) return;
+
+        PlayerData.UnlockRemoveAdsOffer();
+        SavePlayerData();
+    }
+
     // Video Meter offer: theo ngày (cờ này).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 

@@ -17,6 +17,7 @@ namespace HeroTower.Entities
         [SerializeField] private Transform locationTag;
 
         public override EntityType EntityType => EntityType.Boss;
+        public override bool AlwaysBelowPlayer => true;
 
         [SerializeField] private float roarDuration = 1f;
         

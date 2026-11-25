@@ -27,6 +27,8 @@ namespace HeroTower.Player
         private int _totalPowerHitEvents;
         private bool _playerDeathStarted;
         private UniTask _playerDeathTask;
+        private bool _petReactionStarted;
+        private UniTask _petReactionTask;
 
         private const float EnemyHitMergeWindow = 0.05f;
         private const float HitStopDuration = HitStopUtility.DefaultDuration;
@@ -58,6 +60,8 @@ namespace HeroTower.Player
             _totalPowerHitEvents = 0;
             _playerDeathStarted = false;
             _playerDeathTask = default;
+            _petReactionStarted = false;
+            _petReactionTask = default;
             _enemyDeathTasks.Clear();
             _powerOrbTasks.Clear();
         }
@@ -161,16 +165,17 @@ namespace HeroTower.Player
             }
 
             await AwaitEnemyDeathAsync(ct);
+            StartPetKillReaction(ct);
             await AwaitPowerOrbVFXAsync(ct);
 
             if (ct.IsCancellationRequested) return;
 
             ApplyPower();
 
-            if (player.Pet != null)
-                player.Pet.PlayKillReaction(_targetNode.Entities.OfType<EnemyEntity>().Select(e => e.transform.position).ToList());
             DefeatEntities(_targetNode);
             player.RefreshSortingForCurrentNode();
+            await _petReactionTask;
+            if (ct.IsCancellationRequested) return;
 
             if (HasPrincess(_targetNode))
             {
@@ -195,8 +200,21 @@ namespace HeroTower.Player
 
             if (_pendingResult.PowerMultiplier > 0f)
                 player.SetPower(Mathf.RoundToInt(player.CurrentPower * _pendingResult.PowerMultiplier), isVFX, isSFX);
-            else if (_pendingResult.PowerDelta != 0)
-                player.SetPower(player.CurrentPower + _pendingResult.PowerDelta, isVFX, isSFX);
+            else if (_pendingResult.PowerDelta - _pendingResult.PetBonus != 0)
+                player.SetPower(player.CurrentPower + _pendingResult.PowerDelta - _pendingResult.PetBonus, isVFX, isSFX);
+        }
+
+        // Slime hút song song với orb bay vào player (bắt đầu lúc quái đầu tiên ngã). Cả hai đều cộng dồn vào CurrentPower nên thứ tự không ảnh hưởng tổng.
+        private void StartPetKillReaction(CancellationToken ct)
+        {
+            if (_petReactionStarted) return;
+            _petReactionStarted = true;
+
+            int bonus = _pendingResult.PetBonus;
+            if (player.Pet == null || bonus <= 0) return;
+
+            var killedAt = _targetNode.Entities.OfType<EnemyEntity>().Select(e => e.transform.position).ToList();
+            _petReactionTask = player.Pet.PlayKillReactionAsync(killedAt, () => player.SetPower(player.CurrentPower + bonus), ct);
         }
 
         private static void DefeatEntities(MapNode node)
@@ -424,6 +442,7 @@ namespace HeroTower.Player
                 return UniTask.CompletedTask;
 
             _powerOrbTasks.Add(player.PlayPowerOrbCollectAsync(enemy, ct));
+            StartPetKillReaction(ct);
             return UniTask.CompletedTask;
         }
 

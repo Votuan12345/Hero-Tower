@@ -8,7 +8,7 @@ var shader = UnityEngine.Shader.Find("HeroTower/VFX/Particle Blend");
 
 var texFiles = new[] { "Common/pet_sparkle_2x2", "Common/pet_ring", "Common/pet_star",
     "FrostFox/frost_snowflake_2x2", "FrostFox/frost_shield", "FrostFox/frost_shard_2x2", "FrostFox/frost_mist_2x2",
-    "Slime/slime_drop_2x2", "Slime/slime_bubble", "Slime/slime_splash_2x2",
+    "Slime/slime_drop_2x2", "Slime/slime_bubble",
     "Mushroom/mushroom_leaf_2x2", "Mushroom/mushroom_spore_2x2" };
 foreach (var n in texFiles)
 {
@@ -50,7 +50,6 @@ var mShield = mat("M_Frost_Shield", tex("FrostFox/frost_shield"));
 var mShard = mat("M_Frost_Shard", tex("FrostFox/frost_shard_2x2"));
 var mDrop = mat("M_Pet_Drop", tex("Slime/slime_drop_2x2"));
 mat("M_Pet_Bubble", tex("Slime/slime_bubble"));
-var mSplash = mat("M_Slime_Splash", tex("Slime/slime_splash_2x2"));
 var mLeaf = mat("M_Mushroom_Leaf", tex("Mushroom/mushroom_leaf_2x2"));
 var mSpore = mat("M_Mushroom_Spore", tex("Mushroom/mushroom_spore_2x2"));
 var mDust = mat("M_Mushroom_Dust", UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Texture2D>(texRoot + "Reaper/reaper_smokepuff_2x2.png"));
@@ -84,31 +83,8 @@ System.Func<UnityEngine.GameObject, string, UnityEngine.ParticleSystem> find = (
     return tr.GetComponent<UnityEngine.ParticleSystem>();
 };
 
-// Splash đứng trên mặt đất: đáy vũng texture ~ đáy ô, nên dời tâm hạt lên.
-System.Action<UnityEngine.GameObject, float, int> addSplash = (root, size, order) =>
-{
-    if (root.transform.Find("SplashCrown") != null) return;
-    var go = new UnityEngine.GameObject("SplashCrown");
-    go.transform.SetParent(root.transform, false);
-    go.transform.localPosition = new UnityEngine.Vector3(0f, size * 0.36f, 0f);
-    var p = go.AddComponent<UnityEngine.ParticleSystem>();
-    p.Stop(true, UnityEngine.ParticleSystemStopBehavior.StopEmittingAndClear);
-    var m = p.main; m.duration = 0.6f; m.loop = false;
-    m.startLifetime = 0.42f; m.startSpeed = 0f; m.startSize = size;
-    var c = new UnityEngine.Color(0.45f, 0.85f, 1f, 1f);
-    m.startColor = c; m.simulationSpace = UnityEngine.ParticleSystemSimulationSpace.Local;
-    m.scalingMode = UnityEngine.ParticleSystemScalingMode.Hierarchy; m.maxParticles = 2;
-    var em = p.emission; em.rateOverTime = 0f; em.SetBursts(new[] { new UnityEngine.ParticleSystem.Burst(0f, (short)1) });
-    var sh = p.shape; sh.enabled = false;
-    var col = p.colorOverLifetime; col.enabled = true; col.color = fade(c);
-    var sz = p.sizeOverLifetime; sz.enabled = true;
-    sz.size = new UnityEngine.ParticleSystem.MinMaxCurve(1f, new UnityEngine.AnimationCurve(new UnityEngine.Keyframe(0f, 0.35f), new UnityEngine.Keyframe(0.3f, 1.05f), new UnityEngine.Keyframe(1f, 1.15f)));
-    sheet2(p);
-    var r = go.GetComponent<UnityEngine.ParticleSystemRenderer>();
-    r.sharedMaterial = mSplash; r.sortingLayerName = "Entity"; r.sortingOrder = order; r.maxParticleSize = 5f;
-};
-
-var sheetMats = new System.Collections.Generic.HashSet<UnityEngine.Material> { mSparkle, mSnow, mMist, mShard, mDrop, mLeaf, mSpore, mDust, mSplash };
+// Slime splash đã bỏ (2026-11-23), gợn nước Slime do slime_ripple_vfx.cs dựng.
+var sheetMats = new System.Collections.Generic.HashSet<UnityEngine.Material> { mSparkle, mSnow, mMist, mShard, mDrop, mLeaf, mSpore, mDust };
 foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Prefabs/Pet/Vfx" }))
 {
     var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
@@ -152,8 +128,6 @@ foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "A
         var mist = find(root, name == "FrostFox_Breath" ? "MistPuff" : "Mist");
         if (mist != null) { var m = mist.main; var c = m.startColor.color; c.a = 0.75f; m.startColor = c; }
     }
-    if (name == "Slime_Ripple") addSplash(root, 1.6f, 1);
-    if (name == "Slime_WinLand") addSplash(root, 2.2f, 1);
 
     foreach (var ps in root.GetComponentsInChildren<UnityEngine.ParticleSystem>(true))
     {

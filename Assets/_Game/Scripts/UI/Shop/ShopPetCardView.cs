@@ -103,23 +103,6 @@ namespace HeroTower.UI
                 spine.AnimationState.SetAnimation(0, idle, true);
                 spine.Update(0f);
             }
-
-            FitToParent();
-        }
-
-        // Pivot do MatchRectTransformWithBounds đặt ở gốc skeleton → bù offset để tâm bounds nằm giữa khung.
-        private void FitToParent()
-        {
-            var rt = spine.rectTransform;
-            if (rt.parent is not RectTransform parent || !spine.MatchRectTransformWithBounds()) return;
-
-            var size = rt.rect.size;
-            if (size.x <= 0f || size.y <= 0f) return;
-
-            var scale = Mathf.Min(parent.rect.width / size.x, parent.rect.height / size.y);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.localScale = new Vector3(scale, scale, 1f);
-            rt.anchoredPosition = -(new Vector2(0.5f, 0.5f) - rt.pivot) * size * scale;
         }
     }
 }

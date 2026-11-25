@@ -386,9 +386,8 @@ public sealed class GameManager : Singleton<GameManager>
         if (petData == null && !string.IsNullOrEmpty(equippedId))
             GameLogger.LogWarning($"[GameManager] Pet '{equippedId}' không có trong PetDatabase → chơi không pet.");
 
-        bool talentsEnabled = !LevelTutorialGate.HasAnyPending(
-            _currentLevelId, _introTutorials, ambushTutorialManager, phaseDoorTutorialManager);
-        player.Pet.BeginRun(petData, talentsEnabled);
+        // Talent pet chạy cả ở level có tutorial; tutorial thiếu mục tiêu (vd. Reaper đã giết quái) thì tự bỏ qua.
+        player.Pet.BeginRun(petData, true);
     }
 
     private bool ApplyPhaseState(LevelConfigSO config)

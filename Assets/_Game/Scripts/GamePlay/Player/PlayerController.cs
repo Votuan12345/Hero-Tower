@@ -928,7 +928,9 @@ namespace HeroTower.Player
         internal bool TryGetBowShootDistance(MapNode destination, out float distance)
         {
             distance = bowShootDistance;
+            // Boss: đứng sát đối diện như cầm kiếm để boss gầm vào player.
             return CurrentWeapon == WeaponType.Bow && bowShootDistance > 0f &&
+                   destination != null && !destination.HasEntityOfType(EntityType.Boss) &&
                    _interactionHandler.PredictsBowRangedCombat(destination, CurrentPower);
         }
 

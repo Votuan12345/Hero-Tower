@@ -57,21 +57,23 @@ namespace HeroTower.Pet
     {
         private readonly MushroomBuddyPetSO _data;
         private readonly Renderer _sortingReference;
+        private readonly float _scale;
         private GameObject _aura;
 
-        public MushroomGuardVfx(MushroomBuddyPetSO data, Renderer sortingReference)
+        public MushroomGuardVfx(MushroomBuddyPetSO data, Renderer sortingReference, float scale = 1f)
         {
             _data = data;
             _sortingReference = sortingReference;
+            _scale = scale;
         }
 
-        public void Land(Vector3 at) => PetVfx.MatchSorting(PetVfx.Spawn(_data.landVfx, at), _sortingReference);
+        public void Land(Vector3 at) => PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(_data.landVfx, at), _scale), _sortingReference);
 
         public void StartAura(Func<Vector3> hat, CancellationToken ct)
         {
             if (_data.guardAuraVfx == null || _aura != null) return;
 
-            _aura = UnityEngine.Object.Instantiate(_data.guardAuraVfx, hat(), Quaternion.identity);
+            _aura = PetVfx.Scale(UnityEngine.Object.Instantiate(_data.guardAuraVfx, hat(), Quaternion.identity), _scale);
             PetVfx.MatchSorting(_aura, _sortingReference);
             FollowAsync(_aura.transform, hat, ct).Forget();
         }
@@ -99,7 +101,7 @@ namespace HeroTower.Pet
         {
             var away = at - bulletFrom;
             float angle = Mathf.Atan2(away.y, away.x) * Mathf.Rad2Deg;
-            PetVfx.MatchSorting(PetVfx.Spawn(_data.impactVfx, at, Quaternion.Euler(0f, 0f, angle)), _sortingReference);
+            PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(_data.impactVfx, at, Quaternion.Euler(0f, 0f, angle)), _scale), _sortingReference);
         }
     }
 }

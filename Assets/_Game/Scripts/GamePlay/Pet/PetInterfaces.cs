@@ -37,6 +37,7 @@ namespace HeroTower.Pet
     {
         Vector3 Position { get; }
         Vector3 BlockPoint { get; }
+        float VisualScale { get; }
         void FaceTarget(Vector3 worldPos);
         void MoveToGuardPosition(Vector3 worldPos);
         void PlayMoveLoop();

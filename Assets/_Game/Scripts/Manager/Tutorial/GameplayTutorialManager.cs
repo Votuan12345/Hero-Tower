@@ -158,7 +158,7 @@ public class GameplayTutorialManager : MonoBehaviour
 
         if (!TryGetTapEnemyTarget(out var targetNode, out var targetPosition))
         {
-            GameLogger.LogError("[GameplayTutorial] Level 1 has no valid enemy target for tap tutorial.");
+            GameLogger.LogWarning("[GameplayTutorial] Level 1 has no valid enemy target for tap tutorial (vd. pet đã giết quái) → bỏ qua.");
             return false;
         }
 

@@ -93,17 +93,26 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     {
         EventBus<HomeEnteredEvent>.Subscribe(HandleHomeEntered);
         EventBus<LevelLoadCanceledEvent>.Subscribe(HandleLevelLoadCanceled);
+        EventBus<RemoveAdsOfferRequestedEvent>.Subscribe(HandleRemoveAdsOfferRequested);
     }
 
     private void OnDisable()
     {
         EventBus<HomeEnteredEvent>.Unsubscribe(HandleHomeEntered);
         EventBus<LevelLoadCanceledEvent>.Unsubscribe(HandleLevelLoadCanceled);
+        EventBus<RemoveAdsOfferRequestedEvent>.Unsubscribe(HandleRemoveAdsOfferRequested);
     }
 
     private void HandleHomeEntered(HomeEnteredEvent evt) => ShowHome();
 
     private void HandleLevelLoadCanceled(LevelLoadCanceledEvent evt) => HideLoadingLevel();
+
+    // Đang mở rồi (vd. inter GoHome → popup, rồi vào Home) thì không mở chồng.
+    private void HandleRemoveAdsOfferRequested(RemoveAdsOfferRequestedEvent evt)
+    {
+        if (removeAdsOfferPopup == null || removeAdsOfferPopup.IsShowing) return;
+        ShowAdsOfferPopup(AdsOfferType.RemoveAds);
+    }
 
     private void Start()
     {

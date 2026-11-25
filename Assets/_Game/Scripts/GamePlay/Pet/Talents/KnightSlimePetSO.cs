@@ -44,19 +44,21 @@ namespace HeroTower.Pet
     {
         private readonly KnightSlimePetSO _data;
         private readonly Renderer _sortingReference;
+        private readonly float _scale;
         private GameObject _suck;
 
-        public SlimeSwallowVfx(KnightSlimePetSO data, Renderer sortingReference)
+        public SlimeSwallowVfx(KnightSlimePetSO data, Renderer sortingReference, float scale = 1f)
         {
             _data = data;
             _sortingReference = sortingReference;
+            _scale = scale;
         }
 
         public void StartSuck(Func<Vector3> mouth, CancellationToken ct)
         {
             if (_data.suckVfx == null || _suck != null) return;
 
-            _suck = UnityEngine.Object.Instantiate(_data.suckVfx, mouth(), Quaternion.identity);
+            _suck = PetVfx.Scale(UnityEngine.Object.Instantiate(_data.suckVfx, mouth(), Quaternion.identity), _scale);
             PetVfx.MatchSorting(_suck, _sortingReference);
             FollowAsync(_suck.transform, mouth, ct).Forget();
         }
@@ -83,7 +85,7 @@ namespace HeroTower.Pet
         public void Gulp(Vector3 mouth)
         {
             StopSuck();
-            PetVfx.MatchSorting(PetVfx.Spawn(_data.gulpVfx, mouth), _sortingReference);
+            PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(_data.gulpVfx, mouth), _scale), _sortingReference);
         }
 
         public UniTask FlyOrbsAsync(IReadOnlyList<Vector3> from, Func<Vector3> mouth, CancellationToken ct)
@@ -106,7 +108,7 @@ namespace HeroTower.Pet
                 await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
 
             float duration = PetArc.FlightTime(Vector3.Distance(from, mouth()), _data.orbFlySpeed, _data.orbMaxFlyTime);
-            var orb = UnityEngine.Object.Instantiate(_data.swallowOrbVfx, from, Quaternion.identity);
+            var orb = PetVfx.Scale(UnityEngine.Object.Instantiate(_data.swallowOrbVfx, from, Quaternion.identity), _scale);
             PetVfx.MatchSorting(orb, _sortingReference);
             try
             {

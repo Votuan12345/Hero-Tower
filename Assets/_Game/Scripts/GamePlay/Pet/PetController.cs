@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
+using HeroTower.Map;
 using HeroTower.Player;
 using HeroTower.Shared;
 using Spine.Unity;
@@ -16,6 +17,14 @@ namespace HeroTower.Pet
         [SerializeField] private PlayerController player;
         [SerializeField, Min(0f)] private float snapDistance = 6f;
         [SerializeField, Min(0f)] private float moveSpeedThreshold = 0.3f;
+        [SerializeField, Min(0f)] private float followHysteresis = 0.3f;
+        [SerializeField, Min(0.05f)] private float trailRecordStep = 0.2f;
+        [SerializeField, Min(0f)] private float followCatchUpGain = 3f;
+        [Tooltip("Gần tới khoảng cách giữ: tốc độ tối đa = khoảng còn thiếu × hệ số này (lớn = dừng gắt hơn, nhỏ = trôi êm hơn).")]
+        [SerializeField, Min(1f)] private float followArriveGain = 20f;
+        [SerializeField, Min(0f)] private float turnHopWait = 0.3f;
+        [Tooltip("Pet trước/sau player: chênh lệch sorting (theo công thức map) phải vượt ngưỡng này mới đổi, tránh nháy khi đi ngang qua player.")]
+        [SerializeField, Min(0)] private int sortingDeadZone = 5;
         [SerializeField] private Vector2 moveAnimTimeScaleRange = new(0.6f, 2.5f);
         [SerializeField] private Vector3 blockPointOffset = new(0f, 0.5f, 0f);
         [Tooltip("Art spine gốc quay mặt sang phải (quái hiện tại quay trái).")]
@@ -54,7 +63,12 @@ namespace HeroTower.Pet
         private readonly List<int> _attachedSortingOffsets = new();
         private bool _trailOn;
         private EnemyRangedAttack _shooter;
-        private Vector3 _velocity;
+        private PetFollowLogic _follow;
+        private bool _wasBusy;
+        private bool _facingRight;
+        private bool _inFrontOfPlayer = true;
+        private int _hopId;
+        private readonly List<Vector3[]> _roads = new();
         private float _idleTime;
         private readonly PetBusyTracker _busy = new();
         private bool _isWin;
@@ -78,6 +92,7 @@ namespace HeroTower.Pet
 
         public Vector3 Position => transform.position;
         public Vector3 BlockPoint => transform.position + blockPointOffset;
+        public float VisualScale => _data != null ? _data.visualScale : 1f;
         public Vector3 GuardGround => _guarding ? _guardSpot : Position;
 
         public int KillRewardBonus(int killCount) => Run.KillRewardBonus(killCount);
@@ -123,6 +138,8 @@ namespace HeroTower.Pet
             _loopAnim = null;
             Run = data != null ? new PetRun(data.CreateTalent(), talentsEnabled) : PetRun.None;
             gameObject.SetActive(data != null);
+            _follow = data != null ? new PetFollowLogic(FollowSettings(data)) : null;
+            _wasBusy = false;
             SnapToPlayer();
         }
 
@@ -136,27 +153,34 @@ namespace HeroTower.Pet
                 : UniTask.CompletedTask;
         }
 
-        public void PlayKillReaction(IReadOnlyList<Vector3> killedAt)
+        // onSwallowed (cộng điểm) chạy đúng 1 lần lúc nuốt; thắng màn giữa chừng thì chạy ngay. Chỉ bỏ qua khi run bị huỷ (BeginRun / huỷ pet).
+        public async UniTask PlayKillReactionAsync(IReadOnlyList<Vector3> killedAt, System.Action onSwallowed, CancellationToken ct)
         {
             int bonus = KillRewardBonus(1);
-            if (bonus <= 0 || killedAt == null || killedAt.Count == 0) return;
+            if (bonus <= 0 || killedAt == null || killedAt.Count == 0)
+            {
+                onSwallowed?.Invoke();
+                return;
+            }
 
             if (_isWin)
             {
+                onSwallowed?.Invoke();
                 ShowGainsStaggeredAsync(killedAt.Count, bonus, this.GetCancellationTokenOnDestroy()).Forget();
                 return;
             }
 
             _killCts ??= CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-            KillReactionAsync(new List<Vector3>(killedAt), bonus, _killCts.Token).Forget();
+            await KillReactionAsync(new List<Vector3>(killedAt), bonus, onSwallowed, _killCts.Token)
+                .AttachExternalCancellation(ct).SuppressCancellationThrow();
         }
 
-        // Thắng giữa lúc nuốt: bỏ diễn để sang anim win, popup +N vẫn hiện (điểm đã được cộng lúc giết).
+        // Thắng giữa lúc nuốt: bỏ diễn để sang anim win, vẫn cộng điểm + hiện popup +N.
         private void CancelKillReactions(bool flushGains)
         {
             if (flushGains)
-                foreach (var showGains in _pendingGains.ToArray())
-                    showGains();
+                foreach (var swallow in _pendingGains.ToArray())
+                    swallow();
             _pendingGains.Clear();
 
             _killCts?.Cancel();
@@ -164,19 +188,27 @@ namespace HeroTower.Pet
             _killCts = null;
         }
 
-        private async UniTaskVoid KillReactionAsync(List<Vector3> killedAt, int bonus, CancellationToken ct)
+        private async UniTask KillReactionAsync(List<Vector3> killedAt, int bonus, System.Action onSwallowed, CancellationToken ct)
         {
             var destroyCt = this.GetCancellationTokenOnDestroy();
-            System.Action showGains = null;
-            showGains = () =>
+            System.Action swallow = null;
+            swallow = () =>
             {
-                if (!_pendingGains.Remove(showGains)) return;
+                if (!_pendingGains.Remove(swallow)) return;
+                try
+                {
+                    onSwallowed?.Invoke();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogException(e);
+                }
                 ShowGainsStaggeredAsync(killedAt.Count, bonus, destroyCt).Forget();
             };
-            _pendingGains.Add(showGains);
+            _pendingGains.Add(swallow);
 
             var knight = _data as KnightSlimePetSO;
-            var vfx = knight != null ? new SlimeSwallowVfx(knight, _renderer) : null;
+            var vfx = knight != null ? new SlimeSwallowVfx(knight, _renderer, VisualScale) : null;
             Vector3 Mouth() => knight != null ? GetBonePoint(knight.mouthBone, knight.mouthOffset) : BlockPoint;
             try
             {
@@ -185,16 +217,21 @@ namespace HeroTower.Pet
                 await PlayAnimAsync(PetAnimRole.Skill, ct, () =>
                 {
                     vfx?.Gulp(Mouth());
-                    showGains();
+                    swallow();
                 });
                 await orbs;
             }
             catch (System.OperationCanceledException)
             {
             }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                swallow();
+            }
             finally
             {
-                _pendingGains.Remove(showGains);
+                _pendingGains.Remove(swallow);
                 vfx?.StopSuck();
             }
         }
@@ -274,6 +311,7 @@ namespace HeroTower.Pet
             if (_data is not MushroomBuddyPetSO mushroom || player == null) return BlockPoint;
 
             EndGuardNow();
+            _hopId++;
             var xs = new List<float>(attackers?.Count ?? 0);
             if (attackers != null)
                 foreach (var a in attackers)
@@ -286,7 +324,7 @@ namespace HeroTower.Pet
             _guardLanded = false;
             _guardEnding = false;
             _guardBusy = _busy.Begin();
-            _guardVfx = new MushroomGuardVfx(mushroom, _renderer);
+            _guardVfx = new MushroomGuardVfx(mushroom, _renderer, VisualScale);
             _guardCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
 
             SetFacing(side > 0f);
@@ -338,7 +376,6 @@ namespace HeroTower.Pet
 
             _guardLanded = true;
             transform.position = _guardSpot;
-            _velocity = Vector3.zero;
             _guardVfx.Land(_guardSpot);
 
             var protect = ResolveAnim(PetAnimRole.Protect);
@@ -398,7 +435,6 @@ namespace HeroTower.Pet
 
             if (stop != null && stop()) return true;
             transform.position = to();
-            _velocity = Vector3.zero;
             return false;
         }
 
@@ -489,7 +525,6 @@ namespace HeroTower.Pet
         public void MoveToGuardPosition(Vector3 worldPos)
         {
             transform.position = worldPos;
-            _velocity = Vector3.zero;
         }
 
         void IPetActor.PlayMoveLoop() => SetLoop(PetAnimRole.Move);
@@ -525,17 +560,19 @@ namespace HeroTower.Pet
             try
             {
                 bool waitEvent = animName != null && feedback != null && HasHitEvent(animName, feedback.hitEvent);
+                float speed = role == PetAnimRole.Skill ? Mathf.Max(0.1f, _data.skillAnimSpeed) : 1f;
                 if (!waitEvent && feedback != null)
-                    FireAfterDelayAsync(gate, feedback.fallbackHitDelay, ct).Forget();
+                    FireAfterDelayAsync(gate, feedback.fallbackHitDelay / speed, ct).Forget();
 
                 if (animName == null)
                 {
-                    await UniTask.Delay(System.TimeSpan.FromSeconds(feedback.fallbackHitDelay), cancellationToken: ct);
+                    await UniTask.Delay(System.TimeSpan.FromSeconds(feedback.fallbackHitDelay / speed), cancellationToken: ct);
                     return;
                 }
 
                 _skeleton.timeScale = 1f;
                 var entry = _skeleton.AnimationState.SetAnimation(0, animName, false);
+                entry.TimeScale = speed;
                 _loopAnim = null;
                 if (waitEvent)
                 {
@@ -604,7 +641,7 @@ namespace HeroTower.Pet
                 EventBus<VibrationRequestedEvent>.Raise(new VibrationRequestedEvent { Type = feedback.vibration });
             if (feedback.cameraShake != CameraShakeType.None)
                 EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = feedback.cameraShake });
-            PetVfx.Spawn(feedback.vfx, transform.position);
+            PetVfx.Scale(PetVfx.Spawn(feedback.vfx, transform.position), VisualScale);
         }
 
         public bool HasAnimEvent(PetAnimRole role, string eventName)
@@ -684,30 +721,110 @@ namespace HeroTower.Pet
 
         private void LateUpdate()
         {
-            if (_data == null || player == null) return;
+            if (_data == null || player == null || _follow == null) return;
 
             SyncSortingWithPlayer();
 
-            var target = FollowTarget();
+            var playerPos = player.transform.position;
             // Bận (talent / chắn đạn): giữ vị trí talent đặt, kể cả khi ở xa player (Reaper dịch chuyển tới quái).
-            if (!_busy.IsBusy)
+            if (_busy.IsBusy)
             {
-                if ((target - transform.position).sqrMagnitude > snapDistance * snapDistance)
-                    SnapToPlayer();
-                else
-                    transform.position = Vector3.SmoothDamp(transform.position, target, ref _velocity, _data.followSmoothTime);
+                _follow.Observe(playerPos, player.IsFacingRight);
+                _wasBusy = true;
+                UpdateTrail(false);
+                return;
             }
 
-            bool moving = _velocity.sqrMagnitude > moveSpeedThreshold * moveSpeedThreshold;
-            UpdateTrail(moving && !_busy.IsBusy && !_isWin);
+            if (_wasBusy)
+            {
+                _wasBusy = false;
+                _follow.Resume(transform.position - FlyLift);
+            }
 
-            if (_busy.IsBusy || _skeleton == null) return;
+            if (_follow.Tick(playerPos, player.IsFacingRight, Time.deltaTime))
+                SnapToPlayer();
+            transform.position = _follow.Ground + FlyLift;
 
-            SetFacing(player.IsFacingRight);
+            bool moving = _follow.Speed > moveSpeedThreshold;
+            UpdateTrail(moving && !_isWin);
+
+            if (_skeleton == null) return;
+
+            // Đang tương tác (combat, boss gầm…) player đứng yên nhưng chưa xong lượt → không nhảy ra sau lưng.
+            if (!_isWin && _follow.WantsTurnHop && !player.IsInputLocked(PlayerInputLock.Busy) && TryTurnHop(playerPos)) return;
+
+            SetFacing(_follow.FacingRight);
             UpdateLoopAnim(moving);
             _skeleton.timeScale = moving ? MoveAnimTimeScale() : 1f;
             UpdateSteps();
         }
+
+        private bool TryTurnHop(Vector3 playerPos)
+        {
+            _follow.MarkTurnHandled();
+            var spot = PetFollowMath.BehindSpot(playerPos, player.IsFacingRight, FollowDistance, CollectRoads());
+            if (!spot.HasValue) return false;
+
+            RunBusyAsync(() => TurnHopAsync(spot.Value, this.GetCancellationTokenOnDestroy())).Forget();
+            return true;
+        }
+
+        private async UniTask TurnHopAsync(Vector3 ground, CancellationToken ct)
+        {
+            int id = ++_hopId;
+            var from = transform.position;
+            var to = ground + FlyLift;
+            SetFacing(to.x >= from.x);
+            SetLoop(PetAnimRole.Move);
+            _skeleton.timeScale = 1f;
+
+            for (float t = 0f; t < _data.turnHopDuration; t += Time.deltaTime)
+            {
+                transform.position = PetArc.Evaluate(from, to, _data.turnHopHeight, t / _data.turnHopDuration);
+                if (await UniTask.Yield(PlayerLoopTiming.Update, ct).SuppressCancellationThrow() || id != _hopId) return;
+            }
+
+            transform.position = to;
+            SetFacing(player.IsFacingRight);
+            _follow.Reset(ground, player.transform.position, player.IsFacingRight);
+        }
+
+        private IReadOnlyList<Vector3[]> CollectRoads()
+        {
+            _roads.Clear();
+            var node = player.CurrentNode;
+            var map = MapController.Current;
+            if (node == null || map == null) return _roads;
+
+            foreach (var neighbor in node.Neighbors)
+            {
+                if (neighbor == null) continue;
+
+                var points = new List<Vector3> { node.transform.position };
+                points.AddRange(map.GetWaypoints(node, neighbor));
+                points.Add(neighbor.transform.position);
+                _roads.Add(points.ToArray());
+            }
+
+            return _roads;
+        }
+
+        private float FollowDistance => Mathf.Max(0.5f, Mathf.Abs(_data.followOffset.x));
+        private Vector3 FlyLift => new(0f, _data.followOffset.y, 0f);
+
+        private PetFollowSettings FollowSettings(PetDataSO data) => new()
+        {
+            Distance = Mathf.Max(0.5f, Mathf.Abs(data.followOffset.x)),
+            Hysteresis = followHysteresis,
+            RecordStep = trailRecordStep,
+            Speed = data.followSpeed,
+            MaxSpeed = Mathf.Max(data.followSpeed, data.maxFollowSpeed),
+            CatchUpGain = followCatchUpGain,
+            ArriveGain = followArriveGain,
+            AccelTime = data.followSmoothTime,
+            TeleportDistance = snapDistance,
+            TurnWait = turnHopWait,
+        };
 
         private void UpdateSteps()
         {
@@ -725,10 +842,10 @@ namespace HeroTower.Pet
             float time = entry.TrackTime % entry.Animation.Duration;
             if (entry == _stepEntry && PetStepClock.CountCrossed(_lastStepAnimTime, time, entry.Animation.Duration, times) > 0)
             {
-                var offset = _data.stepOffset;
-                if (!player.IsFacingRight)
+                var offset = _data.stepOffset * VisualScale;
+                if (!_facingRight)
                     offset.x = -offset.x;
-                PetVfx.MatchSorting(PetVfx.Spawn(vfx, transform.position + (Vector3)offset), _renderer);
+                PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(vfx, transform.position + (Vector3)offset), VisualScale), _renderer);
             }
 
             _stepEntry = entry;
@@ -788,6 +905,7 @@ namespace HeroTower.Pet
 
         private async UniTask RunBusyAsync(System.Func<UniTask> action)
         {
+            _hopId++;
             var generation = _busy.Begin();
             try
             {
@@ -836,7 +954,7 @@ namespace HeroTower.Pet
         {
             _winVisual = Instantiate(data.winVisualPrefab, transform);
             _winVisual.transform.localPosition = Vector3.zero;
-            var baseScale = _winVisual.transform.localScale;
+            var baseScale = _winVisual.transform.localScale * data.visualScale;
             _winBaseScale = new Vector3(Mathf.Abs(baseScale.x), baseScale.y, baseScale.z);
             _winSkeleton = _winVisual.GetComponentInChildren<SkeletonAnimation>();
             if (_winSkeleton == null)
@@ -854,34 +972,40 @@ namespace HeroTower.Pet
 
         private void SnapToPlayer()
         {
-            if (player == null) return;
+            if (player == null || _follow == null) return;
 
-            transform.position = FollowTarget();
-            _velocity = Vector3.zero;
+            _hopId++;
+            var playerPos = player.transform.position;
+            var spot = PetFollowMath.BehindSpot(playerPos, player.IsFacingRight, FollowDistance, CollectRoads());
+            if (spot.HasValue) _follow.Reset(spot.Value, playerPos, player.IsFacingRight);
+            else _follow.Snap(playerPos, player.IsFacingRight);
+            transform.position = _follow.Ground + FlyLift;
+            SetFacing(player.IsFacingRight);
         }
 
         private Vector3 FollowTarget()
-        {
-            var offset = _data != null ? _data.followOffset : Vector2.zero;
-            if (!player.IsFacingRight)
-                offset.x = -offset.x;
-            return player.transform.position + (Vector3)offset;
-        }
+            => _follow != null ? _follow.RestSpot(player.transform.position) + FlyLift : player.transform.position;
 
         private float MoveAnimTimeScale()
         {
             if (_data.moveAnimSpeed <= 0f) return 1f;
 
-            return Mathf.Clamp(_velocity.magnitude / _data.moveAnimSpeed, moveAnimTimeScaleRange.x, moveAnimTimeScaleRange.y);
+            return Mathf.Clamp(_follow.Speed / _data.moveAnimSpeed, moveAnimTimeScaleRange.x, moveAnimTimeScaleRange.y);
         }
 
+        // Pet sau lưng player (theo công thức sorting của map: y cao hơn / cùng y mà x nhỏ hơn) → vẽ dưới player.
         private void SyncSortingWithPlayer()
         {
             var playerRenderer = player.SpineAnimator != null ? player.SpineAnimator.MainRenderer : null;
             if (_renderer == null || playerRenderer == null) return;
 
+            var feet = _busy.IsBusy ? transform.position - FlyLift : _follow.Ground;
+            int depth = MapNode.GetWorldSortingOrder(feet) - MapNode.GetWorldSortingOrder(player.transform.position);
+            if (depth > sortingDeadZone) _inFrontOfPlayer = true;
+            else if (depth < -sortingDeadZone) _inFrontOfPlayer = false;
+
             _renderer.sortingLayerID = playerRenderer.sortingLayerID;
-            _renderer.sortingOrder = playerRenderer.sortingOrder + 1;
+            _renderer.sortingOrder = playerRenderer.sortingOrder + (_inFrontOfPlayer ? 1 : -1);
 
             for (int i = 0; i < _attachedRenderers.Count; i++)
             {
@@ -892,6 +1016,7 @@ namespace HeroTower.Pet
 
         private void SetFacing(bool faceRight)
         {
+            _facingRight = faceRight;
             if (_visual == null) return;
 
             var s = _visual.transform.localScale;
@@ -909,7 +1034,8 @@ namespace HeroTower.Pet
 
             _visual = Instantiate(data.visualPrefab, transform);
             _visual.transform.localPosition = Vector3.zero;
-            var baseScale = _visual.transform.localScale;
+            var baseScale = _visual.transform.localScale * data.visualScale;
+            _visual.transform.localScale = baseScale;
             _visualBaseScale = new Vector3(Mathf.Abs(baseScale.x), baseScale.y, baseScale.z);
             _skeleton = _visual.GetComponentInChildren<SkeletonAnimation>();
             _renderer = _skeleton != null ? _skeleton.GetComponent<MeshRenderer>() : null;
@@ -922,7 +1048,7 @@ namespace HeroTower.Pet
 
             if (data.moveTrailVfx != null)
             {
-                _trail = Instantiate(data.moveTrailVfx, transform);
+                _trail = PetVfx.Scale(Instantiate(data.moveTrailVfx, transform), data.visualScale);
                 _trailSystems = _trail.GetComponentsInChildren<ParticleSystem>(true);
                 AttachSorting(_trail);
                 _trailOn = true;
@@ -952,8 +1078,8 @@ namespace HeroTower.Pet
         {
             if (_trail == null) return;
 
-            var offset = _data.trailOffset;
-            if (!player.IsFacingRight)
+            var offset = _data.trailOffset * VisualScale;
+            if (!_facingRight)
                 offset.x = -offset.x;
             _trail.transform.localPosition = offset;
 
