@@ -20,7 +20,7 @@ MonoBehaviour:
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
-  stopOffset: 3.5
+  stopOffset: 4.5
   interactionRadius: 4
   interactionCenterOffsetY: 2.13
   sortingOverlapRangeY: 0.5
@@ -54,24 +54,18 @@ MonoBehaviour:
     multiShotLateralSpacing: 0.35
     hitSfxOverride: {fileID: 0}
     hitVfxPrefab: {fileID: 0}
-  attackVFXs:
-  - vfxPrefab: {fileID: 6790627642240297124, guid: fbaf414024e668847bcb9900a0098776,
-      type: 3}
-    offset: {x: -1.9, y: 1.6, z: 0}
-    delay: 0.82
-    rotation: {x: 0, y: 0, z: -90}
-    localScale: {x: 1.5, y: 1.5, z: 1.5}
-    attachToBowAnchor: 0
-    autoStopDelay: 0
-  attackStyle: 0
+  attackVFXs: []
+  attackStyle: 1
   rangedAttack:
     attackMode: 0
-    projectilePrefab: {fileID: 0}
-    trajectoryType: 0
+    projectilePrefab: {fileID: 4148432434363385018, guid: de0309a0fabf06d41bb5130a07393823,
+      type: 3}
+    trajectoryType: 1
     flightDurationOverride: 0
-    fallbackReleaseDelay: 0
+    fallbackReleaseDelay: 0.92
     worldTargetVfx:
-      vfxPrefab: {fileID: 0}
+      vfxPrefab: {fileID: 8327035447411531372, guid: 7fe0aee9e7433a741988faf404a7c900,
+        type: 3}
       worldOffset: {x: 0, y: 0, z: 0}
       localRotation: {x: 0, y: 0, z: 0}
       localScale: {x: 1, y: 1, z: 1}

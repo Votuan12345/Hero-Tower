@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -241,13 +241,13 @@ namespace HeroTower.ToolEditor
         {
             var hits = _enemy.GetAttackHitEvents()
                 .Where(h => h == null || h.playTargetHurt)
-                .Select(h => h?.delay ?? AttackHitEvent.DefaultDelay)
-                .OrderBy(d => d);
+                .OrderBy(h => h?.delay ?? AttackHitEvent.DefaultDelay);
 
-            foreach (var delay in hits)
+            foreach (var hit in hits)
             {
-                var wait = delay - (Time.time - _attackStart);
+                var wait = (hit?.delay ?? AttackHitEvent.DefaultDelay) - (Time.time - _attackStart);
                 if (wait > 0f) await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+                if (hit?.hitVfxPrefab != null && _hero != null) _enemy.PlayWeaponHitVfx(hit.hitVfxPrefab, HeroCenter());
                 OnHeroHit(ct);
             }
         }

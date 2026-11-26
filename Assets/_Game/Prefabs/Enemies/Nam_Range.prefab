@@ -73,6 +73,7 @@ Transform:
   - {fileID: 2279899330700957975}
   - {fileID: 853346184376336856}
   - {fileID: 5270677979291458639}
+  - {fileID: 2102427245392094026}
   m_Father: {fileID: 3042058519487266310}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2870655427403908764
@@ -278,6 +279,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 5047773762864807251}
+  aimMode: 0
+  rotateBoneName: 
   aimIkConstraintName: AimTarget
   aimMuzzleBoneName: demon_lv4_arrow
   muzzleAngleOffset: 0
@@ -388,7 +391,7 @@ MonoBehaviour:
   knockbackDistance: 0.15
   knockbackDuration: 0.15
   vfxSlot: {fileID: 4538710459522883891}
-  bowVfxAnchor: {fileID: 0}
+  bowVfxAnchor: {fileID: 2102427245392094026}
   relicDebuffVfx: {fileID: 5864437686782717328}
   _spineAnimator: {fileID: 82695587897602879}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
@@ -440,6 +443,61 @@ Transform:
   m_Children: []
   m_Father: {fileID: 670035478862390742}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7985681907004252047
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2102427245392094026}
+  - component: {fileID: 4549573615912683925}
+  m_Layer: 0
+  m_Name: StaffOrb
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2102427245392094026
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7985681907004252047}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 670035478862390742}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4549573615912683925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7985681907004252047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1fd8daaed7b64148a34acb96ba14ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonRenderer: {fileID: 5047773762864807251}
+  boneName: qua_cau
+  followXYPosition: 1
+  followZPosition: 0
+  followAttachmentZSpacing: 0
+  followBoneRotation: 0
+  followSkeletonFlip: 1
+  followLocalScale: 0
+  followParentWorldScale: 0
+  maintainedAxisOrientation: 1
+  initializeOnAwake: 1
 --- !u!1001 &317007805155294311
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -38,11 +38,13 @@ namespace HeroTower.Player
         {
             public readonly float Delay;
             public readonly AttackHitEvent Source;
+            public readonly EnemyEntity Attacker;
 
-            public MergedEnemyHit(float delay, AttackHitEvent source)
+            public MergedEnemyHit(float delay, AttackHitEvent source, EnemyEntity attacker)
             {
                 Delay = delay;
                 Source = source;
+                Attacker = attacker;
             }
         }
 
@@ -289,6 +291,9 @@ namespace HeroTower.Player
                 if (!isFinalKillingHit)
                     AudioManager.Instance?.PlayPlayerHurt();
 
+                if (hit.Source?.hitVfxPrefab != null && hit.Attacker != null)
+                    hit.Attacker.PlayWeaponHitVfx(hit.Source.hitVfxPrefab, player.GetCenterPosition());
+
                 await CombatHitFeel.PlayEnemyStrikeAsync(player, enemies, knockbackSource, hit.Source, i, isFinalKillingHit, ct);
 
                 PlayPlayerPowerDrain(i, hits.Count);
@@ -403,12 +408,12 @@ namespace HeroTower.Player
                 {
                     if (hitEvent != null && !hitEvent.playTargetHurt) continue;
                     raw.Add(new MergedEnemyHit(Mathf.Max(0f, hitEvent?.delay ?? AttackHitEvent.DefaultDelay),
-                        hitEvent));
+                        hitEvent, enemy));
                 }
             }
 
             if (raw.Count == 0 && !hasConfiguredHitEvents)
-                raw.Add(new MergedEnemyHit(AttackHitEvent.DefaultDelay, null));
+                raw.Add(new MergedEnemyHit(AttackHitEvent.DefaultDelay, null, null));
 
             raw.Sort((a, b) => a.Delay.CompareTo(b.Delay));
 

@@ -1,5 +1,92 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &76204899423095139
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4678357825289804230}
+  - component: {fileID: 4662559891425439200}
+  m_Layer: 0
+  m_Name: GunBone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4678357825289804230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 76204899423095139}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7286453474041075002}
+  m_Father: {fileID: 4778165060793867673}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4662559891425439200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 76204899423095139}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1fd8daaed7b64148a34acb96ba14ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonRenderer: {fileID: 7574991315647665805}
+  boneName: demon_lv2_ arm_fr_3
+  followXYPosition: 1
+  followZPosition: 0
+  followAttachmentZSpacing: 0
+  followBoneRotation: 1
+  followSkeletonFlip: 1
+  followLocalScale: 0
+  followParentWorldScale: 0
+  maintainedAxisOrientation: 1
+  initializeOnAwake: 1
+--- !u!1 &4522276679214918617
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7286453474041075002}
+  m_Layer: 0
+  m_Name: Muzzle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7286453474041075002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4522276679214918617}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.7, y: -0.85, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4678357825289804230}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7220046147579910252
 GameObject:
   m_ObjectHideFlags: 0
@@ -14,6 +101,7 @@ GameObject:
   - component: {fileID: 7574991315647665805}
   - component: {fileID: 1609553638677867631}
   - component: {fileID: 2841675075436654450}
+  - component: {fileID: 5925421712583089641}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -37,6 +125,7 @@ Transform:
   - {fileID: 3970947574572550761}
   - {fileID: 3195144843479590717}
   - {fileID: 6519932565923694774}
+  - {fileID: 4678357825289804230}
   m_Father: {fileID: 3770571719505880675}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &7241869076262421386
@@ -150,8 +239,12 @@ MonoBehaviour:
   mainSkeleton: {fileID: 7574991315647665805}
   dieSkeleton: {fileID: 0}
   fightAnimation: fight
+  impactEventName: 
+  impactShake: 6
   roarSkeleton: {fileID: 0}
   roarSpineObj: {fileID: 656964950066850539}
+  minionCrowd: {fileID: 0}
+  minionRoarDelay: 0.15
 --- !u!114 &2841675075436654450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -164,6 +257,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 034bc47afcbf5e141a58d5c20b7808e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &5925421712583089641
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7220046147579910252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6b02c5b4bd9f1b448b557d24f4f0a56, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonAnimation: {fileID: 7574991315647665805}
+  aimMode: 1
+  rotateBoneName: demon_lv2_ arm_fr_3
+  aimIkConstraintName: AimTarget
+  aimMuzzleBoneName: 
+  muzzleAngleOffset: 0
+  setupFacesRight: 0
+  maxUpAngle: 40
+  maxDownAngle: 35
+  drawAngleGizmos: 1
+  gizmoAngleStep: 15
+  gizmoLength: 3
+  gizmoPreviewAngle: 55
 --- !u!1 &7812132244131415344
 GameObject:
   m_ObjectHideFlags: 0
@@ -174,6 +292,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3770571719505880675}
   - component: {fileID: 6609933489226862782}
+  - component: {fileID: 6468115760013973270}
   m_Layer: 0
   m_Name: MiniBoss_Nam_Level_2
   m_TagString: Untagged
@@ -230,7 +349,7 @@ MonoBehaviour:
   knockbackDistance: 0.15
   knockbackDuration: 0.15
   vfxSlot: {fileID: 3970947574572550761}
-  bowVfxAnchor: {fileID: 0}
+  bowVfxAnchor: {fileID: 4678357825289804230}
   relicDebuffVfx: {fileID: 4807288402953760594}
   _spineAnimator: {fileID: 1609553638677867631}
   hitFlashColor: {r: 1, g: 0.15, b: 0.1, a: 1}
@@ -238,6 +357,22 @@ MonoBehaviour:
   _bossSpineAnimator: {fileID: 1609553638677867631}
   locationTag: {fileID: 4595487496744200208}
   roarDuration: 1
+--- !u!114 &6468115760013973270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7812132244131415344}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dac6c70f35aa444f8ecc92c96379535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  idleArrow: {fileID: 0}
+  moveArrow: {fileID: 7286453474041075002}
+  flyArrowPos: {x: 0, y: 0, z: 0}
+  aimController: {fileID: 5925421712583089641}
 --- !u!1 &8848982264947493598
 GameObject:
   m_ObjectHideFlags: 0
@@ -517,12 +652,12 @@ PrefabInstance:
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -2.62
+      value: -2.5195127
       objectReference: {fileID: 0}
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.05
+      value: 3.1610196
       objectReference: {fileID: 0}
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}

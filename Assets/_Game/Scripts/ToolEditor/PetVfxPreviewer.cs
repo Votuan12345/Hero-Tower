@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using Game.Core;
 using HeroTower.Pet;
 using Spine.Unity;
@@ -453,7 +454,7 @@ namespace HeroTower.ToolEditor
             }
         }
 
-        // Dragon: thùng/quái giả = hero nhuộm tối ở killOffsets. Phase đầu (bay lên, 3 sóng, không camera) rồi bản gọn.
+        // Dragon: thùng giả = hero nhuộm tối ở killOffsets. Phase đầu (bay lên, sóng âm chậm, không camera) rồi bản gọn.
         private async UniTask DragonRoarAsync(DominanceDragonPetSO dragon, CancellationToken ct)
         {
             var vfx = new DragonRoarVfx(dragon, _hero.GetComponent<MeshRenderer>());
@@ -476,6 +477,10 @@ namespace HeroTower.ToolEditor
                     bool faceRight = aim.x >= _hero.transform.position.x;
                     var stand = full ? DragonMath.StandPoint(_hero.transform.position, faceRight, dragon.standOffset) : home;
                     SetFacing(faceRight);
+                    var cam = full ? UnityEngine.Camera.main : null;
+                    var camHome = cam != null ? cam.transform.position : Vector3.zero;
+                    if (cam != null)
+                        cam.transform.DOMove(new Vector3(stand.x, stand.y, camHome.z), dragon.cameraCloseDuration).SetEase(dragon.cameraPanEase);
                     if (full)
                         await MovePetAsync(home, stand, dragon.flyDuration, ct);
 
@@ -486,16 +491,26 @@ namespace HeroTower.ToolEditor
 
                     mouth = BonePoint(dragon.mouthBone, dragon.mouthOffset);
                     float duration = full ? dragon.waveTravelDuration : dragon.quickWaveDuration;
-                    vfx.Roar(mouth, aim, full ? dragon.waveCount : 1, duration, ct);
-                    float max = 0f;
+                    vfx.Burst(mouth, aim);
+                    var points = new List<Vector2>();
                     foreach (var d in dummies)
-                        max = Mathf.Max(max, Vector2.Distance(d.transform.position, mouth));
-                    var hits = new List<UniTask>();
-                    foreach (var d in dummies)
-                        hits.Add(DragonHitDummyAsync(d, vfx, DragonMath.HitDelay(Vector2.Distance(d.transform.position, mouth), max, duration), ct));
+                        points.Add(d.transform.position);
                     if (!full)
                         vfx.Buff(HeroCenter);
-                    await UniTask.WhenAll(hits);
+                    if (cam != null)
+                        cam.transform.DOMove(new Vector3(aim.x, aim.y, camHome.z), duration).SetEase(dragon.cameraPanEase);
+                    await vfx.SweepAsync(mouth, aim, duration, dragon.cameraPanEase,
+                        cam != null ? () => cam.transform.position : null, points, i =>
+                    {
+                        vfx.Impact(dummies[i].transform.position);
+                        DragonHitDummyAsync(dummies[i], 0f, ct).Forget();
+                    }, ct);
+                    if (cam != null)
+                    {
+                        await UniTask.Delay(System.TimeSpan.FromSeconds(dragon.cameraEndHold), cancellationToken: ct);
+                        await cam.transform.DOMove(camHome, dragon.cameraReturnDuration).SetEase(dragon.cameraReturnEase)
+                            .ToUniTask(cancellationToken: ct);
+                    }
                     if (entry != null)
                         await UniTask.WaitUntil(() => entry.IsComplete, cancellationToken: ct);
                     Play(dragon.anims.idle, true, 1f);
@@ -510,7 +525,6 @@ namespace HeroTower.ToolEditor
             }
             finally
             {
-                vfx.Dispose();
                 foreach (var dummy in dummies)
                     if (dummy != null) Destroy(dummy.gameObject);
                 if (_pet != null) _pet.position = home;
@@ -584,11 +598,10 @@ namespace HeroTower.ToolEditor
             _pet.position = to;
         }
 
-        private async UniTask DragonHitDummyAsync(SkeletonAnimation dummy, DragonRoarVfx vfx, float delay, CancellationToken ct)
+        private async UniTask DragonHitDummyAsync(SkeletonAnimation dummy, float delay, CancellationToken ct)
         {
             if (delay > 0f)
                 await UniTask.Delay(System.TimeSpan.FromSeconds(delay), cancellationToken: ct);
-            vfx.Debuff(dummy.transform.position + Vector3.up * heroCenterHeight * 1.1f);
             dummy.transform.localScale = Vector3.one * heroScale * 0.72f;
             await UniTask.Delay(System.TimeSpan.FromSeconds(0.12f), cancellationToken: ct);
             dummy.transform.localScale = Vector3.one * heroScale * 0.8f;

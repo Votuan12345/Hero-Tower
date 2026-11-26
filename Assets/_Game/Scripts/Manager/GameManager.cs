@@ -37,6 +37,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private int maxRevivesPerLevel = 10;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
+    [SerializeField] private PetTrialCutscene petTrialCutscene = new();
 
     private const int CoinEarned = 200;
 
@@ -128,7 +129,8 @@ public sealed class GameManager : Singleton<GameManager>
         _levelTransition.Initialize(cameraController, player, _hudGate);
         _reviveFlow.Initialize(cameraController, player, _hudGate, timeUpCutscene);
         _timeUpFlow.Initialize(cameraController, player, _hudGate, _run, timeUpCutscene);
-        _phaseExitReveal.Initialize(player, _run, phaseDoorTutorialManager);
+        petTrialCutscene.Initialize(cameraController, player, _hudGate);
+        _phaseExitReveal.Initialize(player, _run, phaseDoorTutorialManager, petTrialCutscene);
         _levelTimer.Expired += HandleLevelTimeUp;
     }
 
@@ -790,7 +792,7 @@ public sealed class GameManager : Singleton<GameManager>
             ResultType = resultType
         });
 
-        _phaseExitReveal.RunAsync(CurrentPhaseIndex, CurrentFlowToken).Forget();
+        _phaseExitReveal.RunAsync(_currentLevelId, CurrentPhaseIndex, CurrentFlowToken).Forget();
     }
 
     // Gọi khi player chạm cửa thoát đã mở. false = không chuyển (caller tự trả player về Idle).

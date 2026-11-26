@@ -147,6 +147,7 @@ namespace HeroTower.Camera
         private const float IntroSnapDistanceEpsilon = 0.01f;
 
         public Vector3 AnchorWorldPosition => Anchor.position;
+        public Vector3 ViewCenter => _mainCamera != null ? _mainCamera.transform.position : Anchor.position;
 
         private void Awake()
         {

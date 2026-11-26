@@ -36,7 +36,7 @@ MonoBehaviour:
     m_SubObjectGUID: 
     m_EditorAssetChanged: 0
   attackHitEvents:
-  - delay: 1.17
+  - delay: 1.6
     playTargetHurt: 1
     feelType: 0
     overrideDeathLaunch: 0
@@ -53,16 +53,33 @@ MonoBehaviour:
     multiShotDurationSpread: 0.3
     multiShotLateralSpacing: 0.35
     hitSfxOverride: {fileID: 0}
-    hitVfxPrefab: {fileID: 0}
-  attackVFXs:
-  - vfxPrefab: {fileID: 5128654774130827753, guid: 212a725d505efb5428a8c53471b544ea,
+    hitVfxPrefab: {fileID: 2897457927957660211, guid: 1aaf86dbe25deb746b4c0968426b41e6,
       type: 3}
-    offset: {x: -7.26, y: 5.76, z: 0}
-    delay: 1.1
+  attackVFXs:
+  - vfxPrefab: {fileID: 2748136986873592641, guid: fa893d5e6df032944bf7e76ffd02fc4e,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 0.3
     rotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 7, y: -7, z: 7}
+    localScale: {x: 1, y: 1, z: 1}
     attachToBowAnchor: 0
-    autoStopDelay: 0
+    autoStopDelay: 1.5
+  - vfxPrefab: {fileID: 8362131780267747703, guid: 04415fbc270155941a43c8c0d7217839,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 1.167
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    attachToBowAnchor: 0
+    autoStopDelay: 2
+  - vfxPrefab: {fileID: 2488671337124551057, guid: f619831dc39edc3488462c6e819413e6,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 1.567
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    attachToBowAnchor: 0
+    autoStopDelay: 1.2
   attackStyle: 0
   rangedAttack:
     attackMode: 0

@@ -40,6 +40,8 @@ namespace HeroTower.Pet
         [SerializeField, Min(0f)] private float debuffVfxDuration = 1f;
         [Tooltip("Knight nhiều kill: khoảng cách giữa các popup +N để không chồng lên nhau.")]
         [SerializeField, Min(0f)] private float gainPopupInterval = 0.12f;
+        [SerializeField] private Color trialZeroColor = new(0.235f, 0.9f, 0.353f, 1f);
+        [SerializeField] private Vector3 headPopupOffset = new(0f, 0.3f, 0f);
 
         private ObjectPool<HeroTower.UI.DamagePopupView> _popupPool;
 
@@ -304,6 +306,79 @@ namespace HeroTower.Pet
         }
 
         public void ShowBlock() => ShowPopup(blockText, blockColor, BlockPoint);
+
+        // Cutscene dùng thử: pet hiện dần ở đầu route (cửa), đi theo route rồi dừng cách player đúng khoảng follow.
+        // Route rỗng (không tìm được đường) → hiện luôn ở chỗ follow.
+        public UniTask PlayTrialEntranceAsync(IReadOnlyList<Vector3> route, UniTask doorOpened, float fadeInDuration,
+            float walkSpeed, GameObject heartVfx, bool showZeroPopup, CancellationToken ct)
+        {
+            if (_data == null || player == null) return UniTask.CompletedTask;
+
+            return RunBusyAsync(() => TrialEntranceAsync(route, doorOpened, fadeInDuration, walkSpeed, heartVfx, showZeroPopup, ct));
+        }
+
+        private async UniTask TrialEntranceAsync(IReadOnlyList<Vector3> route, UniTask doorOpened, float fadeInDuration,
+            float walkSpeed, GameObject heartVfx, bool showZeroPopup, CancellationToken ct)
+        {
+            var path = PetTrialPath.TrimEnd(route, FollowDistance);
+            if (path.Count == 0)
+            {
+                SnapToPlayer();
+                path.Add(transform.position - FlyLift);
+            }
+
+            try
+            {
+                transform.position = path[0] + FlyLift;
+                SetAlpha(0f);
+                SetLoop(PetAnimRole.Idle);
+                await doorOpened.AttachExternalCancellation(ct);
+
+                float length = PetTrialPath.Length(path);
+                float speed = Mathf.Max(0.1f, walkSpeed);
+                if (length > 0f) SetLoop(PetAnimRole.Move);
+                if (_skeleton != null && _data.moveAnimSpeed > 0f)
+                    _skeleton.timeScale = Mathf.Clamp(speed / _data.moveAnimSpeed, moveAnimTimeScaleRange.x, moveAnimTimeScaleRange.y);
+
+                float walked = 0f;
+                for (float time = 0f; ; time += Time.deltaTime)
+                {
+                    SetAlpha(fadeInDuration > 0f ? Mathf.Clamp01(time / fadeInDuration) : 1f);
+                    walked = Mathf.Min(length, walked + speed * Time.deltaTime);
+                    var ground = PetTrialPath.Evaluate(path, walked, out var direction);
+                    if (Mathf.Abs(direction.x) > 0.01f) SetFacing(direction.x > 0f);
+                    transform.position = ground + FlyLift;
+                    if (_skeleton != null) UpdateSteps();
+
+                    if (walked >= length && time >= fadeInDuration) break;
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                }
+            }
+            finally
+            {
+                SetAlpha(1f);
+                if (_skeleton != null) _skeleton.timeScale = 1f;
+            }
+
+            SetLoop(PetAnimRole.Idle);
+            SetFacing(player.IsFacingRight);
+            _follow.Reset(transform.position - FlyLift, player.transform.position, player.IsFacingRight);
+
+            var head = HeadPoint();
+            if (heartVfx != null)
+                PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(heartVfx, head), VisualScale), _renderer);
+            if (showZeroPopup)
+                ShowPopup("0", trialZeroColor, head + headPopupOffset);
+        }
+
+        private Vector3 HeadPoint()
+            => _renderer != null ? new Vector3(transform.position.x, _renderer.bounds.max.y, transform.position.z) : BlockPoint;
+
+        private void SetAlpha(float alpha)
+        {
+            if (_skeleton != null && _skeleton.Skeleton != null)
+                _skeleton.Skeleton.A = alpha;
+        }
 
         // Nấm: nhảy ra đứng giữa player và quái, phồng mũ chờ đạn. Trả về điểm đạn nên nhắm.
         public Vector3 BeginGuard(IReadOnlyList<Vector3> attackers)

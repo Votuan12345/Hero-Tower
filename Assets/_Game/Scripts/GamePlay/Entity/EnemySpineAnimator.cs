@@ -1,5 +1,8 @@
 ﻿using Cysharp.Threading.Tasks;
 using Game.Core;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Shared;
 using Spine.Unity;
 using System.Threading;
 using UnityEngine;
@@ -12,6 +15,9 @@ namespace HeroTower.Entities
         [SerializeField] protected SkeletonAnimation dieSkeleton;
         [Tooltip("Tên anim đánh trong Spine (vd. quai5_lv5: fight_khong_effect).")]
         [SerializeField] private string fightAnimation = "fight";
+        [Tooltip("Event spine lúc đập/đáp đất trong anim đánh (vd. quai_nho của Boss Nấm) → rung camera. Để trống = không rung.")]
+        [SerializeField] private string impactEventName;
+        [SerializeField] private CameraShakeType impactShake = CameraShakeType.BossSmash;
 
         protected const float DieFadeDelay = 0.1f;
         protected const float FadeDieDuration = 0.15f;
@@ -30,6 +36,29 @@ namespace HeroTower.Entities
         public event System.Action DebugAttackStarted;
         public event System.Action DebugAttackEnded;
 #endif
+
+        protected virtual void OnEnable()
+        {
+            if (string.IsNullOrEmpty(impactEventName) || mainSkeleton == null) return;
+            mainSkeleton.Initialize(false);
+            if (mainSkeleton.AnimationState != null)
+                mainSkeleton.AnimationState.Event += HandleImpactEvent;
+        }
+
+        protected virtual void OnDisable()
+        {
+            if (mainSkeleton != null && mainSkeleton.AnimationState != null)
+                mainSkeleton.AnimationState.Event -= HandleImpactEvent;
+        }
+
+        private void HandleImpactEvent(Spine.TrackEntry trackEntry, Spine.Event e)
+        {
+            if (e.Data.Name != impactEventName) return;
+            EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = impactShake });
+            OnImpactEvent();
+        }
+
+        protected virtual void OnImpactEvent() { }
 
         public virtual void Init()
         {

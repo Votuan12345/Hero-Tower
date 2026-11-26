@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1205232628159799654
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8699278494600598186}
+  m_Layer: 0
+  m_Name: GrenadeSpawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8699278494600598186
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1205232628159799654}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.13, y: -0.74, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 676074946101469166}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1520555640806402502
 GameObject:
   m_ObjectHideFlags: 0
@@ -52,8 +83,7 @@ MonoBehaviour:
   powerDisplay: {fileID: 30726950726785533}
   renderers:
   - {fileID: 4602359259601754929}
-  effectFloorRenderers:
-  - {fileID: 0}
+  effectFloorRenderers: []
   disableObjectsWhenDead:
   - {fileID: 0}
   - {fileID: 2204843743594372334}
@@ -89,7 +119,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   idleArrow: {fileID: 0}
-  moveArrow: {fileID: 7220869528861204569}
+  moveArrow: {fileID: 8699278494600598186}
   flyArrowPos: {x: 0, y: 0, z: 0}
   aimController: {fileID: 0}
 --- !u!1 &1767834690911427472
@@ -124,7 +154,7 @@ Transform:
   - {fileID: 5730821741160270534}
   m_Father: {fileID: 2070852802093653889}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8231123302940319902
+--- !u!1 &2495767990801916707
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -132,29 +162,54 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7220869528861204569}
+  - component: {fileID: 676074946101469166}
+  - component: {fileID: 7782431226197629359}
   m_Layer: 0
-  m_Name: ArrowFlySpawn
+  m_Name: GrenadeBone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7220869528861204569
+--- !u!4 &676074946101469166
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8231123302940319902}
+  m_GameObject: {fileID: 2495767990801916707}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.9, y: 7, z: 0}
+  m_LocalRotation: {x: 0, y: 0, z: -0.9346707, w: 0.35551482}
+  m_LocalPosition: {x: 0.8415052, y: 1.2009773, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8699278494600598186}
   m_Father: {fileID: 2070852802093653889}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7782431226197629359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2495767990801916707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1fd8daaed7b64148a34acb96ba14ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonRenderer: {fileID: 5472283531333294759}
+  boneName: demon_lv2_ arm_fr_3
+  followXYPosition: 1
+  followZPosition: 0
+  followAttachmentZSpacing: 0
+  followBoneRotation: 1
+  followSkeletonFlip: 1
+  followLocalScale: 0
+  followParentWorldScale: 0
+  maintainedAxisOrientation: 1
+  initializeOnAwake: 1
 --- !u!1 &8367419322391543084
 GameObject:
   m_ObjectHideFlags: 0
@@ -192,7 +247,7 @@ Transform:
   - {fileID: 7602682098733878254}
   - {fileID: 2550067703068360734}
   - {fileID: 1101255031287376609}
-  - {fileID: 7220869528861204569}
+  - {fileID: 676074946101469166}
   m_Father: {fileID: 8124606666473602328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6783860358776570296
@@ -226,7 +281,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fabf5804661b2114bb7c77156ef56529, type: 2}
+  - {fileID: 2100000, guid: f4e7b7df3a678024693690eaae91708d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -260,8 +315,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d247ba06193faa74d9335f5481b2b56c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 641a289253533fd45b575b07c7214062, type: 2}
-  initialSkinName: 
+  skeletonDataAsset: {fileID: 11400000, guid: 08be4991ba5a5ee4fb005235e232546d, type: 2}
+  initialSkinName: quai_lvl3
   fixPrefabOverrideViaMeshFilter: 2
   initialFlipX: 0
   initialFlipY: 0
@@ -305,9 +360,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainSkeleton: {fileID: 5472283531333294759}
   dieSkeleton: {fileID: 0}
-  fightAnimation: fight_khong_effect
+  fightAnimation: fight
+  impactEventName: 
+  impactShake: 6
   roarSkeleton: {fileID: 0}
   roarSpineObj: {fileID: 444383545768431048}
+  minionCrowd: {fileID: 0}
+  minionRoarDelay: 0.15
 --- !u!114 &4162653397484781768
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -646,12 +705,12 @@ PrefabInstance:
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.36
+      value: -2.5195127
       objectReference: {fileID: 0}
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.2
+      value: 3.1610196
       objectReference: {fileID: 0}
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
@@ -746,7 +805,7 @@ PrefabInstance:
     - target: {fileID: 5711672135157920441, guid: 384b29988e11a1d49ba1ce1526624c6f,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 17.09
+      value: 13.34
       objectReference: {fileID: 0}
     - target: {fileID: 5711672135157920441, guid: 384b29988e11a1d49ba1ce1526624c6f,
         type: 3}

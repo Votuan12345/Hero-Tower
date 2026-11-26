@@ -71,21 +71,23 @@ namespace HeroTower.Tests.Pet
         }
 
         [Test]
-        public void ReducePower_FloorsAtOne()
+        public void Dragon_RingHitFraction_ByDistance()
         {
-            Assert.AreEqual(1, DragonMath.ReducePower(3, 5));
-            Assert.AreEqual(5, DragonMath.ReducePower(10, 5));
-            Assert.AreEqual(1, DragonMath.ReducePower(1, 5));
+            Assert.AreEqual(0f, DragonMath.RingHitFraction(Vector2.zero, Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.RingHitFraction(new Vector2(3f, 4f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.RingHitFraction(new Vector2(-5f, 0f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.RingHitFraction(new Vector2(15f, 0f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.RingHitFraction(new Vector2(3f, 3f), Vector2.zero, 0f), 1e-5f);
         }
 
         [Test]
-        public void Dragon_HitDelay_LinearWithDistance()
+        public void Dragon_PulseAlpha_FadesAfterStart()
         {
-            Assert.AreEqual(0f, DragonMath.HitDelay(0f, 10f, 1f), 1e-5f);
-            Assert.AreEqual(0.5f, DragonMath.HitDelay(5f, 10f, 1f), 1e-5f);
-            Assert.AreEqual(1f, DragonMath.HitDelay(10f, 10f, 1f), 1e-5f);
-            Assert.AreEqual(1f, DragonMath.HitDelay(15f, 10f, 1f), 1e-5f);
-            Assert.AreEqual(0f, DragonMath.HitDelay(3f, 0f, 1f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.PulseAlpha(0.3f, 0.5f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.PulseAlpha(0.5f, 0.5f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.PulseAlpha(0.75f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.PulseAlpha(1f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.PulseAlpha(1f, 1f), 1e-5f);
         }
 
         [Test]

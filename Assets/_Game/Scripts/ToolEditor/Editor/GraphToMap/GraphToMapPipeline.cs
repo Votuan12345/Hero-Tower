@@ -86,6 +86,7 @@ namespace HeroTower.Editor.GraphToMap
         {
             2 => EnemyTheme.Demon,
             3 => EnemyTheme.Skeleton,
+            4 => EnemyTheme.Nam,
             _ => EnemyTheme.Goblin,
         };
 

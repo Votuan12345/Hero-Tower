@@ -43,7 +43,6 @@ namespace HeroTower.Player
 
         private const string AnimIdle = "idle";
         private const string AnimMove = "move";
-        private const string AnimMove2 = "move_2";
         private const string AnimUnshackle = "unshackle";
         private const string AnimHurt = "hurt";
         private const string AnimDie = "die";
@@ -51,7 +50,7 @@ namespace HeroTower.Player
         private const string AnimDanceReward = "dance_reward";
         private HeroTower.Hero.HeroLocomotionTable _locomotion;
         private string _baseIdle = AnimIdle;
-        private IReadOnlyList<string> _baseMoves;
+        private string _baseMove = AnimMove;
         private string _idleOverride;
         private string _moveResumeAnimation;
         private string _activeResumeAnimation;
@@ -130,7 +129,7 @@ namespace HeroTower.Player
         {
             _locomotion = table;
             _baseIdle = AnimIdle;
-            _baseMoves = null;
+            _baseMove = AnimMove;
             ClearIdleOverride();
         }
 
@@ -140,16 +139,15 @@ namespace HeroTower.Player
             var previousIdle = CurrentIdleAnim;
             ClearIdleOverride();
             _baseIdle = AnimIdle;
-            _baseMoves = null;
+            _baseMove = AnimMove;
 
             if (_locomotion != null && _locomotion.TryResolve(clothes, weapon, out var idle, out var moves))
             {
                 if (HasAnimationOrLog(idle)) _baseIdle = idle;
-                var valid = new List<string>();
+                // Bảng vẫn là list (giữ data cũ) nhưng chỉ dùng move hợp lệ đầu tiên, không random.
                 if (moves != null)
                     foreach (var move in moves)
-                        if (HasAnimationOrLog(move)) valid.Add(move);
-                if (valid.Count > 0) _baseMoves = valid;
+                        if (HasAnimationOrLog(move)) { _baseMove = move; break; }
             }
 
             if (CurrentIdleAnim != previousIdle && CurrentAnimationName() == previousIdle)
@@ -189,7 +187,7 @@ namespace HeroTower.Player
         {
             if (IsPlayingMove()) return;
 
-            var anim = PickMoveAnim();
+            var anim = _baseMove;
             var resume = _moveResumeAnimation;
             ClearIdleOverride();
 
@@ -204,28 +202,10 @@ namespace HeroTower.Player
             SpineAnimationUtility.TryPlayLoop(skeletonAnimation, anim);
         }
 
-        private string PickMoveAnim()
-        {
-            if (_baseMoves != null && _baseMoves.Count > 0)
-                return _baseMoves[UnityEngine.Random.Range(0, _baseMoves.Count)];
-
-            return UnityEngine.Random.value < 0.5f && SpineAnimationUtility.HasAnimation(skeletonAnimation, AnimMove2)
-                ? AnimMove2
-                : AnimMove;
-        }
-
         private bool IsPlayingMove()
         {
             var name = CurrentAnimationName();
-            if (name == null) return false;
-            if (name == _activeResumeAnimation) return true;
-            if (_baseMoves != null)
-            {
-                foreach (var move in _baseMoves)
-                    if (move == name) return true;
-                return false;
-            }
-            return name == AnimMove || name == AnimMove2;
+            return name != null && (name == _activeResumeAnimation || name == _baseMove);
         }
 
         public UniTask PlayUnshackleAsync(CancellationToken ct) =>

@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0794dcbbb3464967b2b9ac3dd539616e, type: 3}
-  m_Name: MiniBoss_Nam_3
+  m_Name: MiniBoss_Nam_Bom
   m_EditorClassIdentifier: 
   entityId: MiniBoss_Nam_3
   displayName: Nam
@@ -20,11 +20,11 @@ MonoBehaviour:
     type: 3}
   icon: {fileID: 0}
   isBlocked: 1
-  stopOffset: 9.5
-  interactionRadius: 8.5
-  interactionCenterOffsetY: 6.28
+  stopOffset: 6
+  interactionRadius: 6
+  interactionCenterOffsetY: 4.5
   sortingOverlapRangeY: 0.5
-  powerTextOffsetY: 17.09
+  powerTextOffsetY: 13.31
   divineSwordOffsetY: 18
   power: 1
   deathLaunchMultiplier: 0.3
@@ -54,29 +54,21 @@ MonoBehaviour:
     multiShotLateralSpacing: 0.35
     hitSfxOverride: {fileID: 0}
     hitVfxPrefab: {fileID: 0}
-  attackVFXs:
-  - vfxPrefab: {fileID: 6892453809750777112, guid: 13202130d137d2349973b59b2dc02df0,
-      type: 3}
-    offset: {x: 1.9, y: 7, z: 0}
-    delay: 0.4
-    rotation: {x: 0, y: 0, z: 0}
-    localScale: {x: 2, y: 2, z: 2}
-    attachToBowAnchor: 0
-    autoStopDelay: 1.1
+  attackVFXs: []
   attackStyle: 1
   rangedAttack:
     attackMode: 0
-    projectilePrefab: {fileID: 4148432434363385018, guid: c1b255e95930b454d910b9046041291c,
+    projectilePrefab: {fileID: 4148432434363385018, guid: de0309a0fabf06d41bb5130a07393823,
       type: 3}
-    trajectoryType: 0
+    trajectoryType: 1
     flightDurationOverride: 0
-    fallbackReleaseDelay: 0.9
+    fallbackReleaseDelay: 0.92
     worldTargetVfx:
-      vfxPrefab: {fileID: 7704366217949202774, guid: fb0d61ae65e9c17469b3ac2d2f7e1419,
+      vfxPrefab: {fileID: 8327035447411531372, guid: 7fe0aee9e7433a741988faf404a7c900,
         type: 3}
       worldOffset: {x: 0, y: 0, z: 0}
       localRotation: {x: 0, y: 0, z: 0}
-      localScale: {x: 2, y: 2, z: 2}
+      localScale: {x: 1, y: 1, z: 1}
       autoDestroyAfter: 0
   powerOrbCount: 4
   isMale: 1
