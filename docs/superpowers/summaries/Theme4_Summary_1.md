@@ -98,6 +98,17 @@ Doc chi tiết: `docs/superpowers/Theme4Test_31_40.md`.
 - `Level_20_P3`: config giờ là `enemyTheme = Demon`, `mapType = Map2`, khớp với địa hình Theme2.
 - `Map_Level_40_P3_T4`: cổng vòm Theme1 đã được thay, quét lại không còn cổng sai theme.
 
+### 2.9 Level 81/82 → Theme4 (2026-11-27, chưa commit)
+- L81/82 vừa lấy từ GD (`TapJoy/Levels/Level_81_TJ`, `Level_82_TJ`, dùng chung cho cả DB Normal và TJ). Mỗi config, graph và prefab chỉ có 1 ref, nên sửa trực tiếp.
+- Script `theme4_levels_81_82.cs`:
+  - quái đổi sang Nấm (L81: 19 con + `Trap_Demon_I_Ambush` → `Trap_Nam_I_Ambush`; L82: 8 con);
+  - Boss_Goblin và Boss_Skeleton đổi sang `Boss_Nam`;
+  - `enemyTheme = Nam`, `mapType = Map4`;
+  - sprite đổi sang Theme4 (L81: 264, L82: 220);
+  - prefab chuyển từ `MapTapJoy/` sang `Prefabs/Maps/Theme4/` và group `Map_Theme4`, giữ GUID, address và tên.
+- Còn hình Theme1 vì các block trang trí không có nhóm conversion: L81 có `grass2` và `tree`; L82 có `crystal_blue_1/2`, `totem` và `tree`.
+- Level type: L81 là Normal (có EndRoom, Boss_Nam chỉ chắn đường), L82 là Boss. Cả hai đúng.
+
 ## 3. Script chạy lại được (`docs/superpowers/scripts/`)
 
 | Script | Việc | Chạy lại? |

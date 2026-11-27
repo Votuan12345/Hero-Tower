@@ -6,11 +6,11 @@ namespace HeroTower.Tests.LevelSetSelection
 {
     public class LevelDatabaseValidationTests
     {
-        private const int ExpectedLevels = 80;
+        private const int ExpectedLevels = 82;
 
         [TestCase("Assets/_Game/Data/Configs/LevelDatabase_Normal.asset")]
         [TestCase("Assets/_Game/Data/Configs/LevelDatabase_TapJoy.asset")]
-        public void Database_Has80NonNullLevels(string path)
+        public void Database_HasExpectedNonNullLevels(string path)
         {
             var db = AssetDatabase.LoadAssetAtPath<LevelDatabaseSO>(path);
             Assert.IsNotNull(db, $"missing database {path}");
