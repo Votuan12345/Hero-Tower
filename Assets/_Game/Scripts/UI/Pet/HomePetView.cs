@@ -1,0 +1,192 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Game.Core;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Pet;
+using Spine.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace HeroTower.UI
+{
+    // Pet đang trang bị đứng sau hero ở Home: chạy idle, cứ winInterval giây chạy 1 lần anim win.
+    public class HomePetView : MonoBehaviour
+    {
+        [SerializeField] private PetDatabaseSO database;
+        [SerializeField] private SkeletonGraphic hero;
+        [Tooltip("Hero ở Home đang nhìn sang phải (như thấy trên màn hình) → pet đứng bên trái.")]
+        [SerializeField] private bool heroFacingRight = true;
+        [Tooltip("Giống PetController.artFacesRight (art pet gốc đang quay trái).")]
+        [SerializeField] private bool petArtFacesRight;
+        [Tooltip("Hệ số đổi world → Home: tăng nếu pet trông nhỏ / đứng gần hero hơn trong game.")]
+        [SerializeField, Min(0.01f)] private float worldToHome = 1f;
+        [Tooltip("Dịch thêm vị trí pet (đơn vị UI), cộng sau followOffset.")]
+        [SerializeField] private Vector2 extraOffset;
+        [SerializeField, Min(1f)] private float winInterval = 30f;
+
+        private PetDataSO _data;
+        private SkeletonGraphic _main;
+        private SkeletonGraphic _win;
+        private CancellationTokenSource _cts;
+
+        private void OnEnable()
+        {
+            EventBus<PetCollectionChangedEvent>.Subscribe(HandleCollectionChanged);
+            Show(DataManager.Instance != null ? DataManager.Instance.PetCollection.EquippedPetId : null);
+        }
+
+        private void OnDisable()
+        {
+            EventBus<PetCollectionChangedEvent>.Unsubscribe(HandleCollectionChanged);
+            StopLoop();
+        }
+
+        private void OnDestroy() => Clear();
+
+        private void HandleCollectionChanged(PetCollectionChangedEvent evt) => Show(evt.EquippedPetId);
+
+        private void Show(string petId)
+        {
+            var data = database != null && !string.IsNullOrEmpty(petId) ? database.Find(petId) : null;
+            if (data != _data)
+            {
+                Clear();
+                _data = data;
+                if (data != null)
+                    Build(data);
+            }
+
+            StopLoop();
+            if (_main == null) return;
+
+            ShowMain();
+            _cts = new CancellationTokenSource();
+            LoopWinAsync(_cts.Token).Forget();
+        }
+
+        private void Build(PetDataSO data)
+        {
+            if (hero == null)
+            {
+                Debug.LogWarning("[HomePetView] Chưa gán hero.");
+                return;
+            }
+
+            _main = Create(data.visualPrefab, data);
+            _win = Create(data.winVisualPrefab, data);
+            if (_win != null)
+                _win.gameObject.SetActive(false);
+        }
+
+        private SkeletonGraphic Create(GameObject prefab, PetDataSO data)
+        {
+            var source = prefab != null ? prefab.GetComponentInChildren<SkeletonAnimation>(true) : null;
+            if (source == null || source.skeletonDataAsset == null) return null;
+
+            var graphic = SkeletonGraphic.NewSkeletonGraphicGameObject(source.skeletonDataAsset, hero.transform.parent, hero.material);
+            graphic.name = "HomePet_" + prefab.name;
+            graphic.raycastTarget = true;
+
+            graphic.gameObject.SetActive(false);
+            var button = graphic.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = null;
+            button.onClick.AddListener(OnClickPet);
+            graphic.gameObject.SetActive(true);
+            graphic.canvasRenderer.SetColor(Color.white);
+
+            var heroRect = hero.rectTransform;
+            var rect = graphic.rectTransform;
+            rect.anchorMin = heroRect.anchorMin;
+            rect.anchorMax = heroRect.anchorMax;
+            rect.pivot = heroRect.pivot;
+            // Vùng bấm = khung hình pet (đổi pivot/size theo bounds, gốc skeleton giữ nguyên chỗ).
+            graphic.MatchRectTransformWithBounds();
+            // Ngay sau hero trong hierarchy → vẽ đè lên hero (ưu tiên pet hiện rõ).
+            rect.SetSiblingIndex(heroRect.GetSiblingIndex() + 1);
+
+            // SkeletonGraphic: 1 đơn vị world = referencePixelsPerUnit đơn vị UI (ở scale 1).
+            float unit = Mathf.Abs(heroRect.localScale.x) * worldToHome;
+            float pixelsPerUnit = hero.canvas != null ? hero.canvas.referencePixelsPerUnit : 100f;
+            rect.localScale = Vector3.one * (Mathf.Abs(source.transform.lossyScale.x) * data.visualScale * unit);
+
+            bool heroFacesRight = heroFacingRight;
+            float back = heroFacesRight ? -1f : 1f;
+            var offset = new Vector2(back * Mathf.Abs(data.followOffset.x), data.followOffset.y) * (pixelsPerUnit * unit) + extraOffset;
+            rect.localPosition = heroRect.localPosition + (Vector3)offset;
+            graphic.Skeleton.ScaleX = heroFacesRight == petArtFacesRight ? 1f : -1f;
+
+            return graphic;
+        }
+
+        private void OnClickPet()
+        {
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
+            UIManager.Instance?.ShowShop(ShopTab.Pet);
+        }
+
+        private async UniTaskVoid LoopWinAsync(CancellationToken ct)
+        {
+            try
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(winInterval), cancellationToken: ct);
+                    await PlayWinAsync(ct);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private async UniTask PlayWinAsync(CancellationToken ct)
+        {
+            var target = _win != null ? _win : _main;
+            if (target == null) return;
+
+            try
+            {
+                if (_win != null)
+                {
+                    _main.gameObject.SetActive(false);
+                    _win.gameObject.SetActive(true);
+                }
+
+                await SpineAnimationUtility.PlayOneShotAsync(target, _data.anims.Get(PetAnimRole.Win), ct);
+            }
+            finally
+            {
+                if (_main != null && _data != null)
+                    ShowMain();
+            }
+        }
+
+        private void ShowMain()
+        {
+            if (_win != null)
+                _win.gameObject.SetActive(false);
+            _main.gameObject.SetActive(true);
+            SpineAnimationUtility.TryPlayLoop(_main, _data.anims.Get(PetAnimRole.Idle));
+        }
+
+        private void StopLoop()
+        {
+            _cts?.Cancel();
+            _cts?.Dispose();
+            _cts = null;
+        }
+
+        private void Clear()
+        {
+            StopLoop();
+            if (_main != null) Destroy(_main.gameObject);
+            if (_win != null) Destroy(_win.gameObject);
+            _main = null;
+            _win = null;
+            _data = null;
+        }
+    }
+}

@@ -2,6 +2,7 @@ using Cysharp.Threading.Tasks;
 using HeroTower.Core;
 using HeroTower.Entities;
 using HeroTower.Events;
+using HeroTower.Pet;
 using HeroTower.Shared;
 using System;
 using System.Collections.Generic;
@@ -54,10 +55,17 @@ namespace HeroTower.Player
 
             var playerDied = false;
             var killingDamage = 0;
+            var pet = player.Pet != null && player.Pet.BlocksSneakShot ? player.Pet : null;
 
             async UniTask OnEnemyHitAsync(RangeEnemyEntity source, CancellationToken hitCt)
             {
                 if (playerDied || source == null) return;
+
+                if (pet != null)
+                {
+                    pet.BlockHit(source.transform.position);
+                    return;
+                }
 
                 var damage = Mathf.Max(0, source.RangeAttackDamage);
                 var newPower = Mathf.Max(0, player.CurrentPower - damage);
@@ -85,15 +93,35 @@ namespace HeroTower.Player
                 }
             }
 
-            var tasks = new List<UniTask>(attackers.Count);
+            var shooters = new List<RangeEnemyEntity>(attackers.Count);
             foreach (var enemy in attackers)
+                if (enemy != null && enemy.IsAwake)
+                    shooters.Add(enemy);
+
+            var ground = player.transform.position;
+            var aim = player.GetCenterPosition();
+            if (pet != null && shooters.Count > 0)
             {
-                if (enemy == null || !enemy.IsAwake) continue; 
-                tasks.Add(enemy.PlayRangeAttackAsync(player.transform.position, player.GetCenterPosition(), OnEnemyHitAsync, ct));
+                var shooterPositions = new List<Vector3>(shooters.Count);
+                foreach (var enemy in shooters)
+                    shooterPositions.Add(enemy.transform.position);
+                aim = pet.BeginGuard(shooterPositions);
+                ground = pet.GuardGround;
             }
 
-            if (tasks.Count > 0)
-                await UniTask.WhenAll(tasks);
+            try
+            {
+                var tasks = new List<UniTask>(shooters.Count);
+                foreach (var enemy in shooters)
+                    tasks.Add(enemy.PlayRangeAttackAsync(ground, aim, OnEnemyHitAsync, ct));
+
+                if (tasks.Count > 0)
+                    await UniTask.WhenAll(tasks);
+            }
+            finally
+            {
+                pet?.EndGuard();
+            }
 
             if (playerDied)
             {

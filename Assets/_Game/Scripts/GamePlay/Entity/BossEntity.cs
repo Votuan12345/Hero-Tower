@@ -17,6 +17,7 @@ namespace HeroTower.Entities
         [SerializeField] private Transform locationTag;
 
         public override EntityType EntityType => EntityType.Boss;
+        public override bool AlwaysBelowPlayer => true;
 
         [SerializeField] private float roarDuration = 1f;
         
@@ -83,13 +84,14 @@ namespace HeroTower.Entities
         {
             if (powerDisplay == null) return;
 
-            if (Power <= 0) powerDisplay.Show(string.Empty);
-            else if (Power < 10) powerDisplay.Show(ZString.Concat("  ", Power));
-            else if (Power < 100) powerDisplay.Show(ZString.Concat(" ", Power));
-            else
-            {
-                powerDisplay.Show(Power.ToString());
-            }
+            powerDisplay.Show(Power <= 0 ? string.Empty : FormatPowerText(Power));
+        }
+
+        protected override string FormatPowerText(int value)
+        {
+            if (value < 10) return ZString.Concat("  ", value);
+            if (value < 100) return ZString.Concat(" ", value);
+            return value.ToString();
         }
 
         [Button("Test Play Roar")]

@@ -271,7 +271,7 @@ namespace HeroTower.Editor.LevelAudit
         }
 
         // Như EntitySpawner.ResolvePrefab: Enemy/Boss BẮT BUỘC addressablePrefab (Editor có fallback, máy thật thì không);
-        // Item / Decor dùng addressablePrefab nếu có, không thì field prefab; loại khác dùng field prefab.
+        // Item / Decor / Door / TeleportGate dùng addressablePrefab nếu có, không thì field prefab; loại khác dùng field prefab.
         private static void CheckEntityData(EntityDataSO data, string where, LevelResult result, Context ctx)
         {
             if (!ctx.EntityIssues.TryGetValue(data, out var issue))
@@ -282,6 +282,7 @@ namespace HeroTower.Editor.LevelAudit
                     EnemyDataSO enemy => enemy.addressablePrefab,
                     ItemDataSO item => item.addressablePrefab,
                     DecorDataSO decor => decor.addressablePrefab,
+                    IAddressableEntityData addressable => addressable.AddressablePrefab,
                     _ => null
                 };
 
@@ -429,6 +430,7 @@ namespace HeroTower.Editor.LevelAudit
             MapType.Map1 => "Map_Theme1",
             MapType.Map2 => "Map_Theme2",
             MapType.Map3 => "Map_Theme3",
+            MapType.Map4 => "Map_Theme4",
             _ => null
         };
 

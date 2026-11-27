@@ -266,6 +266,13 @@ namespace HeroTower.Map
 
         public PowerDisplay PowerDisplay => powerDisplay;
 
+        public bool TryPlayPowerDrain(int fromPower, int toPower, bool isFinal)
+        {
+            if (powerDisplay == null || !powerDisplay.gameObject.activeInHierarchy) return false;
+            if (fromPower != toPower) powerDisplay.PlayDrain(fromPower, toPower, isFinal);
+            return true;
+        }
+
         public void RefreshPowerDisplay() => ApplyPowerDisplay(baseEntities, powerDisplay);
 
         /// <summary>

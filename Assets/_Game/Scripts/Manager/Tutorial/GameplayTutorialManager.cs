@@ -49,6 +49,7 @@ public class GameplayTutorialManager : MonoBehaviour
             return false;
 
         _isRunning = true;
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
 
         try
         {
@@ -71,7 +72,7 @@ public class GameplayTutorialManager : MonoBehaviour
             HideGuides();
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(false);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
@@ -94,7 +95,7 @@ public class GameplayTutorialManager : MonoBehaviour
         try
         {
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             SetGuideActive(swipeGuideObject, true);
             camera.SetInputMode(CameraController.CameraInputMode.PanOnly);
 
@@ -129,7 +130,7 @@ public class GameplayTutorialManager : MonoBehaviour
         try
         {
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             SetGuideActive(zoomGuideObject, true);
             camera.SetInputMode(CameraController.CameraInputMode.ZoomOnly);
 
@@ -157,7 +158,7 @@ public class GameplayTutorialManager : MonoBehaviour
 
         if (!TryGetTapEnemyTarget(out var targetNode, out var targetPosition))
         {
-            GameLogger.LogError("[GameplayTutorial] Level 1 has no valid enemy target for tap tutorial.");
+            GameLogger.LogWarning("[GameplayTutorial] Level 1 has no valid enemy target for tap tutorial (vd. pet đã giết quái) → bỏ qua.");
             return false;
         }
 
@@ -174,7 +175,7 @@ public class GameplayTutorialManager : MonoBehaviour
         try
         {
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             GetCameraController()?.SetInputEnabled(false);
 
             await FocusCameraToTargetAsync(targetPosition, token);
@@ -190,7 +191,7 @@ public class GameplayTutorialManager : MonoBehaviour
                 overlay.ShowForWorld(targetPosition, worldCamera, blocksRaycasts: true);
             }
 
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
 
             await UniTask.WaitUntil(() => targetSelected, cancellationToken: token);
             overlay.Hide();

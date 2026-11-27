@@ -301,8 +301,8 @@ public class ManagerAds : MonoBehaviour
     private void OnRewardEndCardOpened(string adUnitId)
     {
         _rewardEndCardFlow?.NotifyNativeOpened();
-        FirebaseAnalytics.LogEvent("SHOW_NATIVE_REWARD"); // [EndCard] was: SHOW_ENDCARD_REWARD
-        FirebaseAnalytics.LogEvent("SHOW_INTER_NATIVE"); // [EndCard] SHOW_INTER_NATIVE gộp cả Native thường + 2 EndCard
+        FirebaseAnalytics.LogEvent("SHOW_INTER"); // [EndCard] was: SHOW_ENDCARD_REWARD
+        FirebaseAnalytics.LogEvent("SHOW_REWARD_NATIVE"); // [EndCard] SHOW_INTER_NATIVE gộp cả Native thường + 2 EndCard
     }
 
     // Native không mở sau timeout: huỷ ad (không cho mở muộn), kết thúc như khi đóng
@@ -620,6 +620,7 @@ public class ManagerAds : MonoBehaviour
 
         if (CanShowInterNative())
         {
+            FirebaseAnalytics.LogEvent("SHOW_INTER");
             ShowInterNative();
             return;
         }

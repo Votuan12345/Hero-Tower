@@ -1,5 +1,8 @@
 ﻿using Cysharp.Threading.Tasks;
 using Game.Core;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Shared;
 using Spine.Unity;
 using System.Threading;
 using UnityEngine;
@@ -9,13 +12,18 @@ namespace HeroTower.Entities
     public class EnemySpineAnimator : MonoBehaviour
     {
         [SerializeField] protected SkeletonAnimation mainSkeleton;
-        [SerializeField] protected SkeletonAnimation dieSkeleton; 
-        
+        [SerializeField] protected SkeletonAnimation dieSkeleton;
+        [Tooltip("Tên anim đánh trong Spine (vd. quai5_lv5: fight_khong_effect).")]
+        [SerializeField] private string fightAnimation = "fight";
+        [Tooltip("Event spine lúc đập/đáp đất trong anim đánh (vd. quai_nho của Boss Nấm) → rung camera. Để trống = không rung.")]
+        [SerializeField] private string impactEventName;
+        [SerializeField] private CameraShakeType impactShake = CameraShakeType.BossSmash;
+
         protected const float DieFadeDelay = 0.1f;
         protected const float FadeDieDuration = 0.15f;
         
         protected const string AnimIdle  = "idle";
-        protected const string AnimFight = "fight";
+        protected string AnimFight => string.IsNullOrEmpty(fightAnimation) ? "fight" : fightAnimation;
         protected const string AnimHurt  = "hurt";
         protected const string AnimDie   = "die";
         
@@ -28,6 +36,29 @@ namespace HeroTower.Entities
         public event System.Action DebugAttackStarted;
         public event System.Action DebugAttackEnded;
 #endif
+
+        protected virtual void OnEnable()
+        {
+            if (string.IsNullOrEmpty(impactEventName) || mainSkeleton == null) return;
+            mainSkeleton.Initialize(false);
+            if (mainSkeleton.AnimationState != null)
+                mainSkeleton.AnimationState.Event += HandleImpactEvent;
+        }
+
+        protected virtual void OnDisable()
+        {
+            if (mainSkeleton != null && mainSkeleton.AnimationState != null)
+                mainSkeleton.AnimationState.Event -= HandleImpactEvent;
+        }
+
+        private void HandleImpactEvent(Spine.TrackEntry trackEntry, Spine.Event e)
+        {
+            if (e.Data.Name != impactEventName) return;
+            EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = impactShake });
+            OnImpactEvent();
+        }
+
+        protected virtual void OnImpactEvent() { }
 
         public virtual void Init()
         {
@@ -55,6 +86,39 @@ namespace HeroTower.Entities
 #endif
             }
         }
+
+        // Anim fight + Spine event "arrow_appear" / "arrow_release" (lúc đạn thực sự bay ra).
+        public async UniTask PlayShootAsync(
+            CancellationToken ct,
+            System.Action onArrowAppear,
+            System.Action onArrowReleased)
+        {
+            var animationState = mainSkeleton != null ? mainSkeleton.AnimationState : null;
+
+            void OnSpineEvent(Spine.TrackEntry entry, Spine.Event e)
+            {
+                if (e.Data.Name == "arrow_appear")
+                    onArrowAppear?.Invoke();
+                else if (e.Data.Name == "arrow_release")
+                    onArrowReleased?.Invoke();
+            }
+
+            if (animationState != null)
+                animationState.Event += OnSpineEvent;
+
+            try
+            {
+                await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: AnimIdle);
+            }
+            finally
+            {
+                if (animationState != null)
+                    animationState.Event -= OnSpineEvent;
+            }
+        }
+
+        public UniTask PlayCastHoldAsync(CancellationToken ct) =>
+            SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimFight, ct, nextAnimation: null);
 
         public UniTask PlayHurtAsync(
             CancellationToken ct,
@@ -92,6 +156,9 @@ namespace HeroTower.Entities
 
             if (dieSkeleton != null)
             {
+                if (SpineAnimationUtility.HasAnimation(mainSkeleton, AnimDie))
+                    await SpineAnimationUtility.PlayOneShotAsync(mainSkeleton, AnimDie, ct);
+
                 mainSkeleton.gameObject.SetActive(false);
 
                 SpineAnimationUtility.ResetForReuse(dieSkeleton);

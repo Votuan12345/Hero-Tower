@@ -41,7 +41,12 @@ public class PhaseDoorTutorialManager : MonoBehaviour
             return false;
 
         var gm = GameManager.Instance;
-        if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
+        return gm != null && gm.IsLevelActive && HasPendingTutorialForLevel(gm.CurrentProgressLevelId);
+    }
+
+    public bool HasPendingTutorialForLevel(int levelId)
+    {
+        if (levelId != tutorialLevelId)
             return false;
 
         var dataManager = DataManager.Instance;
@@ -62,9 +67,8 @@ public class PhaseDoorTutorialManager : MonoBehaviour
 
         try
         {
-            // ResumeAfterPhaseGoal vừa bật input player → khoá lại tới khi overlay hiện.
             GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-            GetPlayer()?.SetInputEnabled(false);
+            GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
             GetCameraController()?.SetInputEnabled(false);
 
             var targetPosition = TutorialTargetingUtility.GetNodeFocusPosition(doorNode);
@@ -90,7 +94,7 @@ public class PhaseDoorTutorialManager : MonoBehaviour
         {
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }

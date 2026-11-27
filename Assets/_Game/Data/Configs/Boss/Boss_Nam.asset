@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0794dcbbb3464967b2b9ac3dd539616e, type: 3}
+  m_Name: Boss_Nam
+  m_EditorClassIdentifier: 
+  entityId: Boss_Nam
+  displayName: Nam
+  audioProfileId: default_enemy
+  prefab: {fileID: 0}
+  editorPrefab: {fileID: 4961691144917495512, guid: 7b2e78ebe5a80614391bf683b0fd1ba8,
+    type: 3}
+  icon: {fileID: 0}
+  isBlocked: 1
+  stopOffset: 8
+  interactionRadius: 7.5
+  interactionCenterOffsetY: 8.41
+  sortingOverlapRangeY: 0.5
+  powerTextOffsetY: 14.49
+  divineSwordOffsetY: 18
+  power: 1
+  deathLaunchMultiplier: 0.3
+  energyTier: 4
+  addressablePrefab:
+    m_AssetGUID: 7b2e78ebe5a80614391bf683b0fd1ba8
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
+    m_EditorAssetChanged: 0
+  attackHitEvents:
+  - delay: 1.6
+    playTargetHurt: 1
+    feelType: 0
+    overrideDeathLaunch: 0
+    deathLaunch:
+      mode: 0
+      distance: 1.5
+      height: 1
+      crushScaleX: 1.3
+      crushScaleY: 0.5
+      duration: 0.35
+      ease: 6
+    shotMode: 0
+    multiShotCount: 3
+    multiShotDurationSpread: 0.3
+    multiShotLateralSpacing: 0.35
+    hitSfxOverride: {fileID: 0}
+    hitVfxPrefab: {fileID: 2897457927957660211, guid: 1aaf86dbe25deb746b4c0968426b41e6,
+      type: 3}
+  attackVFXs:
+  - vfxPrefab: {fileID: 2748136986873592641, guid: fa893d5e6df032944bf7e76ffd02fc4e,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 0.3
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    attachToBowAnchor: 0
+    autoStopDelay: 1.5
+  - vfxPrefab: {fileID: 8362131780267747703, guid: 04415fbc270155941a43c8c0d7217839,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 1.167
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    attachToBowAnchor: 0
+    autoStopDelay: 2
+  - vfxPrefab: {fileID: 2488671337124551057, guid: f619831dc39edc3488462c6e819413e6,
+      type: 3}
+    offset: {x: 0, y: 0, z: 0}
+    delay: 1.567
+    rotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    attachToBowAnchor: 0
+    autoStopDelay: 1.2
+  attackStyle: 0
+  rangedAttack:
+    attackMode: 0
+    projectilePrefab: {fileID: 0}
+    trajectoryType: 0
+    flightDurationOverride: 0
+    fallbackReleaseDelay: 0
+    worldTargetVfx:
+      vfxPrefab: {fileID: 0}
+      worldOffset: {x: 0, y: 0, z: 0}
+      localRotation: {x: 0, y: 0, z: 0}
+      localScale: {x: 1, y: 1, z: 1}
+      autoDestroyAfter: 0
+  powerOrbCount: 4
+  isMale: 1

@@ -1,0 +1,77 @@
+{
+"skeleton": {
+	"hash": "nDpO0cbYA58",
+	"spine": "4.2.43",
+	"x": -313.58,
+	"y": 87.76,
+	"width": 552,
+	"height": 160,
+	"images": "./images/",
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "bone", "parent": "root", "length": 149.4, "rotation": 91, "x": -1.84, "y": 101.85 }
+],
+"slots": [
+	{ "name": "die", "bone": "bone", "attachment": "die" },
+	{ "name": "skull_lv4_die", "bone": "root" }
+],
+"skins": [
+	{
+		"name": "lv1",
+		"attachments": {
+			"die": {
+				"die": { "name": "skull_lv1_die", "x": 66.53, "y": 34.59, "rotation": -91, "width": 552, "height": 160 }
+			}
+		}
+	},
+	{
+		"name": "lv2",
+		"attachments": {
+			"die": {
+				"die": { "name": "skull_lv2_die", "x": 105.13, "y": -1.83, "rotation": -91, "width": 620, "height": 236 }
+			}
+		}
+	},
+	{
+		"name": "lv3",
+		"attachments": {
+			"die": {
+				"die": { "name": "skull_lv3_die", "x": 110.36, "y": 81.93, "rotation": -91, "width": 712, "height": 260 }
+			}
+		}
+	},
+	{
+		"name": "lv4",
+		"attachments": {
+			"die": {
+				"die": { "name": "skull_lv4_die", "x": 123.69, "y": 25.59, "rotation": -91, "width": 1104, "height": 392 }
+			}
+		}
+	}
+],
+"animations": {
+	"die": {
+		"bones": {
+			"bone": {
+				"translate": [
+					{},
+					{ "time": 0.1667, "x": -2.22, "y": 127.08 },
+					{ "time": 0.2667, "x": -2.46, "y": 140.84 },
+					{ "time": 0.4, "x": 1.8, "y": -103.11 }
+				],
+				"scale": [
+					{},
+					{ "time": 0.0667, "x": 1.213, "y": 0.972 },
+					{ "time": 0.1667 },
+					{ "time": 0.2667, "x": 0.968 },
+					{ "time": 0.4, "x": 1.204, "y": 0.866 },
+					{ "time": 0.5, "x": 0.882, "y": 1.083 },
+					{ "time": 0.6 }
+				]
+			}
+		}
+	}
+}
+}

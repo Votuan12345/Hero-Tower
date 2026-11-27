@@ -12,7 +12,7 @@ using static HeroTower.Entities.FogArea;
 
 namespace HeroTower.Editor
 {
-    public class LevelAuthoringWindow : EditorWindow
+    public partial class LevelAuthoringWindow : EditorWindow
     {
         private enum AuthoringTab
         {
@@ -21,14 +21,17 @@ namespace HeroTower.Editor
             Player,
             Fog,
             ThemeSwap,
-            Validate
+            Validate,
+            QuickCreate,
+            Test
         }
 
         private enum TerrainTool
         {
             None,
             Paint,
-            Erase
+            Erase,
+            Line
         }
 
         private enum TerrainSortMode
@@ -134,6 +137,8 @@ namespace HeroTower.Editor
         private const string PrefUseCustomGridSize = PrefPrefix + "UseCustomGridSize";
         private const string PrefCustomCellWidth = PrefPrefix + "CustomCellWidth";
         private const string PrefCustomCellHeight = PrefPrefix + "CustomCellHeight";
+        private const string PrefFlipX = PrefPrefix + "FlipX";
+        private bool _flipX;
 
         private Dictionary<MapBlockDataSO, BlockConversionGroup> _cachedLookup;
         private ThemeConversionMapSO _cachedLookupSource;
@@ -142,6 +147,31 @@ namespace HeroTower.Editor
         private ThemeBlockPaletteSO _cachedSpriteLookupSource;
 
         private static readonly List<LevelAuthoringWindow> _openWindows = new();
+
+        private QuickCreateTab _quickCreate;
+        private readonly LevelTestTab _levelTestTab = new();
+
+        private QuickCreateTab QuickCreate
+        {
+            get
+            {
+                if (_quickCreate != null) return _quickCreate;
+                _quickCreate = new QuickCreateTab();
+                _quickCreate.Created += r =>
+                {
+                    UseCreatedLevel(r.Config, r.Layout);
+                    if (r.Prefab != null) Selection.activeGameObject = QuickLevelCreator.PlaceInScene(r.Prefab);
+                };
+                return _quickCreate;
+            }
+        }
+
+        public void UseCreatedLevel(LevelConfigSO config, MapLayoutSO layout)
+        {
+            if (config != null) _levelConfig = config;
+            if (layout != null) _mapLayout = layout;
+            Repaint();
+        }
 
         [MenuItem("HeroTower/Level Authoring Tool")]
         public static void Open()
@@ -162,6 +192,7 @@ namespace HeroTower.Editor
 
         private void OnDisable()
         {
+            ClearLineDrag();
             SaveEditorPrefs();
             SceneView.duringSceneGui -= OnSceneGUI;
             EditorApplication.hierarchyChanged -= HandleHierarchyChanged;
@@ -203,6 +234,7 @@ namespace HeroTower.Editor
             _useCustomGridSize = EditorPrefs.GetBool(PrefUseCustomGridSize, _useCustomGridSize);
             _customCellWidth = Mathf.Max(0.1f, EditorPrefs.GetFloat(PrefCustomCellWidth, _customCellWidth));
             _customCellHeight = Mathf.Max(0.05f, EditorPrefs.GetFloat(PrefCustomCellHeight, _customCellHeight));
+            _flipX = EditorPrefs.GetBool(PrefFlipX, false);
         }
 
         private void SaveEditorPrefs()
@@ -212,11 +244,13 @@ namespace HeroTower.Editor
             EditorPrefs.SetBool(PrefUseCustomGridSize, _useCustomGridSize);
             EditorPrefs.SetFloat(PrefCustomCellWidth, Mathf.Max(0.1f, _customCellWidth));
             EditorPrefs.SetFloat(PrefCustomCellHeight, Mathf.Max(0.05f, _customCellHeight));
+            EditorPrefs.SetBool(PrefFlipX, _flipX);
         }
 
         private void OnGUI()
         {
             DrawHeader();
+            ClearLineDragIfLeft();
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             switch (_tab)
@@ -238,6 +272,12 @@ namespace HeroTower.Editor
                     break;
                 case AuthoringTab.Validate:
                     DrawValidateTab();
+                    break;
+                case AuthoringTab.QuickCreate:
+                    QuickCreate.Draw();
+                    break;
+                case AuthoringTab.Test:
+                    _levelTestTab.Draw(_levelConfig);
                     break;
             }
 
@@ -286,7 +326,7 @@ namespace HeroTower.Editor
             _themePalette = (ThemeBlockPaletteSO)EditorGUILayout.ObjectField("Theme Palette", _themePalette, typeof(ThemeBlockPaletteSO), false);
             _terrainRoot = (Transform)EditorGUILayout.ObjectField("Terrain Root", _terrainRoot, typeof(Transform), true);
             _enableSceneTool = EditorGUILayout.Toggle("Enable Scene Tool", _enableSceneTool);
-            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Fog", "Theme Swap", "Validate" });
+            _tab = (AuthoringTab)GUILayout.Toolbar((int)_tab, new[] { "Terrain", "Entities", "Player", "Fog", "Theme Swap", "Validate", "Tạo nhanh", "Test" });
             GUILayout.Space(8);
         }
 
@@ -294,7 +334,10 @@ namespace HeroTower.Editor
         {
             EditorGUILayout.HelpBox("GD: chọn block rồi click scene để đặt/xóa.", MessageType.Info);
             DrawTerrainFilterPopup();
-            _terrainTool = (TerrainTool)GUILayout.Toolbar((int)_terrainTool, new[] { "None", "Paint", "Erase" });
+            _terrainTool = (TerrainTool)GUILayout.Toolbar((int)_terrainTool, new[] { "None", "Paint", "Erase", "Kéo dòng" });
+            if (_terrainTool == TerrainTool.Line)
+                EditorGUILayout.HelpBox("Kéo dòng: nhấn vào viên có sẵn (kéo tiếp, chép lệch/flip/sorting) hoặc ô trống, kéo theo 1 trục iso, thả để đặt. Esc / chuột phải để huỷ.", MessageType.None);
+            _flipX = EditorGUILayout.Toggle("Flip X", _flipX);
             _terrainLayerSlot = (TerrainLayerSlot)EditorGUILayout.EnumPopup("Layer Slot", _terrainLayerSlot);
             DrawSortingLayerPopup(ref _terrainSortingLayer);
             _terrainSortingOrder = EditorGUILayout.IntField("Sorting Order", _terrainSortingOrder);
@@ -317,7 +360,7 @@ namespace HeroTower.Editor
             }
             EditorGUILayout.EndFoldoutHeaderGroup();
             DrawSelectedBlockPlacementControls();
-            EditorGUILayout.HelpBox("Paint/Erase hỗ trợ kéo chuột (drag).", MessageType.None);
+            EditorGUILayout.HelpBox("Paint: click từng ô. Erase: click hoặc kéo. Kéo dài: dùng Kéo dòng.\n" + ShortcutHint, MessageType.None);
             DrawNudgeTools();
 
             if (_themePalette != null)
@@ -332,7 +375,7 @@ namespace HeroTower.Editor
                     {
                         _selectedBlock = block;
                         _tab = AuthoringTab.Terrain;
-                        _terrainTool = TerrainTool.Paint;
+                        if (_terrainTool != TerrainTool.Line) _terrainTool = TerrainTool.Paint;
                         Repaint();
                         SceneView.RepaintAll();
                     }
@@ -792,6 +835,7 @@ namespace HeroTower.Editor
 
         private void OnSceneGUI(SceneView sceneView)
         {
+            ClearLineDragIfLeft();
             if (!_enableSceneTool) return;
             UpdateHoverCell();
             DrawGridOverlay();
@@ -815,15 +859,27 @@ namespace HeroTower.Editor
         {
             if (_terrainTool == TerrainTool.None || _mapLayout == null) return;
             var e = Event.current;
-            if (e == null || e.alt) return;
+            if (e == null) return;
+            if (_terrainTool == TerrainTool.Line)
+            {
+                HandleLineDragInput(e);
+                return;
+            }
+            if (e.alt) return;
             if (e.type == EventType.MouseUp && e.button == 0)
             {
                 _hasLastEditedCell = false;
                 return;
             }
 
-            var isPaintEvent = (e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0;
-            if (!isPaintEvent) return;
+            // Paint chỉ đặt theo click (kéo dài dùng chế độ Kéo dòng); Erase vẫn cho kéo.
+            var allowDrag = _terrainTool == TerrainTool.Erase;
+            var isPaintEvent = (e.type == EventType.MouseDown || (allowDrag && e.type == EventType.MouseDrag)) && e.button == 0;
+            if (!isPaintEvent)
+            {
+                if (e.type == EventType.MouseDrag && e.button == 0) e.Use();
+                return;
+            }
 
             var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
             if (!TryHitMapPlane(ray, out var world)) return;
@@ -922,7 +978,8 @@ namespace HeroTower.Editor
                 layerSlot = (int)_terrainLayerSlot,
                 blockData = block,
                 sortingLayerName = string.IsNullOrEmpty(_terrainSortingLayer) ? "Default" : _terrainSortingLayer,
-                sortingOrder = ComputeTerrainSortingOrder(cell)
+                sortingOrder = ComputeTerrainSortingOrder(cell),
+                flipX = _flipX
             };
             _mapLayout.SetPlacement(placement);
             EditorUtility.SetDirty(_mapLayout);
@@ -1007,6 +1064,8 @@ namespace HeroTower.Editor
             sr.sprite = placement.blockData.sprite;
             sr.sortingLayerName = string.IsNullOrEmpty(placement.sortingLayerName) ? "Default" : placement.sortingLayerName;
             sr.sortingOrder = placement.sortingOrder;
+            sr.flipX = placement.flipX;
+            sr.flipY = placement.flipY;
 
             var marker = go.AddComponent<TerrainCellMarker>();
             marker.cell = placement.cell;
@@ -1114,7 +1173,26 @@ namespace HeroTower.Editor
             if (GUILayout.Button("Bake Selected Nudge To Block"))
                 BakeSelectedNudgeToBlock();
             EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginChangeCheck();
+            var nextStep = EditorGUILayout.Vector2Field("Bước kéo (ô)", _selectedBlock.dragStepCells);
+            if (EditorGUI.EndChangeCheck())
+                SetSelectedBlockDragStep(nextStep);
+            if (GUILayout.Button("Đo từ sprite", GUILayout.Width(90)) && _selectedBlock.sprite != null)
+            {
+                var step = TerrainLineDrag.SuggestStep(_selectedBlock.sprite.bounds.size.x, GetGridSize().cellWidth / Mathf.Max(0.1f, _mapScale), _selectedBlock.edgeType);
+                SetSelectedBlockDragStep(new Vector2(step, step));
+            }
+            EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
+        }
+
+        private void SetSelectedBlockDragStep(Vector2 step)
+        {
+            Undo.RecordObject(_selectedBlock, "Edit block drag step");
+            _selectedBlock.dragStepCells = new Vector2(Mathf.Max(1f, step.x), Mathf.Max(1f, step.y));
+            EditorUtility.SetDirty(_selectedBlock);
         }
 
         private void SyncLayoutFromSceneRoot()
@@ -1148,11 +1226,12 @@ namespace HeroTower.Editor
                     blockData = marker.blockData,
                     sortingLayerName = sr.sortingLayerName,
                     sortingOrder = sr.sortingOrder,
-                    extraOffset = Vector2.zero,
                     flipX = sr.flipX,
                     flipY = sr.flipY,
                     rotationZ = marker.transform.eulerAngles.z
                 };
+                // Giữ độ lệch thật (Nudge, bước lẻ của Kéo dòng) thay vì ép về 0.
+                p.extraOffset = TerrainLineDrag.ExtraOffset(sr.transform.position, GetTerrainPlacementWorld(p), _mapScale);
 
                 _mapLayout.SetPlacement(p);
             }
@@ -1266,11 +1345,12 @@ namespace HeroTower.Editor
 
             if (!EditorUtility.DisplayDialog(
                 "Convert Enemy Theme",
-                $"Đổi toàn bộ Enemy/Boss trong LevelConfig sang theme '{_targetEnemyTheme}'?",
+                $"Đổi toàn bộ Enemy/Boss + rương phục kích trong LevelConfig sang theme '{_targetEnemyTheme}'?",
                 "Convert", "Cancel"))
                 return;
 
             var lookup = BuildEnemyGroupLookup(_enemyConversionMap);
+            var roomLookup = BuildRewardRoomGroupLookup(_enemyConversionMap);
 
             Undo.RecordObject(_levelConfig, "Convert enemy theme");
 
@@ -1285,18 +1365,51 @@ namespace HeroTower.Editor
 
                     foreach (var entry in cfg.entities)
                     {
-                        if (entry?.data is not EnemyDataSO sourceEnemy) continue;
+                        if (entry == null) continue;
 
-                        var target = ResolveEnemyConversionTarget(sourceEnemy, lookup, _targetEnemyTheme);
-                        if (target == null)
+                        if (entry.data is EnemyDataSO sourceEnemy)
                         {
-                            Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho '{sourceEnemy.name}' sang theme {_targetEnemyTheme}.");
-                            skipped++;
-                            continue;
+                            var target = ResolveEnemyConversionTarget(sourceEnemy, lookup, _targetEnemyTheme);
+                            if (target == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho '{sourceEnemy.name}' sang theme {_targetEnemyTheme}.");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.data = target;
+                                converted++;
+                            }
+                        }
+                        else if (entry.data is RewardRoomDataSO room && room.HasAmbushEnemy)
+                        {
+                            var targetRoom = ResolveRewardRoomConversionTarget(room, roomLookup, _targetEnemyTheme);
+                            if (targetRoom == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping rương phục kích cho '{room.name}' sang theme {_targetEnemyTheme} (EnemyThemeConversionMap → Reward Room Groups).");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.data = targetRoom;
+                                converted++;
+                            }
                         }
 
-                        entry.data = target;
-                        converted++;
+                        if (entry.rewardRoomAmbushEnemyDataOverride != null)
+                        {
+                            var ambushTarget = ResolveEnemyConversionTarget(entry.rewardRoomAmbushEnemyDataOverride, lookup, _targetEnemyTheme);
+                            if (ambushTarget == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho quái phục kích override '{entry.rewardRoomAmbushEnemyDataOverride.name}' sang theme {_targetEnemyTheme}.");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.rewardRoomAmbushEnemyDataOverride = ambushTarget;
+                                converted++;
+                            }
+                        }
                     }
                 }
             }
@@ -1338,6 +1451,41 @@ namespace HeroTower.Editor
         {
             if (sourceEnemy == null) return null;
             if (!lookup.TryGetValue(sourceEnemy, out var group)) return null;
+
+            foreach (var variant in group.variants)
+            {
+                if (variant?.theme == targetTheme && variant.data != null)
+                    return variant.data;
+            }
+            return null;
+        }
+
+        private static Dictionary<RewardRoomDataSO, RewardRoomConversionGroup> BuildRewardRoomGroupLookup(EnemyThemeConversionMapSO map)
+        {
+            var lookup = new Dictionary<RewardRoomDataSO, RewardRoomConversionGroup>();
+            if (map.rewardRoomGroups == null) return lookup;
+
+            foreach (var group in map.rewardRoomGroups)
+            {
+                if (group?.variants == null) continue;
+
+                foreach (var variant in group.variants)
+                {
+                    if (variant?.data == null) continue;
+                    if (!lookup.TryAdd(variant.data, group) && lookup[variant.data] != group)
+                        Debug.LogWarning($"[LevelAuthoring] Rương '{variant.data.name}' xuất hiện ở nhiều group ('{lookup[variant.data].label}' và '{group.label}'). Dùng group đầu tiên tìm được.");
+                }
+            }
+
+            return lookup;
+        }
+
+        private static RewardRoomDataSO ResolveRewardRoomConversionTarget(
+            RewardRoomDataSO sourceRoom,
+            Dictionary<RewardRoomDataSO, RewardRoomConversionGroup> lookup,
+            EnemyTheme targetTheme)
+        {
+            if (!lookup.TryGetValue(sourceRoom, out var group)) return null;
 
             foreach (var variant in group.variants)
             {
@@ -2346,13 +2494,15 @@ namespace HeroTower.Editor
             return (1f * scale, 0.5f * scale);
         }
 
-        private int ComputeTerrainSortingOrder(Vector2Int cell)
+        private int ComputeTerrainSortingOrder(Vector2Int cell) => ComputeTerrainSortingOrder(cell, (int)_terrainLayerSlot);
+
+        private int ComputeTerrainSortingOrder(Vector2Int cell, int layerSlot)
         {
             // Row+col tie-break để tránh 2 cell khác nhau nhưng cùng (x+y) bị trùng sortingOrder
             // (bug cũ). Layer base giãn rộng (6000) để chứa đủ range tie-break kể cả map lớn nhất.
             const int layerBaseStart = 1000;
             const int layerBaseStep = 6000;
-            var layerBase = layerBaseStart + (int)_terrainLayerSlot * layerBaseStep;
+            var layerBase = layerBaseStart + layerSlot * layerBaseStep;
             var combined = (cell.x + cell.y) * 10 + (cell.x - cell.y) * 2;
 
             return _terrainSortMode switch

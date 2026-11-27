@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06ebf6b8e0a76ec4dacf73a4d3d69048, type: 3}
+  m_Name: Pet_DominanceDragon
+  m_EditorClassIdentifier: 
+  petId: Dominance_dragon
+  displayName: Dragon
+  rank: 4
+  talentName: Scorched Earth
+  talentDescription: Destroys all bomb barrels and grants the hero +25 Power at the
+    start of each stage.
+  icon: {fileID: 0}
+  priceLabel: $7.99
+  visualPrefab: {fileID: 3480654753351294764, guid: b2d3419186ba8774b85162b4d06c78b6,
+    type: 3}
+  visualScale: 1
+  winVisualPrefab: {fileID: 3480654753351294764, guid: 4bc04a5d49eb8fd45b3e7d724c4b11da,
+    type: 3}
+  winVfx: {fileID: 6784127961765774353, guid: 09b65d602ee6afc428bb7dba04e68119, type: 3}
+  winVfxOffset: {x: 0.3, y: 1.2}
+  anims:
+    idle: idle
+    move: idle
+    win: animation
+    skill: roar
+    protect: 
+    attack: 
+    revive: 
+    idleExtra: yawn
+    idleExtraInterval: 30
+  followOffset: {x: -3, y: 2}
+  followSmoothTime: 0.15
+  followSpeed: 7.75
+  maxFollowSpeed: 16
+  turnHopHeight: 1.2
+  turnHopDuration: 0.35
+  moveAnimSpeed: 5
+  skillAnimSpeed: 1
+  moveTrailVfx: {fileID: 3233883391753948727, guid: b2d20c7fef93cd6458e472a48010d47f,
+    type: 3}
+  trailOffset: {x: 0, y: 1}
+  auraVfx: {fileID: 1988748949222465650, guid: 3d80bee10651f3f419ee55e7cf09f204, type: 3}
+  auraOffset: {x: 0, y: 1.2}
+  stepVfx: {fileID: 0}
+  stepOffset: {x: 0, y: 0}
+  moveStepTimes: []
+  winStepVfx: {fileID: 0}
+  winStepTimes: []
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.33
+    sfx: {fileID: 8300000, guid: b4e91acec079a4c489c57cc7ab601fe8, type: 3}
+    vibrate: 1
+    vibration: 0
+    cameraShake: 2
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  playerPowerBonus: 25
+  playerBuffVfx: {fileID: 5327024133230946504, guid: 2adee9c1b8208064b952869c52565cbe,
+    type: 3}
+  mouthBone: dragon_head_idle
+  mouthOffset: {x: 0.14236249, y: -0.14006162}
+  standOffset: {x: 1.2, y: 2}
+  flyDuration: 0.3
+  waveTravelDuration: 0.8
+  cameraCloseZoom: 0.82
+  cameraCloseDuration: 0.45
+  cameraRoarZoom: 1.15
+  cameraRoarZoomDuration: 0.22
+  cameraRoarZoomEase: 27
+  cameraPanEase: 4
+  cameraEndHold: 0.4
+  cameraReturnDuration: 1.6
+  cameraReturnEase: 4
+  quickWaveDuration: 0.4
+  chargeVfx: {fileID: 6821156588289168558, guid: 46ee06e372cae564c8603235a9ac0289,
+    type: 3}
+  roarBurstVfx: {fileID: 2804190351312874547, guid: 0ca7ff25139238d43a829874be0b2c88,
+    type: 3}
+  waveRingVfx: {fileID: 8486394652723847560, guid: a98f5ce0a84e402469041b8bc99ba682,
+    type: 3}
+  waveRingEdgeRatio: 0.375
+  waveFadeStart: 0.75
+  bombImpactScale: 1.5
+  minWaveDistance: 8

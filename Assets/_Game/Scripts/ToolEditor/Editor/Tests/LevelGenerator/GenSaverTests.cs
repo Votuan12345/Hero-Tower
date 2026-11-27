@@ -39,9 +39,9 @@ namespace HeroTower.Tests.LevelGenerator
         [Test]
         public void Paths_FollowConvention()
         {
-            Assert.AreEqual(("Assets/_Game/Data/Configs/Levels/Level_81.asset",
-                    "Assets/_Game/Data/Configs/Maps/MapGraph_Layout_81.asset",
-                    "Assets/_Game/Prefabs/Map/Map_Level81.prefab"),
+            Assert.AreEqual(("Assets/_Game/Data/Configs/Normal/Levels/Level_81.asset",
+                    "Assets/_Game/Data/Configs/Normal/MapGraphs/MapGraph_Layout_81.asset",
+                    "Assets/_Game/Prefabs/Maps/MapNormal/Map_Level81.prefab"),
                 GenSaver.Paths(81));
         }
 
@@ -49,8 +49,8 @@ namespace HeroTower.Tests.LevelGenerator
         public void Conflicts_Level79Exists()
         {
             var conflicts = GenSaver.Conflicts(79);
-            Assert.Contains("Assets/_Game/Data/Configs/Levels/Level_79.asset", conflicts);
-            Assert.Contains("Assets/_Game/Prefabs/Map/Map_Level79.prefab", conflicts);
+            Assert.Contains("Assets/_Game/Data/Configs/Normal/Levels/Level_79.asset", conflicts);
+            Assert.Contains("Assets/_Game/Prefabs/Maps/MapNormal/Map_Level79.prefab", conflicts);
         }
 
         [Test]

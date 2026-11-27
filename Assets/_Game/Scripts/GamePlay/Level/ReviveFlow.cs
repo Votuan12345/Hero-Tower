@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Camera;
+using HeroTower.Pet;
 using HeroTower.Player;
 
 namespace HeroTower.Level
@@ -77,6 +78,48 @@ namespace HeroTower.Level
                 _player.ResumePendingMovement();
             else
                 _player.ResolveCurrentNode();
+        }
+
+        public async UniTask RunPetReviveAsync(PetController pet, CancellationToken token)
+        {
+            IsRunning = true;
+
+            try
+            {
+                int revivePower = _player.StateMachine.DeadState.RevivePower;
+                var hasPendingMovement = _player.PendingMoveDestination != null;
+
+                var revived = false;
+                _player.SetPetRevivePowerHidden(true);
+                await pet.PlayReviveAsync(_cameraController, token, () =>
+                {
+                    revived = true;
+                    _player.Revive(revivePower);
+                    _player.SetInputEnabled(false);
+                    _hud.Unlock(HudLockReason.LevelEnd);
+                });
+
+                token.ThrowIfCancellationRequested();
+                if (!revived) return;
+
+                _player.SetPetRevivePowerHidden(false, animateOnReveal: true);
+                _player.ShowRevivePowerVFX();
+                pet.ShowPlayerGain(revivePower);
+
+                await UniTask.Delay(TimeSpan.FromSeconds(PostFadeDelay), cancellationToken: token);
+
+                _player.ReleaseRangeAttackHold();
+
+                if (hasPendingMovement)
+                    _player.ResumePendingMovement();
+                else
+                    _player.ResolveCurrentNode();
+            }
+            finally
+            {
+                _player.SetPetRevivePowerHidden(false);
+                IsRunning = false;
+            }
         }
 
         private async UniTask ReviveFromTimeoutAsync(bool resumeMovement, IScreenFader fader)

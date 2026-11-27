@@ -24,9 +24,9 @@ RenderSettings:
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 3
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -637,6 +637,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   removeAdsBundleCoinReward: 500
+  coinShopConfig: {fileID: 11400000, guid: 7c7fe46094f6dd4409a6836b4673929e, type: 2}
+  petShopConfig: {fileID: 11400000, guid: e2ac205954a223044bb572cfab6ce3bb, type: 2}
 --- !u!4 &1288720163
 Transform:
   m_ObjectHideFlags: 0

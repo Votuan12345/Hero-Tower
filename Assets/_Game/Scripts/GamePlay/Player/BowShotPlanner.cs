@@ -33,8 +33,14 @@ namespace HeroTower.Player
         public readonly Vector3 AimPosition;
         /// <summary>Co gia tri = ngam co dinh theo goc nay (do), khong theo target.</summary>
         public readonly float? FixedAimAngle;
+        public readonly int ReleaseCount;
+        public readonly AttackHitEvent FinalHitEvent;
+        public readonly IReadOnlyList<ArrowShotTarget> FinalShots;
+        public readonly ArrowProjectile FinalFlyArrowPrefab;
 
         public bool HasHit => HitEvent != null;
+
+        public bool IsFinalRelease(int releaseIndex) => FinalHitEvent != null && releaseIndex == ReleaseCount - 1;
 
         public BowStepShotPlan(
             AttackHitEvent hitEvent,
@@ -45,8 +51,16 @@ namespace HeroTower.Player
             ArrowIconTranform flyArrowTransform,
             bool aimEnabled,
             Vector3 aimPosition,
-            float? fixedAimAngle)
+            float? fixedAimAngle,
+            int releaseCount,
+            AttackHitEvent finalHitEvent,
+            IReadOnlyList<ArrowShotTarget> finalShots,
+            ArrowProjectile finalFlyArrowPrefab)
         {
+            ReleaseCount = releaseCount;
+            FinalHitEvent = finalHitEvent;
+            FinalShots = finalShots;
+            FinalFlyArrowPrefab = finalFlyArrowPrefab;
             HitEvent = hitEvent;
             Shots = shots;
             UsesProjectileFlightTiming = usesProjectileFlightTiming;
@@ -84,7 +98,8 @@ namespace HeroTower.Player
             WeaponAttackSequence sequence,
             AttackVariant variant,
             IReadOnlyList<Vector3> targetPositions,
-            Vector3 nodePosition)
+            Vector3 nodePosition,
+            Func<string, int> countReleases = null)
         {
             if (sequence?.steps == null || sequence.steps.Count == 0)
                 return Array.Empty<BowStepShotPlan>();
@@ -98,6 +113,7 @@ namespace HeroTower.Player
                 var step = sequence.steps[i];
                 var hitEvent = FindStepHitEvent(step);
                 var shots = BuildTargets(hitEvent, targetPositions, nodePosition);
+                var finalHitEvent = step != null && step.HasFinalShot ? step.finalShotHit : null;
 
                 var usesProjectileFlightTiming = ResolveUsesProjectileFlightTiming(step, sequence);
                 var flyArrowPrefab = step?.flyArrowPrefabOverride != null
@@ -114,10 +130,42 @@ namespace HeroTower.Player
                 plans[i] = new BowStepShotPlan(
                     hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform,
                     aimEnabled: step != null && !step.disableAim, aimPosition,
-                    fixedAimAngle: step != null && step.disableAim && step.fixedAim ? step.fixedAimAngle : null);
+                    fixedAimAngle: step != null && step.disableAim && step.fixedAim ? step.fixedAimAngle : null,
+                    releaseCount: countReleases != null && step != null ? countReleases(step.animationName) : 1,
+                    finalHitEvent: finalHitEvent,
+                    finalShots: finalHitEvent != null ? BuildTargets(finalHitEvent, targetPositions, nodePosition) : null,
+                    finalFlyArrowPrefab: step?.finalShotArrowPrefab != null ? step.finalShotArrowPrefab : flyArrowPrefab);
             }
 
             return plans;
+        }
+
+        public static int CountStepHitSignals(WeaponAttackStep step, WeaponAttackSequence sequence, int releaseCount)
+        {
+            if (step == null) return 0;
+
+            if (!ResolveUsesProjectileFlightTiming(step, sequence))
+            {
+                var count = 0;
+                if (step.hitEvents == null) return 0;
+                foreach (var hitEvent in step.hitEvents)
+                {
+                    if (hitEvent == null || hitEvent.playTargetHurt)
+                        count += CountHitSignals(hitEvent);
+                }
+                return count;
+            }
+
+            if (releaseCount <= 0) return 0;
+
+            var normalHit = FindStepHitEvent(step);
+            var normalReleases = step.HasFinalShot ? releaseCount - 1 : releaseCount;
+            var total = normalHit != null ? normalReleases * CountHitSignals(normalHit) : 0;
+
+            if (step.HasFinalShot)
+                total += CountHitSignals(step.finalShotHit);
+
+            return total;
         }
 
         /// <summary>1 target = chinh target do; nhieu target = vi tri node (diem neo ca nhom).</summary>

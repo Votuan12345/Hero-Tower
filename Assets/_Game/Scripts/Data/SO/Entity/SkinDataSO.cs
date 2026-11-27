@@ -13,6 +13,12 @@ namespace HeroTower.Entities
         [Tooltip("Ten skin trong Spine, vi du: clothes/original, clothes/armor_1")]
         public string skinName;
 
+        [Header("Hero")]
+        [Tooltip("Hình item trên map khi hero dùng giáp này. Trống = giữ hình của prefab item.")]
+        public Sprite mapSprite;
+        [Tooltip("Anim chạy 1 lần khi nhặt (vd. mọc cánh). Trống = không chạy.")]
+        public string equipAnimation;
+
         public string GetSkinNameOrDefault()
         {
             return string.IsNullOrWhiteSpace(skinName)

@@ -22,23 +22,7 @@ namespace HeroTower.Entities
         [Tooltip("Sát thương gây ra khi bắn ranged attack. -1 = dùng Power làm sát thương (giữ behavior cũ).")]
         public int rangeAttackDamage = -1;
 
-        public RangeAttackMode attackMode = RangeAttackMode.Projectile;
-
-        [Header("Projectile Mode (VD: cung ten)")]
-        [ShowIf(nameof(IsProjectileMode))]
-        public ArrowProjectile rangeProjectilePrefab;
-        [ShowIf(nameof(IsProjectileMode))]
-        public ProjectileTrajectoryType trajectoryType = ProjectileTrajectoryType.Straight;
-        [ShowIf(nameof(IsProjectileMode))]
-        [Min(0f)]
-        public float projectileFlightDurationOverride = 0f;
-
-        [Header("Impact VFX (dung chung ca 2 mode)")]
-        [Tooltip("VFX tai vi tri Player luc don tan cong 'tram tro': WorldTargetVFX mode = chinh hieu ung chinh (thien thach); Projectile mode = hieu ung phu luc mui ten cam trung (de trong = khong co).")]
-        public RangeEnemyWorldVFXAttack worldTargetVfx = new();
-
-        private bool IsProjectileMode => attackMode == RangeAttackMode.Projectile || attackMode == RangeAttackMode.CastProjectile;
-        private bool IsWorldTargetMode => attackMode == RangeAttackMode.WorldTargetVFX;
+        protected override bool AlwaysRanged => true;
     }
 
     [System.Serializable]

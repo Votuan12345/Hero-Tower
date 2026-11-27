@@ -35,7 +35,6 @@ namespace HeroTower.UI
         [SerializeField] private float scaleShowNoThanksDuration = 0.35f;
 
         [Header("Animation")]
-        [SerializeField] private SkeletonGraphic skeletonAnimation;
         [SerializeField] private List<UIParticle> particles;
         [SerializeField] private Image background;
         [SerializeField] private CanvasGroup group;
@@ -54,7 +53,11 @@ namespace HeroTower.UI
         [Tooltip("Object CHA bọc 2 Spine nhân vật — chỉ trồi lên + hiện dần 1 lần, không nhấp nhô.")]
         [SerializeField] private RectTransform characterRoot;
         [SerializeField] private CanvasGroup characterGroup;
-        [SerializeField] private List<SkeletonGraphic> characterSpines;
+        [SerializeField] private SkeletonGraphic playerSpine;
+        [SerializeField] private SkeletonGraphic pricessSpine;
+        [SerializeField] private RectTransform playerSoloAnchor;
+        [SerializeField] private RectTransform playerWithPrincessAnchor;
+
         [Tooltip("Icon tiến độ (12%). Để trống = dùng transform của itemUnlockProgressUI.")]
         [SerializeField] private RectTransform progressIconRoot;
         [Tooltip("Thanh nhân X2..X5. Để trống = dùng transform của multiplierSlider.")]
@@ -91,6 +94,9 @@ namespace HeroTower.UI
         private Vector3 _multiplierScale = Vector3.one;
         private Vector2 _multiplierPos;
         private Vector3 _adsPulseOriginScale = Vector3.one;
+
+        private List<string> playerDanceAnims => playerSpine != null ? new List<string> { "hero_dance_1", "hero_dance_2" } : null;
+        private List<string> princessDanceAnims => pricessSpine != null ? new List<string> { "dance" } : null;
 
         private RectTransform ProgressIconRoot =>
             progressIconRoot != null ? progressIconRoot
@@ -162,6 +168,7 @@ namespace HeroTower.UI
             _cts = new CancellationTokenSource();
             _canClick = false;
 
+            ApplyCharacterLayout();
             SetBackGroundAlpha(0);
             group.alpha = 0;
             group.interactable = false;
@@ -171,7 +178,6 @@ namespace HeroTower.UI
                 noThanksButton.transform.localScale = Vector3.zero;
                 noThanksButton.gameObject.SetActive(false);
             }
-            if (skeletonAnimation != null) skeletonAnimation.gameObject.SetActive(false);
             if (interactionDimGroup != null)
                 interactionDimGroup.alpha = 1f;
 
@@ -202,6 +208,7 @@ namespace HeroTower.UI
         public override void Hide(Action callback = null)
         {
             StopAll();
+            AudioManager.Instance?.ResumeBackgroundMusic();
             base.Hide(callback);
             Time.timeScale = 1f;
         }
@@ -465,8 +472,6 @@ namespace HeroTower.UI
             }
         }
 
-        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, IdleAnim);
-
         protected override void AnimateShow(Action callback = null)
         {
             AnimateAsync(_cts.Token, callback).Forget();
@@ -483,7 +488,7 @@ namespace HeroTower.UI
                     .ToUniTask(cancellationToken: ct);
             }
 
-            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxVictory);
+            AudioManager.Instance?.PlayResultMusic(AudioManager.Instance.sfxVictory);
 
             // Đếm delay nút COLLECT từ đầu chuỗi (≈ 2s sau khi popup mở).
             ShowNoThanksButtonWithDelay(ct).Forget();
@@ -497,7 +502,6 @@ namespace HeroTower.UI
                 _ = group.DOFade(1f, 0.2f).SetEase(Ease.OutSine).SetUpdate(true);
             PlayCharacterIn();
             SetConfettiParticlesActive(true);
-            PlaySpineIntroAsync(ct).Forget();
             await DelayRealtime(0.35f, ct);
 
             // 0.75 — icon tiến độ pop-in rồi chạy anim % cũ
@@ -580,16 +584,26 @@ namespace HeroTower.UI
                 .SetTarget(characterRoot);
         }
 
+        private void ApplyCharacterLayout()
+        {
+            if (pricessSpine != null) pricessSpine.gameObject.SetActive(_data.ShowPrincess);
+
+            var anchor = _data.ShowPrincess ? playerWithPrincessAnchor : playerSoloAnchor;
+            if (playerSpine != null && anchor != null) playerSpine.rectTransform.position = anchor.position;
+        }
+
         private void RestartSpines()
         {
-            if (characterSpines == null) return;
-
-            foreach (var spine in characterSpines)
+            if(playerSpine != null)
             {
-                if (spine == null || string.IsNullOrEmpty(spine.startingAnimation)) continue;
+                var index = UnityEngine.Random.Range(0, playerDanceAnims.Count);
+                SpineAnimationUtility.TryPlayLoop(playerSpine, playerDanceAnims[index]);
+            }
 
-                spine.Initialize(false);
-                spine.AnimationState?.SetAnimation(0, spine.startingAnimation, spine.startingLoop);
+            if(pricessSpine != null && pricessSpine.gameObject.activeInHierarchy)
+            {
+                var index = UnityEngine.Random.Range(0, princessDanceAnims.Count);
+                SpineAnimationUtility.TryPlayLoop(pricessSpine, princessDanceAnims[index]);
             }
         }
 
@@ -624,20 +638,6 @@ namespace HeroTower.UI
             await seq.SetUpdate(true)
                 .SetTarget(root)
                 .ToUniTask(cancellationToken: ct);
-        }
-
-        private async UniTaskVoid PlaySpineIntroAsync(CancellationToken ct)
-        {
-            if (skeletonAnimation == null) return;
-
-            skeletonAnimation.gameObject.SetActive(true);
-            try
-            {
-                await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, StartAnim, ct);
-                await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AppearAnim, ct);
-                PlayIdle();
-            }
-            catch (OperationCanceledException) { }
         }
 
         private async UniTask PlayItemUnlockAnimationAsync(CancellationToken ct)

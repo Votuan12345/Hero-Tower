@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 265c6c2f4da5038488d33ded1afd529e, type: 3}
+  m_Name: Pet_MushroomBuddy
+  m_EditorClassIdentifier: 
+  petId: Mushroom_buddy
+  displayName: Mushroom
+  rank: 1
+  talentName: Guardian
+  talentDescription: Blocks every shot from ranged enemies.
+  icon: {fileID: 0}
+  priceLabel: 25.000
+  visualPrefab: {fileID: 3571833866951281182, guid: d7910e391419dbb4f959bc0c3a590f1d,
+    type: 3}
+  visualScale: 1
+  winVisualPrefab: {fileID: 0}
+  winVfx: {fileID: 0}
+  winVfxOffset: {x: 0, y: 0}
+  anims:
+    idle: idle
+    move: walk
+    win: win
+    skill: 
+    protect: protect
+    attack: 
+    revive: 
+    idleExtra: 
+    idleExtraInterval: 0
+  followOffset: {x: -3, y: 0}
+  followSmoothTime: 0.15
+  followSpeed: 7.75
+  maxFollowSpeed: 16
+  turnHopHeight: 1.2
+  turnHopDuration: 0.35
+  moveAnimSpeed: 5
+  skillAnimSpeed: 1
+  moveTrailVfx: {fileID: 233555699545942719, guid: 8d7a1238200a75a4580df5f8f366da1b,
+    type: 3}
+  trailOffset: {x: 0, y: 0.6}
+  auraVfx: {fileID: 0}
+  auraOffset: {x: 0, y: 0}
+  stepVfx: {fileID: 4823254536202996518, guid: 30af35971b913934785ca395941b397d, type: 3}
+  stepOffset: {x: 0, y: 0}
+  moveStepTimes:
+  - 0.333
+  - 0.667
+  winStepVfx: {fileID: 8186714792587715088, guid: 7f3a3df90bb96004bb934eaadc803557,
+    type: 3}
+  winStepTimes:
+  - 0.2
+  - 0.6
+  skillFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  protectFeedback:
+    hitEvent: 
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 1
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  attackFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  reviveFeedback:
+    hitEvent: hit
+    fallbackHitDelay: 0.3
+    sfx: {fileID: 0}
+    vibrate: 0
+    vibration: 0
+    cameraShake: 0
+    vfx: {fileID: 0}
+  guardDistance: 1.8
+  guardHopHeight: 1.2
+  guardHopDuration: 0.25
+  capAimOffset: {x: 0.3, y: 1.6}
+  hatBone: mushroom_hat
+  hatOffset: {x: 0.6, y: 0}
+  landVfx: {fileID: 412941835409370423, guid: 7f096aa3121044b40b6a44c9c24d3bef, type: 3}
+  guardAuraVfx: {fileID: 7798539519879499312, guid: 6ed92f0be3c41964a9901c65c3e67a08,
+    type: 3}
+  impactVfx: {fileID: 7513558880008054491, guid: 736542b4422748c4b8825a2bb96e9c90,
+    type: 3}
+  bounceScale: {x: 1.12, y: 0.88}
+  bounceDuration: 0.12
+  bounceKnockback: 0.15
+  deflateDuration: 0.2

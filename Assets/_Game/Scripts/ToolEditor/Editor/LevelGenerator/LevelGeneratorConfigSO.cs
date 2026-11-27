@@ -115,7 +115,7 @@ namespace HeroTower.Editor.LevelGenerator
                 .Select(Find<RewardRoomDataSO>).Where(r => r != null).ToList();
             unlockDb = Find<ItemUnlockDatabaseSO>("ItemUnlockDatabase");
             balanceConfig = Find<BalanceConfigSO>("BalanceConfig");
-            var map = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Map/Map_Level79.prefab");
+            var map = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Maps/MapNormal/Map_Level79.prefab");
             referenceMap = map != null ? map.GetComponent<MapController>() : null;
             EditorUtility.SetDirty(this);
         }

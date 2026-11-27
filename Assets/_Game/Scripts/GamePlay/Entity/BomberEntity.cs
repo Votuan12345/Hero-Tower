@@ -14,6 +14,8 @@ namespace HeroTower.Entities
     {
         [Header("Bomb")]
         [SerializeField] private BombHazard bomb;
+        [Tooltip("Bom chỉ hiện khi chết (vd. Nấm ném lựu đạn). Tắt = bom đeo sẵn trên người như Bomber thường.")]
+        [SerializeField] private bool hideBombUntilDeath;
         [SerializeField] List<Renderer> descendingOrderRenderers = new();
 
         private BomberDataSO _bomberData;
@@ -33,7 +35,12 @@ namespace HeroTower.Entities
 
             if (bomb == null)
                 GameLogger.LogError($"BomberEntity '{data.entityId}' is missing BombHazard reference.");
-            else bomb.Init();
+            else
+            {
+                bomb.Init();
+                // Pool: lần chết trước đã bật bom, phải tắt lại khi tái sử dụng.
+                if (hideBombUntilDeath) bomb.gameObject.SetActive(false);
+            }
         }
 
         public void SetExplosionRadiusOverride(float radius)

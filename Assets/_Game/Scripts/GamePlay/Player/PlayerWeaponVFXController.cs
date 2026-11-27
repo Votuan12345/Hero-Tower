@@ -14,6 +14,7 @@ namespace HeroTower.Player
         private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
         private readonly Dictionary<WeaponAttackVFXEvent, ParticleSystem> _weaponVfxPs = new();
         private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
+        private readonly Dictionary<WeaponAttackVFXEvent, int> _playVersions = new();
 
         public PlayerWeaponVFXController(Transform vfxSlot, Transform bowVfxAnchor = null)
         {
@@ -29,7 +30,8 @@ namespace HeroTower.Player
 
             SpawnSequenceVFX(weaponData.attackA);
             SpawnSequenceVFX(weaponData.attackB);
-            SpawnSequenceVFX(weaponData.attackC); 
+            SpawnSequenceVFX(weaponData.attackC);
+            SpawnSequenceVFX(weaponData.attackChest);
         }
 
         public void PlayAttackStepVFX(WeaponAttackStep step, bool hasSequenceData, CancellationToken ct)
@@ -38,6 +40,11 @@ namespace HeroTower.Player
                 return;
 
             PlayVFXEvents(step?.vfxEvents, ct);
+        }
+
+        public void PlayReleaseVFX(WeaponAttackStep step, bool isFinal, CancellationToken ct)
+        {
+            PlayVFXEvents(isFinal ? step?.finalReleaseVfxEvents : step?.releaseVfxEvents, ct);
         }
 
         public void PlayAttackMotionVFX(WeaponAttackStep step, CancellationToken ct)
@@ -49,6 +56,8 @@ namespace HeroTower.Player
         {
             DisableStepEndVFXEvents(step?.vfxEvents);
             DisableStepEndVFXEvents(step?.motion?.vfxEvents);
+            DisableStepEndVFXEvents(step?.releaseVfxEvents);
+            DisableStepEndVFXEvents(step?.finalReleaseVfxEvents);
         }
 
         private void SpawnSequenceVFX(WeaponAttackSequence sequence)
@@ -61,6 +70,8 @@ namespace HeroTower.Player
 
                 SpawnVFXEvents(step.vfxEvents);
                 SpawnVFXEvents(step.motion?.vfxEvents);
+                SpawnVFXEvents(step.releaseVfxEvents);
+                SpawnVFXEvents(step.finalReleaseVfxEvents);
             }
         }
 
@@ -123,11 +134,15 @@ namespace HeroTower.Player
                 instance.transform.localScale = evt.localScale;
                 DisableWeaponVFXInstance(instance);
                 instance.SetActive(true);
+                var version = _playVersions.TryGetValue(evt, out var v) ? v + 1 : 1;
+                _playVersions[evt] = version;
 
                 if (evt.autoDisableAfter > 0f)
                 {
                     await UniTask.Delay(TimeSpan.FromSeconds(evt.autoDisableAfter), cancellationToken: ct);
-                    DisableWeaponVFXInstance(instance);
+                    // Instance dung chung: lan bat sau (ban lien tiep) khong bi lan truoc tat.
+                    if (_playVersions.TryGetValue(evt, out var current) && current == version)
+                        DisableWeaponVFXInstance(instance);
                 }
             }
             catch (OperationCanceledException)
@@ -187,6 +202,7 @@ namespace HeroTower.Player
             _weaponVfxInstances.Clear();
             _weaponVfxPs.Clear();
             _endedStepVfxEvents.Clear();
+            _playVersions.Clear();
         }
     }
 }

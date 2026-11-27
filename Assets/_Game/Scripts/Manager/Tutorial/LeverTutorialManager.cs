@@ -63,7 +63,12 @@ public class LeverTutorialManager : MonoBehaviour
     private bool HasPendingTutorial()
     {
         var gm = GameManager.Instance;
-        if (gm == null || !gm.IsLevelActive || gm.CurrentProgressLevelId != tutorialLevelId)
+        return gm != null && gm.IsLevelActive && HasPendingTutorialForLevel(gm.CurrentProgressLevelId);
+    }
+
+    public bool HasPendingTutorialForLevel(int levelId)
+    {
+        if (levelId != tutorialLevelId)
             return false;
 
         var dataManager = DataManager.Instance;
@@ -93,7 +98,7 @@ public class LeverTutorialManager : MonoBehaviour
         {
             overlay?.Hide();
             GetCameraController()?.SetInputEnabled(true);
-            GetPlayer()?.SetInputEnabled(true);
+            GetPlayer()?.UnlockInput(PlayerInputLock.Tutorial);
             GameManager.Instance?.HudGate.Unlock(HudLockReason.Tutorial);
             _isRunning = false;
         }
@@ -102,7 +107,7 @@ public class LeverTutorialManager : MonoBehaviour
     private async UniTask<bool> PlayTapLeverStepAsync(MapNode targetNode, Vector3 targetPosition, CancellationToken token)
     {
         GameManager.Instance?.HudGate.Lock(HudLockReason.Tutorial);
-        GetPlayer()?.SetInputEnabled(false);
+        GetPlayer()?.LockInput(PlayerInputLock.Tutorial);
         GetCameraController()?.SetInputEnabled(false);
 
         return await TutorialTargetingUtility.FocusHighlightWaitSelectionAsync(

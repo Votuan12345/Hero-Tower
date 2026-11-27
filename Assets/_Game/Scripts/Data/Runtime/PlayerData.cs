@@ -1,5 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
+using HeroTower.Level;
+using HeroTower.Pet;
+using HeroTower.Shop;
 
 [System.Serializable]
 public class PlayerData
@@ -29,9 +32,17 @@ public class PlayerData
     [SerializeField] private bool hasShownVideoMeterOfferToday;
     [SerializeField] private int videoMeterAdsWatchedTowardBatch;
     [SerializeField] private long videoMeterExpiryUtcTicks;
+    [SerializeField] private int sessionCount;
+    [SerializeField] private bool removeAdsOfferUnlocked;
+    [SerializeField] private long removeAdsOfferLastShownUtcTicks;
 
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
+
+    [SerializeField] private LevelAttemptRecord levelAttempts;
+    [SerializeField] private RewardedCoinPackRecord rewardedCoinPack;
+    [SerializeField] private PetCollectionRecord petCollection;
+    [SerializeField] private HeroTower.Hero.HeroCollectionRecord heroCollection;
 
     public bool IsSoundOn => SoundVolume > 0f;
     public bool IsMusicOn => MusicVolume > 0f;
@@ -53,8 +64,15 @@ public class PlayerData
     public bool HasShownRemoveAdsOfferToday => hasShownRemoveAdsOfferToday;
     public bool HasShownVideoMeterOfferToday => hasShownVideoMeterOfferToday;
     public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
+    public int SessionCount => sessionCount;
+    public bool IsRemoveAdsOfferUnlocked => removeAdsOfferUnlocked;
+    public long RemoveAdsOfferLastShownUtcTicks => removeAdsOfferLastShownUtcTicks;
     public bool HasRatedApp => hasRatedApp;
     public int LastRatePopupShownLevel => lastRatePopupShownLevel;
+    public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
+    public RewardedCoinPackRecord RewardedCoinPack => rewardedCoinPack ??= new RewardedCoinPackRecord();
+    public PetCollectionRecord PetCollection => petCollection ??= new PetCollectionRecord();
+    public HeroTower.Hero.HeroCollectionRecord HeroCollection => heroCollection ??= new HeroTower.Hero.HeroCollectionRecord();
 
     public double VideoMeterSecondsRemaining
     {
@@ -90,8 +108,15 @@ public class PlayerData
         hasShownVideoMeterOfferToday = false;
         videoMeterAdsWatchedTowardBatch = 0;
         videoMeterExpiryUtcTicks = 0;
+        sessionCount = 0;
+        removeAdsOfferUnlocked = false;
+        removeAdsOfferLastShownUtcTicks = 0;
         hasRatedApp = false;
         lastRatePopupShownLevel = 0;
+        levelAttempts = new LevelAttemptRecord();
+        rewardedCoinPack = new RewardedCoinPackRecord();
+        petCollection = new PetCollectionRecord();
+        heroCollection = new HeroTower.Hero.HeroCollectionRecord();
     }
 
     public void SetCurrentLevel(int levelId)
@@ -243,6 +268,12 @@ public class PlayerData
         EnsureDailyAdsCounterIsCurrent();
         hasShownVideoMeterOfferToday = true;
     }
+
+    public int RegisterSession() => ++sessionCount;
+
+    public void UnlockRemoveAdsOffer() => removeAdsOfferUnlocked = true;
+
+    public void MarkRemoveAdsOfferShown(long utcTicks) => removeAdsOfferLastShownUtcTicks = utcTicks;
 
     public void MarkRatePopupShown(int level)
     {

@@ -128,6 +128,9 @@ public class DoorEntity : BaseEntity, ILeverTriggerable
 
     public virtual UniTask PlayOpenVisualAsync(CancellationToken ct)
     {
+        var audio = AudioManager.Instance;
+        audio?.PlaySFX(audio.sfxDoorOpen);
+
         // Khung hiện ngay lúc mở, portal hiện dần sau.
         SetFrameVisible(true);
         PlayPortalReveal();
