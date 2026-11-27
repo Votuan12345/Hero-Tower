@@ -68,6 +68,16 @@ namespace HeroTower.Tests.AdsSegment
         }
 
         [Test]
+        public void Parse_RemoveAdsOfferCooldown_DefaultAndFallback()
+        {
+            Assert.AreEqual(300, ParseFrom(new Dictionary<string, string>()).RemoveAdsOfferCooldownSec);
+            Assert.AreEqual(120, ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_cooldown_sec"] = "120" }).RemoveAdsOfferCooldownSec);
+            Assert.AreEqual(0, ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_cooldown_sec"] = "0" }).RemoveAdsOfferCooldownSec);
+            Assert.AreEqual(300, ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_cooldown_sec"] = "-1" }).RemoveAdsOfferCooldownSec);
+            Assert.AreEqual(300, ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_cooldown_sec"] = "abc" }).RemoveAdsOfferCooldownSec);
+        }
+
+        [Test]
         public void Parse_MissingKeys_UsesDefault()
         {
             var c = ParseFrom(new Dictionary<string, string>());
@@ -129,13 +139,14 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(6, d.Count);
+            Assert.AreEqual(7, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
             Assert.AreEqual("normal", d["level_set"]);
             Assert.AreEqual(true, d["ads_inter_native_enabled"]);
             Assert.AreEqual(true, d["ads_reward_endcard_enabled"]);
             Assert.AreEqual(false, d["remove_ads_offer_v2_enabled"]);
+            Assert.AreEqual(300L, d["remove_ads_offer_cooldown_sec"]);
         }
     }
 }

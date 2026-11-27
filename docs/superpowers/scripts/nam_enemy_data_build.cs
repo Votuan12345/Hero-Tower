@@ -75,7 +75,7 @@ System.Action<string, string> addr = (prefabPath, groupName) =>
     e.address = System.IO.Path.GetFileNameWithoutExtension(prefabPath);
     log.AppendLine("addr " + e.address + " -> " + groupName);
 };
-addr(pe + "Nam_Level_1.prefab", "Enemy_Shared");
+addr(pe + "Nam_Level_1.prefab", "Nam_Level_1");
 addr(pe + "Nam_Level_2.prefab", "Nam_Level_2");
 addr(pe + "Nam_Bomber.prefab", "Nam_Level_2");
 addr(pb + "MiniBoss_Nam_Level_2.prefab", "Nam_Level_2");

@@ -13,9 +13,9 @@ public static class RemoveAdsOfferV2Rule
     public const int UnlockSession = 2;
 
     public static bool ShouldShow(RemoveAdsOfferTrigger trigger, bool unlocked, bool hasRemoveAds,
-        int completedLevels, int sessionCount, int interShownThisSession)
+        int completedLevels, int sessionCount, int interShownThisSession, bool inCooldown)
     {
-        if (hasRemoveAds) return false;
+        if (hasRemoveAds || inCooldown) return false;
         if (unlocked) return trigger != RemoveAdsOfferTrigger.InterstitialFinished;
 
         return trigger switch
@@ -25,5 +25,12 @@ public static class RemoveAdsOfferV2Rule
             RemoveAdsOfferTrigger.SessionStartHome => sessionCount >= UnlockSession,
             _ => false
         };
+    }
+
+    // Chưa hiện lần nào (0) hoặc đồng hồ máy bị chỉnh lùi → coi như hết cooldown.
+    public static bool IsInCooldown(long lastShownUtcTicks, long nowUtcTicks, int cooldownSec)
+    {
+        if (cooldownSec <= 0 || lastShownUtcTicks <= 0 || nowUtcTicks < lastShownUtcTicks) return false;
+        return nowUtcTicks - lastShownUtcTicks < cooldownSec * System.TimeSpan.TicksPerSecond;
     }
 }

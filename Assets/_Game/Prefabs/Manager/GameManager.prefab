@@ -44,7 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f372cbfda20e0fb43aa0c716a95afc85, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  enableLog: 1
+  enableLog: 0
   cameraController: {fileID: 0}
   levelDatabaseNormal: {fileID: 11400000, guid: 22b2af9ed43ec8b43809ab0ca36e2dc3,
     type: 2}
@@ -60,6 +60,7 @@ MonoBehaviour:
   phaseDoorTutorialManager: {fileID: 0}
   ambushTutorialManager: {fileID: 0}
   petDatabase: {fileID: 11400000, guid: 952e682bd27ae8748ae6ebfd2aec545a, type: 2}
+  heroDatabase: {fileID: 11400000, guid: aed479ea9a73af84b94643f7b97b2cda, type: 2}
   mapParent: {fileID: 0}
   entityRoot: {fileID: 0}
   winPopupDelay: 2
@@ -74,3 +75,14 @@ MonoBehaviour:
     meteorImpactDelay: 0.75
     meteorLocalScale: {x: 2.5, y: 2.5, z: 2.5}
     meteorLocalRotation: {x: -35, y: 0, z: 0}
+  petTrialCutscene:
+    trialLevelId: 4
+    pet: {fileID: 11400000, guid: f7ddbdb46cf43b64bae624050223b27f, type: 2}
+    doorFocusDuration: 0.6
+    fadeInDuration: 0.6
+    walkSpeed: 5.5
+    cameraFollowSharpness: 8
+    holdAfterArrive: 0.8
+    heartVfx: {fileID: 907326059031314394, guid: b3a8c16c5ca3b914b85bc0123e9ee923,
+      type: 3}
+    showZeroPopup: 0

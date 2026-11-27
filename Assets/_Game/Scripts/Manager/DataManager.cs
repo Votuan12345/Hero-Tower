@@ -241,6 +241,12 @@ public class DataManager : Singleton<DataManager>
         SavePlayerData();
     }
 
+    public void MarkRemoveAdsOfferShown(long utcTicks)
+    {
+        PlayerData.MarkRemoveAdsOfferShown(utcTicks);
+        SavePlayerData();
+    }
+
     // Video Meter offer: theo ngày (cờ này).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 

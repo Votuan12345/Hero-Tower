@@ -130,11 +130,15 @@ public class AdsOfferManager : Singleton<AdsOfferManager>
         if (dataManager == null) return;
 
         var data = dataManager.PlayerData;
+        long now = System.DateTime.UtcNow.Ticks;
+        bool inCooldown = RemoveAdsOfferV2Rule.IsInCooldown(data.RemoveAdsOfferLastShownUtcTicks, now,
+            AdsSegmentService.Current.RemoveAdsOfferCooldownSec);
         if (!RemoveAdsOfferV2Rule.ShouldShow(trigger, data.IsRemoveAdsOfferUnlocked, data.HasRemoveAds,
-                data.CurrentLevelId, data.SessionCount, _interFinishedThisSession))
+                data.CurrentLevelId, data.SessionCount, _interFinishedThisSession, inCooldown))
             return;
 
         dataManager.UnlockRemoveAdsOffer();
+        dataManager.MarkRemoveAdsOfferShown(now);
         EventBus<RemoveAdsOfferRequestedEvent>.Raise(new RemoveAdsOfferRequestedEvent());
     }
 
