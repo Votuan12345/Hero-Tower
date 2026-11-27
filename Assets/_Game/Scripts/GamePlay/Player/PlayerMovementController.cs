@@ -89,7 +89,7 @@ namespace HeroTower.Player
         private bool _hasInitialRotation;
         private Tween _squashTween;
         private Tween _knockbackTween;
-        private int _audioSourceIndex = -1;
+        private bool _isRunningSfxPlaying;
 
         public PathVisualizer PathVisualizer => pathVisualizer;
         public MapNode PendingDestination { get; private set; }
@@ -157,6 +157,7 @@ namespace HeroTower.Player
         {
             CancelMovementPreview();
             _moveTween?.Kill();
+            StopRunningSfx();
             _squashTween?.Kill();
             _knockbackTween?.Kill();
             _movementPreviewCts?.Dispose();
@@ -170,6 +171,7 @@ namespace HeroTower.Player
 
             CancelMovementPreview();
             _moveTween?.Kill();
+            StopRunningSfx();
             _knockbackTween?.Kill();
             _squashTween?.Kill();
 
@@ -379,6 +381,7 @@ namespace HeroTower.Player
             catch (OperationCanceledException)
             {
                 _moveTween?.Kill();
+                StopRunningSfx();
                 throw;
             }
         }
@@ -390,6 +393,7 @@ namespace HeroTower.Player
 
             CancelMovementPreview();
             _moveTween?.Kill();
+            StopRunningSfx();
             pathVisualizer?.HidePath();
             player.ClearHover();
             player.ClearProjectedPower();
@@ -420,6 +424,7 @@ namespace HeroTower.Player
 
             CancelMovementPreview();
             _moveTween?.Kill();
+            StopRunningSfx();
             pathVisualizer?.HidePath();
             player.ClearHover();
             player.ClearProjectedPower();
@@ -506,8 +511,11 @@ namespace HeroTower.Player
 
         public void ResumeMovementInPlace()
         {
+            if (_moveTween == null || !_moveTween.IsActive())
+                return;
+
             StartRunningSfx();
-            _moveTween?.Play();
+            _moveTween.Play();
         }
 
         public void ForceStopMovement()
@@ -580,19 +588,20 @@ namespace HeroTower.Player
 
         private void StartRunningSfx()
         {
-            if (_audioSourceIndex >= 0)
+            if (_isRunningSfxPlaying)
                 return;
 
-            _audioSourceIndex = AudioManager.Instance.PlaySFXStoppable(AudioManager.Instance.sfxRunning, 1f, true);
+            AudioManager.Instance.PlayMovementLoop(AudioManager.Instance.sfxRunning);
+            _isRunningSfxPlaying = true;
         }
 
         private void StopRunningSfx()
         {
-            if (_audioSourceIndex >= 0)
-            {
-                AudioManager.Instance.StopSfx(_audioSourceIndex);
-                _audioSourceIndex = -1;
-            }
+            if (!_isRunningSfxPlaying)
+                return;
+
+            _isRunningSfxPlaying = false;
+            AudioManager.Instance.StopMovementLoop();
         }
 
         private Vector3 GetPrincessInteractionPosition(PrincessEntity princess)
@@ -729,6 +738,7 @@ namespace HeroTower.Player
 
         private void OnMovementComplete(MapNode destination, bool resolveInteraction = true, Action onComplete = null)
         {
+            StopRunningSfx();
             transform.rotation = _initialRotation;
             CurrentNode = destination;
             _currentMoveAnchorWorld = transform.position;

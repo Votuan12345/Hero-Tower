@@ -49,5 +49,56 @@ namespace HeroTower.Tests.Pet
 
         [Test]
         public void FlightTime_CappedForFarTargets() => Assert.AreEqual(0.9f, PetArc.FlightTime(30f, 14f, 0.9f), 1e-4f);
+
+        [Test]
+        public void GuardSide_SingleRight_ReturnsPlus() => Assert.AreEqual(1f, MushroomGuardMath.GuardSide(0f, new[] { 3f }, -1f));
+
+        [Test]
+        public void GuardSide_SingleLeft_ReturnsMinus() => Assert.AreEqual(-1f, MushroomGuardMath.GuardSide(0f, new[] { -2f }, 1f));
+
+        [Test]
+        public void GuardSide_BothSides_PicksNearest() =>
+            Assert.AreEqual(1f, MushroomGuardMath.GuardSide(0f, new[] { -4f, 2.5f }, -1f));
+
+        [Test]
+        public void GuardSide_Empty_UsesFallback() => Assert.AreEqual(-1f, MushroomGuardMath.GuardSide(0f, new float[0], -1f));
+
+        [Test]
+        public void ReaperStand_PlayerRight_StandsRightAbove()
+        {
+            var p = ReaperMath.StandPoint(new Vector3(2f, 1f, 0f), 10f, 0.4f, 1.2f, 1f);
+            Assert.AreEqual(3.6f, p.x, 1e-4f);
+            Assert.AreEqual(2f, p.y, 1e-4f);
+        }
+
+        [Test]
+        public void ReaperStand_PlayerLeft_StandsLeft() =>
+            Assert.AreEqual(0.4f, ReaperMath.StandPoint(new Vector3(2f, 0f, 0f), -5f, 0.4f, 1.2f, 0f).x, 1e-4f);
+
+        [Test]
+        public void ReaperStand_NegativeStopOffset_Clamped() =>
+            Assert.AreEqual(3.2f, ReaperMath.StandPoint(new Vector3(2f, 0f, 0f), 5f, -1f, 1.2f, 0f).x, 1e-4f);
+
+        [Test]
+        public void ReaperOrbit_SpreadsEvenly()
+        {
+            var first = ReaperMath.OrbitOffset(0, 2, 0f, 1f, 4f);
+            var second = ReaperMath.OrbitOffset(1, 2, 0f, 1f, 4f);
+            Assert.AreEqual(1f, first.x, 1e-4f);
+            Assert.AreEqual(-1f, second.x, 1e-4f);
+            Assert.AreEqual(0f, second.y, 1e-4f);
+        }
+
+        [Test]
+        public void ReaperOrbit_FlattenedEllipse() =>
+            Assert.AreEqual(0.5f, ReaperMath.OrbitOffset(0, 1, Mathf.PI / 2f, 1f, 1f).y, 1e-4f);
+
+        [Test]
+        public void GuardSpot_OffsetsBySide()
+        {
+            var spot = MushroomGuardMath.GuardSpot(new Vector3(1f, 2f, 0f), -1f, 1.8f);
+            Assert.AreEqual(-0.8f, spot.x, 1e-4f);
+            Assert.AreEqual(2f, spot.y, 1e-4f);
+        }
     }
 }

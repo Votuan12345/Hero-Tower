@@ -60,6 +60,14 @@ namespace HeroTower.Tests.AdsSegment
         }
 
         [Test]
+        public void Parse_RemoveAdsOfferV2_DefaultFalse()
+        {
+            Assert.IsFalse(ParseFrom(new Dictionary<string, string>()).RemoveAdsOfferV2Enabled);
+            Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_v2_enabled"] = "true" }).RemoveAdsOfferV2Enabled);
+            Assert.IsFalse(ParseFrom(new Dictionary<string, string> { ["remove_ads_offer_v2_enabled"] = "abc" }).RemoveAdsOfferV2Enabled);
+        }
+
+        [Test]
         public void Parse_MissingKeys_UsesDefault()
         {
             var c = ParseFrom(new Dictionary<string, string>());
@@ -121,12 +129,13 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(5, d.Count);
+            Assert.AreEqual(6, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
             Assert.AreEqual("normal", d["level_set"]);
             Assert.AreEqual(true, d["ads_inter_native_enabled"]);
             Assert.AreEqual(true, d["ads_reward_endcard_enabled"]);
+            Assert.AreEqual(false, d["remove_ads_offer_v2_enabled"]);
         }
     }
 }

@@ -380,10 +380,8 @@ namespace HeroTower.Player
 
             var petBonus = PlayerInteractionCommon.PetBonusPerKill(_player);
             if (petBonus > 0)
-            {
-                _player.SetPower(_player.CurrentPower + petBonus);
-                _player.Pet.PlayKillReaction(new[] { enemySpawnPosition });
-            }
+                await _player.Pet.PlayKillReactionAsync(new[] { enemySpawnPosition },
+                    () => _player.SetPower(_player.CurrentPower + petBonus), ct);
         }
 
         private async UniTask PlayRewardRoomAmbushPetGuardAsync(

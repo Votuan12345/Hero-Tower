@@ -231,20 +231,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3485cceda9c181546a014240217a89c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pet: {fileID: 11400000, guid: f7ddbdb46cf43b64bae624050223b27f, type: 2}
+  pet: {fileID: 11400000, guid: f42680402c12fc24ebdbf8a616b9b2c5, type: 2}
   heroSkeleton: {fileID: 11400000, guid: 42790d6ca052c1d4b9371e3120283ab8, type: 2}
   heroSkin: clothes/original
   heroScale: 0.7
   heroCenterHeight: 2.3
-  runDistance: 5
+  runDistance: 4
   runSpeed: 10
   loopGap: 1
   timeScale: 1
-  winDuration: 3
+  winDuration: 0
   killOffsets:
-  - {x: 3, y: 1.5, z: 0}
-  - {x: 5, y: 2.5, z: 0}
-  - {x: 4, y: 0.5, z: 0}
+  - {x: 5.5, y: 0, z: 0}
+  - {x: -6, y: 0, z: 0}
+  previewBullet: {fileID: 5141148026657948522, guid: e8c2f4fe5ff06a94dae483040d579de9,
+    type: 3}
+  bulletSpeed: 18
+  bulletStagger: 0.15
+  bulletLeadTime: 0.5
 --- !u!4 &2104471868
 Transform:
   m_ObjectHideFlags: 0

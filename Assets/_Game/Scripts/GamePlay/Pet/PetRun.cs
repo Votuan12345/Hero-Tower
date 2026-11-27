@@ -30,6 +30,8 @@ namespace HeroTower.Pet
             return true;
         }
 
+        public IPetReviveShow GetReviveShow() => Get<IPetReviveShow>();
+
         public IPetEnterTalent GetEnterTalent(bool isFirstPhase) =>
             Get<IPetEnterTalent>() is { } enter && (isFirstPhase || enter.RunsEveryPhase) ? enter : null;
 

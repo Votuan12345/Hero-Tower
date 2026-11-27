@@ -1345,11 +1345,12 @@ namespace HeroTower.Editor
 
             if (!EditorUtility.DisplayDialog(
                 "Convert Enemy Theme",
-                $"Đổi toàn bộ Enemy/Boss trong LevelConfig sang theme '{_targetEnemyTheme}'?",
+                $"Đổi toàn bộ Enemy/Boss + rương phục kích trong LevelConfig sang theme '{_targetEnemyTheme}'?",
                 "Convert", "Cancel"))
                 return;
 
             var lookup = BuildEnemyGroupLookup(_enemyConversionMap);
+            var roomLookup = BuildRewardRoomGroupLookup(_enemyConversionMap);
 
             Undo.RecordObject(_levelConfig, "Convert enemy theme");
 
@@ -1364,18 +1365,51 @@ namespace HeroTower.Editor
 
                     foreach (var entry in cfg.entities)
                     {
-                        if (entry?.data is not EnemyDataSO sourceEnemy) continue;
+                        if (entry == null) continue;
 
-                        var target = ResolveEnemyConversionTarget(sourceEnemy, lookup, _targetEnemyTheme);
-                        if (target == null)
+                        if (entry.data is EnemyDataSO sourceEnemy)
                         {
-                            Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho '{sourceEnemy.name}' sang theme {_targetEnemyTheme}.");
-                            skipped++;
-                            continue;
+                            var target = ResolveEnemyConversionTarget(sourceEnemy, lookup, _targetEnemyTheme);
+                            if (target == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho '{sourceEnemy.name}' sang theme {_targetEnemyTheme}.");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.data = target;
+                                converted++;
+                            }
+                        }
+                        else if (entry.data is RewardRoomDataSO room && room.HasAmbushEnemy)
+                        {
+                            var targetRoom = ResolveRewardRoomConversionTarget(room, roomLookup, _targetEnemyTheme);
+                            if (targetRoom == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping rương phục kích cho '{room.name}' sang theme {_targetEnemyTheme} (EnemyThemeConversionMap → Reward Room Groups).");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.data = targetRoom;
+                                converted++;
+                            }
                         }
 
-                        entry.data = target;
-                        converted++;
+                        if (entry.rewardRoomAmbushEnemyDataOverride != null)
+                        {
+                            var ambushTarget = ResolveEnemyConversionTarget(entry.rewardRoomAmbushEnemyDataOverride, lookup, _targetEnemyTheme);
+                            if (ambushTarget == null)
+                            {
+                                Debug.LogError($"[LevelAuthoring] Node '{cfg.nodeId}': không có mapping cho quái phục kích override '{entry.rewardRoomAmbushEnemyDataOverride.name}' sang theme {_targetEnemyTheme}.");
+                                skipped++;
+                            }
+                            else
+                            {
+                                entry.rewardRoomAmbushEnemyDataOverride = ambushTarget;
+                                converted++;
+                            }
+                        }
                     }
                 }
             }
@@ -1417,6 +1451,41 @@ namespace HeroTower.Editor
         {
             if (sourceEnemy == null) return null;
             if (!lookup.TryGetValue(sourceEnemy, out var group)) return null;
+
+            foreach (var variant in group.variants)
+            {
+                if (variant?.theme == targetTheme && variant.data != null)
+                    return variant.data;
+            }
+            return null;
+        }
+
+        private static Dictionary<RewardRoomDataSO, RewardRoomConversionGroup> BuildRewardRoomGroupLookup(EnemyThemeConversionMapSO map)
+        {
+            var lookup = new Dictionary<RewardRoomDataSO, RewardRoomConversionGroup>();
+            if (map.rewardRoomGroups == null) return lookup;
+
+            foreach (var group in map.rewardRoomGroups)
+            {
+                if (group?.variants == null) continue;
+
+                foreach (var variant in group.variants)
+                {
+                    if (variant?.data == null) continue;
+                    if (!lookup.TryAdd(variant.data, group) && lookup[variant.data] != group)
+                        Debug.LogWarning($"[LevelAuthoring] Rương '{variant.data.name}' xuất hiện ở nhiều group ('{lookup[variant.data].label}' và '{group.label}'). Dùng group đầu tiên tìm được.");
+                }
+            }
+
+            return lookup;
+        }
+
+        private static RewardRoomDataSO ResolveRewardRoomConversionTarget(
+            RewardRoomDataSO sourceRoom,
+            Dictionary<RewardRoomDataSO, RewardRoomConversionGroup> lookup,
+            EnemyTheme targetTheme)
+        {
+            if (!lookup.TryGetValue(sourceRoom, out var group)) return null;
 
             foreach (var variant in group.variants)
             {

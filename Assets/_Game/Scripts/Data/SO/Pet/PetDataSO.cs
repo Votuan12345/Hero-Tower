@@ -63,20 +63,42 @@ namespace HeroTower.Pet
         public string priceLabel;
         [Tooltip("Spine pet. Null = không hiện pet nhưng talent vẫn chạy.")]
         public GameObject visualPrefab;
+        [Tooltip("Hệ số nhân kích thước pet (1 = như prefab). Nhân theo: visual, visual win, aura, trail, VFX bước chân, VFX trên người pet (Slime hút/nuốt, Nấm chắn, Cáo thở). Không nhân: followOffset, VFX ở player/quái.")]
+        [Min(0.1f)] public float visualScale = 1f;
+        [Tooltip("Spine riêng cho lúc thắng (vd. rồng cầm guitar). Null = anim win trên visualPrefab.")]
+        public GameObject winVisualPrefab;
+        [Tooltip("Gắn vào winVisualPrefab, luôn bật lúc thắng.")]
+        public GameObject winVfx;
+        public Vector2 winVfxOffset;
         public PetAnimNames anims = new();
 
         [Header("Follow")]
-        [Tooltip("Vị trí sau lưng player (x âm = phía sau); tự lật khi player quay mặt.")]
+        [Tooltip("|x| = khoảng cách pet giữ với player (đi theo dấu chân); y = độ cao bay (pet đi bộ = 0).")]
         public Vector2 followOffset = new(-1.5f, 0f);
+        [Tooltip("Thời gian tăng từ đứng yên lên maxFollowSpeed.")]
         [Min(0.01f)] public float followSmoothTime = 0.15f;
+        [Tooltip("Tốc độ đi theo khi vừa vượt khoảng cách (≈ tốc độ player).")]
+        [Min(0.1f)] public float followSpeed = 7.75f;
+        [Tooltip("Tốc độ tối đa khi đuổi theo player ở xa.")]
+        [Min(0.1f)] public float maxFollowSpeed = 16f;
+        [Tooltip("Player quay đầu đứng yên → pet nhảy ra sau lưng player.")]
+        [Min(0f)] public float turnHopHeight = 1.2f;
+        [Min(0.05f)] public float turnHopDuration = 0.35f;
         [Tooltip("Tốc độ (đơn vị/giây) mà anim move ở 1× khớp bước chân. 0 = không đồng bộ.")]
         [Min(0f)] public float moveAnimSpeed = 5f;
+        [Tooltip("Tốc độ phát anim Skill (1 = gốc). Delay dự phòng khi thiếu event hit cũng chia theo.")]
+        [Min(0.1f)] public float skillAnimSpeed = 1f;
 
         [Header("Trail")]
         [Tooltip("Phát khi pet di chuyển; particle nên để Simulation Space = World.")]
         public GameObject moveTrailVfx;
         [Tooltip("Vị trí trail so với pet (x tự lật theo hướng player).")]
         public Vector2 trailOffset;
+
+        [Header("Aura (luôn bật)")]
+        [Tooltip("Gắn vào visual: ẩn / lật theo pet. sortingOrder trên prefab = độ lệch so với pet (âm = sau lưng).")]
+        public GameObject auraVfx;
+        public Vector2 auraOffset;
 
         [Header("Step (chạm đất khi di chuyển)")]
         public GameObject stepVfx;

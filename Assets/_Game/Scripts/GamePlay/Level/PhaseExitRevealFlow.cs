@@ -15,17 +15,20 @@ namespace HeroTower.Level
         private PlayerController _player;
         private LevelRunState _run;
         private PhaseDoorTutorialManager _phaseDoorTutorial;
+        private PetTrialCutscene _petTrial;
 
         public bool IsRunning { get; private set; }
 
-        public void Initialize(PlayerController player, LevelRunState run, PhaseDoorTutorialManager phaseDoorTutorial)
+        public void Initialize(PlayerController player, LevelRunState run, PhaseDoorTutorialManager phaseDoorTutorial,
+            PetTrialCutscene petTrial)
         {
             _player = player;
             _run = run;
             _phaseDoorTutorial = phaseDoorTutorial;
+            _petTrial = petTrial;
         }
 
-        public async UniTask RunAsync(int phaseIndex, CancellationToken ct)
+        public async UniTask RunAsync(int levelId, int phaseIndex, CancellationToken ct)
         {
             IsRunning = true;
 
@@ -50,6 +53,9 @@ namespace HeroTower.Level
                 camera?.RestoreGoalZoomAsync(ct).SuppressCancellationThrow().Forget();
 
                 var door = FindPhaseExitDoor();
+                if (door != null && _petTrial != null && _petTrial.HasPending(levelId, phaseIndex))
+                    await _petTrial.PlayAsync(door, ct); // chạy trước tutorial cửa / camera reveal
+
                 if (door == null)
                 {
                     GameLogger.LogError($"[PhaseExitRevealFlow] Phase {phaseIndex + 1}: không tìm thấy cửa thoát phase (DoorDataSO.isPhaseExit).");

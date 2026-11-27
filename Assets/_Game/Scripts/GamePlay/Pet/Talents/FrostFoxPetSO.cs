@@ -50,20 +50,22 @@ namespace HeroTower.Pet
     {
         private readonly FrostFoxPetSO _data;
         private readonly Renderer _sortingReference;
+        private readonly float _breathScale;
         private readonly CancellationTokenSource _growCts = new();
         private GameObject _shield;
 
-        public FrostRoarVfx(FrostFoxPetSO data, Renderer sortingReference)
+        public FrostRoarVfx(FrostFoxPetSO data, Renderer sortingReference, float breathScale = 1f)
         {
             _data = data;
             _sortingReference = sortingReference;
+            _breathScale = breathScale;
         }
 
         public void Breath(Vector3 mouth, Vector3 target, CancellationToken ct)
         {
-            var breath = PetVfx.Spawn(_data.breathVfx, mouth, Quaternion.FromToRotation(Vector3.right, target - mouth));
+            var breath = PetVfx.Scale(PetVfx.Spawn(_data.breathVfx, mouth, Quaternion.FromToRotation(Vector3.right, target - mouth)), _breathScale);
             PetVfx.MatchSorting(breath, _sortingReference);
-            PetVfx.FlyAsync(_data.snowFlyVfx, mouth, target, _data.snowFlyDuration, ct, _sortingReference)
+            PetVfx.FlyAsync(_data.snowFlyVfx, mouth, target, _data.snowFlyDuration, ct, _sortingReference, _breathScale)
                 .SuppressCancellationThrow().Forget();
 
             if (_shield != null || _data.shieldFormVfx == null || _growCts.IsCancellationRequested) return;
@@ -127,7 +129,7 @@ namespace HeroTower.Pet
             actor.FaceTarget(player.transform.position);
             actor.HasAnimEvent(PetAnimRole.Skill, _data.breathEvent);
 
-            var vfx = new FrostRoarVfx(_data, player.SpineAnimator != null ? player.SpineAnimator.MainRenderer : null);
+            var vfx = new FrostRoarVfx(_data, player.SpineAnimator != null ? player.SpineAnimator.MainRenderer : null, actor.VisualScale);
             var burst = UniTask.CompletedTask;
             try
             {

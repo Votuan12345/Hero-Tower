@@ -32,6 +32,8 @@ public class PlayerData
     [SerializeField] private bool hasShownVideoMeterOfferToday;
     [SerializeField] private int videoMeterAdsWatchedTowardBatch;
     [SerializeField] private long videoMeterExpiryUtcTicks;
+    [SerializeField] private int sessionCount;
+    [SerializeField] private bool removeAdsOfferUnlocked;
 
     [SerializeField] private bool hasRatedApp;
     [SerializeField] private int lastRatePopupShownLevel;
@@ -61,6 +63,8 @@ public class PlayerData
     public bool HasShownRemoveAdsOfferToday => hasShownRemoveAdsOfferToday;
     public bool HasShownVideoMeterOfferToday => hasShownVideoMeterOfferToday;
     public int VideoMeterAdsWatchedTowardBatch => videoMeterAdsWatchedTowardBatch;
+    public int SessionCount => sessionCount;
+    public bool IsRemoveAdsOfferUnlocked => removeAdsOfferUnlocked;
     public bool HasRatedApp => hasRatedApp;
     public int LastRatePopupShownLevel => lastRatePopupShownLevel;
     public LevelAttemptRecord LevelAttempts => levelAttempts ??= new LevelAttemptRecord();
@@ -102,6 +106,8 @@ public class PlayerData
         hasShownVideoMeterOfferToday = false;
         videoMeterAdsWatchedTowardBatch = 0;
         videoMeterExpiryUtcTicks = 0;
+        sessionCount = 0;
+        removeAdsOfferUnlocked = false;
         hasRatedApp = false;
         lastRatePopupShownLevel = 0;
         levelAttempts = new LevelAttemptRecord();
@@ -259,6 +265,10 @@ public class PlayerData
         EnsureDailyAdsCounterIsCurrent();
         hasShownVideoMeterOfferToday = true;
     }
+
+    public int RegisterSession() => ++sessionCount;
+
+    public void UnlockRemoveAdsOffer() => removeAdsOfferUnlocked = true;
 
     public void MarkRatePopupShown(int level)
     {

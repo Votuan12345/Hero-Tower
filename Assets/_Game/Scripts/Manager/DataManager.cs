@@ -226,6 +226,21 @@ public class DataManager : Singleton<DataManager>
 
     public void MarkRemoveAdsOfferShownToday() => PlayerData.MarkRemoveAdsOfferShownToday();
 
+    public int RegisterSession()
+    {
+        int count = PlayerData.RegisterSession();
+        SavePlayerData();
+        return count;
+    }
+
+    public void UnlockRemoveAdsOffer()
+    {
+        if (PlayerData.IsRemoveAdsOfferUnlocked) return;
+
+        PlayerData.UnlockRemoveAdsOffer();
+        SavePlayerData();
+    }
+
     // Video Meter offer: theo ngày (cờ này).
     public void MarkVideoMeterOfferShownToday() => PlayerData.MarkVideoMeterOfferShownToday();
 
@@ -319,6 +334,20 @@ public class DataManager : Singleton<DataManager>
     {
         if (PlayerData.PetCollection.Unlock(petId))
             CommitPetCollectionChange();
+    }
+
+    public bool TryBuyPetWithCoins(PetShopEntry entry)
+    {
+        var collection = PlayerData.PetCollection;
+        if (!PetShopLogic.CanBuyWithCoins(entry, collection.IsOwned(entry?.petId), PlayerData.Currency))
+            return false;
+
+        if (!SpendCurrency(entry.coinPrice))
+            return false;
+
+        collection.Unlock(entry.petId);
+        CommitPetCollectionChange();
+        return true;
     }
 
     public void EquipPet(string petId)

@@ -34,6 +34,8 @@ namespace HeroTower.Gameplay
         public bool IsLethal;      
         public int CoinDelta;
         public int RevivePower;
+        // Phần thưởng pet đã gộp trong PowerDelta; lúc đánh thật được cộng sau, khi pet nuốt xong.
+        public int PetBonus;
         
         public static InteractionResult Empty => new()
         {
@@ -106,13 +108,14 @@ namespace HeroTower.Gameplay
                     reward = relics.PreviewKillReward(enemies.FirstOrDefault(), enemyPower, KillSource.Combat);
                 }
 
-                if (petBonusPerKill > 0)
-                    reward += petBonusPerKill * node.Entities.OfType<EnemyEntity>().Count();
+                int petBonus = petBonusPerKill > 0 ? petBonusPerKill * node.Entities.OfType<EnemyEntity>().Count() : 0;
+                reward += petBonus;
 
                 return new InteractionResult
                 {
                     ResultType = InteractionResultType.CombatWin,
                     PowerDelta = reward,
+                    PetBonus = petBonus,
                     ShouldDefeatNode = true,
                     RevivePower      = enemyPower + 1
                 };

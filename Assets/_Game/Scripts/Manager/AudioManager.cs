@@ -33,6 +33,8 @@ public class AudioManager : Singleton<AudioManager>
     [SerializeField] private int sfxPoolSize = 10;
     private List<AudioSource> sfxSources;
     private int nextSfxIndex = 0;
+    private AudioSource movementLoopSource;
+    private float movementLoopBaseVolume = 1f;
 
     [Header("Music Clips")]
     public AudioClip[] bg;
@@ -87,6 +89,7 @@ public class AudioManager : Singleton<AudioManager>
     
     private int bgIndex;
     private CancellationTokenSource cts;
+    private CancellationTokenSource resultMusicCts;
     private float musicBaseVolume = 1f;
     
     protected override void Awake()
@@ -119,6 +122,11 @@ public class AudioManager : Singleton<AudioManager>
             source.outputAudioMixerGroup = sfxMixer;
             sfxSources.Add(source);
         }
+
+        movementLoopSource = gameObject.AddComponent<AudioSource>();
+        movementLoopSource.playOnAwake = false;
+        movementLoopSource.loop = true;
+        movementLoopSource.outputAudioMixerGroup = sfxMixer;
     }
 
     #region Music
@@ -165,6 +173,7 @@ public class AudioManager : Singleton<AudioManager>
 
     public void StopMusic()
     {
+        CancelResultMusicWait();
         musicSource.Stop();
         cts?.Cancel();
         cts?.Dispose();
@@ -177,11 +186,38 @@ public class AudioManager : Singleton<AudioManager>
         if (clip == null) return;
         StopMusic();
         PlayMusic(clip, loop: false);
+        ResumeBackgroundAfterResultMusicAsync(clip).Forget();
+    }
+
+    private async UniTaskVoid ResumeBackgroundAfterResultMusicAsync(AudioClip clip)
+    {
+        resultMusicCts = new CancellationTokenSource();
+        var token = resultMusicCts.Token;
+
+        try
+        {
+            int delayMs = Mathf.CeilToInt(clip.length * 1000f);
+            await UniTask.Delay(delayMs, ignoreTimeScale: true, cancellationToken: token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        ResumeBackgroundMusic();
+    }
+
+    private void CancelResultMusicWait()
+    {
+        resultMusicCts?.Cancel();
+        resultMusicCts?.Dispose();
+        resultMusicCts = null;
     }
 
     // Dừng nhạc kết quả nếu còn chạy, phát lại nhạc nền từ bài đang dở.
     public void ResumeBackgroundMusic()
     {
+        CancelResultMusicWait();
         if (cts != null || bg == null || bg.Length == 0) return;
         musicSource.Stop();
         PlayMusics(bgIndex).Forget();
@@ -232,6 +268,25 @@ public class AudioManager : Singleton<AudioManager>
         
         var source = sfxSources[soundIndex];
         source.Stop();
+    }
+
+    public void PlayMovementLoop(AudioClip clip, float volume = 1f)
+    {
+        if (clip == null || movementLoopSource == null) return;
+
+        movementLoopBaseVolume = Mathf.Clamp01(volume);
+        movementLoopSource.volume = movementLoopBaseVolume * SoundVolume;
+
+        if (movementLoopSource.isPlaying && movementLoopSource.clip == clip) return;
+
+        movementLoopSource.clip = clip;
+        movementLoopSource.Play();
+    }
+
+    public void StopMovementLoop()
+    {
+        if (movementLoopSource != null)
+            movementLoopSource.Stop();
     }
     #endregion
 
@@ -348,6 +403,9 @@ public class AudioManager : Singleton<AudioManager>
             src.mute = false;
             src.volume = SoundVolume;
         }
+
+        if (movementLoopSource != null)
+            movementLoopSource.volume = movementLoopBaseVolume * SoundVolume;
     }
 
     public void SetMusic(bool isOn) => SetMusic(isOn ? 1f : 0f);

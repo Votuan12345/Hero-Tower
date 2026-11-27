@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -218,7 +218,7 @@ namespace HeroTower.ToolEditor
             {
                 if (_enemy is RangeEnemyEntity range) await range.EnsureAwakeAsync();
                 _attackStart = Time.time;
-                await _enemy.PlayRangedAttackAsync(_hero.transform.position, _hero.transform.position + Vector3.up,
+                await _enemy.PlayRangedAttackAsync(_hero.transform.position, HeroCenter(),
                     (_, hitCt) =>
                     {
                         OnHeroHit(hitCt);
@@ -230,17 +230,24 @@ namespace HeroTower.ToolEditor
             await UniTask.WhenAll(_enemy.PlayAttackAsync(ct), PlayHitMarksAsync(ct));
         }
 
+        // Game bắn vào PlayerController.GetCenterPosition (giữa người) → hình nhân lấy tâm bounds của mesh.
+        private Vector3 HeroCenter()
+        {
+            var meshRenderer = _hero.GetComponent<MeshRenderer>();
+            return meshRenderer != null ? meshRenderer.bounds.center : _hero.transform.position + Vector3.up;
+        }
+
         private async UniTask PlayHitMarksAsync(CancellationToken ct)
         {
             var hits = _enemy.GetAttackHitEvents()
                 .Where(h => h == null || h.playTargetHurt)
-                .Select(h => h?.delay ?? AttackHitEvent.DefaultDelay)
-                .OrderBy(d => d);
+                .OrderBy(h => h?.delay ?? AttackHitEvent.DefaultDelay);
 
-            foreach (var delay in hits)
+            foreach (var hit in hits)
             {
-                var wait = delay - (Time.time - _attackStart);
+                var wait = (hit?.delay ?? AttackHitEvent.DefaultDelay) - (Time.time - _attackStart);
                 if (wait > 0f) await UniTask.Delay(TimeSpan.FromSeconds(wait), cancellationToken: ct);
+                if (hit?.hitVfxPrefab != null && _hero != null) _enemy.PlayWeaponHitVfx(hit.hitVfxPrefab, HeroCenter());
                 OnHeroHit(ct);
             }
         }

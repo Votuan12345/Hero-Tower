@@ -292,7 +292,7 @@ namespace HeroTower.Level
                 return UniTask.CompletedTask;
 
             int phaseIndex = CurrentPhaseIndex;
-            var ctx = PetEnterContext.FromMap(MapController.Current, _player, phaseIndex);
+            var ctx = PetEnterContext.FromMap(MapController.Current, _player, phaseIndex, _cameraController);
             return _player.Pet.RunEnterTalentAsync(phaseIndex == 0, ctx, token);
         }
 

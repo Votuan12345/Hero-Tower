@@ -16,6 +16,7 @@ public class QaSegmentOverlay : MonoBehaviour
     private string _interval;
     private bool _interNative = AdsSegmentConfig.DefaultInterNativeEnabled;
     private bool _rewardEndCard = AdsSegmentConfig.DefaultRewardEndCardEnabled;
+    private bool _removeAdsOfferV2 = AdsSegmentConfig.DefaultRemoveAdsOfferV2Enabled;
     private string _message = "";
 
     private bool _infoCollapsed;
@@ -167,7 +168,7 @@ public class QaSegmentOverlay : MonoBehaviour
 
         GUILayout.Label("== CONFIG ADS ==");
         GUILayout.Label($"Đang hiệu lực ({(AdsSegmentService.QaConfig != null ? "QA" : "Remote Config")}):");
-        GUILayout.Label($"delay={current.StartDelaySec}s interval={current.InterstitialIntervalSec}s interNative={(current.InterNativeEnabled ? "ON" : "OFF")} rewardEndCard={(current.RewardEndCardEnabled ? "ON" : "OFF")}");
+        GUILayout.Label($"delay={current.StartDelaySec}s interval={current.InterstitialIntervalSec}s interNative={(current.InterNativeEnabled ? "ON" : "OFF")} rewardEndCard={(current.RewardEndCardEnabled ? "ON" : "OFF")} removeAdsV2={(current.RemoveAdsOfferV2Enabled ? "ON" : "OFF")}");
 
         GUILayout.Space(8);
         _qaAdsOn = GUILayout.Toggle(_qaAdsOn, " Dùng config QA (thắng Remote Config)");
@@ -186,6 +187,7 @@ public class QaSegmentOverlay : MonoBehaviour
 
         _interNative = GUILayout.Toggle(_interNative, " Inter Native (fallback + EndCard)");
         _rewardEndCard = GUILayout.Toggle(_rewardEndCard, " EndCard Reward");
+        _removeAdsOfferV2 = GUILayout.Toggle(_removeAdsOfferV2, " Popup Remove Ads kịch bản mới");
 
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Mặc định", GUILayout.Height(44)))
@@ -220,6 +222,7 @@ public class QaSegmentOverlay : MonoBehaviour
             InterstitialIntervalSec = interval,
             InterNativeEnabled = _interNative,
             RewardEndCardEnabled = _rewardEndCard,
+            RemoveAdsOfferV2Enabled = _removeAdsOfferV2,
         });
         _message = "Đã áp config QA.";
     }
@@ -230,6 +233,7 @@ public class QaSegmentOverlay : MonoBehaviour
         _interval = config.InterstitialIntervalSec.ToString();
         _interNative = config.InterNativeEnabled;
         _rewardEndCard = config.RewardEndCardEnabled;
+        _removeAdsOfferV2 = config.RemoveAdsOfferV2Enabled;
     }
 }
 #endif

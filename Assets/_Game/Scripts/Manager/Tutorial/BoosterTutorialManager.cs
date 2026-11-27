@@ -65,7 +65,7 @@ public class BoosterTutorialManager : MonoBehaviour
 
         if (booster.BoosterId == DivineSwordDataSO.ID && !HasDivineSwordTutorialTarget())
         {
-            GameLogger.LogError("[BoosterTutorial] Divine Sword unlock level has no valid enemy target.");
+            GameLogger.LogWarning("[BoosterTutorial] Divine Sword unlock level has no valid enemy target (vd. pet đã giết quái) → bỏ qua.");
             return false;
         }
 
@@ -127,7 +127,7 @@ public class BoosterTutorialManager : MonoBehaviour
     {
         if (!TryGetDivineSwordTutorialTarget(out var targetNode, out var targetPosition))
         {
-            GameLogger.LogError("[BoosterTutorial] Divine Sword target was lost before target tutorial step.");
+            GameLogger.LogWarning("[BoosterTutorial] Divine Sword target was lost before target tutorial step → bỏ qua.");
             return;
         }
 

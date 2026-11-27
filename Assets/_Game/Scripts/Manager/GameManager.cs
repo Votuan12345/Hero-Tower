@@ -37,6 +37,7 @@ public sealed class GameManager : Singleton<GameManager>
     [SerializeField] private int maxRevivesPerLevel = 10;
     [SerializeField] private LevelBackgroundController levelBackgroundController;
     [SerializeField] private LevelTimeUpCutsceneController timeUpCutscene = new();
+    [SerializeField] private PetTrialCutscene petTrialCutscene = new();
 
     private const int CoinEarned = 200;
 
@@ -128,7 +129,8 @@ public sealed class GameManager : Singleton<GameManager>
         _levelTransition.Initialize(cameraController, player, _hudGate);
         _reviveFlow.Initialize(cameraController, player, _hudGate, timeUpCutscene);
         _timeUpFlow.Initialize(cameraController, player, _hudGate, _run, timeUpCutscene);
-        _phaseExitReveal.Initialize(player, _run, phaseDoorTutorialManager);
+        petTrialCutscene.Initialize(cameraController, player, _hudGate);
+        _phaseExitReveal.Initialize(player, _run, phaseDoorTutorialManager, petTrialCutscene);
         _levelTimer.Expired += HandleLevelTimeUp;
     }
 
@@ -386,9 +388,8 @@ public sealed class GameManager : Singleton<GameManager>
         if (petData == null && !string.IsNullOrEmpty(equippedId))
             GameLogger.LogWarning($"[GameManager] Pet '{equippedId}' không có trong PetDatabase → chơi không pet.");
 
-        bool talentsEnabled = !LevelTutorialGate.HasAnyPending(
-            _currentLevelId, _introTutorials, ambushTutorialManager, phaseDoorTutorialManager);
-        player.Pet.BeginRun(petData, talentsEnabled);
+        // Talent pet chạy cả ở level có tutorial; tutorial thiếu mục tiêu (vd. Reaper đã giết quái) thì tự bỏ qua.
+        player.Pet.BeginRun(petData, true);
     }
 
     private bool ApplyPhaseState(LevelConfigSO config)
@@ -689,6 +690,7 @@ public sealed class GameManager : Singleton<GameManager>
 
             RelicManager.Instance?.NotifyRevived();
             await _reviveFlow.RunPetReviveAsync(player.Pet, token);
+            token.ThrowIfCancellationRequested();
             EnsureReviveCountdown();
             _levelTimer.Resume();
         }
@@ -790,7 +792,7 @@ public sealed class GameManager : Singleton<GameManager>
             ResultType = resultType
         });
 
-        _phaseExitReveal.RunAsync(CurrentPhaseIndex, CurrentFlowToken).Forget();
+        _phaseExitReveal.RunAsync(_currentLevelId, CurrentPhaseIndex, CurrentFlowToken).Forget();
     }
 
     // Gọi khi player chạm cửa thoát đã mở. false = không chuyển (caller tự trả player về Idle).

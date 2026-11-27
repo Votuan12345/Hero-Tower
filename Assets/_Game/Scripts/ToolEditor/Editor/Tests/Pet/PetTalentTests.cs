@@ -71,11 +71,39 @@ namespace HeroTower.Tests.Pet
         }
 
         [Test]
-        public void ReducePower_FloorsAtOne()
+        public void Dragon_RingHitFraction_ByDistance()
         {
-            Assert.AreEqual(1, DragonMath.ReducePower(3, 5));
-            Assert.AreEqual(5, DragonMath.ReducePower(10, 5));
-            Assert.AreEqual(1, DragonMath.ReducePower(1, 5));
+            Assert.AreEqual(0f, DragonMath.RingHitFraction(Vector2.zero, Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.RingHitFraction(new Vector2(3f, 4f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.RingHitFraction(new Vector2(-5f, 0f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.RingHitFraction(new Vector2(15f, 0f), Vector2.zero, 10f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.RingHitFraction(new Vector2(3f, 3f), Vector2.zero, 0f), 1e-5f);
+        }
+
+        [Test]
+        public void Dragon_PulseAlpha_FadesAfterStart()
+        {
+            Assert.AreEqual(1f, DragonMath.PulseAlpha(0.3f, 0.5f), 1e-5f);
+            Assert.AreEqual(1f, DragonMath.PulseAlpha(0.5f, 0.5f), 1e-5f);
+            Assert.AreEqual(0.5f, DragonMath.PulseAlpha(0.75f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.PulseAlpha(1f, 0.5f), 1e-5f);
+            Assert.AreEqual(0f, DragonMath.PulseAlpha(1f, 1f), 1e-5f);
+        }
+
+        [Test]
+        public void Dragon_FarthestIndex()
+        {
+            var points = new List<Vector2> { new(1f, 0f), new(-6f, 2f), new(4f, 0f) };
+            Assert.AreEqual(1, DragonMath.FarthestIndex(points, Vector2.zero));
+            Assert.AreEqual(-1, DragonMath.FarthestIndex(new List<Vector2>(), Vector2.zero));
+        }
+
+        [Test]
+        public void Dragon_StandPoint_MirrorsWithFacing()
+        {
+            var hero = new Vector3(2f, 1f, 0f);
+            Assert.AreEqual(new Vector3(3.5f, 3f, 0f), DragonMath.StandPoint(hero, true, new Vector2(1.5f, 2f)));
+            Assert.AreEqual(new Vector3(0.5f, 3f, 0f), DragonMath.StandPoint(hero, false, new Vector2(1.5f, 2f)));
         }
 
         [Test]
@@ -99,6 +127,26 @@ namespace HeroTower.Tests.Pet
 
             talent.BeginRun();
             Assert.IsTrue(guard.CanGuard);
+        }
+
+        [Test]
+        public void Phoenix_HasReviveShow_OnlyWhenTalentsEnabled()
+        {
+            var so = So<RedPhoenixPetSO>();
+            Assert.IsNotNull(new PetRun(so.CreateTalent(), true).GetReviveShow());
+            Assert.IsNull(new PetRun(so.CreateTalent(), false).GetReviveShow());
+        }
+
+        [Test]
+        public void Phoenix_LiftRisesThenDrops()
+        {
+            Assert.AreEqual(0f, PhoenixMath.LiftAt(0f, 2f), 1e-5f);
+            Assert.AreEqual(2f, PhoenixMath.LiftAt(1f, 2f), 1e-5f);
+            Assert.Greater(PhoenixMath.LiftAt(0.5f, 2f), 1f);
+            Assert.AreEqual(2f, PhoenixMath.DropAt(0f, 2f), 1e-5f);
+            Assert.AreEqual(0f, PhoenixMath.DropAt(1f, 2f), 1e-5f);
+            Assert.Greater(PhoenixMath.DropAt(0.5f, 2f), 1f);
+            Assert.AreEqual(2f, PhoenixMath.LiftAt(3f, 2f), 1e-5f);
         }
 
         [Test]

@@ -11,7 +11,19 @@ namespace Game.Core
     /// </summary>
     public class SpineAimController : MonoBehaviour
     {
+        public enum AimMode
+        {
+            IkTarget,
+            RotateBone
+        }
+
         [SerializeField] private SkeletonAnimation skeletonAnimation;
+
+        [Tooltip("IkTarget = dat bone AimTarget cua IK. RotateBone = xoay cong them 1 bone (vd. bone sung) de truc cua no huong ve target, anim van chay.")]
+        [SerializeField] private AimMode aimMode = AimMode.IkTarget;
+
+        [Tooltip("RotateBone: ten bone duoc xoay (truc X cua bone + muzzleAngleOffset = huong nong).")]
+        [SerializeField] private string rotateBoneName;
 
         [Tooltip("Ten IK constraint aim (hoac ten bone target cua no) trong Spine. Target = bone AimTarget (phai la con truc tiep cua root), " +
                  "bone dau tien cua constraint = goc do goc aim.")]
@@ -46,6 +58,13 @@ namespace Game.Core
         private Bone _aimOriginBone;
         private Bone _aimMuzzleBone;
         private bool _hasLoggedMissing;
+
+        private Skeleton _rotateSkeleton;
+        private Bone _rotateBone;
+        private float _rotateDelta;
+        private float _lastAppliedRotation;
+        private bool _hasAppliedRotation;
+        private bool _isHeld;
 
         private bool _isAiming;
         private bool _isSuppressed;
@@ -82,6 +101,13 @@ namespace Game.Core
             _isAiming = true;
             _isFixedAngle = false;
             _isSuppressed = false;
+            _isHeld = false;
+        }
+
+        /// <summary>RotateBone: giu nguyen goc da tinh (vd. luc nha dan) de doan anim sau (giat sung) chay tuong doi theo goc do.</summary>
+        public void HoldAim()
+        {
+            if (_isAiming) _isHeld = true;
         }
 
         /// <summary>
@@ -115,6 +141,13 @@ namespace Game.Core
             _isAiming = false;
             _isFixedAngle = false;
             _isSuppressed = false;
+            _isHeld = false;
+
+            if (aimMode == AimMode.RotateBone)
+            {
+                RemoveStaleRotation();
+                return;
+            }
 
             if (TryResolveBones())
                 _aimTargetBone.SetToSetupPose();
@@ -122,6 +155,12 @@ namespace Game.Core
 
         private void HandleUpdateLocal(ISkeletonAnimation animated)
         {
+            if (aimMode == AimMode.RotateBone)
+            {
+                UpdateRotateBone();
+                return;
+            }
+
             if (_isSuppressed)
             {
                 // Chay sau khi animation da apply mix, truoc khi IK tinh -> ghi de duoc key cua clip.
@@ -192,6 +231,104 @@ namespace Game.Core
                 _aimTargetBone.X = aimX;
                 _aimTargetBone.Y = aimY;
             }
+        }
+
+        // Chay sau khi anim apply, truoc UpdateWorldTransform. Neu anim khong key rotation cua bone o frame nay thi
+        // gia tri cu (da cong delta) van con → tru delta cu truoc, tranh cong don moi frame.
+        private void UpdateRotateBone()
+        {
+            if (!TryResolveRotateBone()) return;
+
+            RemoveStaleRotation();
+            if (!_isAiming) return;
+
+            if (!_isHeld)
+                _rotateDelta = ComputeRotateDelta(_rotateBone);
+
+            _rotateBone.Rotation += _rotateDelta;
+            _lastAppliedRotation = _rotateBone.Rotation;
+            _hasAppliedRotation = true;
+        }
+
+        private void RemoveStaleRotation()
+        {
+            if (_hasAppliedRotation && _rotateBone != null && Mathf.Approximately(_rotateBone.Rotation, _lastAppliedRotation))
+                _rotateBone.Rotation -= _rotateDelta;
+
+            _hasAppliedRotation = false;
+        }
+
+        private float ComputeRotateDelta(Bone bone)
+        {
+            var parent = bone.Parent;
+            if (parent == null) return 0f;
+
+            var skeleton = _rotateSkeleton;
+            var forwardSign = (setupFacesRight ? 1f : -1f) * Mathf.Sign(skeleton.ScaleX);
+            var verticalSign = Mathf.Sign(skeleton.ScaleY);
+
+            // Bone world (vi tri, ma tran parent) la cua frame truoc - lech 1 frame chap nhan duoc.
+            var target = skeletonAnimation.transform.InverseTransformPoint(_aimWorldPosition);
+            var toTargetX = (target.x - bone.WorldX) * forwardSign;
+            var toTargetY = (target.y - bone.WorldY) * verticalSign;
+            if (toTargetX * toTargetX + toTargetY * toTargetY < 0.0001f) return 0f;
+
+            var targetNorm = Mathf.Atan2(toTargetY, toTargetX) * Mathf.Rad2Deg;
+            var desiredNorm = Mathf.Clamp(Mathf.DeltaAngle(0f, targetNorm), -maxDownAngle, maxUpAngle);
+
+            var animWorld = LocalToWorldAngle(parent, bone.Rotation);
+            var animNorm = ToNormalizedAngle(animWorld, forwardSign, verticalSign);
+            var deltaNorm = Mathf.DeltaAngle(animNorm + muzzleAngleOffset, desiredNorm);
+
+            var desiredWorld = ToNormalizedAngle(animNorm + deltaNorm, forwardSign, verticalSign);
+            var desiredLocal = WorldToLocalAngle(parent, desiredWorld);
+            return Mathf.DeltaAngle(bone.Rotation, desiredLocal);
+        }
+
+        // Doi goc giua he world skeleton va he "da chuan hoa huong" (lat x theo forwardSign, y theo verticalSign) - phep doi xung nen 2 chieu nhu nhau.
+        private static float ToNormalizedAngle(float angleDeg, float forwardSign, float verticalSign)
+        {
+            var rad = angleDeg * Mathf.Deg2Rad;
+            return Mathf.Atan2(Mathf.Sin(rad) * verticalSign, Mathf.Cos(rad) * forwardSign) * Mathf.Rad2Deg;
+        }
+
+        private static float LocalToWorldAngle(Bone parent, float localDeg)
+        {
+            var rad = localDeg * Mathf.Deg2Rad;
+            var x = Mathf.Cos(rad);
+            var y = Mathf.Sin(rad);
+            return Mathf.Atan2(parent.C * x + parent.D * y, parent.A * x + parent.B * y) * Mathf.Rad2Deg;
+        }
+
+        private static float WorldToLocalAngle(Bone parent, float worldDeg)
+        {
+            var rad = worldDeg * Mathf.Deg2Rad;
+            var x = Mathf.Cos(rad);
+            var y = Mathf.Sin(rad);
+            var det = parent.A * parent.D - parent.B * parent.C;
+            if (Mathf.Abs(det) < 0.0001f) return worldDeg;
+            var localX = (parent.D * x - parent.B * y) / det;
+            var localY = (-parent.C * x + parent.A * y) / det;
+            return Mathf.Atan2(localY, localX) * Mathf.Rad2Deg;
+        }
+
+        private bool TryResolveRotateBone()
+        {
+            var skeleton = skeletonAnimation != null ? skeletonAnimation.Skeleton : null;
+            if (skeleton == null) return false;
+            if (skeleton == _rotateSkeleton) return _rotateBone != null;
+
+            _rotateSkeleton = skeleton;
+            _rotateBone = string.IsNullOrEmpty(rotateBoneName) ? null : skeleton.FindBone(rotateBoneName);
+            _hasAppliedRotation = false;
+
+            if (_rotateBone == null && !_hasLoggedMissing)
+            {
+                _hasLoggedMissing = true;
+                Debug.LogWarning($"[SpineAimController] '{name}': khong tim thay bone '{rotateBoneName}' - bo qua aim.", this);
+            }
+
+            return _rotateBone != null;
         }
 
         /// <summary>

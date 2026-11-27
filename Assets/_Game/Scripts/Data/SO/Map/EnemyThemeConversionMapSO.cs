@@ -5,4 +5,7 @@ using UnityEngine;
 public class EnemyThemeConversionMapSO : ScriptableObject
 {
     public List<EnemyConversionGroup> groups = new();
+
+    [Tooltip("Rương phục kích (RewardRoom EnemyAmbush) theo theme — đổi cả rương vì quái phục kích nằm trong SO rương.")]
+    public List<RewardRoomConversionGroup> rewardRoomGroups = new();
 }

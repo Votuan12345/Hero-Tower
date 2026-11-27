@@ -89,6 +89,8 @@ public class PopupUI : MonoBehaviour
         panel.SetActive(false);
     }
 
+    public bool IsShowing => panel != null && panel.activeInHierarchy;
+
     public virtual void Show(Action callback = null)
     {
         panel.SetActive(true);

@@ -90,17 +90,21 @@ namespace HeroTower.Level
                 var hasPendingMovement = _player.PendingMoveDestination != null;
 
                 var revived = false;
-                await pet.PlayReviveAsync(_player.GetCenterPosition(), token, () =>
+                _player.SetPetRevivePowerHidden(true);
+                await pet.PlayReviveAsync(_cameraController, token, () =>
                 {
                     revived = true;
                     _player.Revive(revivePower);
                     _player.SetInputEnabled(false);
-                    _player.ShowRevivePowerVFX();
                     _hud.Unlock(HudLockReason.LevelEnd);
-                    pet.ShowPlayerGain(revivePower);
                 });
 
+                token.ThrowIfCancellationRequested();
                 if (!revived) return;
+
+                _player.SetPetRevivePowerHidden(false, animateOnReveal: true);
+                _player.ShowRevivePowerVFX();
+                pet.ShowPlayerGain(revivePower);
 
                 await UniTask.Delay(TimeSpan.FromSeconds(PostFadeDelay), cancellationToken: token);
 
@@ -111,11 +115,9 @@ namespace HeroTower.Level
                 else
                     _player.ResolveCurrentNode();
             }
-            catch (OperationCanceledException)
-            {
-            }
             finally
             {
+                _player.SetPetRevivePowerHidden(false);
                 IsRunning = false;
             }
         }

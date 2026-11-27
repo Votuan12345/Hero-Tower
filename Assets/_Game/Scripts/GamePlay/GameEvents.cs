@@ -184,6 +184,8 @@ namespace HeroTower.Events
 
     public struct RemoveAdsPurchasedEvent { }
 
+    public struct RemoveAdsOfferRequestedEvent { }
+
     public struct VideoMeterTimeChangedEvent
     {
         public double SecondsRemaining;

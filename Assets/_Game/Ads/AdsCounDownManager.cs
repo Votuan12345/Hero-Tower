@@ -21,6 +21,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
 
     private float _rewardedCooldownBonusPending;
     private bool _isAdFlowActive;
+    private bool _isInterFlow; // [RemoveAdsV2]
 
     private bool _cooldownIsFirst;
     private float _cooldownTotal;
@@ -295,6 +296,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
     public void NotifyAdStarted()
     {
         _isAdFlowActive = true;
+        _isInterFlow = false; // [RemoveAdsV2]
         canShowAds = false;
         Stop();
 
@@ -313,6 +315,7 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
         _cooldownIsFirst = false;
         _cooldownTotal = _remainingTime;
         NotifyAdStarted();
+        _isInterFlow = true; // [RemoveAdsV2]
     }
 
     public void NotifyAdFinished()
@@ -321,6 +324,12 @@ public class AdsCountDownManager : Singleton<AdsCountDownManager>
             return;
 
         _isAdFlowActive = false;
+
+        if (_isInterFlow) // [RemoveAdsV2] inter (kể cả EndCard) đóng hẳn
+        {
+            _isInterFlow = false;
+            AdsOfferManager.Instance?.NotifyInterstitialFinished();
+        }
 
         // Resume the paused remaining time; reward bonus extends it, capped at the current Inter interval.
         float maxCooldown = GetCooldownSec(isFirstOpenTime: false);
