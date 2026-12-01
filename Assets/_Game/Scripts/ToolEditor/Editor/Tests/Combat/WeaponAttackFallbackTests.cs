@@ -68,6 +68,28 @@ namespace HeroTower.Tests.Combat
         }
 
         [Test]
+        public void Trap_UsesTrapWhenFilled()
+        {
+            _weapon.attackTrap = Sequence("trap_anim");
+            Assert.AreEqual("trap_anim", FirstAnim(AttackVariant.Trap));
+        }
+
+        [Test]
+        public void Trap_EmptyFallsBackToB()
+        {
+            _weapon.attackTrap = Sequence();
+            Assert.AreEqual("b_anim", FirstAnim(AttackVariant.Trap));
+        }
+
+        [Test]
+        public void Trap_AndB_EmptyFallBackToA()
+        {
+            _weapon.attackTrap = Sequence();
+            _weapon.attackB = Sequence();
+            Assert.AreEqual("a_anim", FirstAnim(AttackVariant.Trap));
+        }
+
+        [Test]
         public void A_B_C_FilledReturnThemselves()
         {
             Assert.AreEqual("a_anim", FirstAnim(AttackVariant.A));

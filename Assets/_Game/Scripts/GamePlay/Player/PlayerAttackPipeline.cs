@@ -193,7 +193,7 @@ namespace HeroTower.Player
         }
 
         private int CountArrowReleases(string animName) =>
-            _spine != null ? _spine.CountAnimationEvents(animName, "arrow_release") : 0;
+            _spine != null ? _spine.CountAnimationEvents(animName, _spine.ReleaseEventName) : 0;
 
         private static void ScheduleAttackStepHits(
             WeaponAttackStep step,

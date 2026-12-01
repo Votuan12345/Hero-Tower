@@ -25,6 +25,8 @@ namespace HeroTower.Player
         [Tooltip("Điểm phóng mũi tên bay (tay kéo dây). Trống = vị trí idle arrow; anim cung tự cho bone arrow bay ra nên lúc thả idle arrow đã ở xa.")]
         [SerializeField] private Transform arrowLaunchPoint;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
+        [Tooltip("Event Spine thả đạn của hero này (vd. súng Chrono Knight: stard_gun).")]
+        [SerializeField] private string releaseEventName = "arrow_release";
         [SerializeField] private SpineAimController aimController;
         [SerializeField] private string arrowBoneName = "arrow";
         [Tooltip("Tốc độ bone arrow (đơn vị trong file Spine/giây) vượt ngưỡng này = anim đang cho mũi tên bay đi: ẩn idle arrow, giữ tư thế lắp tên cuối để phóng mũi tên bay.")]
@@ -116,7 +118,9 @@ namespace HeroTower.Player
             return aimController != null;
         }
 
-        private string CurrentIdleAnim => !string.IsNullOrEmpty(_idleOverride) ? _idleOverride : _baseIdle;
+        public string ReleaseEventName => string.IsNullOrEmpty(releaseEventName) ? "arrow_release" : releaseEventName;
+
+        private string CurrentIdleAnim =>!string.IsNullOrEmpty(_idleOverride) ? _idleOverride : _baseIdle;
 
         public void PlayIdle()
         {
@@ -626,7 +630,7 @@ namespace HeroTower.Player
                 {
                     ShowIdleArrow(false);
                 }
-                else if (e.Data.Name == "arrow_release")
+                else if (e.Data.Name == ReleaseEventName)
                 {
                     var stepIndex = currentStepIndex;
                     if (stepPlans == null || stepIndex < 0 || stepIndex >= stepPlans.Count)
@@ -648,7 +652,7 @@ namespace HeroTower.Player
                     ShowFlyArrow(true);
 
                     // Bắn liên thanh không có arrow_appear giữa các phát: hiện lại idle arrow khi bone đã về dây.
-                    if (!isFinal && NextArrowEventName(entry.Animation, e.Time) == "arrow_release")
+                    if (!isFinal && NextArrowEventName(entry.Animation, e.Time) == ReleaseEventName)
                     {
                         _reshowIdleArrowWhenNocked = true;
                         _reshowIdleArrowTransform = plan.IdleArrowTransform;
@@ -696,7 +700,7 @@ namespace HeroTower.Player
             }
         }
 
-        private static string NextArrowEventName(Spine.Animation animation, float time)
+        private string NextArrowEventName(Spine.Animation animation, float time)
         {
             string next = null;
             var nextTime = float.MaxValue;
@@ -707,7 +711,8 @@ namespace HeroTower.Player
                 if (timeline is not EventTimeline eventTimeline) continue;
                 foreach (var e in eventTimeline.Events)
                 {
-                    if (e.Time > time && e.Time < nextTime && e.Data.Name.StartsWith("arrow_"))
+                    if (e.Time > time && e.Time < nextTime
+                        && (e.Data.Name.StartsWith("arrow_") || e.Data.Name == ReleaseEventName))
                     {
                         nextTime = e.Time;
                         next = e.Data.Name;
@@ -1122,7 +1127,7 @@ namespace HeroTower.Player
             {
                 new WeaponAttackStep
                 {
-                    animationName = GetDefaultAttackAnim(weaponType, variant != AttackVariant.B)
+                    animationName = GetDefaultAttackAnim(weaponType, variant != AttackVariant.B && variant != AttackVariant.Trap)
                 }
             };
         }

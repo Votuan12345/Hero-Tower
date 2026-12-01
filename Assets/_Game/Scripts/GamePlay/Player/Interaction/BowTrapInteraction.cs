@@ -73,7 +73,7 @@ namespace HeroTower.Player
                 var attack = PetShootsTraps
                     ? _player.Pet.ShootAsync(trapPosition, ct).Preserve()
                     : _player.PlayAttackAsync(ct, new[] { trapPosition }, trapPosition, ProjectileTrajectoryType.Straight,
-                        onHit: OnArrowHit, forcedVariant: AttackVariant.B).Preserve();
+                        onHit: OnArrowHit, forcedVariant: AttackVariant.Trap).Preserve();
 
                 // Bẫy nổ ngay lúc mũi tên trúng, phần còn lại của anim bắn chạy song song.
                 await UniTask.WhenAny(arrowHit.Task, attack);

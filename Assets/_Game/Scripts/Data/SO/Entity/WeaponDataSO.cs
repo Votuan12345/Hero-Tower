@@ -40,6 +40,9 @@ namespace HeroTower.Entities
         [Header("Attack Sequence — Chest (quái rương)")]
         public WeaponAttackSequence attackChest = new();
 
+        [Header("Attack Sequence — Trap (bắn bẫy, trống = B)")]
+        public WeaponAttackSequence attackTrap = new();
+
         [Header("Arrow Prefabs")]
         [HideIf(nameof(IsHideArrowFields))]
         public GameObject idleArrowPrefab;
@@ -55,9 +58,10 @@ namespace HeroTower.Entities
 
         private bool IsShowMultiShot => weaponType == WeaponType.Bow;
 
-        // Ô trống lùi dần: Chest → C → A, B → A.
+        // Ô trống lùi dần: Chest → C → A, Trap → B → A.
         public WeaponAttackSequence GetAttackSequence(AttackVariant variant) => variant switch
         {
+            AttackVariant.Trap => FilledOr(attackTrap, AttackVariant.B),
             AttackVariant.B => FilledOr(attackB, AttackVariant.A),
             AttackVariant.C => FilledOr(attackC, AttackVariant.A),
             AttackVariant.Chest => FilledOr(attackChest, AttackVariant.C),
@@ -102,6 +106,12 @@ namespace HeroTower.Entities
         [Button("Paste To Attack Chest"), BoxGroup("Clipboard")]
         private void PasteToAttackChest() => PasteAttackSequence(ref attackChest, "Paste Attack Chest");
 
+        [Button("Copy Attack Trap"), BoxGroup("Clipboard")]
+        private void CopyAttackTrap() => CopyAttackSequence(attackTrap);
+
+        [Button("Paste To Attack Trap"), BoxGroup("Clipboard")]
+        private void PasteToAttackTrap() => PasteAttackSequence(ref attackTrap, "Paste Attack Trap");
+
         private static void CopyAttackSequence(WeaponAttackSequence sequence)
         {
             _attackSequenceClipboardJson = EditorJsonUtility.ToJson(sequence ?? new WeaponAttackSequence());
@@ -129,6 +139,7 @@ namespace HeroTower.Entities
             SetFeelTypeByAttack(attackB, value);
             SetFeelTypeByAttack(attackC, value);
             SetFeelTypeByAttack(attackChest, value);
+            SetFeelTypeByAttack(attackTrap, value);
 
             UnityEditor.EditorUtility.SetDirty(this);
             AssetDatabase.SaveAssets();
@@ -321,7 +332,8 @@ namespace HeroTower.Entities
         A,
         B,
         C,
-        Chest
+        Chest,
+        Trap
     }
     
     public enum BowShotMode

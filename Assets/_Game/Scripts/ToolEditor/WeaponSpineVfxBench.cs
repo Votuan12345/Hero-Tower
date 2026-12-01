@@ -97,7 +97,7 @@ namespace HeroTower.ToolEditor
         [Button("Variant kế tiếp (A → B → C → Chest)")]
         private void NextVariant()
         {
-            variant = (AttackVariant)(((int)variant + 1) % 4);
+            variant = (AttackVariant)(((int)variant + 1) % System.Enum.GetValues(typeof(AttackVariant)).Length);
             PlayAttack();
         }
 
