@@ -25,6 +25,7 @@ MonoBehaviour:
   winVisualPrefab: {fileID: 0}
   winVfx: {fileID: 0}
   winVfxOffset: {x: 0, y: 0}
+  winSfx: {fileID: 0}
   anims:
     idle: idle
     move: walk
@@ -43,6 +44,8 @@ MonoBehaviour:
   turnHopDuration: 0.35
   moveAnimSpeed: 5
   skillAnimSpeed: 1
+  shadowSize: {x: 2.4, y: 0.9}
+  shadowOffset: {x: 0, y: 0}
   moveTrailVfx: {fileID: 233555699545942719, guid: 8d7a1238200a75a4580df5f8f366da1b,
     type: 3}
   trailOffset: {x: 0, y: 0.6}
@@ -50,6 +53,7 @@ MonoBehaviour:
   auraOffset: {x: 0, y: 0}
   stepVfx: {fileID: 4823254536202996518, guid: 30af35971b913934785ca395941b397d, type: 3}
   stepOffset: {x: 0, y: 0}
+  stepSfx: {fileID: 0}
   moveStepTimes:
   - 0.333
   - 0.667
@@ -69,7 +73,7 @@ MonoBehaviour:
   protectFeedback:
     hitEvent: 
     fallbackHitDelay: 0.3
-    sfx: {fileID: 0}
+    sfx: {fileID: 8300000, guid: dfde28be5189ff94aa222bad3d487807, type: 3}
     vibrate: 1
     vibration: 0
     cameraShake: 0

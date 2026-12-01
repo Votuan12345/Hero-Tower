@@ -34,5 +34,15 @@ namespace HeroTower.Pet
 
         public static float FlightTime(float distance, float speed, float maxTime)
             => Mathf.Min(distance / Mathf.Max(0.01f, speed), maxTime);
+
+        // Phần nhô lên của Evaluate so với đường thẳng from→to.
+        public static float Lift(float height, float t) => 2f * t * (1f - t) * height;
+    }
+
+    public static class PetShadowMath
+    {
+        // 0 = ở độ cao bay thường (bóng đủ to / đậm), 1 = cao hơn từ fadeHeight trở lên (bóng nhỏ / nhạt nhất).
+        public static float Fade(float heightAboveNormal, float fadeHeight)
+            => fadeHeight <= 0f ? 0f : Mathf.Clamp01(heightAboveNormal / fadeHeight);
     }
 }

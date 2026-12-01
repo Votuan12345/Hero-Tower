@@ -16,6 +16,8 @@ namespace HeroTower.Pet
         [Tooltip("Spawn ở miệng, trục +X hướng về hero.")]
         public GameObject breathVfx;
         public GameObject snowFlyVfx;
+        [Tooltip("Rung / SFX lúc breathEvent (bắt đầu gầm).")]
+        public PetMomentFeedback breathFeedback = new() { hitEvent = "" };
         [Min(0f)] public float snowFlyDuration = 0.25f;
 
         [Header("Shield")]
@@ -137,8 +139,9 @@ namespace HeroTower.Pet
                     onHit: () => burst = BurstAsync(vfx, actor, player, ct).Preserve(),
                     onEvent: name =>
                     {
-                        if (name == _data.breathEvent)
-                            vfx.Breath(actor.GetBonePoint(_data.mouthBone, _data.mouthOffset), player.GetCenterPosition(), ct);
+                        if (name != _data.breathEvent) return;
+                        actor.PlayFeedback(_data.breathFeedback);
+                        vfx.Breath(actor.GetBonePoint(_data.mouthBone, _data.mouthOffset), player.GetCenterPosition(), ct);
                     });
                 await burst;
             }

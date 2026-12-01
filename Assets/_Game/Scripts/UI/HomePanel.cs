@@ -140,7 +140,7 @@ namespace HeroTower.UI
         private void OnClickPet()
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-            UIManager.Instance?.ShowPetSelectPopup();
+            UIManager.Instance?.ShowShop(ShopTab.Coins);
         }
 
         private void HandleRelicBookSeenChanged(RelicBookSeenChangedEvent evt) => RefreshRelicBookNoti(evt.HasUnseen);

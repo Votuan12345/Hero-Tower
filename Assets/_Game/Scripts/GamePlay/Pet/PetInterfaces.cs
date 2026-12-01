@@ -40,6 +40,8 @@ namespace HeroTower.Pet
         float VisualScale { get; }
         void FaceTarget(Vector3 worldPos);
         void MoveToGuardPosition(Vector3 worldPos);
+        // heightAboveGround: pet cách mặt đất bao nhiêu ở worldPos (để đặt bóng); bản không có = độ cao bay thường.
+        void MoveToGuardPosition(Vector3 worldPos, float heightAboveGround);
         void PlayMoveLoop();
         void SetHidden(bool hidden);
         UniTask PlayAnimAsync(PetAnimRole role, CancellationToken ct, System.Action onHit = null,

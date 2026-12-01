@@ -1,5 +1,6 @@
 using UnityEngine;
 using Sirenix.OdinInspector;
+using Spine.Unity;
 
 public enum EdgeType
 {
@@ -48,6 +49,21 @@ public class MapBlockDataSO : ScriptableObject
     [ShowIf(nameof(IsFogBlock))]
     [Tooltip("Bán kính (world units) tính từ vị trí tile này — MapNode nằm trong bán kính sẽ bị Fog che, không cần khớp đúng ô lưới.")]
     public float fogCoverageRadius = 1f;
+
+    [Header("Spine (tuỳ chọn)")]
+    [Tooltip("Có SkeletonData → tool Terrain đặt SkeletonAnimation + SpineMapDecor thay vì SpriteRenderer (vd. mây decor).")]
+    public SkeletonDataAsset spineData;
+    [ShowIf(nameof(HasSpine))]
+    [SpineSkin(dataField: nameof(spineData))]
+    public string spineSkin;
+    [ShowIf(nameof(HasSpine))]
+    [SpineAnimation(dataField: nameof(spineData))]
+    public string spineAnimation = "max";
+    [ShowIf(nameof(HasSpine))]
+    [Tooltip("Bù lệch nội dung Spine so với gốc (đơn vị trước khi nhân Map Scale), để decor nằm đúng ô.")]
+    public Vector2 spineContentOffset;
+
+    public bool HasSpine => spineData != null;
 
     private bool IsFogBlock => blockType == MapBlockType.Fog;
 }

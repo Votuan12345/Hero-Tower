@@ -30,6 +30,14 @@ namespace HeroTower.Pet
         [Tooltip("Art spine gốc quay mặt sang phải (quái hiện tại quay trái).")]
         [SerializeField] private bool artFacesRight;
 
+        [Header("Shadow")]
+        [Tooltip("Bóng dưới đất (Core/Shadow.prefab). Null = pet không có bóng. Kích thước từng pet: PetDataSO.shadowSize.")]
+        [SerializeField] private SpriteRenderer shadowPrefab;
+        [Tooltip("Pet cao hơn độ cao bay thường bao nhiêu thì bóng co / nhạt tới mức tối thiểu.")]
+        [SerializeField, Min(0.01f)] private float shadowFadeHeight = 4f;
+        [SerializeField, Range(0f, 1f)] private float shadowMinScale = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float shadowMinAlpha = 0.3f;
+
         [Header("Popup")]
         [SerializeField] private HeroTower.UI.DamagePopupView popupPrefab;
         [SerializeField] private Color lossColor = new(1f, 0.25f, 0.2f, 1f);
@@ -80,6 +88,12 @@ namespace HeroTower.Pet
         private CancellationTokenSource _killCts;
         private readonly List<System.Action> _pendingGains = new();
         private Vector3 _visualBaseScale = Vector3.one;
+        private SpriteRenderer _shadow;
+        private Vector3 _shadowBaseScale = Vector3.one;
+        private Color _shadowColor = Color.white;
+        private float _shadowAlpha = 1f;
+        // Độ cao pet so với mặt đất khi khác độ cao bay thường (đang nhảy vòng cung / talent bay lên). Null = FlyLift.
+        private float? _liftOverride;
 
         private MushroomGuardVfx _guardVfx;
         private CancellationTokenSource _guardCts;
@@ -378,6 +392,7 @@ namespace HeroTower.Pet
         {
             if (_skeleton != null && _skeleton.Skeleton != null)
                 _skeleton.Skeleton.A = alpha;
+            _shadowAlpha = alpha;
         }
 
         // Nấm: nhảy ra đứng giữa player và quái, phồng mũ chờ đạn. Trả về điểm đạn nên nhắm.
@@ -501,11 +516,20 @@ namespace HeroTower.Pet
                 _loopAnim = move;
             }
 
-            for (float t = 0f; t < mushroom.guardHopDuration; t += Time.deltaTime)
+            try
             {
-                if (stop != null && stop()) return true;
-                transform.position = PetArc.Evaluate(from, to(), mushroom.guardHopHeight, t / mushroom.guardHopDuration);
-                if (await UniTask.Yield(PlayerLoopTiming.Update, ct).SuppressCancellationThrow()) return true;
+                for (float t = 0f; t < mushroom.guardHopDuration; t += Time.deltaTime)
+                {
+                    if (stop != null && stop()) return true;
+                    float k = t / mushroom.guardHopDuration;
+                    transform.position = PetArc.Evaluate(from, to(), mushroom.guardHopHeight, k);
+                    _liftOverride = FlyLift.y + PetArc.Lift(mushroom.guardHopHeight, k);
+                    if (await UniTask.Yield(PlayerLoopTiming.Update, ct).SuppressCancellationThrow()) return true;
+                }
+            }
+            finally
+            {
+                _liftOverride = null;
             }
 
             if (stop != null && stop()) return true;
@@ -600,6 +624,13 @@ namespace HeroTower.Pet
         public void MoveToGuardPosition(Vector3 worldPos)
         {
             transform.position = worldPos;
+            _liftOverride = null;
+        }
+
+        public void MoveToGuardPosition(Vector3 worldPos, float heightAboveGround)
+        {
+            transform.position = worldPos;
+            _liftOverride = heightAboveGround;
         }
 
         void IPetActor.PlayMoveLoop() => SetLoop(PetAnimRole.Move);
@@ -798,6 +829,12 @@ namespace HeroTower.Pet
         {
             if (_data == null || player == null || _follow == null) return;
 
+            TickFollow();
+            UpdateShadow();
+        }
+
+        private void TickFollow()
+        {
             SyncSortingWithPlayer();
 
             var playerPos = player.transform.position;
@@ -819,6 +856,7 @@ namespace HeroTower.Pet
             if (_follow.Tick(playerPos, player.IsFacingRight, Time.deltaTime))
                 SnapToPlayer();
             transform.position = _follow.Ground + FlyLift;
+            _liftOverride = null;
 
             bool moving = _follow.Speed > moveSpeedThreshold;
             UpdateTrail(moving && !_isWin);
@@ -853,10 +891,19 @@ namespace HeroTower.Pet
             SetLoop(PetAnimRole.Move);
             _skeleton.timeScale = 1f;
 
-            for (float t = 0f; t < _data.turnHopDuration; t += Time.deltaTime)
+            try
             {
-                transform.position = PetArc.Evaluate(from, to, _data.turnHopHeight, t / _data.turnHopDuration);
-                if (await UniTask.Yield(PlayerLoopTiming.Update, ct).SuppressCancellationThrow() || id != _hopId) return;
+                for (float t = 0f; t < _data.turnHopDuration; t += Time.deltaTime)
+                {
+                    float k = t / _data.turnHopDuration;
+                    transform.position = PetArc.Evaluate(from, to, _data.turnHopHeight, k);
+                    _liftOverride = FlyLift.y + PetArc.Lift(_data.turnHopHeight, k);
+                    if (await UniTask.Yield(PlayerLoopTiming.Update, ct).SuppressCancellationThrow() || id != _hopId) return;
+                }
+            }
+            finally
+            {
+                if (id == _hopId) _liftOverride = null;
             }
 
             transform.position = to;
@@ -921,6 +968,8 @@ namespace HeroTower.Pet
                 if (!_facingRight)
                     offset.x = -offset.x;
                 PetVfx.MatchSorting(PetVfx.Scale(PetVfx.Spawn(vfx, transform.position + (Vector3)offset), VisualScale), _renderer);
+                if (!isWin && _data.stepSfx != null)
+                    AudioManager.Instance?.PlaySFX(_data.stepSfx);
             }
 
             _stepEntry = entry;
@@ -981,6 +1030,7 @@ namespace HeroTower.Pet
         private async UniTask RunBusyAsync(System.Func<UniTask> action)
         {
             _hopId++;
+            _liftOverride = null;
             var generation = _busy.Begin();
             try
             {
@@ -998,7 +1048,11 @@ namespace HeroTower.Pet
             CancelKillReactions(true);
             EndGuardNow();
             if (_isWin)
+            {
                 UseWinVisual(true);
+                if (_data.winSfx != null)
+                    AudioManager.Instance?.PlaySFX(_data.winSfx);
+            }
         }
 
         private void UseWinVisual(bool win)
@@ -1055,6 +1109,7 @@ namespace HeroTower.Pet
             if (spot.HasValue) _follow.Reset(spot.Value, playerPos, player.IsFacingRight);
             else _follow.Snap(playerPos, player.IsFacingRight);
             transform.position = _follow.Ground + FlyLift;
+            _liftOverride = null;
             SetFacing(player.IsFacingRight);
         }
 
@@ -1137,6 +1192,47 @@ namespace HeroTower.Pet
                 aura.transform.localPosition = data.auraOffset;
                 AttachSorting(aura);
             }
+
+            CreateShadow(data);
+        }
+
+        private void CreateShadow(PetDataSO data)
+        {
+            if (data.shadowSize.x <= 0f || data.shadowSize.y <= 0f) return;
+            if (shadowPrefab == null)
+            {
+                LogMissingOnce("shadow", "chưa gán shadowPrefab trên PetController");
+                return;
+            }
+
+            _shadow = Instantiate(shadowPrefab, transform);
+            var spriteSize = _shadow.sprite != null ? (Vector2)_shadow.sprite.bounds.size : Vector2.one;
+            var size = data.shadowSize * data.visualScale;
+            _shadowBaseScale = new Vector3(size.x / Mathf.Max(0.001f, spriteSize.x), size.y / Mathf.Max(0.001f, spriteSize.y), 1f);
+            _shadowColor = _shadow.color;
+            _shadowAlpha = 1f;
+        }
+
+        private void UpdateShadow()
+        {
+            if (_shadow == null) return;
+
+            bool show = _visual != null && _visual.activeSelf;
+            if (_shadow.gameObject.activeSelf != show)
+                _shadow.gameObject.SetActive(show);
+            if (!show) return;
+
+            float lift = _liftOverride ?? FlyLift.y;
+            var offset = _data.shadowOffset * VisualScale;
+            if (!_facingRight)
+                offset.x = -offset.x;
+            _shadow.transform.position = transform.position + new Vector3(offset.x, offset.y - lift, 0f);
+
+            float fade = PetShadowMath.Fade(lift - FlyLift.y, shadowFadeHeight);
+            _shadow.transform.localScale = _shadowBaseScale * Mathf.Lerp(1f, shadowMinScale, fade);
+            var color = _shadowColor;
+            color.a *= Mathf.Lerp(1f, shadowMinAlpha, fade) * _shadowAlpha;
+            _shadow.color = color;
         }
 
         // sortingOrder trên prefab = độ lệch so với pet; cập nhật mỗi frame trong SyncSortingWithPlayer.
@@ -1176,8 +1272,11 @@ namespace HeroTower.Pet
                 Destroy(_winVisual);
             if (_trail != null)
                 Destroy(_trail);
+            if (_shadow != null)
+                Destroy(_shadow.gameObject);
 
             _visual = null;
+            _shadow = null;
             _mainVisual = null;
             _mainSkeleton = null;
             _winVisual = null;

@@ -21,10 +21,11 @@ MonoBehaviour:
   priceLabel: $8.99
   visualPrefab: {fileID: 7115572927584996545, guid: 6b384be2ca536ca4b8f5ea64cb1b41b6,
     type: 3}
-  visualScale: 1
+  visualScale: 1.3
   winVisualPrefab: {fileID: 0}
   winVfx: {fileID: 0}
   winVfxOffset: {x: 0, y: 0}
+  winSfx: {fileID: 0}
   anims:
     idle: idle
     move: fly
@@ -43,6 +44,8 @@ MonoBehaviour:
   turnHopDuration: 0.35
   moveAnimSpeed: 5
   skillAnimSpeed: 1
+  shadowSize: {x: 2.2, y: 0.8}
+  shadowOffset: {x: 0, y: 0}
   moveTrailVfx: {fileID: 7822952225510183679, guid: 927d284b422d9eb418f3481e47ec3ab7,
     type: 3}
   trailOffset: {x: 0, y: 0.8}
@@ -50,6 +53,7 @@ MonoBehaviour:
   auraOffset: {x: 0, y: 1}
   stepVfx: {fileID: 0}
   stepOffset: {x: 0, y: 0}
+  stepSfx: {fileID: 0}
   moveStepTimes: []
   winStepVfx: {fileID: 0}
   winStepTimes: []
@@ -80,7 +84,7 @@ MonoBehaviour:
   reviveFeedback:
     hitEvent: hit
     fallbackHitDelay: 0.5
-    sfx: {fileID: 0}
+    sfx: {fileID: 8300000, guid: ef43e8ef897afdd49ab1f706325c5d9f, type: 3}
     vibrate: 1
     vibration: 1
     cameraShake: 0
@@ -104,7 +108,7 @@ MonoBehaviour:
   featherRainVfx: {fileID: 521091128125584275, guid: 141f3cd56aba1ed49990f0599ae07c10,
     type: 3}
   featherRainOffset: {x: 0, y: -1.4}
-  rebirthVfx: {fileID: 2719535735631755860, guid: 05692779c15de2c47b6bfa9a1c5972c0,
+  rebirthVfx: {fileID: 709290547221825456, guid: 8e7e51ba33daf884abad63ba97d85786,
     type: 3}
   landVfx: {fileID: 5696497877843483442, guid: 17d22489b01f04446950bf5c42b551f6, type: 3}
   bodyOffset: {x: 0, y: 1}

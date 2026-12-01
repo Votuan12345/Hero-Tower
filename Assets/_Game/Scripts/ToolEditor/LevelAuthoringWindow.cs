@@ -383,7 +383,7 @@ namespace HeroTower.Editor
                 }
             }
 
-            if (_selectedBlock != null && _selectedBlock.sprite == null)
+            if (_selectedBlock != null && _selectedBlock.sprite == null && !_selectedBlock.HasSpine)
                 EditorGUILayout.HelpBox($"Block '{_selectedBlock.name}' chưa có sprite.", MessageType.Warning);
 
             EditorGUILayout.BeginHorizontal();
@@ -1060,12 +1060,19 @@ namespace HeroTower.Editor
             go.transform.position = GetTerrainPlacementWorld(placement);
             go.transform.localScale = Vector3.one * _mapScale;
 
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = placement.blockData.sprite;
-            sr.sortingLayerName = string.IsNullOrEmpty(placement.sortingLayerName) ? "Default" : placement.sortingLayerName;
-            sr.sortingOrder = placement.sortingOrder;
-            sr.flipX = placement.flipX;
-            sr.flipY = placement.flipY;
+            if (placement.blockData.HasSpine)
+            {
+                AddSpineDecor(go, placement);
+            }
+            else
+            {
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = placement.blockData.sprite;
+                sr.sortingLayerName = string.IsNullOrEmpty(placement.sortingLayerName) ? "Default" : placement.sortingLayerName;
+                sr.sortingOrder = placement.sortingOrder;
+                sr.flipX = placement.flipX;
+                sr.flipY = placement.flipY;
+            }
 
             var marker = go.AddComponent<TerrainCellMarker>();
             marker.cell = placement.cell;
@@ -1216,22 +1223,23 @@ namespace HeroTower.Editor
             foreach (var marker in markers)
             {
                 if (marker == null || marker.blockData == null) continue;
-                var sr = marker.GetComponent<SpriteRenderer>();
-                if (sr == null) continue;
+                var renderer = marker.GetComponent<Renderer>();
+                if (renderer == null) continue;
+                var sr = renderer as SpriteRenderer;
 
                 var p = new MapBlockPlacement
                 {
                     cell = marker.cell,
                     layerSlot = marker.layerSlot,
                     blockData = marker.blockData,
-                    sortingLayerName = sr.sortingLayerName,
-                    sortingOrder = sr.sortingOrder,
-                    flipX = sr.flipX,
-                    flipY = sr.flipY,
+                    sortingLayerName = renderer.sortingLayerName,
+                    sortingOrder = renderer.sortingOrder,
+                    flipX = sr != null ? sr.flipX : IsSpineFlipX(marker.gameObject),
+                    flipY = sr != null && sr.flipY,
                     rotationZ = marker.transform.eulerAngles.z
                 };
                 // Giữ độ lệch thật (Nudge, bước lẻ của Kéo dòng) thay vì ép về 0.
-                p.extraOffset = TerrainLineDrag.ExtraOffset(sr.transform.position, GetTerrainPlacementWorld(p), _mapScale);
+                p.extraOffset = TerrainLineDrag.ExtraOffset(marker.transform.position, GetTerrainPlacementWorld(p), _mapScale);
 
                 _mapLayout.SetPlacement(p);
             }
@@ -2290,8 +2298,13 @@ namespace HeroTower.Editor
         {
             var basePos = CellToWorld(placement.cell);
             var block = placement.blockData;
-            if (block == null || block.sprite == null)
+            if (block == null)
                 return basePos;
+            if (block.sprite == null)
+            {
+                var offset = (block.visualOffset + placement.extraOffset) * _mapScale;
+                return basePos + new Vector3(offset.x, offset.y, 0f);
+            }
 
             var sprite = block.sprite;
             var spriteSize = sprite.bounds.size;

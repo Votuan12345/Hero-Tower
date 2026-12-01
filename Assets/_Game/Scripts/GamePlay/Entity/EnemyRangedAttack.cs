@@ -175,17 +175,17 @@ namespace HeroTower.Entities
             if (prefab != null)
             {
                 var pool = GetOrCreateProjectilePool(prefab);
-                var projectile = pool.Get();
 
-                projectile.transform.localPosition = flyArrowPos;
-                projectile.transform.localScale = idleArrow != null ? idleArrow.transform.localScale : Vector3.one;
-                projectile.transform.localRotation = Quaternion.identity;
-
+                // Đặt gốc bay trước khi Get() bật đạn: đạn bật ở chỗ cũ rồi bị dời đi trong cùng khung
+                // thì particle world-space (rateOverDistance) phun cả vệt sáng dọc quãng dịch chuyển.
                 if (moveArrow != null && idleArrow != null)
                 {
                     moveArrow.position = idleArrow.transform.position;
                     moveArrow.rotation = idleArrow.transform.rotation;
                 }
+
+                var projectile = pool.Get();
+                PlaceAtLaunch(projectile);
 
                 // Quá sát: bỏ đường bay, trúng ngay lúc nhả (tránh mũi tên quay đầu bay ngược).
                 if (projectile.IsPointBlank(transform.position, targetPosition))
@@ -211,6 +211,7 @@ namespace HeroTower.Entities
                     {
                         if (flightParent != poolParent)
                             projectile.transform.SetParent(poolParent, false);
+                        PlaceAtLaunch(projectile);
                         pool.Release(projectile);
                     }
                 }
@@ -220,6 +221,13 @@ namespace HeroTower.Entities
 
             if (onArrived != null)
                 await onArrived(ct);
+        }
+
+        private void PlaceAtLaunch(ArrowProjectile projectile)
+        {
+            projectile.transform.localPosition = flyArrowPos;
+            projectile.transform.localScale = idleArrow != null ? idleArrow.transform.localScale : Vector3.one;
+            projectile.transform.localRotation = Quaternion.identity;
         }
 
         private Transform GetFlightParent(Transform poolParent)

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Coffee.UIExtensions;
 using Game.Core;
 using HeroTower.Core;
 using HeroTower.Events;
@@ -29,6 +31,8 @@ namespace HeroTower.UI
         private PetDataSO _data;
         private SkeletonGraphic _main;
         private SkeletonGraphic _win;
+        private UIParticle _auraBack;
+        private UIParticle _auraFront;
         private CancellationTokenSource _cts;
 
         private void OnEnable()
@@ -78,6 +82,75 @@ namespace HeroTower.UI
             _win = Create(data.winVisualPrefab, data);
             if (_win != null)
                 _win.gameObject.SetActive(false);
+            if (_main == null) return;
+
+            // sortingOrder trên prefab aura: âm = sau lưng pet, còn lại = trước pet (như trong game).
+            _auraBack = CreateAura(data, back: true);
+            _auraFront = CreateAura(data, back: false);
+        }
+
+        // 1 đơn vị world trong game = bao nhiêu đơn vị UI ở Home (cùng quy đổi với followOffset).
+        private float WorldToUi()
+        {
+            float pixelsPerUnit = hero.canvas != null ? hero.canvas.referencePixelsPerUnit : 100f;
+            return pixelsPerUnit * Mathf.Abs(hero.rectTransform.localScale.x) * worldToHome;
+        }
+
+        private float Facing => _main.Skeleton.ScaleX;
+
+        private UIParticle CreateAura(PetDataSO data, bool back)
+        {
+            if (data.auraVfx == null) return null;
+
+            var instance = Instantiate(data.auraVfx);
+            var keep = new List<ParticleSystem>();
+            foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var r = ps.GetComponent<ParticleSystemRenderer>();
+                bool isBack = r != null && r.sortingOrder < 0;
+                if (isBack == back)
+                {
+                    keep.Add(ps);
+                    continue;
+                }
+
+                var emission = ps.emission;
+                emission.enabled = false;
+                ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (r != null) r.enabled = false;
+            }
+
+            if (keep.Count == 0)
+            {
+                Destroy(instance);
+                return null;
+            }
+
+            var go = new GameObject(back ? "HomePet_AuraBack" : "HomePet_AuraFront", typeof(RectTransform));
+            go.transform.SetParent(hero.transform.parent, false);
+            var particle = go.AddComponent<UIParticle>();
+            particle.raycastTarget = false;
+            particle.scale = WorldToUi() * data.visualScale;
+
+            var rect = particle.rectTransform;
+            var petRect = _main.rectTransform;
+            rect.anchorMin = petRect.anchorMin;
+            rect.anchorMax = petRect.anchorMax;
+            var offset = data.auraOffset * data.visualScale;
+            offset.x *= Facing;
+            rect.localPosition = petRect.localPosition + (Vector3)(offset * WorldToUi());
+
+            instance.transform.SetParent(go.transform, false);
+            instance.transform.localPosition = Vector3.zero;
+            particle.RefreshParticles(keep);
+            rect.SetSiblingIndex(back ? petRect.GetSiblingIndex() : petRect.GetSiblingIndex() + 1);
+            return particle;
+        }
+
+        private void SetAuraVisible(bool visible)
+        {
+            if (_auraBack != null) _auraBack.gameObject.SetActive(visible);
+            if (_auraFront != null) _auraFront.gameObject.SetActive(visible);
         }
 
         private SkeletonGraphic Create(GameObject prefab, PetDataSO data)
@@ -152,6 +225,7 @@ namespace HeroTower.UI
                 if (_win != null)
                 {
                     _main.gameObject.SetActive(false);
+                    SetAuraVisible(false);
                     _win.gameObject.SetActive(true);
                 }
 
@@ -169,6 +243,7 @@ namespace HeroTower.UI
             if (_win != null)
                 _win.gameObject.SetActive(false);
             _main.gameObject.SetActive(true);
+            SetAuraVisible(true);
             SpineAnimationUtility.TryPlayLoop(_main, _data.anims.Get(PetAnimRole.Idle));
         }
 
@@ -184,8 +259,12 @@ namespace HeroTower.UI
             StopLoop();
             if (_main != null) Destroy(_main.gameObject);
             if (_win != null) Destroy(_win.gameObject);
+            if (_auraBack != null) Destroy(_auraBack.gameObject);
+            if (_auraFront != null) Destroy(_auraFront.gameObject);
             _main = null;
             _win = null;
+            _auraBack = null;
+            _auraFront = null;
             _data = null;
         }
     }

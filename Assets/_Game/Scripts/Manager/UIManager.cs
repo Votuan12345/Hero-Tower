@@ -224,7 +224,6 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     {
         if (treasurePopup == null) return;
         
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         treasurePopup.Setup(() =>
         {
             onClosed?.Invoke();
@@ -239,7 +238,6 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     {
         if (relicChoosePopup == null) return false;
 
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         relicChoosePopup.Setup(cards, reroll, coinCost, onPick, onReroll);
         relicChoosePopup.Show();
         return true;
@@ -258,13 +256,11 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     {
         if (relicBookPanel == null) return;
 
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         relicBookPanel.Show();
     }
 
     public void ShowSettingPopup()
     {
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         settingPopup.Show();
     }
 
@@ -362,7 +358,6 @@ public class UIManager : Singleton<UIManager>, ILevelLoadingPresenter, IRelicCho
     {
         if (ratePopup == null) return false;
 
-        AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxPopup);
         ratePopup.Setup(level, onClosed);
         ratePopup.Show();
         return true;

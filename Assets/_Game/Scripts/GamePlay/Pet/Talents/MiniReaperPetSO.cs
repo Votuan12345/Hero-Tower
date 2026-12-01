@@ -141,7 +141,7 @@ namespace HeroTower.Pet
                 if (camera != null)
                     await camera.FocusWorldPositionAsync((stand + target) * 0.5f, _data.cameraMoveDuration, ct);
 
-                actor.MoveToGuardPosition(stand);
+                actor.MoveToGuardPosition(stand, _data.standHeight);
                 actor.FaceTarget(target);
                 actor.SetHidden(false);
                 vfx.Puff(Body(actor));

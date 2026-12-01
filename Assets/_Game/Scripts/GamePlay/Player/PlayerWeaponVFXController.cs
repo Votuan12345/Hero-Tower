@@ -133,6 +133,7 @@ namespace HeroTower.Player
                 instance.transform.localRotation = Quaternion.Euler(evt.localRotation);
                 instance.transform.localScale = evt.localScale;
                 DisableWeaponVFXInstance(instance);
+                evt.PrepareParticlePlayback(instance);
                 instance.SetActive(true);
                 var version = _playVersions.TryGetValue(evt, out var v) ? v + 1 : 1;
                 _playVersions[evt] = version;

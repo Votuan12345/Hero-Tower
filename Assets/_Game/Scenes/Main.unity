@@ -8885,7 +8885,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: -163.5718}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &297840531
 MonoBehaviour:
@@ -18114,9 +18114,9 @@ RectTransform:
   - {fileID: 1789304674}
   - {fileID: 981280297}
   - {fileID: 32983144}
-  - {fileID: 1806243465}
-  - {fileID: 1234223943}
   - {fileID: 1710976114}
+  - {fileID: 1234223943}
+  - {fileID: 1806243465}
   m_Father: {fileID: 297840530}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
@@ -24003,6 +24003,11 @@ MonoBehaviour:
   moveAnimTimeScaleRange: {x: 0.6, y: 2.5}
   blockPointOffset: {x: 2, y: 0.5, z: 0}
   artFacesRight: 0
+  shadowPrefab: {fileID: 726692659064618116, guid: 2a680417cef0b2444a26c829d9277212,
+    type: 3}
+  shadowFadeHeight: 4
+  shadowMinScale: 0.5
+  shadowMinAlpha: 0.3
   popupPrefab: {fileID: 7624666592882624616, guid: e58447f448ce6d34399e72256998dde0,
     type: 3}
   lossColor: {r: 1, g: 0.25, b: 0.2, a: 1}
@@ -31966,7 +31971,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &964511245
 RectTransform:
   m_ObjectHideFlags: 0
@@ -32005,9 +32010,9 @@ MonoBehaviour:
   - {fileID: 1789304675}
   - {fileID: 981280298}
   - {fileID: 32983145}
-  - {fileID: 1806243466}
-  - {fileID: 1234223944}
   - {fileID: 1710976115}
+  - {fileID: 1234223944}
+  - {fileID: 1806243466}
   infoPopup: {fileID: 690917033}
 --- !u!1 &968898968
 GameObject:
@@ -34909,7 +34914,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 12.1, y: -84.74228}
+  m_AnchoredPosition: {x: 12.1, y: -104}
   m_SizeDelta: {x: 340.0844, y: 376.03708}
   m_Pivot: {x: 0.6086777, y: 0.11480782}
 --- !u!114 &1064779793
@@ -39900,7 +39905,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 194, y: -788}
+  m_AnchoredPosition: {x: 540, y: -788}
   m_SizeDelta: {x: 324, y: 488}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1234223944
@@ -43320,7 +43325,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: -151.0117}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1333338767
 MonoBehaviour:
@@ -54383,7 +54388,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.9019608}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -54496,7 +54501,7 @@ GameObject:
   - component: {fileID: 1710976116}
   - component: {fileID: 1710976115}
   m_Layer: 0
-  m_Name: PetCard6
+  m_Name: PetCard4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -54522,7 +54527,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 540, y: -788}
+  m_AnchoredPosition: {x: 194, y: -788}
   m_SizeDelta: {x: 324, y: 488}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1710976115
@@ -56803,7 +56808,7 @@ GameObject:
   - component: {fileID: 1806243467}
   - component: {fileID: 1806243466}
   m_Layer: 0
-  m_Name: PetCard4
+  m_Name: PetCard6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -56829,7 +56834,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 194, y: -788}
+  m_AnchoredPosition: {x: 886, y: -788}
   m_SizeDelta: {x: 324, y: 488}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1806243466
@@ -58931,7 +58936,7 @@ MonoBehaviour:
   hideEase: 2
   animateOnHide: 0
   exitButton: {fileID: 1478166728}
-  defaultTab: 0
+  defaultTab: 1
   tabs:
   - tab: 0
     button: {fileID: 669476704}
@@ -66607,6 +66612,16 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4351529584708795321, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: m_Volume
+      value: 0.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 4351529584708795321, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: m_Resource
+      value: 
+      objectReference: {fileID: 8300000, guid: 915daf8ccabd56e46a95f3f1c26c4805, type: 3}
     - target: {fileID: 6386956830848320332, guid: 0c1edf08f19ac7c43b558a21ef519a90,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -66656,6 +66671,21 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7583638323013031383, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: sfxPlayerYeah
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7583638323013031383, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: enemyAudioProfiles.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7583638323013031383, guid: 0c1edf08f19ac7c43b558a21ef519a90,
+        type: 3}
+      propertyPath: enemyAudioProfiles.Array.data[3].profileId
+      value: default_enemy
       objectReference: {fileID: 0}
     - target: {fileID: 8119547547412217561, guid: 0c1edf08f19ac7c43b558a21ef519a90,
         type: 3}
@@ -66735,6 +66765,11 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 402507594}
+    - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
+        type: 3}
+      propertyPath: enableLog
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7848222283982696804, guid: fe2c30c3b5f08df40872692f7005641e,
         type: 3}
       propertyPath: mapParent

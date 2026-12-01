@@ -65,9 +65,7 @@ public class SettingPopup : PopupUI
     }
 
     public override void Show(Action callback = null)
-    {
-        AudioManager.Instance.PlaySFX(AudioManager.Instance.sfxPopup);
-        
+    {     
         if (soundSlider != null) soundSlider.SetValueWithoutNotify(PlayerData.SoundVolume);
         if (musicSlider != null) musicSlider.SetValueWithoutNotify(PlayerData.MusicVolume);
         if (vibrateButton != null) vibrateButton.SetStateWithoutNotify(PlayerData.IsVibrateOn);

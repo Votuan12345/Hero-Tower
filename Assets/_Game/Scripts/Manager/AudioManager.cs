@@ -41,11 +41,7 @@ public class AudioManager : Singleton<AudioManager>
     
     [Header("SFX Clips")]
     public AudioMixerGroup sfxMixer;
-    public AudioClip sfxButton;      
-    public AudioClip sfxPopup;      
-    public AudioClip sfxMove;       
-    public AudioClip sfxCombatWin;  
-    public AudioClip sfxCombatLose;
+    public AudioClip sfxButton;          
     public AudioClip sfxCollectItem;
     public AudioClip sfxCollectKey;  
     public AudioClip sfxVictory;     
@@ -70,6 +66,7 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfx_princess_happy;
     public AudioClip sfx_princess_cry;
     public AudioClip sfx_playerDance;
+    public AudioClip sfxPlayerYeah;
 
     [Header("Gameplay - Player")]
     [SerializeField] private AudioClip playerDieClip;

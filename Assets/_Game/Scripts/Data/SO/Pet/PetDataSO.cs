@@ -70,6 +70,8 @@ namespace HeroTower.Pet
         [Tooltip("Gắn vào winVisualPrefab, luôn bật lúc thắng.")]
         public GameObject winVfx;
         public Vector2 winVfxOffset;
+        [Tooltip("Phát 1 lần lúc thắng màn.")]
+        public AudioClip winSfx;
         public PetAnimNames anims = new();
 
         [Header("Follow")]
@@ -89,6 +91,12 @@ namespace HeroTower.Pet
         [Tooltip("Tốc độ phát anim Skill (1 = gốc). Delay dự phòng khi thiếu event hit cũng chia theo.")]
         [Min(0.1f)] public float skillAnimSpeed = 1f;
 
+        [Header("Shadow (luôn nằm dưới đất)")]
+        [Tooltip("Kích thước bóng (đơn vị world, nhân visualScale). 0 = không có bóng.")]
+        public Vector2 shadowSize = new(1.2f, 0.5f);
+        [Tooltip("Vị trí bóng so với điểm dưới đất của pet (x tự lật theo hướng pet).")]
+        public Vector2 shadowOffset;
+
         [Header("Trail")]
         [Tooltip("Phát khi pet di chuyển; particle nên để Simulation Space = World.")]
         public GameObject moveTrailVfx;
@@ -103,6 +111,8 @@ namespace HeroTower.Pet
         [Header("Step (chạm đất khi di chuyển)")]
         public GameObject stepVfx;
         public Vector2 stepOffset;
+        [Tooltip("Phát cùng stepVfx ở mỗi moveStepTimes (không phát trong anim win).")]
+        public AudioClip stepSfx;
         [Tooltip("Giây trong 1 vòng anim move lúc pet chạm đất (chưa có event spine thì đặt theo anim).")]
         public float[] moveStepTimes;
         [Tooltip("Chạm đất trong anim win. Trống VFX = dùng stepVfx.")]

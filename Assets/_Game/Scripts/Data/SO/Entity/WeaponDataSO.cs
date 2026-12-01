@@ -413,6 +413,19 @@ namespace HeroTower.Entities
 
         [Tooltip("0 = không tự tắt. > 0 thì VFX tự tắt sau số giây này, tính từ lúc được bật.")]
         public float autoDisableAfter;
+
+        [Tooltip("Dùng thời gian tự tắt làm lifetime của particle flipbook trên prefab gốc.")]
+        public bool fitParticleLifetimeToEvent;
+
+        public void PrepareParticlePlayback(GameObject instance)
+        {
+            if (!fitParticleLifetimeToEvent || autoDisableAfter <= 0f ||
+                !instance.TryGetComponent<ParticleSystem>(out var particles))
+                return;
+
+            var main = particles.main;
+            main.startLifetime = autoDisableAfter;
+        }
     }
     
     [System.Serializable]

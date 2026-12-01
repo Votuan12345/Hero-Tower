@@ -103,7 +103,7 @@ namespace HeroTower.Pet
                     : UniTask.CompletedTask;
                 vfx.Gather(actor.Position + (Vector3)_data.bodyOffset);
                 actor.PlayMoveLoop();
-                await UniTask.WhenAll(FlyAsync(actor, actor.Position, hover, ct), closeUp);
+                await UniTask.WhenAll(FlyAsync(actor, actor.Position, _data.followOffset.y, hover, _data.hoverOffset.y, ct), closeUp);
 
                 vfx.FeatherRain(actor.Position);
                 var lift = UniTask.CompletedTask;
@@ -133,7 +133,7 @@ namespace HeroTower.Pet
                 vfx.Land(feet);
                 actor.FaceTarget(ctx.FollowPosition);
                 actor.PlayMoveLoop();
-                await UniTask.WhenAll(FlyAsync(actor, actor.Position, ctx.FollowPosition, ct), back);
+                await UniTask.WhenAll(FlyAsync(actor, actor.Position, _data.hoverOffset.y, ctx.FollowPosition, _data.followOffset.y, ct), back);
             }
             finally
             {
@@ -145,15 +145,17 @@ namespace HeroTower.Pet
             }
         }
 
-        private async UniTask FlyAsync(IPetActor actor, Vector3 from, Vector3 to, CancellationToken ct)
+        private async UniTask FlyAsync(IPetActor actor, Vector3 from, float fromHeight, Vector3 to, float toHeight,
+            CancellationToken ct)
         {
             for (float t = 0f; t < _data.hoverFlyDuration; t += Time.deltaTime)
             {
                 float k = t / _data.hoverFlyDuration;
-                actor.MoveToGuardPosition(Vector3.Lerp(from, to, k * k * (3f - 2f * k)));
+                float eased = k * k * (3f - 2f * k);
+                actor.MoveToGuardPosition(Vector3.Lerp(from, to, eased), Mathf.Lerp(fromHeight, toHeight, eased));
                 await UniTask.Yield(PlayerLoopTiming.Update, ct);
             }
-            actor.MoveToGuardPosition(to);
+            actor.MoveToGuardPosition(to, toHeight);
         }
 
         private async UniTask LiftAsync(Player.PlayerController player, CancellationToken ct)

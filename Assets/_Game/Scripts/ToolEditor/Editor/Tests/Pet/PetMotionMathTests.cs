@@ -100,5 +100,27 @@ namespace HeroTower.Tests.Pet
             Assert.AreEqual(-0.8f, spot.x, 1e-4f);
             Assert.AreEqual(2f, spot.y, 1e-4f);
         }
+
+        [Test]
+        public void ArcLift_MatchesEvaluateBump()
+        {
+            var from = new Vector3(0f, 1f, 0f);
+            var to = new Vector3(4f, 3f, 0f);
+            float straight = Vector3.Lerp(from, to, 0.3f).y;
+            Assert.AreEqual(PetArc.Evaluate(from, to, 1.5f, 0.3f).y - straight, PetArc.Lift(1.5f, 0.3f), 1e-4f);
+            Assert.AreEqual(0f, PetArc.Lift(1.5f, 1f), 1e-4f);
+        }
+
+        [Test]
+        public void ShadowFade_NormalHeight_Full() => Assert.AreEqual(0f, PetShadowMath.Fade(0f, 4f), 1e-4f);
+
+        [Test]
+        public void ShadowFade_Lower_ClampsToFull() => Assert.AreEqual(0f, PetShadowMath.Fade(-0.8f, 4f), 1e-4f);
+
+        [Test]
+        public void ShadowFade_Partial() => Assert.AreEqual(0.5f, PetShadowMath.Fade(2f, 4f), 1e-4f);
+
+        [Test]
+        public void ShadowFade_High_ClampsToMin() => Assert.AreEqual(1f, PetShadowMath.Fade(10f, 4f), 1e-4f);
     }
 }
