@@ -1,0 +1,251 @@
+<div id="chrono-chop-demo">
+  <div class="viz-controls">
+    <button class="btn btn-primary" type="button" data-play>Phát đòn chém</button>
+    <label class="form-label">Tốc độ <select class="form-select" data-speed><option value="1">Bình thường</option><option value="0.25" selected>Chậm 4 lần</option></select></label>
+    <label class="form-label">Hiệu ứng <select class="form-select" data-vfx><option value="heavy">Bổ mạnh</option><option value="blade">Vệt mảnh</option><option value="arc">Cung cũ</option><option value="off">Chỉ động tác</option></select></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-echo><span class="form-check-label">Dư ảnh thời gian</span></label>
+    <label class="form-label">Nền <select class="form-select" data-floor><option value="dark">Tối</option><option value="light">Sáng</option></select></label>
+  </div>
+  <canvas width="880" height="550" role="img" aria-label="So sánh vệt bám theo lưỡi kiếm với cung chém cũ trên cùng động tác của Chrono Knight."></canvas>
+  <div class="viz-row"><label class="form-label" for="chrono-time">Thời gian</label><output class="tabular-nums" data-time>0,84 s</output><span data-phase></span></div>
+  <input class="form-range" id="chrono-time" type="range" min="0" max="1.65" value="0.84" step="0.005" aria-label="Thời gian của đòn chém tính bằng giây">
+  <div class="sr-only" aria-live="polite" data-status></div>
+</div>
+<style>
+#chrono-chop-demo { display:grid; gap:calc(var(--font-size-base,14px)*.75); color:var(--foreground); }
+#chrono-chop-demo canvas { display:block; width:100%; height:auto; }
+</style>
+<script src="https://unpkg.com/@esotericsoftware/spine-canvas@4.2.58/dist/iife/spine-canvas.js"></script>
+<script>
+(async function(){
+  const root=document.getElementById('chrono-chop-demo');
+  const canvas=root.querySelector('canvas'), ctx=canvas.getContext('2d');
+  const play=root.querySelector('[data-play]'), slider=root.querySelector('input[type=range]');
+  const speed=root.querySelector('[data-speed]'), vfx=root.querySelector('[data-vfx]'), echo=root.querySelector('[data-echo]'), floor=root.querySelector('[data-floor]');
+  const output=root.querySelector('[data-time]'), phase=root.querySelector('[data-phase]'), status=root.querySelector('[data-status]');
+  const asset=__ASSET_DATA__;
+  async function img(src){const im=new Image(); im.src=src; await im.decode(); return im;}
+  try {
+    const [hero,slash]=await Promise.all([img(asset.hero),img(asset.slash)]);
+    const atlas=new spine.TextureAtlas(asset.atlas);
+    atlas.pages[0].setTexture(new spine.CanvasTexture(hero));
+    const parser=new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas));
+    const data=parser.readSkeletonData(asset.skeleton);
+    const skeleton=new spine.Skeleton(data);
+    const skin=new spine.Skin('demo');
+    for(const name of ['default','clothes/skin_giap','weapon/sword_kiem']) {const s=data.findSkin(name);if(s)skin.addSkin(s);}
+    skeleton.setSkin(skin); skeleton.setSlotsToSetupPose();
+    const state=new spine.AnimationState(new spine.AnimationStateData(data));
+    const track=state.setAnimation(0,'sword_attacks_1',false);track.mixDuration=0;
+    const renderer=new spine.SkeletonRenderer(ctx);renderer.triangleRendering=true;
+    const swordSlot=skeleton.findSlot('hand');
+    const corners=new Float32Array(8);
+    const sweepStart=.77, contactTime=.86, tailLife=.058;
+    const sampleCount=101;
+    const bladeSamples=[];
+    function pose(time) {
+      track.trackTime=time;
+      skeleton.setToSetupPose();
+      state.apply(skeleton);
+      skeleton.updateWorldTransform(spine.Physics.pose);
+    }
+    function bladePoint(u,v) {
+      // Region vertices: bottom-left, top-left, top-right, bottom-right.
+      return [
+        corners[2]+u*(corners[4]-corners[2])+v*(corners[0]-corners[2]),
+        -(corners[3]+u*(corners[5]-corners[3])+v*(corners[1]-corners[3]))
+      ];
+    }
+    for(let i=0;i<sampleCount;i++) {
+      const time=sweepStart+i/(sampleCount-1)*(contactTime-sweepStart);
+      pose(time);
+      swordSlot.getAttachment().computeWorldVertices(swordSlot,corners,0,2);
+      bladeSamples.push({time,tip:bladePoint(5/412,8/492),edge:bladePoint(80/412,106/492)});
+    }
+    const contact=bladeSamples.at(-1).tip;
+    let t=.821, playing=false, last=0, raf=0, impactHold=0;
+    const saved=window.openai?.widgetState;
+    function restore(s){const d=s?.modelContent;if(!d)return;if(Number.isFinite(d.time))t=Math.max(0,Math.min(1.65,d.time));if(d.speed)speed.value=String(d.speed);if(['heavy','blade','arc','off'].includes(d.vfx))vfx.value=d.vfx;if(typeof d.echo==='boolean')echo.checked=d.echo;if(d.floor)floor.value=d.floor;}
+    restore(saved);
+    function save(){window.openai?.setWidgetState({modelContent:{time:t,speed:Number(speed.value),vfx:vfx.value,echo:echo.checked,floor:floor.value},privateContent:null}).catch(()=>{});}
+    function slashAt(time,delay,alpha,scale){
+      const age=time-.80-delay;if(age<0||age>=.20)return;
+      const frame=Math.min(15,Math.floor(age/.20*16));
+      ctx.save();ctx.globalAlpha=alpha;
+      const size=980*scale;
+      // Preview placement adjusted to span the actual blade path through ground contact.
+      ctx.drawImage(slash,frame%4*256,Math.floor(frame/4)*256,256,256,-350-size/2,-180-size/2,size,size);
+      ctx.restore();
+    }
+    function bladeTrail(time,opacity) {
+      ctx.lineCap='round';
+      for(let i=1;i<bladeSamples.length;i++) {
+        const previous=bladeSamples[i-1], current=bladeSamples[i];
+        const age=time-current.time;
+        if(age<0||age>=tailLife) continue;
+        const fade=(1-age/tailLife)**2*opacity;
+        ctx.globalAlpha=fade*.65;
+        const crossSection=ctx.createLinearGradient(...current.tip,...current.edge);
+        crossSection.addColorStop(0,'#55dafa');
+        crossSection.addColorStop(1,'#227ec000');
+        ctx.fillStyle=crossSection;
+        ctx.beginPath();
+        ctx.moveTo(...previous.tip);
+        ctx.lineTo(...current.tip);
+        ctx.lineTo(...current.edge);
+        ctx.lineTo(...previous.edge);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(...previous.tip);
+        ctx.lineTo(...current.tip);
+        for(const [width,color,alpha] of [[25,'#184688',.72],[14,'#59dcff',.88],[5,'#efffff',.96]]) {
+          ctx.lineWidth=width;
+          ctx.strokeStyle=color;
+          ctx.globalAlpha=fade*alpha;
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+    function contactFlash(time) {
+      const age=time-contactTime;
+      if(age<0||age>.055) return;
+      ctx.save();
+      ctx.translate(...contact);
+      ctx.rotate(-.24);
+      ctx.globalAlpha=(1-age/.055)**2;
+      ctx.fillStyle='#245293';
+      ctx.beginPath();
+      ctx.ellipse(0,0,84,15,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='#62e5ff';
+      ctx.beginPath();
+      ctx.ellipse(0,0,74,10,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='#f2ffff';
+      ctx.beginPath();
+      ctx.ellipse(0,0,46,4,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+    function heavySweep(time, opacity) {
+      // The fast part of the swing supplies the wide ribbon. The later blade
+      // poses narrow into its impact so the ribbon does not curl past the tip.
+      const age=time-contactTime;
+      if(time<.783||age>.09) return;
+      const path=bladeSamples.filter(sample=>sample.time>=.783&&sample.time<=time);
+      if(path.length<2) return;
+      const linger=age>0?Math.max(0,1-age/.09)**2:1;
+      const sections=path.map((sample,index)=>{
+        const progress=index/(path.length-1);
+        const width=Math.min(1,progress*4)*Math.max(.08,Math.min(1,(.853-sample.time)/.024));
+        return {tip:sample.tip, span:sample.edge.map((value,axis)=>(value-sample.tip[axis])*width)};
+      });
+      const top=path[0].tip[1]-80;
+      const bottom=Math.max(top+250,path.at(-1).tip[1]);
+      function band(outer, inner, colors) {
+        const paint=ctx.createLinearGradient(0,top,0,bottom);
+        colors.forEach(([stop,color])=>paint.addColorStop(stop,color));
+        ctx.fillStyle=paint;
+        ctx.beginPath();
+        for(const [index,{tip,span}] of sections.entries()) {
+          const point=[tip[0]+span[0]*outer,tip[1]+span[1]*outer];
+          if(index===0) ctx.moveTo(...point);
+          else ctx.lineTo(...point);
+        }
+        for(let index=sections.length-1;index>=0;index--){
+          const {tip,span}=sections[index];
+          ctx.lineTo(tip[0]+span[0]*inner,tip[1]+span[1]*inner);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.globalAlpha=opacity*linger;
+      band(-.12,1.78,[[0,'#16245100'],[.26,'#162452b8'],[1,'#172656']]);
+      band(-.075,1.54,[[0,'#275ad900'],[.23,'#274acbba'],[.64,'#176ed9'],[1,'#26a7ee']]);
+      band(-.045,.94,[[0,'#44d9ff00'],[.18,'#4ad6ff8f'],[.62,'#65e8ff'],[1,'#b9faff']]);
+      band(0,.41,[[0,'#ddfbff00'],[.30,'#baf5ffc9'],[.72,'#e2fdff'],[1,'#ffffff']]);
+      ctx.restore();
+    }
+    function impactPulse(time) {
+      const age=time-contactTime;
+      if(age<0||age>=.14) return;
+      const progress=age/.14;
+      ctx.save();
+      ctx.translate(...contact);
+      ctx.rotate(-.20);
+      // A skim across the contact plane, centered on the sword tip.
+      const spread=1+progress*1.35;
+      ctx.globalAlpha=(1-progress)**1.55;
+      ctx.strokeStyle='#1465b5';
+      ctx.lineWidth=15*(1-progress)+3;
+      ctx.beginPath();ctx.ellipse(0,0,190*spread,36*spread,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#76eaff';
+      ctx.lineWidth=7*(1-progress)+1;
+      ctx.stroke();
+      ctx.globalAlpha=Math.max(0,1-age/.062);
+      for(const [length,width,color] of [[274,58,'#174780'],[245,43,'#4bddff'],[144,18,'#efffff']]) {
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        ctx.moveTo(-length,0);
+        ctx.quadraticCurveTo(-width,-width,0,-width*.56);
+        ctx.quadraticCurveTo(width,-width,length,0);
+        ctx.quadraticCurveTo(width,width*.5,0,width*.4);
+        ctx.quadraticCurveTo(-width,width*.5,-length,0);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    function draw(time){
+      t=time; pose(time);
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,880,550);
+      const light=floor.value==='light';ctx.fillStyle=light?'#E8E0C8':'#2A2E3A';ctx.fillRect(0,0,880,550);
+      const heavy=vfx.value==='heavy';
+      if(heavy||vfx.value==='blade'){
+        ctx.save();ctx.translate(500,360);ctx.scale(.22,.22);
+        if(heavy) {
+          if(echo.checked) heavySweep(time-.045,.18);
+          heavySweep(time,1);
+          impactPulse(time);
+        } else {
+          if(echo.checked) bladeTrail(time-.045,.18);
+          bladeTrail(time,1);
+          contactFlash(time);
+        }
+        ctx.restore();
+      }
+      ctx.save();ctx.translate(500,360);ctx.scale(.22,-.22);
+      renderer.draw(skeleton);ctx.restore();
+      if(vfx.value==='arc'){ctx.save();ctx.translate(500,360);ctx.scale(.22,.22);if(echo.checked){slashAt(time,.12,.22,1.10);slashAt(time,.06,.38,1.05);}slashAt(time,0,1,1);ctx.restore();}
+      output.textContent=time.toFixed(3).replace('.',',')+' s';slider.value=String(time);
+      phase.textContent=time<.5?'Chuẩn bị':time<.78?'Nhảy và giơ kiếm':time<.80?'Lao xuống':time<contactTime?'Bổ kiếm':time<1.02?'Chạm đòn':'Thu thế';
+      root.dataset.ready='true';
+    }
+    function tick(now){
+      if(!playing)return;
+      const step=(last?Math.min((now-last)/1000,.06):0)*Number(speed.value);
+      last=now;
+      if(vfx.value==='heavy'&&t<contactTime&&t+step>=contactTime){
+        const remaining=t+step-contactTime;
+        impactHold=Math.max(0,.038-remaining);
+        t=contactTime+Math.max(0,remaining-.038);
+      } else if(impactHold>0&&vfx.value==='heavy'){
+        t+=Math.max(0,step-impactHold);
+        impactHold=Math.max(0,impactHold-step);
+      } else {
+        t+=step;
+      }
+      if(t>=1.65){t=1.65;playing=false;play.textContent='Phát lại';status.textContent='Đã phát xong đòn chém';save();}
+      draw(t);
+      if(playing)raf=requestAnimationFrame(tick);
+    }
+    play.addEventListener('click',()=>{if(playing){playing=false;cancelAnimationFrame(raf);play.textContent='Tiếp tục';save();return;}if(t>.75)t=.38;playing=true;last=0;play.textContent='Tạm dừng';raf=requestAnimationFrame(tick);});
+    slider.addEventListener('input',()=>{playing=false;impactHold=0;cancelAnimationFrame(raf);play.textContent='Phát đòn chém';draw(Number(slider.value));});slider.addEventListener('change',save);
+    for(const el of [speed,vfx,echo,floor])el.addEventListener('change',()=>{draw(t);save();});
+    vfx.addEventListener('change',()=>{impactHold=0;});
+    window.addEventListener('openai:set_globals',e=>{restore(e.detail?.globals?.widgetState);draw(t);});
+    window.chronoDemo={draw,data,skeleton,track,canvas,bladeSamples,contact};draw(t);
+  } catch(e) {status.setAttribute('role','alert');status.classList.remove('sr-only');status.textContent='Không tải được demo: '+e.message;root.dataset.error=e.stack;}
+})();
+</script>

@@ -1,0 +1,25 @@
+{
+  "generator": "built-in image_gen",
+  "destination": "Assets/_Game/Texture/VFX/Hero/ChronoKnight/",
+  "textures": [
+    {"file":"chrono_chop_slash_4x4.png","size":[1024,1024],"grid":[4,4],"mode":"COLOR"},
+    {"file":"chrono_chop_burst.png","size":[512,512],"grid":[1,1],"mode":"COLOR"},
+    {"file":"chrono_chop_ring.png","size":[512,256],"grid":[1,1],"mode":"GREY"},
+    {"file":"chrono_spark_2x2.png","size":[512,512],"grid":[2,2],"mode":"COLOR"},
+    {"file":"chrono_charge_glyph.png","size":[512,512],"grid":[1,1],"mode":"GREY"},
+    {"file":"chrono_dome_2x2.png","size":[512,512],"grid":[2,2],"mode":"COLOR"}
+  ],
+  "validation": {
+    "exact_dimensions": "passed",
+    "rgba_transparency": "passed",
+    "nonempty_frames": "passed",
+    "transparent_cell_borders": "passed",
+    "grey_rgb_channel_equality": "passed",
+    "light_dark_preview_inspected": true,
+    "grey_cyan_tint_preview_inspected": true,
+    "unity_runtime_tested": false
+  },
+  "preview": "preview_chrono_chop.png",
+  "prompts": "chrono_chop_generation_prompts.json",
+  "handoff": "PNG textures ready for integration into Chop2_*_Chrono. Flipbooks read left to right, top to bottom. COLOR files use untinted colors; GREY files are intended for Unity tint. No prefab, material, importer or gameplay code changes were made. Playback timing and in-game size must be verified during integration."
+}

@@ -17,8 +17,6 @@ namespace HeroTower.Entities
         [Header("Trap Visual")]
         [SerializeField] private List<MonoBehaviour> interactVisualBehaviours;
 
-        [SerializeField] private bool isFloor;
-
         [Header("Trap Feedback")]
         [SerializeField] private AudioClip triggerSfx;
         [SerializeField] private bool shakeCamera;
@@ -133,23 +131,9 @@ namespace HeroTower.Entities
             await visualTask;
         }
 
-        public override void SetOrderSorting(int order)
+        public override void SetFacing(bool faceRight)
         {
-            base.SetOrderSorting(order);
-
-            if (!isFloor) return;
             
-            foreach (var ren in renderers)
-            {
-                var currentOrder = ren.sortingOrder;
-                ren.sortingOrder = currentOrder - FloorSortingOffset;
-            }
-
-            foreach (var ren2 in effectFloorRenderers)
-            {
-                var currentOrder = ren2.sortingOrder;
-                ren2.sortingOrder = currentOrder - FloorSortingOffset;
-            }
         }
         
         [Button]

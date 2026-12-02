@@ -48,3 +48,7 @@ Hero mặc định và Hero_Test không đổi. Luật đánh, chỉ số, item 
 1. Boss = `ban_sung3`; thường + bẫy = `ban_sung1` (1 phát).
 2. Có giáp (cánh) = `skin_swing`.
 3. Giữ event `stard_gun`, ghi đè tên event theo hero.
+
+## Cập nhật 2026-12-02
+
+Đòn B dùng cho cả đánh thường (luân phiên A/B) lẫn bắn bẫy → thêm đòn Trap riêng (`attackTrap`, trống → B → A). Chrono: A = `ban_sung1`, B = `ban_sung2`, Trap = copy A, C = `ban_sung3`.

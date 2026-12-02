@@ -20,6 +20,7 @@ namespace HeroTower.Player
         private readonly List<EnemyEntity> enemies = new();
         private readonly List<UniTask> _enemyDeathTasks = new();
         private readonly List<UniTask> _powerOrbTasks = new();
+        private readonly WorldVfxPool _groundHitVfxPool = new("GroundHitVfxPool");
 
         private bool _powerApplied;
         private int _comboHitIndex;
@@ -234,10 +235,19 @@ namespace HeroTower.Player
         private async UniTask TriggerPlayerHitAsync(AttackHitEvent hitEvent, CancellationToken ct)
         {
             bool isDamagingHit = hitEvent == null || hitEvent.playTargetHurt;
+            bool isKillingHit = isDamagingHit && _remainingPowerHitEvents - 1 <= 0;
+
+            if (hitEvent != null && hitEvent.ShouldPlayGroundHitVfx(isDamagingHit, isKillingHit))
+            {
+                foreach (var enemy in enemies)
+                {
+                    if (enemy == null) continue;
+                    PlayGroundHitVfxAsync(hitEvent, enemy.transform.position, hitEvent.GetHitVfxWorldScale(enemy.GetDisplayHeight())).Forget();
+                }
+            }
 
             if (isDamagingHit)
             {
-                bool isKillingHit = _remainingPowerHitEvents - 1 <= 0;
                 var comboIndex = _comboHitIndex++;
                 await CombatHitFeel.PlayPlayerStrikeAsync(player, enemies, hitEvent, comboIndex, isKillingHit, ct);
             }
@@ -248,7 +258,7 @@ namespace HeroTower.Player
                 {
                     if(enemy == null) continue;
                     var targetPos = enemy.GetAttackTargetPosition();
-                    enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, targetPos);
+                    enemy.PlayWeaponHitVfx(hitEvent.hitVfxPrefab, targetPos, hitEvent.GetHitVfxWorldScale(enemy.GetDisplayHeight()));
                 }
             }
     
@@ -269,6 +279,27 @@ namespace HeroTower.Player
                         enemy?.PlayHurtAsync(ct).Forget();
                 }
             }
+        }
+
+        // Spawn ở world (không gắn quái): quái bị hất văng khi chết, VFX vẫn nằm tại chỗ chân lúc trúng.
+        private async UniTaskVoid PlayGroundHitVfxAsync(AttackHitEvent hitEvent, Vector3 position, float worldScale)
+        {
+            var prefab = hitEvent.groundHitVfxPrefab;
+            var ct = player != null ? player.GetCancellationTokenOnDestroy() : CancellationToken.None;
+            if (hitEvent.groundHitVfxDelay > 0f
+                && await UniTask.Delay(TimeSpan.FromSeconds(hitEvent.groundHitVfxDelay), cancellationToken: ct).SuppressCancellationThrow())
+                return;
+
+            var instance = _groundHitVfxPool.Spawn(prefab, position, worldScale > 0f ? worldScale : 1f);
+            if (instance == null) return;
+
+            if (await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0.1f, hitEvent.groundHitVfxLifetime)), cancellationToken: ct).SuppressCancellationThrow())
+            {
+                if (instance != null) UnityEngine.Object.Destroy(instance);
+                return;
+            }
+
+            _groundHitVfxPool.Release(prefab, instance);
         }
 
         private async UniTask PlayMergedEnemyHitsAsync(CancellationToken ct)

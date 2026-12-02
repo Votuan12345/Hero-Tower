@@ -11,7 +11,8 @@ namespace HeroTower.Core
     {
         Combo,
         DivineSword,
-        RapidShot
+        RapidShot,
+        HeavySlam
     }
 
     public enum DeathLaunchMode

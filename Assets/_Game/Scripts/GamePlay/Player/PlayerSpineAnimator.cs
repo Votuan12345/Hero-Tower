@@ -24,6 +24,8 @@ namespace HeroTower.Player
         [SerializeField] private GameObject moveArrow;
         [Tooltip("Điểm phóng mũi tên bay (tay kéo dây). Trống = vị trí idle arrow; anim cung tự cho bone arrow bay ra nên lúc thả idle arrow đã ở xa.")]
         [SerializeField] private Transform arrowLaunchPoint;
+        [Tooltip("Bật = đạn luôn phóng từ arrowLaunchPoint (vị trí + hướng), bỏ qua tư thế mũi tên chờ. Dùng cho súng: đạn ra từ đầu nòng.")]
+        [SerializeField] private bool alwaysLaunchFromLaunchPoint;
         [SerializeField, Range(0f, 1f)] private float arrowReleaseFraction = 0.75f;
         [Tooltip("Event Spine thả đạn của hero này (vd. súng Chrono Knight: stard_gun).")]
         [SerializeField] private string releaseEventName = "arrow_release";
@@ -658,9 +660,17 @@ namespace HeroTower.Player
                         _reshowIdleArrowTransform = plan.IdleArrowTransform;
                     }
 
-                    moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
-                        : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
-                    moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
+                    if (alwaysLaunchFromLaunchPoint && arrowLaunchPoint != null)
+                    {
+                        moveArrow.transform.position = arrowLaunchPoint.position;
+                        moveArrow.transform.rotation = arrowLaunchPoint.rotation;
+                    }
+                    else
+                    {
+                        moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
+                            : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
+                        moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
+                    }
                     moveArrow.transform.localScale = idleArrow.transform.localScale;
 
                     var firstArrow = pool.Get();

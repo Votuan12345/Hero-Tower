@@ -1,0 +1,15 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const folder=__dirname;
+const project=path.resolve(folder,'../../../..');
+const model=path.join(project,'Assets/_Game/Model_Spine/Character/Chrono Knight');
+const skeleton=JSON.parse(fs.readFileSync(path.join(model,'hero_Chrono_knight.json'),'utf8'));
+skeleton.animations={'sword_attacks_1':skeleton.animations.sword_attacks_1};
+const data={skeleton,atlas:fs.readFileSync(path.join(model,'hero_Chrono_knight.atlas.txt'),'utf8'),hero:'data:image/webp;base64,'+fs.readFileSync(path.join(folder,'demo-hero.webp')).toString('base64'),slash:'data:image/webp;base64,'+fs.readFileSync(path.join(folder,'demo-slash.webp')).toString('base64')};
+const template=fs.readFileSync(path.join(folder,'chrono-chop-demo.template.html'),'utf8');
+const fragment=template.replace('__ASSET_DATA__',JSON.stringify(data));
+if(Buffer.byteLength(fragment)>1024*1024)throw Error('Visualization too large');
+fs.writeFileSync(path.join(folder,'chrono-heavy-chop-demo.html'),fragment);
+const local=fragment.replace('<script src="https://unpkg.com/@esotericsoftware/spine-canvas@4.2.58/dist/iife/spine-canvas.js"></script>','<script>'+fs.readFileSync(path.join(folder,'spine-canvas-preview.js'),'utf8')+'</script>');
+fs.writeFileSync(path.join(folder,'chrono-chop-test.html'),'<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;max-width:880px;font:14px Arial;--foreground:#eee;--font-size-base:14px;background:#181c24;color:#eee}button,select,input{font:inherit}input{margin:0}.viz-controls,.viz-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.form-range{width:100%}</style>'+local);
+console.log('Inline demo bytes',Buffer.byteLength(fragment));

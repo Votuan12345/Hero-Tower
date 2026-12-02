@@ -538,7 +538,8 @@ namespace HeroTower.Entities
             return null;
         }
         
-        public void PlayWeaponHitVfx(GameObject vfxPrefab, Vector3 hitPosition)
+        /// <param name="worldScale">&gt; 0 = độ lớn scale world mong muốn (bù scale của quái, giữ dấu lật); 0 = scale prefab như cũ.</param>
+        public void PlayWeaponHitVfx(GameObject vfxPrefab, Vector3 hitPosition, float worldScale = 0f)
         {
             if (vfxPrefab == null) return;
 
@@ -550,6 +551,16 @@ namespace HeroTower.Entities
             }
 
             instance.transform.position = hitPosition;
+            var baseScale = vfxPrefab.transform.localScale;
+            if (worldScale > 0f && instance.transform.parent != null)
+            {
+                var p = instance.transform.parent.lossyScale;
+                baseScale = new Vector3(
+                    baseScale.x * worldScale / Mathf.Max(0.0001f, Mathf.Abs(p.x)),
+                    baseScale.y * worldScale / Mathf.Max(0.0001f, Mathf.Abs(p.y)),
+                    baseScale.z * worldScale / Mathf.Max(0.0001f, Mathf.Abs(p.z)));
+            }
+            instance.transform.localScale = baseScale;
             
             if(instance != null && instance.activeSelf) instance.SetActive(false);
             instance.SetActive(true);

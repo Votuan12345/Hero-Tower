@@ -395,6 +395,47 @@ namespace HeroTower.Entities
         [Tooltip("Hit Vfx")]
         public GameObject hitVfxPrefab;
 
+        [Tooltip("VFX mặt đất: spawn ở chân quái, ngoài world (không bám quái), sau groundHitVfxDelay. Cỡ theo scaleHitVfxByTargetHeight như hitVfxPrefab.")]
+        [FormerlySerializedAs("killHitVfxPrefab")]
+        public GameObject groundHitVfxPrefab;
+
+        [ShowIf(nameof(HasGroundHitVfx))]
+        [Tooltip("Bật = chỉ khi hit này là hit kết liễu (hit gây damage cuối của đòn). Tắt = mọi lần trúng.")]
+        public bool groundHitVfxKillOnly = true;
+
+        [ShowIf(nameof(HasGroundHitVfx))]
+        [Min(0f)]
+        [FormerlySerializedAs("killHitVfxDelay")]
+        public float groundHitVfxDelay = 0.12f;
+
+        [ShowIf(nameof(HasGroundHitVfx))]
+        [Min(0.1f)]
+        [Tooltip("Trả VFX mặt đất về pool sau ngần này giây.")]
+        [FormerlySerializedAs("killHitVfxLifetime")]
+        public float groundHitVfxLifetime = 1.5f;
+
+        private bool HasGroundHitVfx => groundHitVfxPrefab != null;
+
+        public bool ShouldPlayGroundHitVfx(bool isDamagingHit, bool isKillingHit) =>
+            groundHitVfxPrefab != null && isDamagingHit && (isKillingHit || !groundHitVfxKillOnly);
+
+        [Tooltip("Hit VFX to/nhỏ theo chiều cao hiển thị của quái (GetDisplayHeight / hitVfxReferenceHeight, kẹp trong hitVfxScaleRange). Tắt = như cũ.")]
+        public bool scaleHitVfxByTargetHeight;
+
+        [ShowIf(nameof(scaleHitVfxByTargetHeight))]
+        [Min(0.1f)]
+        public float hitVfxReferenceHeight = 6f;
+
+        [ShowIf(nameof(scaleHitVfxByTargetHeight))]
+        public Vector2 hitVfxScaleRange = new(0.8f, 2.5f);
+
+        /// <summary>0 = giữ scale prefab (không scale theo quái).</summary>
+        public float GetHitVfxWorldScale(float targetDisplayHeight)
+        {
+            if (!scaleHitVfxByTargetHeight) return 0f;
+            return Mathf.Clamp(targetDisplayHeight / Mathf.Max(0.1f, hitVfxReferenceHeight), hitVfxScaleRange.x, hitVfxScaleRange.y);
+        }
+
         public static DeathLaunchSettings ResolveDeathLaunch(AttackHitEvent hitEvent, CombatFeelPreset preset)
         {
             if (hitEvent != null && hitEvent.overrideDeathLaunch)
