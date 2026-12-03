@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using HeroTower.Player;
 using NUnit.Framework;
 using UnityEngine;
@@ -25,8 +26,7 @@ namespace HeroTower.Tests.Combat
         [TearDown]
         public void TearDown()
         {
-            var root = GameObject.Find(RootName);
-            if (root != null) Object.DestroyImmediate(root);
+            _pool.Dispose();
             foreach (var go in _created)
                 if (go != null) Object.DestroyImmediate(go);
             _created.Clear();
@@ -50,12 +50,29 @@ namespace HeroTower.Tests.Combat
         }
 
         [Test]
+        public void FirstSpawn_EnablesCloneOnceAtRequestedPosition()
+        {
+            var originalProbe = _prefab.AddComponent<WorldVfxPoolEnableProbe>();
+            Assert.IsTrue(originalProbe != null, "Could not attach the OnEnable probe to the source GameObject.");
+            Assert.AreEqual(1, originalProbe.EnableCount);
+            var position = new Vector3(3f, 4f, 0f);
+
+            var instance = _pool.Spawn(_prefab, position);
+            Assert.IsTrue(instance != null, "The pool did not spawn a clone.");
+            var probe = instance.GetComponent<WorldVfxPoolEnableProbe>();
+
+            Assert.IsTrue(probe != null, "The clone is missing the OnEnable probe.");
+            Assert.AreEqual(1, probe.EnableCount);
+            Assert.AreEqual(position, probe.FirstEnabledPosition);
+        }
+
+        [Test]
         public void Release_DeactivatesAndResetsTransform()
         {
             var a = _pool.Spawn(_prefab, new Vector3(3f, 4f, 0f), 2.5f);
             a.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
 
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
 
             Assert.IsFalse(a.activeSelf);
             Assert.AreEqual(Vector3.zero, a.transform.localPosition);
@@ -69,7 +86,7 @@ namespace HeroTower.Tests.Combat
         public void SpawnAfterRelease_ReusesSameInstance_WithFreshTransform()
         {
             var a = _pool.Spawn(_prefab, new Vector3(1f, 1f, 0f), 2.5f);
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
 
             var b = _pool.Spawn(_prefab, new Vector3(-5f, 2f, 0f), 1f);
 
@@ -93,8 +110,8 @@ namespace HeroTower.Tests.Combat
         public void ReleaseTwice_IsIgnored()
         {
             var a = _pool.Spawn(_prefab, Vector3.zero);
-            _pool.Release(_prefab, a);
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
+            _pool.Release(a);
 
             Assert.AreEqual(1, _pool.CountFree(_prefab));
         }
@@ -103,7 +120,7 @@ namespace HeroTower.Tests.Combat
         public void DestroyedFreeInstance_IsSkipped_AndNewOneCreated()
         {
             var a = _pool.Spawn(_prefab, Vector3.zero);
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
             Object.DestroyImmediate(a);
 
             var b = _pool.Spawn(_prefab, Vector3.zero);
@@ -116,7 +133,7 @@ namespace HeroTower.Tests.Combat
         public void DestroyedRoot_IsRecreated()
         {
             var a = _pool.Spawn(_prefab, Vector3.zero);
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
             Object.DestroyImmediate(GameObject.Find(RootName));
 
             var b = _pool.Spawn(_prefab, new Vector3(2f, 0f, 0f));
@@ -133,11 +150,60 @@ namespace HeroTower.Tests.Combat
             var a = _pool.Spawn(_prefab, Vector3.zero);
             Object.DestroyImmediate(a);
 
-            _pool.Release(_prefab, a);
+            _pool.Release(a);
             var b = _pool.Spawn(_prefab, Vector3.zero);
 
             Assert.IsTrue(b != null);
             Assert.AreEqual(1, _pool.CountActive);
+        }
+
+        [Test]
+        public void Release_ReturnsEachInstanceToItsOriginalPrefab()
+        {
+            var otherPrefab = Track(new GameObject("OtherVfxPrefab"));
+            var first = _pool.Spawn(_prefab, Vector3.zero);
+            var second = _pool.Spawn(otherPrefab, Vector3.one);
+
+            _pool.Release(first);
+            _pool.Release(second);
+
+            Assert.AreSame(first, _pool.Spawn(_prefab, Vector3.one));
+            Assert.AreSame(second, _pool.Spawn(otherPrefab, Vector3.zero));
+        }
+
+        [Test]
+        public void Dispose_IgnoresLateReleaseAndPreventsNewSpawns()
+        {
+            var instance = _pool.Spawn(_prefab, Vector3.zero);
+
+            _pool.Dispose();
+            _pool.Release(instance);
+            _pool.Dispose();
+
+            Assert.AreEqual(0, _pool.CountActive);
+            Assert.AreEqual(0, _pool.CountFree(_prefab));
+            Assert.IsNull(_pool.Spawn(_prefab, Vector3.one));
+        }
+
+        [Test]
+        public void PlayerOnDestroy_CleansUpActiveAndFreeGroundHitVfx()
+        {
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            var player = Track(new GameObject("VfxPoolTestPlayer")).AddComponent<PlayerController>();
+            var stateMachine = new PlayerStateMachine(player);
+            typeof(PlayerController).GetProperty(nameof(PlayerController.StateMachine)).SetValue(player, stateMachine);
+            var poolField = typeof(PlayerAttackState).GetField("_groundHitVfxPool", privateInstance);
+            using var pool = (WorldVfxPool)poolField.GetValue(stateMachine.AttackState);
+            var active = pool.Spawn(_prefab, Vector3.zero);
+            var free = pool.Spawn(_prefab, Vector3.one);
+            pool.Release(free);
+            var root = active.transform.parent.gameObject;
+
+            typeof(PlayerController).GetMethod("OnDestroy", privateInstance).Invoke(player, null);
+
+            Assert.IsTrue(root == null);
+            Assert.IsTrue(active == null);
+            Assert.IsTrue(free == null);
         }
     }
 }

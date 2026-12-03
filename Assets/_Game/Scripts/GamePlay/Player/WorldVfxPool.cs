@@ -5,15 +5,18 @@ namespace HeroTower.Player
 {
     /// <summary>
     /// Pool VFX đặt ở toạ độ world (không bám entity), theo từng prefab.
-    /// Spawn và Release đều reset transform về prefab + phát lại particle từ đầu, để lần dùng sau không mang trạng thái cũ.
+    /// Spawn và Release reset transform về prefab. Spawn phát lại particle từ đầu.
     /// Instance bị Unity huỷ (đổi scene) được bỏ qua và tạo mới.
     /// </summary>
-    public sealed class WorldVfxPool
+    public sealed class WorldVfxPool : System.IDisposable
     {
         private readonly string _rootName;
         private Transform _root;
+        private Transform _inactiveParent;
         private readonly Dictionary<GameObject, Stack<GameObject>> _free = new();
-        private readonly HashSet<GameObject> _active = new();
+        private readonly Dictionary<GameObject, GameObject> _active = new();
+        private readonly List<GameObject> _destroyedActive = new();
+        private bool _disposed;
 
         public WorldVfxPool(string rootName)
         {
@@ -26,32 +29,77 @@ namespace HeroTower.Player
 
         public GameObject Spawn(GameObject prefab, Vector3 position, float scaleMultiplier = 1f)
         {
-            if (prefab == null) return null;
+            if (_disposed || prefab == null) return null;
 
-            _active.RemoveWhere(x => x == null);
-            var instance = PopFree(prefab);
-            if (instance == null)
-                instance = Object.Instantiate(prefab, GetRoot());
+            RemoveDestroyedActive();
+            var instance = PopFree(prefab) ?? CreateInactiveInstance(prefab);
 
             instance.SetActive(false);
             ResetTransform(instance, prefab, scaleMultiplier);
             instance.transform.position = position;
-            _active.Add(instance);
+            _active.Add(instance, prefab);
             instance.SetActive(true);
             RestartParticles(instance);
             return instance;
         }
 
-        public void Release(GameObject prefab, GameObject instance)
+        public void Release(GameObject instance)
         {
-            if (!_active.Remove(instance) || instance == null || prefab == null) return;
+            if (ReferenceEquals(instance, null) || !_active.Remove(instance, out var prefab) || instance == null)
+                return;
 
             instance.SetActive(false);
+            if (_disposed || instance == null) return;
+            if (prefab == null)
+            {
+                DestroyGameObject(instance);
+                return;
+            }
+
             ResetTransform(instance, prefab, 1f);
 
             if (!_free.TryGetValue(prefab, out var stack))
                 _free[prefab] = stack = new Stack<GameObject>();
             stack.Push(instance);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+
+            _disposed = true;
+            _active.Clear();
+            _free.Clear();
+
+            if (_root != null)
+                DestroyGameObject(_root.gameObject);
+
+            _root = null;
+            _inactiveParent = null;
+        }
+
+        private void RemoveDestroyedActive()
+        {
+            foreach (var instance in _active.Keys)
+                if (instance == null) _destroyedActive.Add(instance);
+
+            foreach (var instance in _destroyedActive)
+                _active.Remove(instance);
+
+            _destroyedActive.Clear();
+        }
+
+        private GameObject CreateInactiveInstance(GameObject prefab)
+        {
+            if (_inactiveParent == null)
+            {
+                var inactiveParent = new GameObject("Inactive");
+                inactiveParent.SetActive(false);
+                _inactiveParent = inactiveParent.transform;
+                _inactiveParent.SetParent(GetRoot(), false);
+            }
+
+            return Object.Instantiate(prefab, _inactiveParent);
         }
 
         private GameObject PopFree(GameObject prefab)
@@ -89,14 +137,22 @@ namespace HeroTower.Player
             {
                 foreach (var child in instance.GetComponentsInChildren<ParticleSystem>(true))
                 {
-                    child.Clear(false);
+                    child.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
                     child.Play(false);
                 }
                 return;
             }
 
-            ps.Clear(true);
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ps.Play(true);
+        }
+
+        private static void DestroyGameObject(GameObject instance)
+        {
+            if (Application.isPlaying)
+                Object.Destroy(instance);
+            else
+                Object.DestroyImmediate(instance);
         }
     }
 }

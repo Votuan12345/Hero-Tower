@@ -53,6 +53,8 @@ namespace HeroTower.Player
         {
         }
 
+        internal void DisposeGroundHitVfxPool() => _groundHitVfxPool.Dispose();
+
         public void Setup(InteractionResult result, MapNode targetNode)
         {
             _pendingResult = result;
@@ -290,16 +292,14 @@ namespace HeroTower.Player
                 && await UniTask.Delay(TimeSpan.FromSeconds(hitEvent.groundHitVfxDelay), cancellationToken: ct).SuppressCancellationThrow())
                 return;
 
+            if (ct.IsCancellationRequested) return;
+
             var instance = _groundHitVfxPool.Spawn(prefab, position, worldScale > 0f ? worldScale : 1f);
             if (instance == null) return;
 
-            if (await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0.1f, hitEvent.groundHitVfxLifetime)), cancellationToken: ct).SuppressCancellationThrow())
-            {
-                if (instance != null) UnityEngine.Object.Destroy(instance);
-                return;
-            }
-
-            _groundHitVfxPool.Release(prefab, instance);
+            await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0.1f, hitEvent.groundHitVfxLifetime)), cancellationToken: ct)
+                .SuppressCancellationThrow();
+            _groundHitVfxPool.Release(instance);
         }
 
         private async UniTask PlayMergedEnemyHitsAsync(CancellationToken ct)

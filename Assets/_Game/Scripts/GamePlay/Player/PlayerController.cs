@@ -393,6 +393,7 @@ namespace HeroTower.Player
 
         private void OnDestroy()
         {
+            StateMachine?.AttackState.DisposeGroundHitVfxPool();
             if (movement != null)
             {
                 movement.InteractionMoveStarted -= HandleInteractionMoveStarted;
