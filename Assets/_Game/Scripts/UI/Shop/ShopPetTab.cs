@@ -97,7 +97,12 @@ namespace HeroTower.UI
             }
 
             if (!DataManager.Instance.TryBuyPetWithCoins(entry))
+            {
                 _onNotEnoughCoins?.Invoke();
+                return;
+            }
+
+            AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxBuy);
         }
 
         public void CloseInfo()

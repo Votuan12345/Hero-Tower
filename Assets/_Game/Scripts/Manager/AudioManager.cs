@@ -65,6 +65,8 @@ public class AudioManager : Singleton<AudioManager>
     public AudioClip sfxSmokePoof;
     public AudioClip sfx_princess_happy;
     public AudioClip sfx_princess_cry;
+    public AudioClip sfx_princess_help_me;
+
     public AudioClip sfx_playerDance;
     public AudioClip sfxPlayerYeah;
 

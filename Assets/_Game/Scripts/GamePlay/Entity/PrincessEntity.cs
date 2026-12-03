@@ -110,6 +110,11 @@ namespace HeroTower.Entities
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_princess_cry);
         }
 
+        public void PlayerHelpMeSfx()
+        {
+            AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_princess_help_me);
+        }   
+
         public void PlayDanceLoop()
         {
             StopHelpBoxCycle();

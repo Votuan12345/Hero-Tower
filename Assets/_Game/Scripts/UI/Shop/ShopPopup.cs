@@ -9,7 +9,8 @@ namespace HeroTower.UI
     public enum ShopTab
     {
         Pet,
-        Coins
+        Coins,
+        Skin
     }
 
     public class ShopPopup : PopupUI

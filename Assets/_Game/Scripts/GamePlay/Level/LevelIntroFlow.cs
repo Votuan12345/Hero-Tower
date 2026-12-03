@@ -388,7 +388,7 @@ namespace HeroTower.Level
                 if (flowMode == IntroCameraFlowMode.TargetFirst)
                     await HoldAsync(TargetFirstRevealHoldDelay, token);
 
-                PlayPrincessCry(princessEntity);
+                PlayPrincessHelpMe(princessEntity);
                 await PlayIntroBossRoarAsync(node, _activeIntroBossEntities, token);
             }
 
@@ -410,11 +410,11 @@ namespace HeroTower.Level
             }
         }
 
-        private static void PlayPrincessCry(PrincessEntity princess)
+        private static void PlayPrincessHelpMe(PrincessEntity princess)
         {
             if(princess != null)
             {
-                princess.PlayCrySfx();
+                princess.PlayerHelpMeSfx();
             }
         }
 
