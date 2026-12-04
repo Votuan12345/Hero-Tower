@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using HeroTower.Entities;
@@ -36,6 +36,15 @@ namespace HeroTower.Hero
 
         [Header("Anim nền theo đồ (trống = idle / move)")]
         public List<HeroLocomotionEntry> locomotion = new();
+
+        [Header("Home")]
+        [Tooltip("Skin Spine ghép lại khi đứng ở Home. Trống = skin mặc định của skeleton.")]
+        public List<string> homeSkins = new();
+        public string homeIdleAnimation = "idle";
+        [Tooltip("Anim lặp định kỳ ở Home. Trống = chỉ idle.")]
+        public string homeSpecialAnimation;
+        [Tooltip("Nhân vào scale skeleton (không đổi khung UI).")]
+        public float homeScale = 1f;
 
         private bool HasMissing => MissingReport.Length > 0;
 
@@ -78,5 +87,7 @@ namespace HeroTower.Hero
         [HideIf(nameof(anyWeapon))] public WeaponType weapon;
         public string idle;
         public List<string> moves = new();
+        [Tooltip("Loop khi di chuyển với bộ đồ này. Trống = tiếng chạy mặc định (AudioManager.sfxRunning).")]
+        public AudioClip moveLoopSfx;
     }
 }

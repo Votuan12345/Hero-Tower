@@ -31,6 +31,8 @@ namespace HeroTower.Player
             _rewardRoom = new RewardRoomInteraction(player);
         }
 
+        public void DisposeVfx() => _bowTrap.DisposeVfx();
+
         public void ResolveDestinationInteraction(bool userInitiated)
         {
             var node = _player.CurrentNode;

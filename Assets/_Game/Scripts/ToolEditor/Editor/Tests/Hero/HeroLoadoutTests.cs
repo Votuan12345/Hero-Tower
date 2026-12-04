@@ -217,5 +217,98 @@ namespace HeroTower.Tests.Hero
             loadout.ResolveWeapon(source);
             LogAssert.NoUnexpectedReceived();
         }
+
+        private GameObject ItemPrefab(string name, bool withItemEntity = true)
+        {
+            var go = new GameObject(name);
+            _created.Add(go);
+            if (withItemEntity) go.AddComponent<ItemEntity>();
+            return go;
+        }
+
+        private ItemDataSO Item(WeaponDataSO weapon = null, SkinDataSO skin = null)
+        {
+            var item = Make<ItemDataSO>("Item");
+            item.weaponData = weapon;
+            item.skinData = skin;
+            return item;
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_WeaponTiersToOneSkinWeapon_AllReturnSkinPrefab()
+        {
+            var prefab = ItemPrefab("Item_Sword_Chrono");
+            var mine = Weapon("Chrono_Sword");
+            mine.mapItemPrefab = prefab;
+            var hero = Hero();
+            var tiers = new[] { Weapon("Sword_1"), Weapon("Sword_2"), Weapon("Sword_3") };
+            foreach (var t in tiers) hero.weapons.Add(new HeroWeaponPair { source = t, hero = mine });
+            var loadout = HeroLoadout.From(hero);
+
+            foreach (var t in tiers)
+                Assert.AreSame(prefab, loadout.ResolveMapItemPrefab(Item(weapon: t)));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_Skin_ReturnsSkinPrefab()
+        {
+            var prefab = ItemPrefab("Item_Armor_Chrono");
+            var source = Skin("Skin_1");
+            var mine = Skin("Chrono_Armor");
+            mine.mapItemPrefab = prefab;
+            var hero = Hero();
+            hero.skins.Add(new HeroSkinPair { source = source, hero = mine });
+
+            Assert.AreSame(prefab, HeroLoadout.From(hero).ResolveMapItemPrefab(Item(skin: source)));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_FieldEmpty_ReturnsNull()
+        {
+            var source = Weapon("Sword_1");
+            var hero = Hero();
+            hero.weapons.Add(new HeroWeaponPair { source = source, hero = Weapon("Chrono_Sword") });
+
+            Assert.IsNull(HeroLoadout.From(hero).ResolveMapItemPrefab(Item(weapon: source)));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_NotInTable_ReturnsNull()
+        {
+            Assert.IsNull(HeroLoadout.From(Hero(), logMissing: false).ResolveMapItemPrefab(Item(weapon: Weapon("God_On_Map"))));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_NonEquipmentItem_ReturnsNull()
+        {
+            var loadout = HeroLoadout.From(Hero());
+            Assert.IsNull(loadout.ResolveMapItemPrefab(Item()));
+            Assert.IsNull(loadout.ResolveMapItemPrefab(null));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_Identity_ReturnsNull()
+        {
+            Assert.IsNull(HeroLoadout.Identity.ResolveMapItemPrefab(Item(weapon: Weapon("Sword_1"))));
+        }
+
+        [Test]
+        public void ResolveMapItemPrefab_PrefabWithoutItemEntity_ReturnsNull()
+        {
+            var source = Weapon("Sword_1");
+            var mine = Weapon("Chrono_Sword");
+            mine.mapItemPrefab = ItemPrefab("Broken", withItemEntity: false);
+            var hero = Hero();
+            hero.weapons.Add(new HeroWeaponPair { source = source, hero = mine });
+
+            Assert.IsNull(HeroLoadout.From(hero).ResolveMapItemPrefab(Item(weapon: source)));
+        }
+
+        [Test]
+        public void HeroId_FromHero_ReturnsHeroId_IdentityNull()
+        {
+            Assert.AreEqual("Chrono", HeroLoadout.From(Hero("Chrono")).HeroId);
+            Assert.IsNull(HeroLoadout.Identity.HeroId);
+        }
     }
 }

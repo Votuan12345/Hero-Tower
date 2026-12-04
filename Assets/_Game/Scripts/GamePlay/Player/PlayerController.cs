@@ -148,6 +148,7 @@ namespace HeroTower.Player
         public WeaponDataSO CurrentWeaponData { get; private set; }
         public HeroTower.Hero.HeroLoadout Loadout { get; private set; } = HeroTower.Hero.HeroLoadout.Identity;
         public HeroTower.Hero.HeroDataSO CurrentHero { get; private set; }
+        private HeroTower.Hero.HeroLocomotionTable _locomotionTable;
         public SkinDataSO CurrentSkinData { get; private set; }
 
         public PlayerStateMachine StateMachine { get; private set; }
@@ -345,7 +346,8 @@ namespace HeroTower.Player
 
             _heroModelCache.ReleaseAllExcept(loadedKey);
             Loadout = HeroTower.Hero.HeroLoadout.From(hero, logMissing: hero != defaultHero);
-            spineAnimator?.SetLocomotion(new HeroTower.Hero.HeroLocomotionTable(hero.locomotion));
+            _locomotionTable = new HeroTower.Hero.HeroLocomotionTable(hero.locomotion);
+            spineAnimator?.SetLocomotion(_locomotionTable);
             CurrentHero = hero;
         }
 
@@ -394,6 +396,7 @@ namespace HeroTower.Player
         private void OnDestroy()
         {
             StateMachine?.AttackState.DisposeGroundHitVfxPool();
+            _interactionHandler?.DisposeVfx();
             if (movement != null)
             {
                 movement.InteractionMoveStarted -= HandleInteractionMoveStarted;
@@ -988,8 +991,12 @@ namespace HeroTower.Player
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
         }
 
-        private void RefreshLocomotion() =>
-            spineAnimator?.RefreshLocomotion(CurrentSkinData != null ? CurrentSkinData.clothesType : ClothesType.Original, CurrentWeapon);
+        private ClothesType CurrentClothes => CurrentSkinData != null ? CurrentSkinData.clothesType : ClothesType.Original;
+
+        private void RefreshLocomotion() => spineAnimator?.RefreshLocomotion(CurrentClothes, CurrentWeapon);
+
+        public AudioClip ResolveMoveLoopSfx(AudioClip fallback) =>
+            _locomotionTable != null ? _locomotionTable.ResolveMoveLoopSfx(CurrentClothes, CurrentWeapon, fallback) : fallback;
 
         private void ApplySkin(SkinDataSO skinData)
         {

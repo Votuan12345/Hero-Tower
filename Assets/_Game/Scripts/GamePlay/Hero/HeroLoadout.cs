@@ -45,6 +45,8 @@ namespace HeroTower.Hero
                 ? Identity
                 : new HeroLoadout(hero.heroId ?? string.Empty, hero.weapons, hero.skins, hero.godWeapon, hero.godSkin, logMissing);
 
+        public string HeroId => _heroId;
+
         public WeaponDataSO ResolveWeapon(WeaponDataSO source) => Resolve(_weapons, source);
 
         public SkinDataSO ResolveSkin(SkinDataSO source) => Resolve(_skins, source);
@@ -59,6 +61,18 @@ namespace HeroTower.Hero
             if (item.weaponData != null) return ResolveWeapon(item.weaponData)?.mapSprite;
             if (item.skinData != null) return ResolveSkin(item.skinData)?.mapSprite;
             return null;
+        }
+
+        // Null = spawn prefab gốc của item (kể cả khi prefab skin gán nhầm, thiếu ItemEntity).
+        public GameObject ResolveMapItemPrefab(ItemDataSO item)
+        {
+            if (item == null) return null;
+
+            GameObject prefab = null;
+            if (item.weaponData != null) prefab = ResolveWeapon(item.weaponData)?.mapItemPrefab;
+            else if (item.skinData != null) prefab = ResolveSkin(item.skinData)?.mapItemPrefab;
+
+            return prefab != null && prefab.GetComponent<ItemEntity>() != null ? prefab : null;
         }
 
         private T Resolve<T>(Dictionary<T, T> table, T source) where T : Object

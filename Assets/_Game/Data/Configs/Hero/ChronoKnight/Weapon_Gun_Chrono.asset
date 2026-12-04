@@ -15,7 +15,9 @@ MonoBehaviour:
   weaponType: 2
   tier: 1
   skinName: weapon/gun
-  mapSprite: {fileID: 0}
+  mapSprite: {fileID: 21300000, guid: d6b213894ec62f6459f2f79c5e572deb, type: 3}
+  mapItemPrefab: {fileID: 3965527382935854121, guid: 1803df3541ceee247ac65d5504a90a52,
+    type: 3}
   equipAnimation: 
   attackA:
     steps:
@@ -111,13 +113,13 @@ MonoBehaviour:
       releaseVfxEvents:
       - vfxPrefab: {fileID: 2946819847363751713, guid: 914960572fa72c0458c9e3cc8fb91acf,
           type: 3}
-        offset: {x: 0, y: 0, z: 0}
+        offset: {x: -2, y: 0, z: 0}
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
-        localScale: {x: 0.7, y: 0.7, z: 0.7}
+        localScale: {x: 1, y: 1, z: 1}
         attachToBowAnchor: 1
         disableOnStepEnd: 0
-        autoDisableAfter: 0
+        autoDisableAfter: 0.15
         fitParticleLifetimeToEvent: 0
       finalReleaseVfxEvents: []
       fallbackDuration: 1.2667
@@ -219,13 +221,13 @@ MonoBehaviour:
       releaseVfxEvents:
       - vfxPrefab: {fileID: 2946819847363751713, guid: 914960572fa72c0458c9e3cc8fb91acf,
           type: 3}
-        offset: {x: 0, y: 0, z: 0}
+        offset: {x: -2, y: 0, z: 0}
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
-        localScale: {x: 0.7, y: 0.7, z: 0.7}
+        localScale: {x: 1, y: 1, z: 1}
         attachToBowAnchor: 1
         disableOnStepEnd: 0
-        autoDisableAfter: 0
+        autoDisableAfter: 0.15
         fitParticleLifetimeToEvent: 0
       finalReleaseVfxEvents: []
       fallbackDuration: 1
@@ -277,10 +279,10 @@ MonoBehaviour:
         fitParticleLifetimeToEvent: 0
       - vfxPrefab: {fileID: 8626431419846701689, guid: 5daa166f3ec725748abd4c8c5922e5c0,
           type: 3}
-        offset: {x: 0, y: 0, z: 0}
+        offset: {x: 0, y: -0.111, z: 0}
         delay: 0.567
         localRotation: {x: 0, y: 0, z: 0}
-        localScale: {x: 1, y: 1, z: 1}
+        localScale: {x: 1.8, y: 1.8, z: 1.8}
         attachToBowAnchor: 0
         disableOnStepEnd: 0
         autoDisableAfter: 0
@@ -351,7 +353,7 @@ MonoBehaviour:
       releaseVfxEvents:
       - vfxPrefab: {fileID: 5305042647002038192, guid: d8a62a7a1bd03ed4aa1f40e2d9574690,
           type: 3}
-        offset: {x: 0, y: 0, z: 0}
+        offset: {x: -0.5, y: 0, z: 0}
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
         localScale: {x: 2.2, y: 2.2, z: 2.2}
@@ -414,7 +416,7 @@ MonoBehaviour:
       vfxEvents: []
       worldTargetVfxEvents: []
       audioEvents:
-      - clip: {fileID: 8300000, guid: 6edbdb82b7b30634ca92652272872a3c, type: 3}
+      - clip: {fileID: 8300000, guid: acf174e1977e9e840bbfb4d97bfa19c1, type: 3}
         delay: 0.6
       motion:
         enabled: 0
@@ -475,13 +477,13 @@ MonoBehaviour:
       releaseVfxEvents:
       - vfxPrefab: {fileID: 2946819847363751713, guid: 914960572fa72c0458c9e3cc8fb91acf,
           type: 3}
-        offset: {x: 0, y: 0, z: 0}
+        offset: {x: -2, y: 0, z: 0}
         delay: 0
         localRotation: {x: 0, y: 0, z: 0}
-        localScale: {x: 0.7, y: 0.7, z: 0.7}
+        localScale: {x: 1, y: 1, z: 1}
         attachToBowAnchor: 1
         disableOnStepEnd: 0
-        autoDisableAfter: 0
+        autoDisableAfter: 0.15
         fitParticleLifetimeToEvent: 0
       finalReleaseVfxEvents: []
       fallbackDuration: 1.2667

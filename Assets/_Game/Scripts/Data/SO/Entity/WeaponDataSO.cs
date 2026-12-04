@@ -27,6 +27,8 @@ namespace HeroTower.Entities
         [Header("Hero")]
         [Tooltip("Hình item trên map khi hero dùng vũ khí này. Trống = giữ hình của prefab item.")]
         public Sprite mapSprite;
+        [Tooltip("Prefab item trên map khi hero dùng vũ khí này. Trống = prefab item gốc. Phải có ItemEntity.")]
+        public GameObject mapItemPrefab;
         [Tooltip("Anim chạy 1 lần khi nhặt. Trống = không chạy.")]
         public string equipAnimation;
 

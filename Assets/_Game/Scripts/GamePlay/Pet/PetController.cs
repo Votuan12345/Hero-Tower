@@ -71,6 +71,7 @@ namespace HeroTower.Pet
         private ParticleSystem[] _trailSystems;
         private readonly List<ParticleSystemRenderer> _attachedRenderers = new();
         private readonly List<int> _attachedSortingOffsets = new();
+        private int _maxAttachedFrontOffset;
         private bool _trailOn;
         private EnemyRangedAttack _shooter;
         private PetFollowLogic _follow;
@@ -1124,6 +1125,8 @@ namespace HeroTower.Pet
         }
 
         // Pet sau lưng player (theo công thức sorting của map: y cao hơn / cùng y mà x nhỏ hơn) → vẽ dưới player.
+        // Sau lưng: −1 dành cho vật gắn trên lưng hero (SortingOffsetFollower, vd. cánh Chrono), nên pet ở −2
+        // và lùi thêm phần aura vẽ trước pet, để aura cũng không chạm −1 / player.
         private void SyncSortingWithPlayer()
         {
             var playerRenderer = player.SpineAnimator != null ? player.SpineAnimator.MainRenderer : null;
@@ -1135,7 +1138,7 @@ namespace HeroTower.Pet
             else if (depth < -sortingDeadZone) _inFrontOfPlayer = false;
 
             _renderer.sortingLayerID = playerRenderer.sortingLayerID;
-            _renderer.sortingOrder = playerRenderer.sortingOrder + (_inFrontOfPlayer ? 1 : -1);
+            _renderer.sortingOrder = playerRenderer.sortingOrder + (_inFrontOfPlayer ? 1 : -2 - _maxAttachedFrontOffset);
 
             for (int i = 0; i < _attachedRenderers.Count; i++)
             {
@@ -1242,6 +1245,7 @@ namespace HeroTower.Pet
             {
                 _attachedRenderers.Add(r);
                 _attachedSortingOffsets.Add(r.sortingOrder);
+                _maxAttachedFrontOffset = Mathf.Max(_maxAttachedFrontOffset, r.sortingOrder);
             }
         }
 
@@ -1285,6 +1289,7 @@ namespace HeroTower.Pet
             _trailSystems = null;
             _attachedRenderers.Clear();
             _attachedSortingOffsets.Clear();
+            _maxAttachedFrontOffset = 0;
             _skeleton = null;
             _shooter = null;
             _loggedMissing.Clear();

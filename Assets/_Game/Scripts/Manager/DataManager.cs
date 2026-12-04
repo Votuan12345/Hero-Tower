@@ -392,6 +392,20 @@ public class DataManager : Singleton<DataManager>
             CommitHeroCollectionChange();
     }
 
+    public bool TryBuyHeroWithCoins(HeroShopEntry entry)
+    {
+        var collection = PlayerData.HeroCollection;
+        if (!HeroShopLogic.CanBuyWithCoins(entry, collection.IsOwned(entry?.heroId), PlayerData.Currency))
+            return false;
+
+        if (!SpendCurrency(entry.coinPrice))
+            return false;
+
+        collection.Unlock(entry.heroId);
+        CommitHeroCollectionChange();
+        return true;
+    }
+
     public void EquipHero(string heroId)
     {
         if (PlayerData.HeroCollection.Equip(heroId))

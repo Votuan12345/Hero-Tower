@@ -48,9 +48,9 @@ namespace HeroTower.Level
 
         public ItemEntity SpawnItem(ItemDataSO data, MapNode node, Vector3 spawnPos,
             bool faceRight, int effectiveValue = -1, float stopOffsetOverride = -1f, ItemType? itemType = null, int spawnIndex = 0,
-            bool requireRewardedAd = false)
+            bool requireRewardedAd = false, GameObject prefabOverride = null)
         {
-            var entity = GetEntity<ItemEntity>(data, spawnPos, faceRight);
+            var entity = GetEntity<ItemEntity>(data, spawnPos, faceRight, prefabOverride);
             entity?.Initialize(data, node, effectiveValue, stopOffsetOverride, itemType, requireRewardedAd);
             entity?.SetOrderSorting(node.GetEntitySortingOrder(entity, spawnIndex));
             return entity;
@@ -128,9 +128,11 @@ namespace HeroTower.Level
             return entity;
         }
 
-        private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight) where T : BaseEntity
+        private T GetEntity<T>(EntityDataSO data, Vector3 spawnPos, bool faceRight, GameObject prefabOverride = null) where T : BaseEntity
         {
-            var prefab = ResolvePrefab(data, out bool levelAddressablePool);
+            bool heroItemPool = prefabOverride != null && prefabOverride.GetComponent<T>() != null;
+            bool levelAddressablePool = false;
+            var prefab = heroItemPool ? prefabOverride : ResolvePrefab(data, out levelAddressablePool);
             if (prefab == null)
             {
                 GameLogger.LogError($"[EntitySpawner] Prefab null: {typeof(T).Name}");
@@ -138,13 +140,12 @@ namespace HeroTower.Level
             }
 
             bool themedPool = data is EnemyDataSO;
-            var entity = themedPool || levelAddressablePool
-                ? _pool.Get<T>(
-                    data,
-                    prefab,
-                    themedPool: themedPool,
-                    levelAddressablePool: levelAddressablePool)
-                : _pool.Get<T>(data);
+            var entity = _pool.Get<T>(
+                data,
+                prefab,
+                themedPool: themedPool,
+                levelAddressablePool: levelAddressablePool,
+                heroItemPool: heroItemPool);
             if (entity == null) return null;
 
             entity.transform.position = spawnPos;

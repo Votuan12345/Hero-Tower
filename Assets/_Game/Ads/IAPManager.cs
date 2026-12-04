@@ -24,6 +24,9 @@ public class IAPManager : Singleton<IAPManager>
     [SerializeField] private PetShopConfigSO petShopConfig; // [PetShop]
     public PetShopConfigSO PetShopConfig => petShopConfig; // [PetShop]
 
+    [SerializeField] private HeroShopConfigSO heroShopConfig; // [HeroShop]
+    public HeroShopConfigSO HeroShopConfig => heroShopConfig; // [HeroShop]
+
     protected override void Awake()
     {
         base.Awake();
@@ -72,6 +75,16 @@ public class IAPManager : Singleton<IAPManager>
         if (petShopConfig != null)
         {
             foreach (var entry in petShopConfig.Entries)
+            {
+                if (entry.kind == PetPriceKind.Iap && !string.IsNullOrEmpty(entry.productId))
+                    initialProductsToFetch.Add(new ProductDefinition(entry.productId, ProductType.NonConsumable));
+            }
+        }
+
+        // [HeroShop] skin IAP = NonConsumable
+        if (heroShopConfig != null)
+        {
+            foreach (var entry in heroShopConfig.Entries)
             {
                 if (entry.kind == PetPriceKind.Iap && !string.IsNullOrEmpty(entry.productId))
                     initialProductsToFetch.Add(new ProductDefinition(entry.productId, ProductType.NonConsumable));
@@ -149,6 +162,10 @@ public class IAPManager : Singleton<IAPManager>
         else if (petShopConfig != null && petShopConfig.TryGetIapByProductId(product.definition.id, out var petEntry)) // [PetShop]
         {
             DataManager.Instance?.UnlockPet(petEntry.petId);
+        }
+        else if (heroShopConfig != null && heroShopConfig.TryGetIapByProductId(product.definition.id, out var heroEntry)) // [HeroShop]
+        {
+            DataManager.Instance?.UnlockHero(heroEntry.heroId);
         }
 
         Debug.Log($"Purchase complete - Product: {product.definition.id}");
@@ -259,6 +276,10 @@ public class IAPManager : Singleton<IAPManager>
             else if (petShopConfig != null && petShopConfig.TryGetIapByProductId(product.definition.id, out var petEntry)) // [PetShop]
             {
                 DataManager.Instance?.UnlockPet(petEntry.petId);
+            }
+            else if (heroShopConfig != null && heroShopConfig.TryGetIapByProductId(product.definition.id, out var heroEntry)) // [HeroShop]
+            {
+                DataManager.Instance?.UnlockHero(heroEntry.heroId);
             }
         }
         if (!restored)

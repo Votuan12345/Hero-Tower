@@ -17,10 +17,28 @@ namespace HeroTower.Player
     internal sealed class BowTrapInteraction
     {
         private readonly PlayerController _player;
+        private readonly WorldVfxPool _trapHitVfxPool = new("TrapHitVfxPool");
 
         public BowTrapInteraction(PlayerController player)
         {
             _player = player;
+        }
+
+        internal void DisposeVfx() => _trapHitVfxPool.Dispose();
+
+        // Bẫy không phải EnemyEntity (không có vfxSlot) → hit VFX của đòn Trap spawn ở world tại chỗ đạn trúng.
+        private async UniTaskVoid PlayTrapHitVfxAsync(AttackHitEvent hitEvent, Vector3 position)
+        {
+            var prefab = hitEvent?.hitVfxPrefab;
+            if (prefab == null) return;
+
+            var instance = _trapHitVfxPool.Spawn(prefab, position);
+            if (instance == null) return;
+
+            var ct = _player != null ? _player.GetCancellationTokenOnDestroy() : CancellationToken.None;
+            var lifetime = Mathf.Max(0.1f, WorldVfxPool.EstimateLifetime(prefab));
+            await UniTask.Delay(TimeSpan.FromSeconds(lifetime), cancellationToken: ct).SuppressCancellationThrow();
+            _trapHitVfxPool.Release(instance);
         }
 
         public bool TryBuildBowTrapApproach(
@@ -64,8 +82,9 @@ namespace HeroTower.Player
                 var trapPosition = trap.transform.position;
 
                 var arrowHit = new UniTaskCompletionSource();
-                UniTask OnArrowHit(AttackHitEvent _, CancellationToken __)
+                UniTask OnArrowHit(AttackHitEvent hitEvent, CancellationToken __)
                 {
+                    PlayTrapHitVfxAsync(hitEvent, trapPosition).Forget();
                     arrowHit.TrySetResult();
                     return UniTask.CompletedTask;
                 }

@@ -33,6 +33,7 @@ namespace HeroTower.UI
         [SerializeField] private Sprite activeTabSprite;
         [SerializeField] private Sprite inactiveTabSprite;
         [SerializeField] private ShopPetTab petTab;
+        [SerializeField] private ShopSkinTab skinTab;
 
         private CanvasGroup _fadeGroup;
         private bool _isOpen;
@@ -64,6 +65,9 @@ namespace HeroTower.UI
 
                 petTab.SetNotEnoughCoinsHandler(() => SelectTab(ShopTab.Coins));
             }
+
+            if (skinTab != null)
+                skinTab.SetNotEnoughCoinsHandler(() => SelectTab(ShopTab.Coins));
         }
 
         public override void Show(Action callback = null) => ShowTab(defaultTab, true, callback);

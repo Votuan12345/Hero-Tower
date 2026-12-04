@@ -18,6 +18,9 @@ namespace HeroTower.UI
     {
         [SerializeField] private PetDatabaseSO database;
         [SerializeField] private SkeletonGraphic hero;
+        [Tooltip("Slot đặt sẵn (SkeletonGraphic + Button, tắt sẵn), đổi data skeleton theo pet.")]
+        [SerializeField] private SkeletonGraphic mainSlot;
+        [SerializeField] private SkeletonGraphic winSlot;
         [Tooltip("Hero ở Home đang nhìn sang phải (như thấy trên màn hình) → pet đứng bên trái.")]
         [SerializeField] private bool heroFacingRight = true;
         [Tooltip("Giống PetController.artFacesRight (art pet gốc đang quay trái).")]
@@ -34,6 +37,17 @@ namespace HeroTower.UI
         private UIParticle _auraBack;
         private UIParticle _auraFront;
         private CancellationTokenSource _cts;
+        private bool _warnedMissingSlot;
+
+        private void Awake()
+        {
+            foreach (var slot in new[] { mainSlot, winSlot })
+            {
+                if (slot == null) continue;
+                slot.gameObject.SetActive(false);
+                if (slot.TryGetComponent<Button>(out var button)) button.onClick.AddListener(OnClickPet);
+            }
+        }
 
         private void OnEnable()
         {
@@ -78,8 +92,8 @@ namespace HeroTower.UI
                 return;
             }
 
-            _main = Create(data.visualPrefab, data);
-            _win = Create(data.winVisualPrefab, data);
+            _main = Bind(mainSlot, data.visualPrefab, data);
+            _win = Bind(winSlot, data.winVisualPrefab, data);
             if (_win != null)
                 _win.gameObject.SetActive(false);
             if (_main == null) return;
@@ -153,20 +167,20 @@ namespace HeroTower.UI
             if (_auraFront != null) _auraFront.gameObject.SetActive(visible);
         }
 
-        private SkeletonGraphic Create(GameObject prefab, PetDataSO data)
+        private SkeletonGraphic Bind(SkeletonGraphic graphic, GameObject prefab, PetDataSO data)
         {
             var source = prefab != null ? prefab.GetComponentInChildren<SkeletonAnimation>(true) : null;
             if (source == null || source.skeletonDataAsset == null) return null;
 
-            var graphic = SkeletonGraphic.NewSkeletonGraphicGameObject(source.skeletonDataAsset, hero.transform.parent, hero.material);
-            graphic.name = "HomePet_" + prefab.name;
-            graphic.raycastTarget = true;
+            if (graphic == null)
+            {
+                if (!_warnedMissingSlot) Debug.LogWarning("[HomePetView] Chưa gán slot pet.");
+                _warnedMissingSlot = true;
+                return null;
+            }
 
-            graphic.gameObject.SetActive(false);
-            var button = graphic.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.targetGraphic = null;
-            button.onClick.AddListener(OnClickPet);
+            graphic.skeletonDataAsset = source.skeletonDataAsset;
+            graphic.Initialize(true);
             graphic.gameObject.SetActive(true);
             graphic.canvasRenderer.SetColor(Color.white);
 
@@ -257,8 +271,8 @@ namespace HeroTower.UI
         private void Clear()
         {
             StopLoop();
-            if (_main != null) Destroy(_main.gameObject);
-            if (_win != null) Destroy(_win.gameObject);
+            if (_main != null) _main.gameObject.SetActive(false);
+            if (_win != null) _win.gameObject.SetActive(false);
             if (_auraBack != null) Destroy(_auraBack.gameObject);
             if (_auraFront != null) Destroy(_auraFront.gameObject);
             _main = null;

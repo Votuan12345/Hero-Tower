@@ -27,7 +27,7 @@ namespace HeroTower.UI
         [SerializeField] private GameObject relicBookNoti;
         [SerializeField] private RectTransform parentButton;
         [SerializeField] private TextMeshProUGUI levelTxt;
-        [SerializeField] private SkeletonGraphic skeletonAnimation;
+        [SerializeField] private HomeHeroView heroView;
         [SerializeField] private ThemeProgressBar themeProgressBar;
 
         [Header("Ads Offer Buttons")]
@@ -36,7 +36,6 @@ namespace HeroTower.UI
 
         [Header("Tweening")] 
         [SerializeField] private bool isSantoAnim;
-        [SerializeField] private float delaySantoAnim = 10f;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private float duration = 0.3f;
         [Tooltip("Các UI trượt ngang khi vào Home (avatar, setting, remove ads, video meter...).")]
@@ -46,12 +45,7 @@ namespace HeroTower.UI
         [SerializeField] private Button hiddenUIButton;
         [SerializeField] private List<GameObject> cleanModeHideRoots = new();
 
-        private const string AnimIdle = "idle";
-        private const string AnimSanto = "unarmed_attacks_2/unarmed_attacks_2_3";
-
-        private CancellationTokenSource _cts;
         private Sequence _sequence;
-        private bool _isSetupDemo;
         private bool _isHiddenUI = false;
 
         private void Start()
@@ -81,26 +75,19 @@ namespace HeroTower.UI
             EventBus<RelicBookSeenChangedEvent>.Subscribe(HandleRelicBookSeenChanged);
             RefreshRelicBookNoti(DataManager.Instance != null && DataManager.Instance.HasUnseenRelic);
 
-            if (!_isSetupDemo)
-            {
-                _isSetupDemo = true;
-                SetupCharacterDemo();
-            }
-
             if (_isHiddenUI)
             {
                 _isHiddenUI = false;
                 SetMarketingCleanMode(false);
             }
 
-            if (isSantoAnim) LoopCharacterAnimation();
-            else PlayIdle();
+            heroView?.Play(isSantoAnim);
         }
 
         private void OnDisable()
         {
             StopAnimation();
-            StopTask();
+            heroView?.Stop();
 
             EventBus<QaChangeLevelEvent>.Unsubscribe(OnQaChangeLevel);
             EventBus<RemoveAdsPurchasedEvent>.Unsubscribe(HandleRemoveAdsPurchased);
@@ -134,7 +121,7 @@ namespace HeroTower.UI
         private void OnClickHero()
         {
             AudioManager.Instance?.PlaySFX(AudioManager.Instance.sfxButton);
-            UIManager.Instance?.ShowHeroSelectPopup();
+            UIManager.Instance?.ShowShop(ShopTab.Skin);
         }
 
         private void OnClickPet()
@@ -179,41 +166,6 @@ namespace HeroTower.UI
             levelTxt.SetText("Level " + (levelId + 1));
         }
 
-        private void SetupCharacterDemo()
-        {
-            SetCharacterSkin("clothes/armor_1", "weapon/unarmed");
-        }
-        
-        private void SetCharacterSkin(string clothesSkin, string weaponSkin)
-        {
-            var skeleton = skeletonAnimation.Skeleton;
-            var data = skeleton.Data;
-
-            var clothes = data.FindSkin(clothesSkin);
-            var weapon = data.FindSkin(weaponSkin);
-
-            if (clothes == null)
-            {
-                GameLogger.LogError($"Skin not found: {clothesSkin}");
-                return;
-            }
-
-            if (weapon == null)
-            {
-                GameLogger.LogError($"Skin not found: {weaponSkin}");
-                return;
-            }
-
-            Skin skin = new Skin("runtime");
-            skin.AddSkin(clothes);
-            skin.AddSkin(weapon);
-
-            skeleton.SetSkin(skin);
-            skeleton.SetSlotsToSetupPose();
-
-            skeletonAnimation.AnimationState.Apply(skeleton);
-        }
-        
         private void StartAnimation()
         {
             StopAnimation();
@@ -242,26 +194,6 @@ namespace HeroTower.UI
                 themeProgressBar.EnterProgressTween();
                 canvasGroup.interactable = true;
             });
-        }
-        
-        private void PlayIdle() => SpineAnimationUtility.TryPlayLoop(skeletonAnimation, AnimIdle);
-
-        private void LoopCharacterAnimation()
-        {
-            PlayIdle();
-            StopTask();
-
-            _cts = new CancellationTokenSource();
-            LoopCharacterAnimationAsync(_cts.Token).Forget();
-        }
-
-        private async UniTask LoopCharacterAnimationAsync(CancellationToken ct)
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                await UniTask.Delay(TimeSpan.FromSeconds(delaySantoAnim), cancellationToken: ct);
-                await SpineAnimationUtility.PlayOneShotAsync(skeletonAnimation, AnimSanto, ct);
-            }
         }
         
         private void OnQaChangeLevel(QaChangeLevelEvent evt)
@@ -299,16 +231,6 @@ namespace HeroTower.UI
             {
                 _sequence.Kill(true);
                 _sequence = null;
-            }
-        }
-
-        private void StopTask()
-        {
-            if (_cts != null)
-            {
-                _cts.Cancel();
-                _cts.Dispose();
-                _cts = null;
             }
         }
 

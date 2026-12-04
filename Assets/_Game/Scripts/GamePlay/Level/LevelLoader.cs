@@ -21,6 +21,7 @@ namespace HeroTower.Level
         private readonly List<BaseEntity> _spawnedEntities = new();
         private LevelDatabaseSO _database;
         private readonly PlayerController _player;
+        private string _lastItemHeroId;
         private readonly Transform _mapParent;
         private readonly EntityPoolManager _poolManager;
         private readonly EnemyAddressableProvider _enemyAddressableProvider;
@@ -356,6 +357,13 @@ namespace HeroTower.Level
                 return;
             }
 
+            var heroId = _player != null ? _player.Loadout?.HeroId : null;
+            if (heroId != _lastItemHeroId)
+            {
+                _poolManager.ClearHeroItemPools();
+                _lastItemHeroId = heroId;
+            }
+
             foreach (var cfg in config.spawnConfigs)
             {
                 var node = MapController.Current.GetNodeById(cfg.nodeId);
@@ -487,7 +495,8 @@ namespace HeroTower.Level
                 BossEntityDataSO boss       => _spawner.SpawnBoss(boss, node, spawnPos, faceRight, entry.GetEffectivePower(), spawnIndex, entry.GetEffectiveStopOffset()),
                 EnemyDataSO enemy => SpawnEnemyWithOverrides(entry, enemy, node, spawnPos, faceRight, spawnIndex),
                 ItemDataSO item             => _spawner.SpawnItem(item, node, spawnPos, faceRight, entry.GetEffectiveValue(), entry.GetEffectiveStopOffset(),
-                                                entry.GetEffectiveItemType(), spawnIndex, entry.requireRewardedAd),
+                                                entry.GetEffectiveItemType(), spawnIndex, entry.requireRewardedAd,
+                                                prefabOverride: _player != null ? _player.Loadout?.ResolveMapItemPrefab(item) : null),
                 PrincessDataSO princess     => _spawner.SpawnPrincess(princess, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),
                 CoinEntityDataSO coin       => _spawner.SpawnCoin(coin, node, spawnPos, faceRight, entry.GetEffectCoinValue(), spawnIndex, entry.GetEffectiveStopOffset()),
                 EndRoomDataSO endRoom       => _spawner.SpawnEndRoom(endRoom, node, spawnPos, faceRight, spawnIndex, entry.GetEffectiveStopOffset()),

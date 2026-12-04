@@ -1,4 +1,6 @@
 using Cysharp.Threading.Tasks;
+using HeroTower.Core;
+using HeroTower.Events;
 using HeroTower.Map;
 using System;
 using System.Collections.Generic;
@@ -21,7 +23,13 @@ namespace HeroTower.Entities
         [SerializeField, Min(0.01f)] private float helpBoxVisibleDuration = 2f;
         [SerializeField, Min(0.01f)] private float helpBoxHiddenDuration = 2f;
 
+        [Header("Scared Sfx")]
+        [SerializeField, Min(PrincessScaredSfxSchedule.MinAllowedInterval)] private float scaredSfxMinInterval = 15f;
+        [SerializeField, Min(PrincessScaredSfxSchedule.MinAllowedInterval)] private float scaredSfxMaxInterval = 20f;
+
         private CancellationTokenSource _helpBoxCts;
+        private readonly PrincessScaredSfxSchedule _scaredSfx = new(UnityEngine.Random.Range);
+        private bool _gameplayInputOpen;
 
         private readonly Dictionary<Transform, Vector3> _startLocalPositions = new();
         private readonly Dictionary<Transform, Vector3> _startLocalScales = new();
@@ -37,6 +45,10 @@ namespace HeroTower.Entities
 
             helpMeText.SetText("Help Me!");
             StartHelpBoxCycle();
+
+            var gameManager = GameManager.Instance;
+            _gameplayInputOpen = gameManager != null && gameManager.HudGate.State.HudInputEnabled;
+            _scaredSfx.Arm(scaredSfxMinInterval, scaredSfxMaxInterval);
 
             CacheFlipXRenderers();
             ApplyFlipX();
@@ -118,6 +130,7 @@ namespace HeroTower.Entities
         public void PlayDanceLoop()
         {
             StopHelpBoxCycle();
+            _scaredSfx.Stop();
 
             AudioManager.Instance.PlaySFX(AudioManager.Instance.sfx_princess_happy);
             _spineAnimator?.ResetMainSkeleton();
@@ -127,6 +140,7 @@ namespace HeroTower.Entities
         public UniTask PlayDieAsync(CancellationToken ct)
         {
             StopHelpBoxCycle();
+            _scaredSfx.Stop();
 
             return _spineAnimator != null ? _spineAnimator.PlayDie(ct) : UniTask.CompletedTask;
         }
@@ -139,13 +153,55 @@ namespace HeroTower.Entities
         public override void OnRemoved()
         {
             StopHelpBoxCycle();
+            _scaredSfx.Stop();
             base.OnRemoved();
+        }
+
+        private void OnEnable()
+        {
+            EventBus<GameplayHudStateChangedEvent>.Subscribe(HandleHudStateChanged);
+            EventBus<PlayerTargetSelectedEvent>.Subscribe(HandlePlayerTargetSelected);
+            EventBus<NodeInteractedEvent>.Subscribe(HandleNodeInteracted);
+            EventBus<DivineSwordTargetSelectedEvent>.Subscribe(HandleDivineSwordTargetSelected);
         }
 
         protected override void OnDisable()
         {
+            EventBus<GameplayHudStateChangedEvent>.Unsubscribe(HandleHudStateChanged);
+            EventBus<PlayerTargetSelectedEvent>.Unsubscribe(HandlePlayerTargetSelected);
+            EventBus<NodeInteractedEvent>.Unsubscribe(HandleNodeInteracted);
+            EventBus<DivineSwordTargetSelectedEvent>.Unsubscribe(HandleDivineSwordTargetSelected);
+
             StopHelpBoxCycle();
+            _scaredSfx.Stop();
             base.OnDisable();
+        }
+
+        // Scaled time: popup đặt timeScale = 0 thì đồng hồ đứng. Intro / tutorial / thua-thắng khoá HUD input nên cũng đứng.
+        private void Update()
+        {
+            if (_scaredSfx.Tick(Time.deltaTime, _gameplayInputOpen))
+                PlayCrySfx();
+        }
+
+        private void HandleHudStateChanged(GameplayHudStateChangedEvent evt) =>
+            _gameplayInputOpen = evt.State.HudInputEnabled;
+
+        private void HandlePlayerTargetSelected(PlayerTargetSelectedEvent evt) => StopScaredSfxIfBossNode(evt.NodeId);
+
+        private void HandleNodeInteracted(NodeInteractedEvent evt) => StopScaredSfxIfBossNode(evt.NodeId);
+
+        private void HandleDivineSwordTargetSelected(DivineSwordTargetSelectedEvent evt) => StopScaredSfxIfBossNode(evt.NodeId);
+
+        private void StopScaredSfxIfBossNode(string nodeId)
+        {
+            if (!_scaredSfx.IsActive || string.IsNullOrEmpty(nodeId)) return;
+
+            var map = MapController.Current;
+            if (map == null || !map.TryGetNode(nodeId, out var node) || node == null) return;
+
+            if (node.IsBoss || node == OccupiedNode)
+                _scaredSfx.Stop();
         }
 
         private void StartHelpBoxCycle()

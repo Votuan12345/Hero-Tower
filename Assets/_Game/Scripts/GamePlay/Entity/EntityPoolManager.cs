@@ -10,6 +10,7 @@ namespace HeroTower.Level
         private readonly Dictionary<BaseEntity, GameObject> _instanceMap = new();
         private readonly HashSet<GameObject> _themedPoolPrefabs = new();
         private readonly HashSet<GameObject> _levelAddressablePoolPrefabs = new();
+        private readonly HashSet<GameObject> _heroItemPoolPrefabs = new();
         private readonly Transform _entityRoot;
 
         public EntityPoolManager(Transform entityRoot)
@@ -32,7 +33,8 @@ namespace HeroTower.Level
             EntityDataSO data,
             GameObject prefab,
             bool themedPool,
-            bool levelAddressablePool = false) where T : BaseEntity
+            bool levelAddressablePool = false,
+            bool heroItemPool = false) where T : BaseEntity
         {
             if (data == null || prefab == null)
             {
@@ -40,7 +42,7 @@ namespace HeroTower.Level
                 return null;
             }
 
-            var pool = GetOrCreatePool(prefab, themedPool, levelAddressablePool);
+            var pool = GetOrCreatePool(prefab, themedPool, levelAddressablePool, heroItemPool);
             if (pool == null) return null;
 
             var entity = pool.Get();
@@ -82,14 +84,20 @@ namespace HeroTower.Level
             ClearPools(_levelAddressablePoolPrefabs);
         }
 
+        public void ClearHeroItemPools()
+        {
+            ClearPools(_heroItemPoolPrefabs);
+        }
+
         private ObjectPool<BaseEntity> GetOrCreatePool(
             GameObject prefab,
             bool themedPool,
-            bool levelAddressablePool)
+            bool levelAddressablePool,
+            bool heroItemPool)
         {
             if (_pools.TryGetValue(prefab, out var existing))
             {
-                TrackPoolPrefab(prefab, themedPool, levelAddressablePool);
+                TrackPoolPrefab(prefab, themedPool, levelAddressablePool, heroItemPool);
 
                 return existing;
             }
@@ -109,12 +117,12 @@ namespace HeroTower.Level
             );
 
             _pools[prefab] = pool;
-            TrackPoolPrefab(prefab, themedPool, levelAddressablePool);
+            TrackPoolPrefab(prefab, themedPool, levelAddressablePool, heroItemPool);
 
             return pool;
         }
 
-        private void TrackPoolPrefab(GameObject prefab, bool themedPool, bool levelAddressablePool)
+        private void TrackPoolPrefab(GameObject prefab, bool themedPool, bool levelAddressablePool, bool heroItemPool)
         {
             if (prefab == null)
                 return;
@@ -124,6 +132,9 @@ namespace HeroTower.Level
 
             if (levelAddressablePool)
                 _levelAddressablePoolPrefabs.Add(prefab);
+
+            if (heroItemPool)
+                _heroItemPoolPrefabs.Add(prefab);
         }
 
         private void ClearPools(HashSet<GameObject> poolPrefabs)
@@ -144,6 +155,7 @@ namespace HeroTower.Level
                 _pools.Remove(prefab);
                 _themedPoolPrefabs.Remove(prefab);
                 _levelAddressablePoolPrefabs.Remove(prefab);
+                _heroItemPoolPrefabs.Remove(prefab);
             }
 
             poolPrefabs.Clear();

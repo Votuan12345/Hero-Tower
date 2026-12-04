@@ -591,7 +591,8 @@ namespace HeroTower.Player
             if (_isRunningSfxPlaying)
                 return;
 
-            AudioManager.Instance.PlayMovementLoop(AudioManager.Instance.sfxRunning);
+            AudioManager.Instance.PlayMovementLoop(
+                player != null ? player.ResolveMoveLoopSfx(AudioManager.Instance.sfxRunning) : AudioManager.Instance.sfxRunning);
             _isRunningSfxPlaying = true;
         }
 

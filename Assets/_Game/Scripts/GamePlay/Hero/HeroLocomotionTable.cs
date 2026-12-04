@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HeroTower.Shared;
+using UnityEngine;
 
 namespace HeroTower.Hero
 {
@@ -15,9 +16,21 @@ namespace HeroTower.Hero
 
         public bool TryResolve(ClothesType clothes, WeaponType weapon, out string idle, out IReadOnlyList<string> moves)
         {
-            idle = null;
-            moves = null;
-            if (_entries == null) return false;
+            var best = Resolve(clothes, weapon);
+            idle = best?.idle;
+            moves = best?.moves;
+            return best != null;
+        }
+
+        public AudioClip ResolveMoveLoopSfx(ClothesType clothes, WeaponType weapon, AudioClip fallback)
+        {
+            var clip = Resolve(clothes, weapon)?.moveLoopSfx;
+            return clip != null ? clip : fallback;
+        }
+
+        private HeroLocomotionEntry Resolve(ClothesType clothes, WeaponType weapon)
+        {
+            if (_entries == null) return null;
 
             HeroLocomotionEntry best = null;
             int bestScore = -1;
@@ -33,10 +46,7 @@ namespace HeroTower.Hero
                 bestScore = score;
             }
 
-            if (best == null) return false;
-            idle = best.idle;
-            moves = best.moves;
-            return true;
+            return best;
         }
     }
 }

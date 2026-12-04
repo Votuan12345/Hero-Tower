@@ -25,6 +25,22 @@ namespace HeroTower.Player
 
         public int CountActive => _active.Count;
 
+        /// <summary>Thời gian particle của prefab chạy hết: max(startDelay + startLifetime) của các system đang bật và có emission.</summary>
+        public static float EstimateLifetime(GameObject prefab)
+        {
+            if (prefab == null) return 0f;
+
+            var longest = 0f;
+            foreach (var ps in prefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (!ps.gameObject.activeSelf || !ps.emission.enabled) continue;
+                var main = ps.main;
+                longest = Mathf.Max(longest, main.startDelay.constantMax + main.startLifetime.constantMax);
+            }
+
+            return longest;
+        }
+
         public int CountFree(GameObject prefab) => prefab != null && _free.TryGetValue(prefab, out var s) ? s.Count : 0;
 
         public GameObject Spawn(GameObject prefab, Vector3 position, float scaleMultiplier = 1f)
