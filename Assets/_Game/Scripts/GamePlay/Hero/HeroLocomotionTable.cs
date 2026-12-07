@@ -28,7 +28,7 @@ namespace HeroTower.Hero
             return clip != null ? clip : fallback;
         }
 
-        private HeroLocomotionEntry Resolve(ClothesType clothes, WeaponType weapon)
+        public HeroLocomotionEntry Resolve(ClothesType clothes, WeaponType weapon)
         {
             if (_entries == null) return null;
 

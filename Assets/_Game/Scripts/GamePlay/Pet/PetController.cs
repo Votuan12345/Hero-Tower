@@ -69,6 +69,7 @@ namespace HeroTower.Pet
         private Vector3 _winBaseScale = Vector3.one;
         private GameObject _trail;
         private ParticleSystem[] _trailSystems;
+        private Spine.Bone _trailBone;
         private readonly List<ParticleSystemRenderer> _attachedRenderers = new();
         private readonly List<int> _attachedSortingOffsets = new();
         private int _maxAttachedFrontOffset;
@@ -1183,6 +1184,12 @@ namespace HeroTower.Pet
             {
                 _trail = PetVfx.Scale(Instantiate(data.moveTrailVfx, transform), data.visualScale);
                 _trailSystems = _trail.GetComponentsInChildren<ParticleSystem>(true);
+                if (!string.IsNullOrEmpty(data.trailBone) && _skeleton != null)
+                {
+                    _trailBone = _skeleton.Skeleton.FindBone(data.trailBone);
+                    if (_trailBone == null)
+                        LogMissingOnce("trailBone", $"không có bone '{data.trailBone}' cho trail");
+                }
                 AttachSorting(_trail);
                 _trailOn = true;
                 UpdateTrail(false);
@@ -1253,10 +1260,17 @@ namespace HeroTower.Pet
         {
             if (_trail == null) return;
 
-            var offset = _data.trailOffset * VisualScale;
-            if (!_facingRight)
-                offset.x = -offset.x;
-            _trail.transform.localPosition = offset;
+            if (_trailBone != null && _skeleton == _mainSkeleton && _visual.activeSelf)
+            {
+                _trail.transform.position = _trailBone.GetWorldPosition(_skeleton.transform);
+            }
+            else
+            {
+                var offset = _data.trailOffset * VisualScale;
+                if (!_facingRight)
+                    offset.x = -offset.x;
+                _trail.transform.localPosition = offset;
+            }
 
             if (_trailOn == on) return;
 
@@ -1287,6 +1301,7 @@ namespace HeroTower.Pet
             _winSkeleton = null;
             _trail = null;
             _trailSystems = null;
+            _trailBone = null;
             _attachedRenderers.Clear();
             _attachedSortingOffsets.Clear();
             _maxAttachedFrontOffset = 0;

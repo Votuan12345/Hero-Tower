@@ -531,6 +531,9 @@ namespace HeroTower.Player
 
         public void CancelMovementPreview()
         {
+            // Đang hạ cánh dở: chạm đất ngay để lượt tới node vẫn chạy như trước khi có hạ cánh.
+            player?.SpineAnimator?.FinishLandingNow();
+
             if (_movementPreviewCts != null)
             {
                 _movementPreviewCts.Cancel();
@@ -749,6 +752,26 @@ namespace HeroTower.Player
             Completed?.Invoke();
             RefreshSortingForNode(CurrentNode);
 
+            var animator = player.SpineAnimator;
+            if (animator != null && animator.IsAirborne)
+            {
+                LandThenArriveAsync(animator, destination, resolveInteraction, onComplete).Forget();
+                return;
+            }
+
+            Arrive(destination, resolveInteraction, onComplete);
+        }
+
+        private async UniTaskVoid LandThenArriveAsync(
+            PlayerSpineAnimator animator, MapNode destination, bool resolveInteraction, Action onComplete)
+        {
+            await animator.LandAsync();
+            if (this == null || !isActiveAndEnabled) return;
+            Arrive(destination, resolveInteraction, onComplete);
+        }
+
+        private void Arrive(MapNode destination, bool resolveInteraction, Action onComplete)
+        {
             if (resolveInteraction)
             {
                 InteractionArrived?.Invoke(destination);

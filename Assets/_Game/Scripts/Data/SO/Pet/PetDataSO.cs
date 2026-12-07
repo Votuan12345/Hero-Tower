@@ -102,6 +102,8 @@ namespace HeroTower.Pet
         public GameObject moveTrailVfx;
         [Tooltip("Vị trí trail so với pet (x tự lật theo hướng player).")]
         public Vector2 trailOffset;
+        [Tooltip("Tên bone Spine để trail bám theo (vd. đuôi). Để trống = dùng trailOffset.")]
+        public string trailBone;
 
         [Header("Aura (luôn bật)")]
         [Tooltip("Gắn vào visual: ẩn / lật theo pet. sortingOrder trên prefab = độ lệch so với pet (âm = sau lưng).")]

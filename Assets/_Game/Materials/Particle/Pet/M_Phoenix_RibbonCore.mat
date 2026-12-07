@@ -7,11 +7,12 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: M_Dragon_Debuff
+  m_Name: M_Phoenix_RibbonCore
   m_Shader: {fileID: 4800000, guid: 6ca09269ffb43c943908376d37247776, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _LUMAALPHA_ON
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -28,7 +29,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 2aa8eb81d08f9284c9f6ddfe0c7990bc, type: 3}
+        m_Texture: {fileID: 2800000, guid: 75c822b01a637d547abc69e6f1f590b4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Mask:
@@ -43,12 +44,13 @@ Material:
     m_Floats:
     - _Cull: 0
     - _DstBlend: 10
-    - _DstBlendAlpha: 10
-    - _Emission: 1
+    - _DstBlendAlpha: 1
+    - _Emission: 1.2
     - _Opacity: 1
-    - _SrcBlend: 5
+    - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _UseFlow: 0
+    - _UseLumaAlpha: 1
     - _UseNoise: 0
     - _Usecenterglow: 0
     - _ZTest: 4

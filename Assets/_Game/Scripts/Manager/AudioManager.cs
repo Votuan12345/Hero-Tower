@@ -145,7 +145,7 @@ public class AudioManager : Singleton<AudioManager>
             {
                 var clip = bg[bgIndex];
 
-                PlayMusic(clip, volume: 0.9f, loop: false);
+                PlayMusic(clip, loop: false);
                 
                 int delayMs = Mathf.CeilToInt(clip.length * 1000f);
 

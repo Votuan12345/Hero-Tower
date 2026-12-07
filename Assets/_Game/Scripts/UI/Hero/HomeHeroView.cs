@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -17,17 +17,9 @@ namespace HeroTower.UI
         private const string LogTag = "HomeHeroView";
 
         [SerializeField] private SkeletonGraphic graphic;
+        [SerializeField] private HeroSkeletonGraphicLoader loader;
         [SerializeField] private HeroDatabaseSO database;
         [SerializeField] private float specialAnimInterval = 10f;
-
-        private readonly AddressableHandleCache _cache = new();
-        private readonly HashSet<string> _warnedHeroIds = new();
-
-        private SkeletonDataAsset _defaultAsset;
-        private bool _defaultPma;
-        private bool _defaultTintBlack;
-        private Vector2 _defaultScale;
-        private bool _captured;
 
         private HeroDataSO _current;
         private HeroDataSO _visual;
@@ -36,8 +28,6 @@ namespace HeroTower.UI
         private bool _playing;
         private bool _loopSpecial;
         private bool _loading;
-
-        private void Awake() => CaptureDefaults();
 
         private void OnEnable()
         {
@@ -57,7 +47,6 @@ namespace HeroTower.UI
         {
             CancelLoad();
             StopAnimLoop();
-            _cache.ReleaseAll();
         }
 
         public void Play(bool loopSpecial)
@@ -77,7 +66,8 @@ namespace HeroTower.UI
 
         private void Apply(string heroId)
         {
-            if (graphic == null || database == null) return;
+            if (graphic == null || loader == null || database == null) return;
+
             var hero = database.FindOrDefault(heroId);
             if (hero == null || hero == _current) return;
             ApplyAsync(hero).Forget();
@@ -91,106 +81,29 @@ namespace HeroTower.UI
             _current = hero;
             _loading = true;
 
-            SkeletonAnimation source = null;
-            if (hero != database.Default && hero.modelPrefab != null && hero.modelPrefab.RuntimeKeyIsValid())
+            var visual = hero;
+            var shown = false;
+            if (hero != database.Default)
             {
-                GameObject prefab;
                 try
                 {
-                    prefab = await _cache.LoadAsync(hero.modelPrefab, token, LogTag);
+                    shown = await loader.ShowAsync(hero, hero.homeScale, token);
                 }
                 catch (OperationCanceledException)
                 {
                     return;
                 }
-
-                if (token.IsCancellationRequested) return;
-                source = prefab != null ? prefab.GetComponentInChildren<SkeletonAnimation>(true) : null;
-                if (source == null || source.skeletonDataAsset == null) WarnOnce(hero, "không lấy được SkeletonAnimation từ modelPrefab → dùng hero gốc");
-            }
-            else if (hero != database.Default)
-            {
-                WarnOnce(hero, "modelPrefab trống → dùng hero gốc");
             }
 
-            var visual = hero;
-
-            if (source != null && source.skeletonDataAsset != null)
+            if (!shown)
             {
-                SetSkeleton(source.skeletonDataAsset, source.pmaVertexColors, source.tintBlack);
-                _cache.ReleaseAllExcept(hero.modelPrefab.RuntimeKey.ToString());
-            }
-            else
-            {
-                SetSkeleton(_defaultAsset, _defaultPma, _defaultTintBlack);
-                _cache.ReleaseAll();
                 visual = database.Default != null ? database.Default : hero;
+                loader.ShowDefault(visual, visual.homeScale);
             }
 
             _loading = false;
             _visual = visual;
-            ApplySkinAndScale(visual);
             RestartAnimation();
-        }
-
-        private void CaptureDefaults()
-        {
-            if (_captured || graphic == null) return;
-            _captured = true;
-            _defaultAsset = graphic.skeletonDataAsset;
-            var settings = graphic.MeshGenerator.settings;
-            _defaultPma = settings.pmaVertexColors;
-            _defaultTintBlack = settings.tintBlack;
-            var skeleton = graphic.Skeleton;
-            _defaultScale = skeleton != null ? new Vector2(skeleton.ScaleX, skeleton.ScaleY) : Vector2.one;
-        }
-
-        private void SetSkeleton(SkeletonDataAsset asset, bool pma, bool tintBlack)
-        {
-            if (asset == null) return;
-            if (graphic.skeletonDataAsset != asset)
-            {
-                graphic.skeletonDataAsset = asset;
-                // Initialize đọc initialSkinName/startingAnimation của skeleton cũ; tên skin không có trên skeleton mới → Spine ném lỗi.
-                graphic.initialSkinName = null;
-                graphic.startingAnimation = null;
-                graphic.Initialize(true);
-            }
-
-            graphic.MeshGenerator.settings.pmaVertexColors = pma;
-            graphic.MeshGenerator.settings.tintBlack = tintBlack;
-        }
-
-        private void ApplySkinAndScale(HeroDataSO hero)
-        {
-            var skeleton = graphic.Skeleton;
-            if (skeleton == null) return;
-
-            if (hero.homeSkins != null && hero.homeSkins.Count > 0)
-            {
-                var combined = new Skin("runtime");
-                foreach (var skinName in hero.homeSkins)
-                {
-                    var skin = skeleton.Data.FindSkin(skinName);
-                    if (skin == null)
-                    {
-                        GameLogger.LogWarning($"[{LogTag}] {hero.heroId}: không có skin '{skinName}'");
-                        continue;
-                    }
-                    combined.AddSkin(skin);
-                }
-
-                skeleton.SetSkin(combined);
-            }
-            else
-            {
-                skeleton.SetSkin(skeleton.Data.DefaultSkin);
-            }
-
-            skeleton.SetSlotsToSetupPose();
-            skeleton.ScaleX = _defaultScale.x * hero.homeScale;
-            skeleton.ScaleY = _defaultScale.y * hero.homeScale;
-            graphic.AnimationState?.Apply(skeleton);
         }
 
         private void RestartAnimation()
@@ -218,11 +131,6 @@ namespace HeroTower.UI
             catch (OperationCanceledException)
             {
             }
-        }
-
-        private void WarnOnce(HeroDataSO hero, string message)
-        {
-            if (_warnedHeroIds.Add(hero.heroId)) GameLogger.LogWarning($"[{LogTag}] {hero.heroId}: {message}");
         }
 
         private void CancelLoad()

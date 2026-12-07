@@ -67,6 +67,14 @@ namespace HeroTower.Player
 
         private Vector3 _teleportScale;
 
+        private HeroTower.Hero.HeroLocomotionEntry _flight;
+        private Tween _liftTween;
+        private bool _airborne;
+        private bool _landing;
+        private UniTaskCompletionSource _landingTcs;
+        private float _lift;
+        private float _liftBaseLocalY = float.NaN;
+
         private GameObject _currentIdleArrowInstance;
         private bool _hasNockedArrowPose;
         private Vector3 _nockedArrowPosition;
@@ -126,9 +134,32 @@ namespace HeroTower.Player
 
         public void PlayIdle()
         {
+            if (_airborne)
+            {
+                BeginLanding();
+                return;
+            }
+
             SpineAnimationUtility.TryPlayLoop(
                 skeletonAnimation,
                 CurrentIdleAnim);
+        }
+
+        public bool IsAirborne => _airborne;
+
+        // Hero đang bay: giữ anim bay, hạ chân chạm đất rồi mới về idle.
+        public UniTask LandAsync()
+        {
+            if (!_airborne) return UniTask.CompletedTask;
+            BeginLanding();
+            return _landingTcs.Task;
+        }
+
+        public void FinishLandingNow()
+        {
+            if (!_landing) return;
+            _liftTween?.Kill();
+            FinishLanding();
         }
 
         public void SetLocomotion(HeroTower.Hero.HeroLocomotionTable table)
@@ -136,7 +167,103 @@ namespace HeroTower.Player
             _locomotion = table;
             _baseIdle = AnimIdle;
             _baseMove = AnimMove;
+            _flight = null;
+            ResetLift();
             ClearIdleOverride();
+        }
+
+        private void TakeOff()
+        {
+            if (_airborne && !_landing) return;
+
+            var from = _landing ? _lift : _flight.GroundedOffset;
+            if (_landing)
+            {
+                _liftTween?.Kill();
+                _landing = false;
+                CompleteLandingTcs();
+            }
+
+            _airborne = true;
+            SetLift(from);
+            _liftTween = DOTween
+                .To(() => _lift, SetLift, _flight.AirborneOffset, _flight.takeOffLandDuration)
+                .SetEase(Ease.OutQuad)
+                .SetLink(gameObject);
+        }
+
+        private void BeginLanding()
+        {
+            if (_landing) return;
+
+            _landing = true;
+            _landingTcs = new UniTaskCompletionSource();
+            _liftTween?.Kill();
+            var target = _flight != null ? _flight.GroundedOffset : 0f;
+            var duration = _flight != null ? _flight.takeOffLandDuration : 0f;
+            _liftTween = DOTween
+                .To(() => _lift, SetLift, target, duration)
+                .SetEase(Ease.OutSine)
+                .SetLink(gameObject)
+                .OnUpdate(() =>
+                {
+                    // Anim khác (đánh, trúng đòn...) chen vào giữa lúc hạ: đặt chân xuống đất ngay.
+                    if (_landing && !IsPlayingMove())
+                    {
+                        _liftTween?.Kill();
+                        FinishLanding();
+                    }
+                })
+                .OnComplete(FinishLanding);
+        }
+
+        private void FinishLanding()
+        {
+            if (!_landing) return;
+
+            var stillFlying = IsPlayingMove();
+            _landing = false;
+            _airborne = false;
+            _liftTween = null;
+            SetLift(0f);
+
+            // Mix 0: offset đã về 0 trong 1 frame, trộn anim sẽ làm thân nhảy lên rồi rơi xuống.
+            if (stillFlying && HasAnimationOrLog(CurrentIdleAnim))
+                skeletonAnimation.AnimationState.SetAnimation(0, CurrentIdleAnim, loop: true).MixDuration = 0f;
+
+            CompleteLandingTcs();
+        }
+
+        private void CompleteLandingTcs()
+        {
+            var tcs = _landingTcs;
+            _landingTcs = null;
+            tcs?.TrySetResult();
+        }
+
+        private void ResetLift()
+        {
+            _liftTween?.Kill();
+            _liftTween = null;
+            _airborne = false;
+            _landing = false;
+            if (_lift != 0f) SetLift(0f);
+            CompleteLandingTcs();
+        }
+
+        private void SetLift(float worldOffset)
+        {
+            _lift = worldOffset;
+            var target = skeletonAnimation != null ? skeletonAnimation.transform : null;
+            if (target == null) return;
+
+            if (float.IsNaN(_liftBaseLocalY))
+                _liftBaseLocalY = target.localPosition.y;
+
+            var parentScale = target.parent != null ? Mathf.Abs(target.parent.lossyScale.y) : 1f;
+            var position = target.localPosition;
+            position.y = _liftBaseLocalY + (parentScale > 1e-4f ? worldOffset / parentScale : worldOffset);
+            target.localPosition = position;
         }
 
         // Gọi mỗi khi đổi đồ: idle sau đòn của đồ cũ không còn đúng nên bỏ luôn.
@@ -154,6 +281,14 @@ namespace HeroTower.Player
                 if (moves != null)
                     foreach (var move in moves)
                         if (HasAnimationOrLog(move)) { _baseMove = move; break; }
+            }
+
+            var entry = _locomotion?.Resolve(clothes, weapon);
+            var flight = entry != null && entry.Flies ? entry : null;
+            if (flight != _flight)
+            {
+                ResetLift();
+                _flight = flight;
             }
 
             if (CurrentIdleAnim != previousIdle && CurrentAnimationName() == previousIdle)
@@ -191,11 +326,24 @@ namespace HeroTower.Player
 
         public void PlayMove()
         {
+            var wasGrounded = !_airborne;
+            if (_flight != null) TakeOff();
             if (IsPlayingMove()) return;
 
             var anim = _baseMove;
-            var resume = _moveResumeAnimation;
+            var resume = _flight != null ? null : _moveResumeAnimation;
             ClearIdleOverride();
+
+            if (_flight != null)
+            {
+                // Mix 0 cùng frame với offset xuống đất, nếu trộn thì chân lún xuống đất 0.2s.
+                if (HasAnimationOrLog(anim) && skeletonAnimation?.AnimationState != null)
+                {
+                    var entry = skeletonAnimation.AnimationState.SetAnimation(0, anim, loop: true);
+                    if (wasGrounded) entry.MixDuration = 0f;
+                }
+                return;
+            }
 
             if (!string.IsNullOrEmpty(resume) && HasAnimationOrLog(resume) && skeletonAnimation?.AnimationState != null)
             {
@@ -225,6 +373,7 @@ namespace HeroTower.Player
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
         {
+            if (_airborne) ResetLift();
             var steps = GetAttackSteps(weaponData, variant);
             var motionRoot = GetModelMotionRoot();
             var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
@@ -987,6 +1136,7 @@ namespace HeroTower.Player
 
         public void Dispose()
         {
+            ResetLift();
             DestroyIdleArrowInstance();
             DisposeAllFlyArrowPools();
         }
@@ -1113,6 +1263,7 @@ namespace HeroTower.Player
 
         private void OnDisable()
         {
+            ResetLift();
             _activeMotionTween?.Kill();
             _activeMotionTween = null;
             RestorePausedMotionAnimation();

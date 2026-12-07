@@ -89,5 +89,17 @@ namespace HeroTower.Hero
         public List<string> moves = new();
         [Tooltip("Loop khi di chuyển với bộ đồ này. Trống = tiếng chạy mặc định (AudioManager.sfxRunning).")]
         public AudioClip moveLoopSfx;
+
+        [Tooltip("Khoảng hở chân – mặt đất khi bay (world unit). 0 = không bay.")]
+        [Min(0f)] public float flyHeight;
+        [Tooltip("Anim bay tự nâng chân lên bao nhiêu (world unit) so với idle. Dùng để hạ chân chạm đất trước khi về idle.")]
+        [HideIf(nameof(NotFlying)), Min(0f)] public float flyAnimLift;
+        [Tooltip("Thời gian cất cánh / hạ cánh (giây).")]
+        [HideIf(nameof(NotFlying)), Min(0f)] public float takeOffLandDuration = 0.25f;
+
+        public bool Flies => flyHeight > 0f;
+        public float AirborneOffset => flyHeight - flyAnimLift;
+        public float GroundedOffset => -flyAnimLift;
+        private bool NotFlying => !Flies;
     }
 }

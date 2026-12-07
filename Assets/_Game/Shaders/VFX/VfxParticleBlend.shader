@@ -17,6 +17,9 @@ Shader "HeroTower/VFX/Particle Blend"
         [Toggle(_CENTERGLOW_ON)] _Usecenterglow ("Use center glow?", Float) = 0
         _Mask ("Mask", 2D) = "white" {}
 
+        // Black-background textures without alpha: alpha = max(rgb), output premultiplied; use Blend One OneMinusSrcAlpha.
+        [Toggle(_LUMAALPHA_ON)] _UseLumaAlpha ("Alpha From Brightness (premultiplied)", Float) = 0
+
         [Header(Render State)]
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 0
@@ -53,6 +56,7 @@ Shader "HeroTower/VFX/Particle Blend"
             #pragma shader_feature_local _NOISE_ON
             #pragma shader_feature_local _FLOW_ON
             #pragma shader_feature_local _CENTERGLOW_ON
+            #pragma shader_feature_local _LUMAALPHA_ON
 
             #include "VfxParticleCommon.hlsl"
 
@@ -127,8 +131,15 @@ Shader "HeroTower/VFX/Particle Blend"
                 #endif
 
                 rgb *= _Emission * i.color.rgb * i.glowEmission.y;
-                half alpha = saturate(i.color.a * col.a * _Opacity);
-                return half4(rgb, alpha);
+
+                #if defined(_LUMAALPHA_ON)
+                    half fade = saturate(i.color.a * _Opacity);
+                    half alpha = saturate(max(col.r, max(col.g, col.b)) * fade);
+                    return half4(rgb * fade, alpha);
+                #else
+                    half alpha = saturate(i.color.a * col.a * _Opacity);
+                    return half4(rgb, alpha);
+                #endif
             }
             ENDHLSL
         }

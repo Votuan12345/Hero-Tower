@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 6ca09269ffb43c943908376d37247776, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _LUMAALPHA_ON
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -42,13 +43,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 0
-    - _DstBlend: 1
+    - _DstBlend: 10
     - _DstBlendAlpha: 10
     - _Emission: 1
     - _Opacity: 1
-    - _SrcBlend: 5
+    - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _UseFlow: 0
+    - _UseLumaAlpha: 1
     - _UseNoise: 0
     - _Usecenterglow: 0
     - _ZTest: 4
