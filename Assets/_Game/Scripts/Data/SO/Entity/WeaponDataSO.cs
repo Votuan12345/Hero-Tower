@@ -306,7 +306,14 @@ namespace HeroTower.Entities
         [Tooltip("Thời gian ẩn model trước khi set thẳng tới localPosition.")]
         public float hiddenDuration = 0.1f;
 
-        [HideIf(nameof(HideStopFields))] 
+        [HideIf(nameof(HideTeleportFields))]
+        [Tooltip("Mờ dần (alpha) thay vì tắt renderer. Đòn kết thúc khi model còn ẩn → model hiện dần lại ở vị trí gốc sau khi về idle.")]
+        public bool fade;
+
+        [HideIf(nameof(HideFadeFields))]
+        [Min(0f)] public float fadeDuration = 0.12f;
+
+        [HideIf(nameof(HideStopFields))]
         [Tooltip("Thời gian dừng anim")]
         public float stopDuration = 0.1f;
         
@@ -325,6 +332,7 @@ namespace HeroTower.Entities
         private bool Hide => !enabled;
         private bool HideTweenFields => Hide || mode != WeaponAttackMotionMode.Tween;
         private bool HideTeleportFields => Hide || mode != WeaponAttackMotionMode.Teleport;
+        private bool HideFadeFields => HideTeleportFields || !fade;
         private bool HideStopFields => Hide || mode != WeaponAttackMotionMode.Stop;
         private bool HideLocalPosFields => Hide || mode == WeaponAttackMotionMode.Stop;
     }

@@ -90,6 +90,11 @@ namespace HeroTower.Hero
         [Tooltip("Loop khi di chuyển với bộ đồ này. Trống = tiếng chạy mặc định (AudioManager.sfxRunning).")]
         public AudioClip moveLoopSfx;
 
+        [Tooltip("Anim idle phụ thỉnh thoảng chen vào giữa idle (vd. xoay gậy). Trống = không có.")]
+        public string idleVariant;
+        [Tooltip("Khoảng thời gian ngẫu nhiên (giây, min–max) đứng idle liên tục trước khi chạy idle phụ.")]
+        [HideIf(nameof(NoIdleVariant))] public Vector2 idleVariantInterval = new(4f, 8f);
+
         [Tooltip("Khoảng hở chân – mặt đất khi bay (world unit). 0 = không bay.")]
         [Min(0f)] public float flyHeight;
         [Tooltip("Anim bay tự nâng chân lên bao nhiêu (world unit) so với idle. Dùng để hạ chân chạm đất trước khi về idle.")]
@@ -101,5 +106,6 @@ namespace HeroTower.Hero
         public float AirborneOffset => flyHeight - flyAnimLift;
         public float GroundedOffset => -flyAnimLift;
         private bool NotFlying => !Flies;
+        private bool NoIdleVariant => string.IsNullOrEmpty(idleVariant);
     }
 }

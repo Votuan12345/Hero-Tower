@@ -1,0 +1,249 @@
+{
+"skeleton": {
+	"hash": "bZex/eW0PfQ",
+	"spine": "4.2.43",
+	"x": -1376.59,
+	"y": -980.48,
+	"width": 2566.09,
+	"height": 3200.69,
+	"images": "./Hero_skin2/",
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "vfx_attack4.0", "parent": "root", "x": 1.73, "y": -26.22, "scaleX": -2.5, "scaleY": 2.5 },
+	{ "name": "vfx_attack4.1", "parent": "root", "x": 2.32, "y": -66, "scaleX": -4.5, "scaleY": 4.5 },
+	{ "name": "vfx_attack1", "parent": "root", "x": -102.59, "y": 36.21, "scaleX": -7, "scaleY": 7 },
+	{ "name": "vfx_attack2.1", "parent": "root", "x": -0.81, "y": 76.9, "scaleX": -6, "scaleY": 6 },
+	{ "name": "vfx_attack2.3", "parent": "root", "x": 148.7, "y": 27.52, "scaleX": -6, "scaleY": 6 }
+],
+"slots": [
+	{ "name": "000", "bone": "vfx_attack4.0", "color": "ffffff00", "attachment": "vfx_attack4.0/" },
+	{ "name": "001", "bone": "vfx_attack4.1", "color": "ffffff00", "attachment": "vfx_attack4.1/" },
+	{ "name": "002", "bone": "vfx_attack1", "color": "ffffff00", "attachment": "vfx_attack1/" },
+	{ "name": "003", "bone": "vfx_attack2.1", "color": "ffffff00", "attachment": "vfx_attack2.1/" },
+	{ "name": "004", "bone": "vfx_attack2.3", "color": "ffffff00", "attachment": "vfx_attack2.3/" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"000": {
+				"vfx_attack4.0/": {
+					"x": -4.91,
+					"y": 34.21,
+					"width": 400,
+					"height": 356,
+					"sequence": { "count": 14, "start": 0, "digits": 3 }
+				}
+			},
+			"001": {
+				"vfx_attack4.1/": {
+					"x": -14.65,
+					"y": 0.02,
+					"width": 260,
+					"height": 252,
+					"sequence": { "count": 26, "start": 0, "digits": 3 }
+				}
+			},
+			"002": {
+				"vfx_attack1/": {
+					"y": 132,
+					"width": 364,
+					"height": 360,
+					"sequence": { "count": 11, "start": 0, "digits": 3, "setup": 10 }
+				}
+			},
+			"003": {
+				"vfx_attack2.1/": {
+					"width": 228,
+					"height": 52,
+					"sequence": { "count": 7, "start": 0, "digits": 3, "setup": 6 }
+				}
+			},
+			"004": {
+				"vfx_attack2.3/": {
+					"x": 16.53,
+					"width": 380,
+					"height": 336,
+					"sequence": { "count": 9, "start": 0, "digits": 3, "setup": 8 }
+				}
+			}
+		}
+	}
+],
+"events": {
+	"arrow_appear": {},
+	"arrow_disappear": {},
+	"arrow_release": {},
+	"effect_attack_end": {},
+	"effect_attack_start": {}
+},
+"animations": {
+	"vfx_attack1": {
+		"slots": {
+			"002": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				],
+				"attachment": [
+					{ "time": 0.3333, "name": "vfx_attack1/" }
+				]
+			}
+		},
+		"bones": {
+			"vfx_attack1": {
+				"scale": [
+					{ "x": 1.029, "y": 1.029 }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"002": {
+					"vfx_attack1/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 10, "delay": 0.0333 }
+						]
+					}
+				}
+			}
+		}
+	},
+	"vfx_attack2.1": {
+		"slots": {
+			"003": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				]
+			}
+		},
+		"bones": {
+			"vfx_attack2.3": {
+				"scale": [
+					{ "x": 1.05, "y": 1.05 }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"003": {
+					"vfx_attack2.1/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 6, "delay": 0.0333 },
+							{ "time": 0.2, "mode": "pingpongReverse" }
+						]
+					}
+				}
+			}
+		}
+	},
+	"vfx_attack2.2": {
+		"slots": {
+			"002": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				],
+				"attachment": [
+					{ "time": 0.3333, "name": "vfx_attack1/" }
+				]
+			}
+		},
+		"bones": {
+			"vfx_attack1": {
+				"scale": [
+					{ "x": 0.886, "y": 0.857 }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"002": {
+					"vfx_attack1/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 10, "delay": 0.0333 }
+						]
+					}
+				}
+			}
+		}
+	},
+	"vfx_attack2.3": {
+		"slots": {
+			"004": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				]
+			}
+		},
+		"bones": {
+			"vfx_attack2.3": {
+				"scale": [
+					{ "x": 1.05, "y": 1.05 }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"004": {
+					"vfx_attack2.3/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 8, "delay": 0.0333 },
+							{ "time": 0.2667, "mode": "pingpongReverse" }
+						]
+					}
+				}
+			}
+		}
+	},
+	"vfx_attack4.0": {
+		"slots": {
+			"000": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"000": {
+					"vfx_attack4.0/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 13, "delay": 0.0333 },
+							{ "time": 0.4333, "mode": "pingpongReverse" }
+						]
+					}
+				}
+			}
+		}
+	},
+	"vfx_attack4.1": {
+		"slots": {
+			"001": {
+				"rgba": [
+					{ "color": "ffffffff" }
+				]
+			}
+		},
+		"bones": {
+			"vfx_attack4.1": {
+				"scale": [
+					{ "x": 1.933, "y": 1.556 }
+				]
+			}
+		},
+		"attachments": {
+			"default": {
+				"001": {
+					"vfx_attack4.1/": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 25, "delay": 0.0333 },
+							{ "time": 0.8667, "mode": "pingpongReverse", "index": 1 }
+						]
+					}
+				}
+			}
+		}
+	}
+}
+}

@@ -7,7 +7,6 @@ using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class LoadingLevelTween : MonoBehaviour
 {
@@ -21,12 +20,14 @@ public class LoadingLevelTween : MonoBehaviour
     {
         StartAnimate();
         ManagerAds.ins?.ShowMRecAds();
+        ManagerAds.ins?.HideBanner();
     }
 
     private void OnDisable()
     {
         StopAnimate();
         ManagerAds.ins?.HideMRecAds();
+        ManagerAds.ins?.ShowBanner();
     }
 
     private void StartAnimate()

@@ -149,8 +149,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainSkeleton: {fileID: 6517579159317021922}
   dieSkeleton: {fileID: 0}
+  fightAnimation: fight
+  impactEventName: 
+  impactShake: 6
   roarSkeleton: {fileID: 0}
   roarSpineObj: {fileID: 5464401645348873199}
+  minionCrowd: {fileID: 0}
+  minionRoarDelay: 0.15
 --- !u!114 &744841834239172777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -386,7 +391,7 @@ PrefabInstance:
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.1
+      value: 3.35
       objectReference: {fileID: 0}
     - target: {fileID: 5717709404712044525, guid: 7cebe07ca8d0a6a44a3ace4052df75f5,
         type: 3}

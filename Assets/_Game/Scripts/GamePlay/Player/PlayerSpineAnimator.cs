@@ -64,10 +64,13 @@ namespace HeroTower.Player
         private float _pausedMotionTrackTimeScale = 1f;
         private readonly SpineHitFlashState _hitFlashState = new();
         private Tween _teleportScaleTween;
+        private Tween _motionFadeTween;
+        private float _motionFadeInDuration;
 
         private Vector3 _teleportScale;
 
         private HeroTower.Hero.HeroLocomotionEntry _flight;
+        private readonly HeroTower.Hero.IdleVariantScheduler _idleVariant = new(UnityEngine.Random.Range);
         private Tween _liftTween;
         private bool _airborne;
         private bool _landing;
@@ -168,6 +171,7 @@ namespace HeroTower.Player
             _baseIdle = AnimIdle;
             _baseMove = AnimMove;
             _flight = null;
+            _idleVariant.Configure(null, Vector2.zero);
             ResetLift();
             ClearIdleOverride();
         }
@@ -284,6 +288,9 @@ namespace HeroTower.Player
             }
 
             var entry = _locomotion?.Resolve(clothes, weapon);
+            var variant = entry != null && HasAnimationOrLog(entry.idleVariant) ? entry.idleVariant : null;
+            _idleVariant.Configure(variant, entry?.idleVariantInterval ?? Vector2.zero);
+
             var flight = entry != null && entry.Flies ? entry : null;
             if (flight != _flight)
             {
@@ -420,7 +427,12 @@ namespace HeroTower.Player
 
                 ApplyIdleAfterAttack(weaponData?.GetAttackSequence(variant));
                 if (skeletonAnimation?.AnimationState != null)
-                    skeletonAnimation.AnimationState.AddAnimation(0, CurrentIdleAnim, loop: true, delay: 0f);
+                {
+                    var idleEntry = skeletonAnimation.AnimationState.AddAnimation(0, CurrentIdleAnim, loop: true, delay: 0f);
+                    // Model đang ẩn do motion fade: về idle ngay, không mix để thân không trượt về lúc hiện lại.
+                    if (IsMotionFaded())
+                        idleEntry.MixDuration = 0f;
+                }
             }
             finally
             {
@@ -477,7 +489,10 @@ namespace HeroTower.Player
 
                 if (motion.mode == WeaponAttackMotionMode.Teleport)
                 {
-                    await PlayTeleportMotionAsync(motionRoot, pos, motion.hiddenDuration, ct);
+                    if (motion.fade)
+                        await PlayFadeTeleportMotionAsync(motionRoot, pos, motion, ct);
+                    else
+                        await PlayTeleportMotionAsync(motionRoot, pos, motion.hiddenDuration, ct);
                     return;
                 }
 
@@ -541,6 +556,61 @@ namespace HeroTower.Player
             }
         }
 
+        private async UniTask PlayFadeTeleportMotionAsync(
+            Transform motionRoot,
+            Vector3 targetPosition,
+            WeaponAttackMotion motion,
+            CancellationToken ct)
+        {
+            _motionFadeInDuration = motion.fadeDuration;
+            await FadeSkeletonAsync(0f, motion.fadeDuration, ct);
+
+            if (motion.hiddenDuration > 0f)
+                await UniTask.Delay(TimeSpan.FromSeconds(motion.hiddenDuration), cancellationToken: ct);
+
+            ct.ThrowIfCancellationRequested();
+            motionRoot.localPosition = targetPosition;
+            await FadeSkeletonAsync(1f, motion.fadeDuration, ct);
+        }
+
+        private async UniTask FadeSkeletonAsync(float target, float duration, CancellationToken ct)
+        {
+            var skeleton = skeletonAnimation?.Skeleton;
+            if (skeleton == null) return;
+
+            _motionFadeTween?.Kill();
+            _motionFadeTween = null;
+            if (duration <= 0f)
+            {
+                skeleton.A = target;
+                return;
+            }
+
+            _motionFadeTween = DOVirtual.Float(skeleton.A, target, duration, a => skeleton.A = a);
+            await _motionFadeTween.ToUniTask(cancellationToken: ct);
+        }
+
+        private bool IsMotionFaded()
+        {
+            var skeleton = skeletonAnimation?.Skeleton;
+            return skeleton != null && skeleton.A < 1f && _motionFadeInDuration > 0f;
+        }
+
+        private void FadeInAfterMotion()
+        {
+            var skeleton = skeletonAnimation?.Skeleton;
+            if (skeleton == null || _motionFadeInDuration <= 0f) return;
+
+            var duration = _motionFadeInDuration;
+            _motionFadeInDuration = 0f;
+            _motionFadeTween?.Kill();
+            _motionFadeTween = null;
+            if (skeleton.A >= 1f) return;
+
+            _motionFadeTween = DOVirtual.Float(skeleton.A, 1f, duration, a => skeleton.A = a)
+                .OnKill(() => skeleton.A = 1f);
+        }
+
         private async UniTask PlayStopMotionAsync(float stopDuration, CancellationToken ct)
         {
             PauseCurrentAnimationForMotion();
@@ -600,6 +670,8 @@ namespace HeroTower.Player
             var motionRoot = GetModelMotionRoot();
             if (motionRoot != null)
                 motionRoot.localPosition = originLocalPosition;
+
+            FadeInAfterMotion();
         }
 
         private void PauseCurrentAnimationForMotion()
@@ -668,6 +740,8 @@ namespace HeroTower.Player
 
         public async UniTask PlayTeleportOutAsync(CancellationToken ct)
         {
+            _motionFadeTween?.Kill();
+            _motionFadeTween = null;
             var motionRoot = GetModelMotionRoot();
             _teleportScale = motionRoot != null ? motionRoot.localScale : Vector3.one;
 
@@ -1161,6 +1235,15 @@ namespace HeroTower.Player
             SpineAnimationUtility.ResetForReuse(skeletonAnimation);
         }
 
+        private void Update()
+        {
+            bool isIdle = !_airborne && skeletonAnimation != null && CurrentAnimationName() == CurrentIdleAnim;
+            if (!_idleVariant.Tick(Time.deltaTime, isIdle)) return;
+
+            skeletonAnimation.AnimationState.SetAnimation(0, _idleVariant.Variant, loop: false);
+            skeletonAnimation.AnimationState.AddAnimation(0, CurrentIdleAnim, loop: true, delay: 0f);
+        }
+
         private void LateUpdate()
         {
             UpdateArrowBoneFlying();
@@ -1271,6 +1354,9 @@ namespace HeroTower.Player
 
             _teleportScaleTween?.Kill();
             _teleportScaleTween = null;
+            _motionFadeTween?.Kill();
+            _motionFadeTween = null;
+            _motionFadeInDuration = 0f;
 
             var skeleton = skeletonAnimation?.Skeleton;
             if (skeleton != null)

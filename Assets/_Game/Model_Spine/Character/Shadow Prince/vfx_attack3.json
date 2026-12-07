@@ -1,0 +1,58 @@
+{
+"skeleton": {
+	"hash": "4CeY7B77b2Y",
+	"spine": "4.2.43",
+	"x": -542.05,
+	"y": -285.07,
+	"width": 1088,
+	"height": 880,
+	"images": "./Heroskin_3/vfx_attack3/",
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "bone", "parent": "root", "scaleX": 4, "scaleY": 4 }
+],
+"slots": [
+	{ "name": "000", "bone": "bone", "attachment": "0" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"000": {
+				"0": {
+					"x": 0.49,
+					"y": 38.73,
+					"width": 272,
+					"height": 220,
+					"sequence": { "count": 37, "start": 0, "digits": 2, "setup": 36 }
+				}
+			}
+		}
+	}
+],
+"events": {
+	"arrow_appear": {},
+	"arrow_disappear": {},
+	"arrow_release": {},
+	"end_vfx_attack": {},
+	"start_vfx_attack": {}
+},
+"animations": {
+	"anim": {
+		"attachments": {
+			"default": {
+				"000": {
+					"0": {
+						"sequence": [
+							{ "mode": "pingpongReverse", "index": 36, "delay": 0.0333 },
+							{ "time": 1.2, "mode": "pingpongReverse" }
+						]
+					}
+				}
+			}
+		}
+	}
+}
+}
