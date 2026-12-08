@@ -33,11 +33,11 @@ MonoBehaviour:
   - source: {fileID: 11400000, guid: 5a71b9b60e461aa428ed67c0a53b7643, type: 2}
     hero: {fileID: 11400000, guid: 7ea35a73c239fa14f875a2e99006267b, type: 2}
   - source: {fileID: 11400000, guid: a6b21648ef03f3043926177cd1c598a8, type: 2}
-    hero: {fileID: 0}
+    hero: {fileID: 11400000, guid: ba6bdeb0afef53b42aadc373cecacb8d, type: 2}
   - source: {fileID: 11400000, guid: 55a7830c44f73094f9e3f758794524ea, type: 2}
-    hero: {fileID: 0}
+    hero: {fileID: 11400000, guid: ba6bdeb0afef53b42aadc373cecacb8d, type: 2}
   - source: {fileID: 11400000, guid: 8f60728103af0bf428b5a3fcf0d83dc5, type: 2}
-    hero: {fileID: 0}
+    hero: {fileID: 11400000, guid: ba6bdeb0afef53b42aadc373cecacb8d, type: 2}
   skins:
   - source: {fileID: 11400000, guid: d1d1dfbdb683b234d98f0044a70bdc81, type: 2}
     hero: {fileID: 11400000, guid: ae1fe2a89eecfc9409eb5d5eca00d675, type: 2}
@@ -74,6 +74,19 @@ MonoBehaviour:
     idleVariant: anim_skin_new/idle2_xoaygay
     idleVariantInterval: {x: 4, y: 8}
     flyHeight: 0
+    flyAnimLift: 0
+    takeOffLandDuration: 0.25
+  - anyClothes: 1
+    clothes: 0
+    anyWeapon: 0
+    weapon: 2
+    idle: anim_skin_new/idle
+    moves:
+    - anim_skin_new/cloud_ride
+    moveLoopSfx: {fileID: 8300000, guid: 0da057eb28f3a574da4315cee96e1d27, type: 3}
+    idleVariant: 
+    idleVariantInterval: {x: 4, y: 8}
+    flyHeight: 2
     flyAnimLift: 0
     takeOffLandDuration: 0.25
   homeSkins:

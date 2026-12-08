@@ -174,10 +174,6 @@ namespace HeroTower.Entities
             powerDisplay.Show(_rewardRoomData != null ? _rewardRoomData.GetPreviewPowerLabel() : "?");
         }
 
-        public override void SetLocalPositionPower()
-        {
-        }
-
         public virtual void MarkAmbushChestOpened()
         {
             AmbushChestOpened = true;

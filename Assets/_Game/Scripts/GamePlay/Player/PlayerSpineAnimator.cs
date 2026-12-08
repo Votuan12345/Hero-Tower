@@ -77,6 +77,16 @@ namespace HeroTower.Player
         private UniTaskCompletionSource _landingTcs;
         private float _lift;
         private float _liftBaseLocalY = float.NaN;
+        private readonly WeaponMountState _mountState = new();
+        private Vector3? _attackTarget;
+        private IReadOnlyList<Vector3> _attackPath;
+        private float _attackStopDistance;
+        private List<Vector3> _dashLocalPath;
+
+        // Vật cưỡi (WeaponMountView) nghe 2 sự kiện này; gameplay không biết hình vật cưỡi.
+        public event Action<bool> MountChanged;
+        public event Action<bool> AirborneChanged;
+        public bool IsMounted => _mountState.Mounted;
 
         private GameObject _currentIdleArrowInstance;
         private bool _hasNockedArrowPose;
@@ -188,7 +198,10 @@ namespace HeroTower.Player
                 CompleteLandingTcs();
             }
 
+            var wasAirborne = _airborne;
             _airborne = true;
+            if (_mountState.OnTakeOff()) MountChanged?.Invoke(true);
+            if (!wasAirborne) AirborneChanged?.Invoke(true);
             SetLift(from);
             _liftTween = DOTween
                 .To(() => _lift, SetLift, _flight.AirborneOffset, _flight.takeOffLandDuration)
@@ -230,6 +243,7 @@ namespace HeroTower.Player
             _airborne = false;
             _liftTween = null;
             SetLift(0f);
+            AirborneChanged?.Invoke(false);
 
             // Mix 0: offset đã về 0 trong 1 frame, trộn anim sẽ làm thân nhảy lên rồi rơi xuống.
             if (stillFlying && HasAnimationOrLog(CurrentIdleAnim))
@@ -249,10 +263,12 @@ namespace HeroTower.Player
         {
             _liftTween?.Kill();
             _liftTween = null;
+            var wasAirborne = _airborne;
             _airborne = false;
             _landing = false;
             if (_lift != 0f) SetLift(0f);
             CompleteLandingTcs();
+            if (wasAirborne) AirborneChanged?.Invoke(false);
         }
 
         private void SetLift(float worldOffset)
@@ -297,6 +313,8 @@ namespace HeroTower.Player
                 ResetLift();
                 _flight = flight;
             }
+
+            if (_mountState.Reset()) MountChanged?.Invoke(true);
 
             if (CurrentIdleAnim != previousIdle && CurrentAnimationName() == previousIdle)
                 PlayIdle();
@@ -378,9 +396,15 @@ namespace HeroTower.Player
             CancellationToken ct,
             Action<WeaponAttackStep, CancellationToken> onStepStarted = null,
             Action<WeaponAttackStep> onStepEnded = null,
-            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null)
+            Action<WeaponAttackStep, CancellationToken> onMotionStarted = null,
+            Vector3? targetWorld = null,
+            AttackApproach approach = default)
         {
             if (_airborne) ResetLift();
+            _attackTarget = targetWorld;
+            _attackPath = approach.Path;
+            _attackStopDistance = approach.StopDistance;
+            _dashLocalPath = null;
             var steps = GetAttackSteps(weaponData, variant);
             var motionRoot = GetModelMotionRoot();
             var originLocalPosition = motionRoot != null ? motionRoot.localPosition : Vector3.zero;
@@ -413,6 +437,8 @@ namespace HeroTower.Player
                     }
 
                     onStepStarted?.Invoke(step, ct);
+                    if (step.mount == WeaponStepMount.Dismount)
+                        DismountAfterAsync(step.mountDelay, motionCts.Token).Forget();
 #if UNITY_EDITOR
                     DebugStepStarted?.Invoke(step, stepIndex);
 #endif
@@ -446,6 +472,21 @@ namespace HeroTower.Player
         }
 
         public void BindMotionRoot(Transform motionRoot) => modelMotionRoot = motionRoot;
+
+        private async UniTaskVoid DismountAfterAsync(float delay, CancellationToken ct)
+        {
+            try
+            {
+                if (delay > 0f)
+                    await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (_mountState.Dismount()) MountChanged?.Invoke(false);
+        }
 
         private Transform GetModelMotionRoot()
         {
@@ -487,6 +528,30 @@ namespace HeroTower.Player
                 }
                 else pos.x = -targetPosition.x;
 
+                List<Vector3> localPath = null;
+                if (motion.mode == WeaponAttackMotionMode.ToTarget)
+                {
+                    var stopDistance = Mathf.Max(0f, _attackStopDistance - motion.closerBy);
+                    if (_attackPath != null && _attackPath.Count >= 2)
+                    {
+                        localPath = BuildDashLocalPath(motionRoot, originLocalPosition, stopDistance);
+                        _dashLocalPath = localPath;
+                        pos = localPath[^1];
+                    }
+                    else pos = ResolveToTargetLocal(motionRoot, originLocalPosition, stopDistance);
+                }
+                else if (motion.mode == WeaponAttackMotionMode.ReturnToOrigin)
+                {
+                    pos = originLocalPosition;
+                    if (_dashLocalPath != null && _dashLocalPath.Count >= 2)
+                    {
+                        localPath = new List<Vector3>(_dashLocalPath);
+                        localPath.Reverse();
+                        localPath[0] = motionRoot.localPosition;
+                        _dashLocalPath = null;
+                    }
+                }
+
                 if (motion.mode == WeaponAttackMotionMode.Teleport)
                 {
                     if (motion.fade)
@@ -502,15 +567,77 @@ namespace HeroTower.Player
                     return;
                 }
 
-                _activeMotionTween = motionRoot
-                    .DOLocalMove(pos, motion.duration)
-                    .SetEase(motion.ease);
+                if (localPath != null && localPath.Count >= 2)
+                {
+                    var parentScaleY = motionRoot.parent != null ? Mathf.Abs(motionRoot.parent.lossyScale.y) : 1f;
+                    var arcLocal = parentScaleY > 1e-4f ? motion.arcHeight / parentScaleY : motion.arcHeight;
+                    _activeMotionTween = DOVirtual.Float(0f, 1f, motion.duration, t =>
+                    {
+                        var p = AttackMotionMath.Evaluate(localPath, DOVirtual.EasedValue(0f, 1f, t, motion.ease));
+                        p.y += AttackMotionMath.ArcOffset(t, arcLocal);
+                        motionRoot.localPosition = p;
+                    }).SetEase(Ease.Linear).SetLink(gameObject);
+                }
+                else if (motion.arcHeight > 0f)
+                {
+                    var from = motionRoot.localPosition;
+                    var parentScaleY = motionRoot.parent != null ? Mathf.Abs(motionRoot.parent.lossyScale.y) : 1f;
+                    var arcLocal = parentScaleY > 1e-4f ? motion.arcHeight / parentScaleY : motion.arcHeight;
+                    _activeMotionTween = DOVirtual.Float(0f, 1f, motion.duration, t =>
+                    {
+                        var eased = DOVirtual.EasedValue(0f, 1f, t, motion.ease);
+                        var p = Vector3.LerpUnclamped(from, pos, eased);
+                        p.y += AttackMotionMath.ArcOffset(t, arcLocal);
+                        motionRoot.localPosition = p;
+                    }).SetEase(Ease.Linear).SetLink(gameObject);
+                }
+                else
+                {
+                    _activeMotionTween = motionRoot
+                        .DOLocalMove(pos, motion.duration)
+                        .SetEase(motion.ease);
+                }
 
                 await _activeMotionTween.ToUniTask(cancellationToken: ct);
             }
             catch (OperationCanceledException)
             {
             }
+        }
+
+        // Path world (từ chỗ đứng) → local của motionRoot, cắt stopDistance cuối theo đường đi.
+        private List<Vector3> BuildDashLocalPath(Transform motionRoot, Vector3 originLocalPosition, float stopDistance)
+        {
+            var parent = motionRoot.parent;
+            var start = _attackPath[0];
+            var trimmed = AttackMotionMath.TrimEnd(_attackPath, stopDistance);
+            for (var i = 0; i < trimmed.Count; i++)
+            {
+                var delta = trimmed[i] - start;
+                var local = originLocalPosition + (parent != null ? parent.InverseTransformVector(delta) : delta);
+                local.z = originLocalPosition.z;
+                trimmed[i] = local;
+            }
+            return trimmed;
+        }
+
+        private Vector3 ResolveToTargetLocal(Transform motionRoot, Vector3 originLocalPosition, float stopDistance)
+        {
+            if (!_attackTarget.HasValue)
+            {
+                if (_missingAnimLogged.Add("__motion_no_target"))
+                    GameLogger.LogWarning($"[PlayerSpineAnimator] '{name}' motion ToTarget không có mục tiêu → đứng yên.");
+                return originLocalPosition;
+            }
+
+            var parent = motionRoot.parent;
+            var targetLocal = parent != null ? parent.InverseTransformPoint(_attackTarget.Value) : _attackTarget.Value;
+            var parentScaleX = parent != null ? Mathf.Abs(parent.lossyScale.x) : 1f;
+            var stopLocal = parentScaleX > 1e-4f ? stopDistance / parentScaleX : stopDistance;
+
+            var result = originLocalPosition;
+            result.x = AttackMotionMath.ToTargetX(originLocalPosition.x, targetLocal.x, stopLocal);
+            return result;
         }
 
         private async UniTask PlayStepMotionBeforeAnimationAsync(
@@ -815,7 +942,8 @@ namespace HeroTower.Player
             Action<WeaponAttackStep> onStepEnded = null,
             Action<WeaponAttackStep, CancellationToken> onMotionStarted = null,
             Action<int, bool, float, CancellationToken> onArrowReleased = null,
-            Action<WeaponAttackStep, bool, CancellationToken> onRelease = null)
+            Action<WeaponAttackStep, bool, CancellationToken> onRelease = null,
+            AttackApproach approach = default)
         {
             ShowIdleArrow(false);
             ShowFlyArrow(false);
@@ -914,7 +1042,7 @@ namespace HeroTower.Player
 
             if (skeletonAnimation?.AnimationState == null)
             {
-                await PlayAttackAsync(weaponData, variant, ct, onStepStarted, onStepEnded, onMotionStarted);
+                await PlayAttackAsync(weaponData, variant, ct, onStepStarted, onStepEnded, onMotionStarted, durationReferencePosition, approach);
                 return;
             }
 
@@ -922,7 +1050,7 @@ namespace HeroTower.Player
 
             try
             {
-                await PlayAttackAsync(weaponData, variant, ct, OnStepStartedWithIndex, onStepEnded, onMotionStarted);
+                await PlayAttackAsync(weaponData, variant, ct, OnStepStartedWithIndex, onStepEnded, onMotionStarted, durationReferencePosition, approach);
             }
             finally
             {
@@ -1040,6 +1168,14 @@ namespace HeroTower.Player
             {
                 pool?.Release(arrow);
             }
+        }
+
+        public SkeletonAnimation SkeletonAnimation => skeletonAnimation;
+
+        public float GetAnimationDuration(string animName)
+        {
+            var animation = skeletonAnimation?.Skeleton?.Data?.FindAnimation(animName);
+            return animation != null ? animation.Duration : -1f;
         }
 
         public int CountAnimationEvents(string animName, string eventName)

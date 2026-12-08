@@ -40,11 +40,6 @@ namespace HeroTower.Map
             }
         }
 
-        public void SetLocalPosition(Vector3 localPosition)
-        {
-            transform.localPosition = localPosition;
-        }
-
         public void SetSpriteBlue()
         {
             if(bgSpriteRenderer == null) return;

@@ -401,22 +401,9 @@ namespace HeroTower.Entities
             powerDisplay.gameObject.SetActive(visible);
         }
 
-        public virtual float GetDisplayHeight() => _data != null ? Mathf.Max(0.1f, _data.powerTextOffsetY) : 1f;
+        public virtual float GetDisplayHeight() => _data != null  && powerDisplay != null ? Mathf.Max(0.1f, powerDisplay.transform.position.y) : 1f;
 
-        public virtual void RefreshPowerTextVisual()
-        {
-            if (powerDisplay == null) return;
-            SetLocalPositionPower();
-            SetBgPowerDisplay();
-        }
-
-        public virtual void SetLocalPositionPower()
-        {
-            if (powerDisplay == null) return;
-            var p = powerDisplay.transform.localPosition;
-            p.y = GetDisplayHeight();
-            powerDisplay.SetLocalPosition(p);
-        }
+        public virtual void RefreshPowerTextVisual() => SetBgPowerDisplay();
 
         public virtual void SetBgPowerDisplay()
         {

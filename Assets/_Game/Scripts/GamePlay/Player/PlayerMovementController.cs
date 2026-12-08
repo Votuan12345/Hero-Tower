@@ -819,6 +819,13 @@ namespace HeroTower.Player
         private Vector3[] GetNodeWorldPath(List<MapNode> nodePath) =>
             MapController.Current.GetFullMovePath(nodePath, passThroughSmoothThreshold, samePortMergeDistance);
 
+        // Đường từ chỗ đứng bắn tới node mục tiêu; null nếu không đứng ở điểm bắn.
+        public Vector3[] GetApproachPathFromStand()
+        {
+            var stand = GetValidStandContext();
+            return stand?.ToAhead != null && stand.ToAhead.Length >= 2 ? (Vector3[])stand.ToAhead.Clone() : null;
+        }
+
         private BowStandContext GetValidStandContext()
         {
             var stand = _standContext;

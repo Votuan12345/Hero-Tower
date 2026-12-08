@@ -194,6 +194,9 @@ namespace HeroTower.Player
         private PlayerInteractionHandler _interactionHandler;
         private PlayerWeaponVFXController _weaponVFXController;
         private PlayerAttackPipeline _attackPipeline;
+        private PlayerCloneAttackController _cloneAttackController;
+        private GameObject _mountInstance;
+        private GameObject _mountSource;
         private Transform _baseVfxSlot;
         private Transform _baseHeadAnchor;
         private Transform _baseCenterPoint;
@@ -299,10 +302,15 @@ namespace HeroTower.Player
 
             _weaponVFXController?.DestroySequenceVFX();
             _weaponVFXController = new PlayerWeaponVFXController(vfxSlot, bowVfxAnchor);
-            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration);
+            _cloneAttackController?.Dispose();
+            _cloneAttackController = new PlayerCloneAttackController(spineAnimator, appearanceController, vfxSlot);
+            _attackPipeline = new PlayerAttackPipeline(spineAnimator, _weaponVFXController, playerAttackDuration, _cloneAttackController);
 
             if (spineAnimator != null && modelFrame != null)
                 spineAnimator.BindMotionRoot(modelFrame);
+
+            DestroyMount();
+            RefreshMount();
         }
 
         // Gọi lúc load level, trước khi spawn map và Initialize. Hero mới không load được → dùng hero mặc định.
@@ -409,6 +417,7 @@ namespace HeroTower.Player
             _hurtReactionCts?.Cancel();
             _hurtReactionCts?.Dispose();
             _weaponVFXController?.DestroySequenceVFX();
+            _cloneAttackController?.Dispose();
             spineAnimator?.Dispose();
             _heroModelCache.ReleaseAll();
         }
@@ -442,6 +451,7 @@ namespace HeroTower.Player
             appearanceController?.Initialize(CurrentSkinData, CurrentWeaponData);
             spineAnimator?.SetWeaponArrowVisual(CurrentWeaponData);
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+            RefreshMount();
             ResetInteractionCts();
             ResetHurtReaction();
             _isDying = false;
@@ -811,7 +821,15 @@ namespace HeroTower.Player
             ProjectileTrajectoryType arrowType = ProjectileTrajectoryType.Straight,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit = null,
             AttackVariant? forcedVariant = null) =>
-            _attackPipeline.PlayAsync(CurrentWeaponData, ct, targetPositions, nodePosition, arrowType, onHit, forcedVariant);
+            _attackPipeline.PlayAsync(CurrentWeaponData, ct, targetPositions, nodePosition, arrowType, onHit, forcedVariant,
+                BuildAttackApproach());
+
+        private AttackApproach BuildAttackApproach()
+        {
+            if (MovementModule == null) return default;
+            var node = MovementModule.CurrentNode;
+            return new AttackApproach(MovementModule.GetApproachPathFromStand(), node != null ? node.GetStopOffset() : 0f);
+        }
 
         public int CountUpcomingAttackHitEvents(AttackVariant? forcedVariant = null) =>
             _attackPipeline.CountUpcomingHitEvents(CurrentWeaponData, forcedVariant);
@@ -989,6 +1007,33 @@ namespace HeroTower.Player
             RefreshLocomotion();
 
             _weaponVFXController.SwapCombatVFX(CurrentWeaponData);
+            RefreshMount();
+        }
+
+        private void RefreshMount()
+        {
+            var prefab = CurrentWeaponData != null ? CurrentWeaponData.mountPrefab : null;
+            var parent = spineAnimator != null && spineAnimator.SkeletonAnimation != null
+                ? spineAnimator.SkeletonAnimation.transform
+                : null;
+            if (prefab == _mountSource && _mountInstance != null && _mountInstance.transform.parent == parent) return;
+
+            DestroyMount();
+            if (prefab == null || parent == null) return;
+
+            _mountInstance = Instantiate(prefab, parent, false);
+            _mountSource = prefab;
+            if (_mountInstance.TryGetComponent<HeroTower.Hero.WeaponMountView>(out var view))
+                view.Bind(spineAnimator);
+            else
+                GameLogger.LogWarning($"[PlayerController] mountPrefab '{prefab.name}' thiếu WeaponMountView.");
+        }
+
+        private void DestroyMount()
+        {
+            if (_mountInstance != null) Destroy(_mountInstance);
+            _mountInstance = null;
+            _mountSource = null;
         }
 
         private ClothesType CurrentClothes => CurrentSkinData != null ? CurrentSkinData.clothesType : ClothesType.Original;

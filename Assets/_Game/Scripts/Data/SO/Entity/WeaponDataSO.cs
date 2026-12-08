@@ -31,6 +31,8 @@ namespace HeroTower.Entities
         public GameObject mapItemPrefab;
         [Tooltip("Anim chạy 1 lần khi nhặt. Trống = không chạy.")]
         public string equipAnimation;
+        [Tooltip("Vật cưỡi gắn dưới chân hero khi cầm vũ khí này (vd. mây). Trống = không có. Cần WeaponMountView.")]
+        public GameObject mountPrefab;
 
         [Header("Attack Sequence")]
         public WeaponAttackSequence attackA = new();
@@ -225,6 +227,15 @@ namespace HeroTower.Entities
         [Tooltip("Optional: di chuyển model local trong step này. Dùng cho attack đặc biệt, root Player không di chuyển.")]
         public WeaponAttackMotion motion = new();
 
+        [Tooltip("Optional: sinh phân thân đánh cùng khi step bắt đầu. Hit của phân thân được cộng vào số nhát của đòn.")]
+        public CloneAttackConfigSO cloneAttack;
+
+        [Tooltip("Dismount = xuống vật cưỡi (mountPrefab) sau mountDelay; lên lại ở lần di chuyển kế tiếp.")]
+        public WeaponStepMount mount = WeaponStepMount.Keep;
+        [ShowIf(nameof(IsDismount)), Min(0f)] public float mountDelay;
+
+        private bool IsDismount => mount == WeaponStepMount.Dismount;
+
         [Header("Bow — Step Override")]
         [Tooltip("Tắt IK aim cho step này (VD: mưa tên). Tắt = mũi tên bay theo góc thả như cũ, không bay thẳng tới target.")]
         public bool disableAim;
@@ -302,6 +313,14 @@ namespace HeroTower.Entities
         [HideIf(nameof(HideTweenFields))]
         public Ease ease = Ease.OutQuad;
 
+        [HideIf(nameof(HideCloserBy))]
+        [Tooltip("ToTarget: dừng ở chỗ đứng cận chiến (stopOffset của node) rồi áp sát thêm đoạn này (world unit). Thời gian lao = duration, cố định.")]
+        [Min(0f)] public float closerBy;
+
+        [HideIf(nameof(HideTweenFields))]
+        [Tooltip("Độ cao vòng cung (world unit). 0 = đi thẳng.")]
+        [Min(0f)] public float arcHeight;
+
         [HideIf(nameof(HideTeleportFields))]
         [Tooltip("Thời gian ẩn model trước khi set thẳng tới localPosition.")]
         public float hiddenDuration = 0.1f;
@@ -330,11 +349,14 @@ namespace HeroTower.Entities
         public List<WeaponAttackVFXEvent> vfxEvents = new();
 
         private bool Hide => !enabled;
-        private bool HideTweenFields => Hide || mode != WeaponAttackMotionMode.Tween;
+        private bool HideTweenFields => Hide || mode is not (WeaponAttackMotionMode.Tween
+            or WeaponAttackMotionMode.ToTarget or WeaponAttackMotionMode.ReturnToOrigin);
+        private bool HideCloserBy => Hide || mode != WeaponAttackMotionMode.ToTarget;
         private bool HideTeleportFields => Hide || mode != WeaponAttackMotionMode.Teleport;
         private bool HideFadeFields => HideTeleportFields || !fade;
         private bool HideStopFields => Hide || mode != WeaponAttackMotionMode.Stop;
-        private bool HideLocalPosFields => Hide || mode == WeaponAttackMotionMode.Stop;
+        private bool HideLocalPosFields => Hide || mode is WeaponAttackMotionMode.Stop
+            or WeaponAttackMotionMode.ToTarget or WeaponAttackMotionMode.ReturnToOrigin;
     }
 
     public enum AttackVariant
@@ -357,13 +379,23 @@ namespace HeroTower.Entities
     {
         Tween,
         Teleport,
-        Stop
+        Stop,
+        ToTarget,
+        ReturnToOrigin
+    }
+
+    public enum WeaponStepMount
+    {
+        Keep,
+        Dismount
     }
 
     [System.Serializable]
     public class AttackHitEvent
     {
         public const float DefaultDelay = 0.4f;
+
+        public AttackHitEvent Copy() => (AttackHitEvent)MemberwiseClone();
         
         [Tooltip("Delay tinh tu luc animation/step bat dau.")]
         public float delay = DefaultDelay;

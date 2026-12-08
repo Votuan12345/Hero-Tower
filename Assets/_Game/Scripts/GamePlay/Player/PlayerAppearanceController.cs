@@ -20,7 +20,11 @@ namespace HeroTower.Player
         private bool        _isGodBlessing;
         
         private MeshRenderer _meshRenderer;
-        
+
+        public string CurrentClothesSkinName => string.IsNullOrWhiteSpace(_currentClothesSkinName)
+            ? SkinDataSO.GetDefaultSkinName(_currentClothes)
+            : _currentClothesSkinName;
+
         public void Initialize(SkinDataSO defaultSkinData = null, WeaponDataSO defaultWeaponData = null)
         {
             _currentClothes = defaultSkinData?.clothesType ?? ClothesType.Original;

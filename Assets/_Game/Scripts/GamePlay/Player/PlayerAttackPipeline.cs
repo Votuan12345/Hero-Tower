@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using HeroTower.Entities;
+using HeroTower.Hero;
 using HeroTower.Shared;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -14,13 +15,16 @@ namespace HeroTower.Player
         private readonly PlayerSpineAnimator _spine;
         private readonly PlayerWeaponVFXController _weaponVfx;
         private readonly float _fallbackAttackDuration;
+        private readonly PlayerCloneAttackController _clones;
         private bool _lastAttackWasA;
 
-        public PlayerAttackPipeline(PlayerSpineAnimator spine, PlayerWeaponVFXController weaponVfx, float fallbackAttackDuration)
+        public PlayerAttackPipeline(PlayerSpineAnimator spine, PlayerWeaponVFXController weaponVfx, float fallbackAttackDuration,
+            PlayerCloneAttackController clones = null)
         {
             _spine = spine;
             _weaponVfx = weaponVfx;
             _fallbackAttackDuration = fallbackAttackDuration;
+            _clones = clones;
         }
 
         public void ResetVariant() => _lastAttackWasA = false;
@@ -50,7 +54,8 @@ namespace HeroTower.Player
             Vector3 nodePosition,
             ProjectileTrajectoryType arrowType,
             Func<AttackHitEvent, CancellationToken, UniTask> onHit,
-            AttackVariant? forcedVariant)
+            AttackVariant? forcedVariant,
+            AttackApproach approach = default)
         {
             var attackWeapon = WeaponTypeOf(weapon);
             var hitTasks = new List<UniTask>();
@@ -78,7 +83,7 @@ namespace HeroTower.Player
                     await PlayBowAttackAsync(
                         weapon, sequence, variant, targetPositions, nodePosition,
                         arrowType, onHit, hitTasks, ct,
-                        OnStepStarted, OnStepEnded, OnMotionStarted);
+                        OnStepStarted, OnStepEnded, OnMotionStarted, approach);
                 }
                 else
                 {
@@ -86,9 +91,11 @@ namespace HeroTower.Player
                     {
                         OnStepStarted(step, token);
                         ScheduleAttackStepHits(step, attackWeapon, onHit, hitTasks, token);
+                        ScheduleCloneAttack(step, targetPositions, nodePosition, attackWeapon, onHit, hitTasks, token);
                     }
 
-                    await _spine.PlayAttackAsync(weapon, variant, ct, OnStepStartedMelee, OnStepEnded, OnMotionStarted);
+                    var motionTarget = targetPositions != null && targetPositions.Count > 0 ? targetPositions[0] : nodePosition;
+                    await _spine.PlayAttackAsync(weapon, variant, ct, OnStepStartedMelee, OnStepEnded, OnMotionStarted, motionTarget, approach);
                 }
             }
             else
@@ -108,7 +115,35 @@ namespace HeroTower.Player
                 return 1;
 
             var sequence = weapon?.GetAttackSequence(PeekNextVariant(forcedVariant));
-            return CountHitEvents(sequence, WeaponTypeOf(weapon) == WeaponType.Bow, CountArrowReleases);
+            var isBow = WeaponTypeOf(weapon) == WeaponType.Bow;
+            var count = CountHitEvents(sequence, isBow, CountArrowReleases);
+
+            if (!isBow && sequence?.steps != null)
+                foreach (var step in sequence.steps)
+                    if (step?.cloneAttack != null)
+                        count += CloneAttackPlanner.CountHits(CloneAttackPlanner.Build(step.cloneAttack, _spine.GetAnimationDuration));
+
+            return count;
+        }
+
+        private void ScheduleCloneAttack(
+            WeaponAttackStep step,
+            IReadOnlyList<Vector3> targetPositions,
+            Vector3 nodePosition,
+            WeaponType weaponType,
+            Func<AttackHitEvent, CancellationToken, UniTask> onHit,
+            List<UniTask> hitTasks,
+            CancellationToken ct)
+        {
+            if (step?.cloneAttack == null) return;
+
+            var plans = CloneAttackPlanner.Build(step.cloneAttack, _spine.GetAnimationDuration);
+            foreach (var plan in plans)
+            foreach (var hit in plan.Hits)
+                ScheduleAttackHit(hit, weaponType, onHit, hitTasks, ct);
+
+            var target = targetPositions != null && targetPositions.Count > 0 ? targetPositions[0] : nodePosition;
+            _clones?.Play(plans, step.cloneAttack, target, ct);
         }
 
         public static int CountHitEvents(WeaponAttackSequence sequence, bool isBow, Func<string, int> countArrowReleases)
@@ -153,7 +188,8 @@ namespace HeroTower.Player
             CancellationToken ct,
             Action<WeaponAttackStep, CancellationToken> onStepStarted,
             Action<WeaponAttackStep> onStepEnded,
-            Action<WeaponAttackStep, CancellationToken> onMotionStarted)
+            Action<WeaponAttackStep, CancellationToken> onMotionStarted,
+            AttackApproach approach)
         {
             var weaponType = WeaponTypeOf(weapon);
             var stepPlans = BowShotPlanner.BuildStepPlans(weapon, sequence, variant, targetPositions, nodePosition,
@@ -189,7 +225,7 @@ namespace HeroTower.Player
 
             await _spine.PlayBowAttackAsync(
                 weapon, variant, stepPlans, durationReferencePosition, arrowType, ct,
-                OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased, OnRelease);
+                OnStepStartedForBow, onStepEnded, onMotionStarted, OnArrowReleased, OnRelease, approach);
         }
 
         private int CountArrowReleases(string animName) =>

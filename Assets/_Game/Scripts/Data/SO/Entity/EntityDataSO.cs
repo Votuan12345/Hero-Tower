@@ -35,11 +35,6 @@ namespace HeroTower.Entities
         [Tooltip("Bán kính theo trục Y (quanh interactionCenterOffsetY) mà trong đó player được coi là đang bị entity này che khuất về mặt hình ảnh, dùng để quyết định sortingOrder ưu tiên player lên trên. Set to lớn hơn cho entity to (VD: Pharaoh Chest).")]
         public float sortingOverlapRangeY = 0.5f;
 
-        [ShowIf(nameof(ShowPowerText))]
-        [Header("Display")]
-        [Tooltip("Khoảng cách theo trục Y từ pivot entity đến vị trí hiển thị Power text.")]
-        public float powerTextOffsetY = 7f;
-
         [ShowIf(nameof(IsEnemyData))] 
         [Header("VFX Targeting")]
         public float divineSwordOffsetY = 9f;

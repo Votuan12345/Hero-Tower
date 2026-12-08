@@ -137,7 +137,7 @@ namespace HeroTower.Entities
             if (adsObject == null) return;
 
             var p = adsObject.transform.localPosition;
-            p.y = GetDisplayHeight();
+            p.y = powerDisplay.transform.localPosition.y;
             adsObject.transform.localPosition = p;
         }
 
