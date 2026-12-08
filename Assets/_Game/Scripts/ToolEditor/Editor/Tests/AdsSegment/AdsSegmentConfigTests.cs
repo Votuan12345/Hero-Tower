@@ -50,6 +50,29 @@ namespace HeroTower.Tests.AdsSegment
         }
 
         [Test]
+        public void Parse_EndCardIntervals_ValueAndFallback()
+        {
+            int Inter(string v) => ParseFrom(new Dictionary<string, string> { ["ads_inter_endcard_interval"] = v }).InterEndCardInterval;
+            int Reward(string v) => ParseFrom(new Dictionary<string, string> { ["ads_reward_endcard_interval"] = v }).RewardEndCardInterval;
+
+            Assert.AreEqual(3, Inter("3"));
+            Assert.AreEqual(1, Inter("1"));
+            Assert.AreEqual(2, Inter("0"));
+            Assert.AreEqual(2, Inter("abc"));
+            Assert.AreEqual(4, Reward(" 4 "));
+            Assert.AreEqual(2, Reward("-1"));
+
+            var empty = ParseFrom(new Dictionary<string, string>());
+            Assert.AreEqual(2, AdsSegmentConfig.DefaultEndCardInterval);
+            Assert.AreEqual(AdsSegmentConfig.DefaultEndCardInterval, empty.InterEndCardInterval);
+            Assert.AreEqual(AdsSegmentConfig.DefaultEndCardInterval, empty.RewardEndCardInterval);
+
+            var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
+            Assert.AreEqual(2L, d["ads_inter_endcard_interval"]);
+            Assert.AreEqual(2L, d["ads_reward_endcard_interval"]);
+        }
+
+        [Test]
         public void Parse_InterNative_BoolAndFallback()
         {
             Assert.IsTrue(ParseFrom(new Dictionary<string, string> { ["ads_inter_native_enabled"] = "TRUE" }).InterNativeEnabled);
@@ -139,7 +162,7 @@ namespace HeroTower.Tests.AdsSegment
         public void RemoteDefaults_Types()
         {
             var d = AdsSegmentConfig.CreateDefault().ToRemoteDefaults();
-            Assert.AreEqual(7, d.Count);
+            Assert.AreEqual(9, d.Count);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultStartDelaySec, d["ads_start_delay_sec"]);
             Assert.AreEqual((long)AdsSegmentConfig.DefaultIntervalSec, d["ads_interstitial_interval_sec"]);
             Assert.AreEqual("normal", d["level_set"]);

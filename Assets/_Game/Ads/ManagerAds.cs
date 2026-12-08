@@ -75,8 +75,10 @@ public class ManagerAds : MonoBehaviour
 
         ins = this;
         DontDestroyOnLoad(gameObject);
-        _endCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowInterNative, ShowInterNative, AbortInterNative); // [EndCard]
-        _rewardEndCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowRewardEndCard, ShowRewardEndCard, AbortRewardEndCard); // [EndCard]
+        _endCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowInterNative, ShowInterNative, AbortInterNative,
+            () => AdsSegmentService.Current.InterEndCardInterval); // [EndCard] Remote ads_inter_endcard_interval
+        _rewardEndCardFlow = new AdsEndCardFlow(endCardOverlay, CanShowRewardEndCard, ShowRewardEndCard, AbortRewardEndCard,
+            () => AdsSegmentService.Current.RewardEndCardInterval); // [EndCard] Remote ads_reward_endcard_interval
         InitAds();
     }
 
@@ -621,6 +623,7 @@ public class ManagerAds : MonoBehaviour
         if (CanShowInterNative())
         {
             FirebaseAnalytics.LogEvent("SHOW_INTER");
+            _endCardFlow?.CountAdWithoutEndCard(); // [EndCard] Native dự phòng vẫn tính 1 lần xem Inter
             ShowInterNative();
             return;
         }

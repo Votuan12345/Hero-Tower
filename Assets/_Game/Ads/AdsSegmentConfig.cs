@@ -12,6 +12,8 @@ public class AdsSegmentConfig
     public const string KeyLevelSet = "level_set";
     public const string KeyInterNativeEnabled = "ads_inter_native_enabled";
     public const string KeyRewardEndCardEnabled = "ads_reward_endcard_enabled";
+    public const string KeyInterEndCardInterval = "ads_inter_endcard_interval";
+    public const string KeyRewardEndCardInterval = "ads_reward_endcard_interval";
     public const string KeyRemoveAdsOfferV2Enabled = "remove_ads_offer_v2_enabled";
     public const string KeyRemoveAdsOfferCooldownSec = "remove_ads_offer_cooldown_sec";
 
@@ -20,6 +22,7 @@ public class AdsSegmentConfig
     public const string DefaultLevelSet = LevelSetSelector.NormalValue;
     public const bool DefaultInterNativeEnabled = true;
     public const bool DefaultRewardEndCardEnabled = true;
+    public const int DefaultEndCardInterval = 2;
     public const bool DefaultRemoveAdsOfferV2Enabled = false;
     public const int DefaultRemoveAdsOfferCooldownSec = 300;
 
@@ -31,6 +34,9 @@ public class AdsSegmentConfig
     public bool InterNativeEnabled = DefaultInterNativeEnabled;
     // false → không hiện Native EndCard sau Reward (độc lập với InterNativeEnabled).
     public bool RewardEndCardEnabled = DefaultRewardEndCardEnabled;
+    // Cứ N lần xem Inter / Reward thì 1 lần có EndCard (1 = mọi lần).
+    public int InterEndCardInterval = DefaultEndCardInterval;
+    public int RewardEndCardInterval = DefaultEndCardInterval;
     // true → popup Remove Ads theo kịch bản mới (RemoveAdsOfferV2Rule), false → luật cũ AdsOfferRule.
     public bool RemoveAdsOfferV2Enabled = DefaultRemoveAdsOfferV2Enabled;
     // Kịch bản V2: khoảng cách tối thiểu (giây, giờ thật) giữa 2 lần hiện popup Remove Ads. 0 = không chặn.
@@ -47,6 +53,8 @@ public class AdsSegmentConfig
             LevelSet = ParseLevelSet(getRaw, KeyLevelSet),
             InterNativeEnabled = ParseBool(getRaw, KeyInterNativeEnabled, DefaultInterNativeEnabled),
             RewardEndCardEnabled = ParseBool(getRaw, KeyRewardEndCardEnabled, DefaultRewardEndCardEnabled),
+            InterEndCardInterval = ParseInt(getRaw, KeyInterEndCardInterval, DefaultEndCardInterval, 1),
+            RewardEndCardInterval = ParseInt(getRaw, KeyRewardEndCardInterval, DefaultEndCardInterval, 1),
             RemoveAdsOfferV2Enabled = ParseBool(getRaw, KeyRemoveAdsOfferV2Enabled, DefaultRemoveAdsOfferV2Enabled),
             RemoveAdsOfferCooldownSec = ParseInt(getRaw, KeyRemoveAdsOfferCooldownSec, DefaultRemoveAdsOfferCooldownSec, 0),
         };
@@ -82,6 +90,8 @@ public class AdsSegmentConfig
             { KeyLevelSet, LevelSet },
             { KeyInterNativeEnabled, InterNativeEnabled },
             { KeyRewardEndCardEnabled, RewardEndCardEnabled },
+            { KeyInterEndCardInterval, (long)InterEndCardInterval },
+            { KeyRewardEndCardInterval, (long)RewardEndCardInterval },
             { KeyRemoveAdsOfferV2Enabled, RemoveAdsOfferV2Enabled },
             { KeyRemoveAdsOfferCooldownSec, (long)RemoveAdsOfferCooldownSec },
         };

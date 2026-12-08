@@ -23,18 +23,24 @@ public class AdsEndCardFlow
     private readonly Func<bool> _isNativeReady;
     private readonly Action _showNative;
     private readonly Action _abortNative;
+    private readonly Func<int> _interval;
 
     private State _state;
     private float _waitTime;
 
     public bool IsActive => _state != State.Idle;
 
-    public AdsEndCardFlow(GameObject overlay, Func<bool> isNativeReady, Action showNative, Action abortNative)
+    // Số quảng cáo đã xem kể từ EndCard gần nhất (chỉ trong phiên). Về 0 khi Native EndCard mở thật.
+    public int AdsSinceEndCard { get; private set; }
+
+    // interval null = EndCard sau mọi quảng cáo.
+    public AdsEndCardFlow(GameObject overlay, Func<bool> isNativeReady, Action showNative, Action abortNative, Func<int> interval = null)
     {
         _overlay = overlay;
         _isNativeReady = isNativeReady;
         _showNative = showNative;
         _abortNative = abortNative;
+        _interval = interval;
         SetOverlay(false);
     }
 
@@ -42,16 +48,27 @@ public class AdsEndCardFlow
     public void Arm()
     {
         _state = State.MaxShowing;
-        if (IsNativeReady())
+        if (AdsSinceEndCard + 1 >= Interval && IsNativeReady())
             SetOverlay(true);
         Debug.Log("[EndCard] Armed");
     }
+
+    // Quảng cáo đã xem nhưng không đi qua flow (Inter Native dự phòng khi Max chưa có).
+    public void CountAdWithoutEndCard() => AdsSinceEndCard++;
 
     // Gọi khi Inter Max đóng. true = đang hiện Native, ManagerAds giữ isAdsShowing và chưa hiện banner.
     public bool TryShowAfterMax()
     {
         if (_state != State.MaxShowing)
             return false;
+
+        AdsSinceEndCard++;
+        if (AdsSinceEndCard < Interval)
+        {
+            Debug.Log($"[EndCard] Not due ({AdsSinceEndCard}/{Interval}), skip");
+            Reset();
+            return false;
+        }
 
         if (!IsNativeReady())
         {
@@ -70,8 +87,11 @@ public class AdsEndCardFlow
 
     public void NotifyNativeOpened()
     {
-        if (_state == State.WaitingNativeOpen)
-            _state = State.NativeShowing;
+        if (_state != State.WaitingNativeOpen)
+            return;
+
+        _state = State.NativeShowing;
+        AdsSinceEndCard = 0;
     }
 
     // Native đóng / show lỗi (cũng được gọi khi Native hiện riêng, lúc đó flow đang Idle → bỏ qua).
@@ -109,6 +129,8 @@ public class AdsEndCardFlow
     }
 
     public void Dispose() => Reset();
+
+    private int Interval => Math.Max(1, _interval?.Invoke() ?? 1);
 
     private bool IsNativeReady() => _isNativeReady != null && _isNativeReady();
 
