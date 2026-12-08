@@ -72,7 +72,7 @@ namespace HeroTower.Player
                     _weaponVfx.PlayAttackStepVFX(step, hasSequenceData, token);
 
                     ScheduleAttackStepAudio(step, token);
-                    ScheduleWorldTargetVFX(step, nodePosition, token);
+                    ScheduleWorldTargetVFX(step, nodePosition, _spine.transform, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step) => _weaponVfx.DisableStepEndVFX(step);
@@ -270,16 +270,17 @@ namespace HeroTower.Player
                 PlayAttackStepAudioAsync(audioEvent, ct).Forget();
         }
 
-        private static void ScheduleWorldTargetVFX(WeaponAttackStep step, Vector3 anchorWorldPosition, CancellationToken ct)
+        private static void ScheduleWorldTargetVFX(WeaponAttackStep step, Vector3 anchorWorldPosition, Transform caster, CancellationToken ct)
         {
             if (step?.worldTargetVfxEvents == null || step.worldTargetVfxEvents.Count == 0)
                 return;
 
             foreach (var vfxEvent in step.worldTargetVfxEvents)
-                PlayWorldTargetVFXAsync(vfxEvent, anchorWorldPosition, ct).Forget();
+                PlayWorldTargetVFXAsync(vfxEvent, anchorWorldPosition, caster, ct).Forget();
         }
 
-        private static async UniTaskVoid PlayWorldTargetVFXAsync(WeaponAttackWorldVFXEvent vfxEvent, Vector3 anchorWorldPosition, CancellationToken ct)
+        private static async UniTaskVoid PlayWorldTargetVFXAsync(WeaponAttackWorldVFXEvent vfxEvent, Vector3 anchorWorldPosition, Transform caster,
+            CancellationToken ct)
         {
             if (vfxEvent?.vfxPrefab == null)
                 return;
@@ -291,18 +292,44 @@ namespace HeroTower.Player
 
                 ct.ThrowIfCancellationRequested();
 
-                var instance = Object.Instantiate(vfxEvent.vfxPrefab, anchorWorldPosition + vfxEvent.worldOffset, Quaternion.Euler(vfxEvent.localRotation), null);
+                bool travel = vfxEvent.travelFromCaster && caster != null;
+                var target = anchorWorldPosition + vfxEvent.worldOffset;
+                var from = WorldVfxTravel.SpawnPosition(anchorWorldPosition, travel ? caster.position : anchorWorldPosition, vfxEvent.worldOffset, travel);
+
+                var instance = Object.Instantiate(vfxEvent.vfxPrefab, from, Quaternion.Euler(vfxEvent.localRotation), null);
                 instance.transform.localScale = vfxEvent.localScale;
 
+                if (travel)
+                    await TravelAsync(instance, from, target, vfxEvent.travelDuration, ct);
+
+                float remaining = vfxEvent.autoDestroyAfter - (travel ? vfxEvent.travelDuration : 0f);
                 if (vfxEvent.autoDestroyAfter > 0f)
                 {
-                    await UniTask.Delay(TimeSpan.FromSeconds(vfxEvent.autoDestroyAfter), cancellationToken: CancellationToken.None);
+                    if (remaining > 0f)
+                        await UniTask.Delay(TimeSpan.FromSeconds(remaining), cancellationToken: CancellationToken.None);
                     if (instance != null)
                         Object.Destroy(instance);
                 }
             }
             catch (OperationCanceledException)
             {
+            }
+        }
+
+        private static async UniTask TravelAsync(GameObject instance, Vector3 from, Vector3 to, float duration, CancellationToken ct)
+        {
+            float elapsed = 0f;
+            while (instance != null && elapsed < duration)
+            {
+                if (ct.IsCancellationRequested)
+                {
+                    Object.Destroy(instance);
+                    throw new OperationCanceledException(ct);
+                }
+
+                elapsed += Time.deltaTime;
+                instance.transform.position = WorldVfxTravel.Evaluate(from, to, elapsed / duration);
+                await UniTask.Yield(PlayerLoopTiming.Update);
             }
         }
 

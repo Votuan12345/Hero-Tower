@@ -536,9 +536,15 @@ namespace HeroTower.Entities
         public Vector3 worldOffset;
         public Vector3 localRotation;
         public Vector3 localScale = Vector3.one;
-        
+
         [Tooltip("0 = không tự huỷ — VFX tự lo vòng đời của chính nó (Stop Action trên Particle System, v.v.).")]
         public float autoDestroyAfter;
+
+        [Tooltip("Spawn tại chân hero rồi bay tới anchor trong travelDuration. Hit delay tự canh = delay + travelDuration.")]
+        public bool travelFromCaster;
+
+        [ShowIf(nameof(travelFromCaster)), Min(0.01f)]
+        public float travelDuration = 0.4f;
     }
     
     [System.Serializable]
