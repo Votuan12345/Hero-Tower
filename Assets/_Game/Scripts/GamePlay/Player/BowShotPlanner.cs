@@ -37,6 +37,8 @@ namespace HeroTower.Player
         public readonly AttackHitEvent FinalHitEvent;
         public readonly IReadOnlyList<ArrowShotTarget> FinalShots;
         public readonly ArrowProjectile FinalFlyArrowPrefab;
+        public readonly BowStepDelivery Delivery;
+        public readonly float ReleaseDelay;
 
         public bool HasHit => HitEvent != null;
 
@@ -55,8 +57,12 @@ namespace HeroTower.Player
             int releaseCount,
             AttackHitEvent finalHitEvent,
             IReadOnlyList<ArrowShotTarget> finalShots,
-            ArrowProjectile finalFlyArrowPrefab)
+            ArrowProjectile finalFlyArrowPrefab,
+            BowStepDelivery delivery = BowStepDelivery.Arrow,
+            float releaseDelay = 0f)
         {
+            Delivery = delivery;
+            ReleaseDelay = releaseDelay;
             ReleaseCount = releaseCount;
             FinalHitEvent = finalHitEvent;
             FinalShots = finalShots;
@@ -115,7 +121,7 @@ namespace HeroTower.Player
                 var shots = BuildTargets(hitEvent, targetPositions, nodePosition);
                 var finalHitEvent = step != null && step.HasFinalShot ? step.finalShotHit : null;
 
-                var usesProjectileFlightTiming = ResolveUsesProjectileFlightTiming(step, sequence);
+                var usesProjectileFlightTiming = ResolveUsesProjectileFlightTiming(step);
                 var flyArrowPrefab = step?.flyArrowPrefabOverride != null
                     ? step.flyArrowPrefabOverride
                     : sequenceFlyArrowPrefab;
@@ -131,20 +137,22 @@ namespace HeroTower.Player
                     hitEvent, shots, usesProjectileFlightTiming, flyArrowPrefab, idleArrowTransform, flyArrowTransform,
                     aimEnabled: step != null && !step.disableAim, aimPosition,
                     fixedAimAngle: step != null && step.disableAim && step.fixedAim ? step.fixedAimAngle : null,
-                    releaseCount: countReleases != null && step != null ? countReleases(step.animationName) : 1,
+                    releaseCount: ResolveReleaseCount(step, countReleases != null && step != null ? countReleases(step.animationName) : 1),
                     finalHitEvent: finalHitEvent,
                     finalShots: finalHitEvent != null ? BuildTargets(finalHitEvent, targetPositions, nodePosition) : null,
-                    finalFlyArrowPrefab: step?.finalShotArrowPrefab != null ? step.finalShotArrowPrefab : flyArrowPrefab);
+                    finalFlyArrowPrefab: step?.finalShotArrowPrefab != null ? step.finalShotArrowPrefab : flyArrowPrefab,
+                    delivery: step?.delivery ?? BowStepDelivery.Arrow,
+                    releaseDelay: step?.releaseDelay ?? 0f);
             }
 
             return plans;
         }
 
-        public static int CountStepHitSignals(WeaponAttackStep step, WeaponAttackSequence sequence, int releaseCount)
+        public static int CountStepHitSignals(WeaponAttackStep step, int animReleaseEvents)
         {
             if (step == null) return 0;
 
-            if (!ResolveUsesProjectileFlightTiming(step, sequence))
+            if (!ResolveUsesProjectileFlightTiming(step))
             {
                 var count = 0;
                 if (step.hitEvents == null) return 0;
@@ -156,6 +164,7 @@ namespace HeroTower.Player
                 return count;
             }
 
+            var releaseCount = ResolveReleaseCount(step, animReleaseEvents);
             if (releaseCount <= 0) return 0;
 
             var normalHit = FindStepHitEvent(step);
@@ -175,14 +184,12 @@ namespace HeroTower.Player
             return targetPositions.Count > 1 ? nodePosition : targetPositions[0];
         }
 
-        public static bool ResolveUsesProjectileFlightTiming(
-            WeaponAttackStep step,
-            WeaponAttackSequence sequence)
-        {
-            return step != null && step.overrideProjectileFlightTiming
-                ? step.projectileFlightTiming
-                : (sequence?.usesProjectileFlightTiming ?? true);
-        }
+        public static bool ResolveUsesProjectileFlightTiming(WeaponAttackStep step) =>
+            step == null || step.delivery != BowStepDelivery.WorldTarget;
+
+        // CastProjectile tự nhả đúng 1 lần theo releaseDelay, không đếm event Spine.
+        public static int ResolveReleaseCount(WeaponAttackStep step, int animReleaseEvents) =>
+            step?.delivery == BowStepDelivery.CastProjectile ? 1 : animReleaseEvents;
 
         private static AttackHitEvent FindStepHitEvent(WeaponAttackStep step)
         {

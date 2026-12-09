@@ -1,3 +1,4 @@
+// LỖI THỜI (2026-12-09): usesProjectileFlightTiming / projectileFlightTiming đã bị thay bằng WeaponAttackStep.delivery — script này không biên dịch được nữa, đừng chạy lại.
 // Đọc data hero mặc định + prefab Hero_Default để dựng Chrono Knight (chỉ đọc).
 var log = new System.Text.StringBuilder();
 var hero = UnityEditor.AssetDatabase.LoadAssetAtPath<HeroTower.Hero.HeroDataSO>("Assets/_Game/Data/Configs/Hero/Hero_Default.asset");

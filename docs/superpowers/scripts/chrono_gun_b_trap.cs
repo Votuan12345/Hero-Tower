@@ -1,3 +1,4 @@
+// LỖI THỜI (2026-12-09): usesProjectileFlightTiming / projectileFlightTiming đã bị thay bằng WeaponAttackStep.delivery — script này không biên dịch được nữa, đừng chạy lại.
 // Chỉ cập nhật Weapon_Gun_1..3_Chrono: B = ban_sung2 (lấy từ step A, đổi anim), Trap = copy A. Không đụng A/C/prefab.
 var log = "";
 var skel = UnityEditor.AssetDatabase.LoadAssetAtPath<Spine.Unity.SkeletonDataAsset>("Assets/_Game/Model_Spine/Character/Chrono Knight/hero_Chrono_knight_SkeletonData.asset").GetSkeletonData(true);

@@ -29,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 507722555715124764}
@@ -42,7 +42,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4271057535618612185}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -175,11 +175,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   pumpkin: {fileID: 2681625102802230319}
-  explosionPrefab: {fileID: 5345018768135100536, guid: 8f97f549b7d98614e9fa81760e530d7a,
+  explosionPrefab: {fileID: 1773430501821466803, guid: 8f4074d882f481e45a6c8f45360648ef,
     type: 3}
-  explosionScale: {x: 0.7, y: 0.7, z: 0.7}
-  dropHeight: 4
+  explosionScale: {x: 1, y: 1, z: 1}
+  dropHeight: 9
   appearTimeScale: 2
-  hold: 0.1
+  hold: 0.15
   fall: 0.25
-  explosionLifetime: 1
+  impactDelay: 0
+  landSquash: {x: 1.18, y: 0.8}
+  burstSwell: {x: 1.08, y: 1.12}
+  squashPortion: 0.35
+  explosionLifetime: 1.6
+  burstShake: 2

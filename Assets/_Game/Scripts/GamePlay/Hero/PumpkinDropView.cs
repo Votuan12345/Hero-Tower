@@ -1,10 +1,13 @@
 using DG.Tweening;
+using HeroTower.Core;
+using HeroTower.Events;
+using HeroTower.Shared;
 using Spine.Unity;
 using UnityEngine;
 
 namespace HeroTower.Hero
 {
-    // VFX world-target: bí ngô hiện trên cao, rơi xuống anchor rồi nổ. Hit do data canh theo ImpactTime.
+    // VFX world-target: bí ngô hiện trên cao, rơi xuống anchor, chờ impactDelay rồi nổ (rung cam burstShake). Hit trong data canh theo LandTime (lúc chạm đất).
     public class PumpkinDropView : MonoBehaviour
     {
         private const string AppearAnimation = "vfx_xh_bingo";
@@ -17,11 +20,18 @@ namespace HeroTower.Hero
         [SerializeField, Min(0.01f)] private float appearTimeScale = 2f;
         [SerializeField, Min(0f)] private float hold = 0.1f;
         [SerializeField, Min(0.01f)] private float fall = 0.25f;
+        [SerializeField, Min(0f)] private float impactDelay = 0.2f;
+        [SerializeField] private Vector2 landSquash = new(1.18f, 0.8f);
+        [SerializeField] private Vector2 burstSwell = new(1.08f, 1.12f);
+        [SerializeField, Range(0.05f, 0.95f)] private float squashPortion = 0.35f;
         [SerializeField, Min(0f)] private float explosionLifetime = 1f;
+        [SerializeField] private CameraShakeType burstShake = CameraShakeType.LightHit;
 
         private Sequence _sequence;
 
-        public float ImpactTime => PumpkinDropTimeline.ImpactTime(AppearDuration, appearTimeScale, hold, fall);
+        public float LandTime => PumpkinDropTimeline.LandTime(AppearDuration, appearTimeScale, hold, fall);
+
+        public float ImpactTime => PumpkinDropTimeline.ImpactTime(AppearDuration, appearTimeScale, hold, fall, impactDelay);
 
         private float AppearDuration
         {
@@ -47,9 +57,20 @@ namespace HeroTower.Hero
 
             _sequence = DOTween.Sequence()
                 .AppendInterval(AppearDuration / appearTimeScale + hold)
-                .Append(pumpkin.transform.DOLocalMoveY(0f, fall).SetEase(Ease.InQuad))
-                .OnComplete(Explode);
+                .Append(pumpkin.transform.DOLocalMoveY(0f, fall).SetEase(Ease.InQuad));
+
+            if (impactDelay > 0f)
+            {
+                var baseScale = pumpkin.transform.localScale;
+                _sequence
+                    .Append(pumpkin.transform.DOScale(Scaled(baseScale, landSquash), impactDelay * squashPortion).SetEase(Ease.OutQuad))
+                    .Append(pumpkin.transform.DOScale(Scaled(baseScale, burstSwell), impactDelay * (1f - squashPortion)).SetEase(Ease.InQuad));
+            }
+
+            _sequence.OnComplete(Explode);
         }
+
+        private static Vector3 Scaled(Vector3 scale, Vector2 factor) => new(scale.x * factor.x, scale.y * factor.y, scale.z);
 
         private void Explode()
         {
@@ -60,6 +81,9 @@ namespace HeroTower.Hero
                 if (explosionLifetime > 0f)
                     Destroy(boom, explosionLifetime);
             }
+
+            if (burstShake != CameraShakeType.None)
+                EventBus<CameraShakeRequestedEvent>.Raise(new CameraShakeRequestedEvent { Type = burstShake });
 
             Destroy(gameObject);
         }

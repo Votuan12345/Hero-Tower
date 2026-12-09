@@ -189,11 +189,6 @@ namespace HeroTower.Entities
         [ListDrawerSettings(ListElementLabelName = nameof(WeaponAttackStep.animationName))]
         public List<WeaponAttackStep> steps = new();
 
-        [Header("Bow — Projectile Timing")]
-        [Tooltip("true = hit trigger theo lúc ArrowProjectile bay tới đích (như attackA/B bắn cung thường). " +
-                 "false = hit trigger theo hitEvents.delay như Sword/Unarmed — dùng cho đòn không bắn 1 mũi tên thật (VD: mưa tên VFX).")]
-        public bool usesProjectileFlightTiming = true;
-
         [Tooltip("Để trống = dùng flyArrowPrefab mặc định của WeaponDataSO. Set riêng nếu đòn này cần hình dáng mũi tên khác.")]
         public ArrowProjectile flyArrowPrefabOverride;
 
@@ -236,6 +231,16 @@ namespace HeroTower.Entities
 
         private bool IsDismount => mount == WeaponStepMount.Dismount;
 
+        [Header("Bow — Cách ra đòn")]
+        [Tooltip("Arrow = cung thường: bắn ở event Spine arrow_release, hit lúc tên tới.\n" +
+                 "CastProjectile = bắn sau releaseDelay (anim không cần event), hit lúc đạn tới.\n" +
+                 "WorldTarget = không bắn đạn: hit theo hitEvents.delay, hình ảnh do worldTargetVfxEvents.")]
+        public BowStepDelivery delivery = BowStepDelivery.Arrow;
+
+        [ShowIf(nameof(delivery), BowStepDelivery.CastProjectile), Min(0f)]
+        [Tooltip("Giây tính từ lúc anim step bắt đầu. Đạn bay từ arrowLaunchPoint của hero.")]
+        public float releaseDelay = 0.4f;
+
         [Header("Bow — Step Override")]
         [Tooltip("Tắt IK aim cho step này (VD: mưa tên). Tắt = mũi tên bay theo góc thả như cũ, không bay thẳng tới target.")]
         public bool disableAim;
@@ -256,10 +261,6 @@ namespace HeroTower.Entities
         [Tooltip("Để trống = dùng flyArrowPrefab của sequence/weapon.")]
         public ArrowProjectile flyArrowPrefabOverride;
         
-        public bool overrideProjectileFlightTiming;
-
-        [ShowIf(nameof(overrideProjectileFlightTiming))]
-        public bool projectileFlightTiming;
 
         [LabelText("Override Arrow Transform")]
         public bool overrideArrowTransform;
@@ -368,6 +369,13 @@ namespace HeroTower.Entities
         Trap
     }
     
+    public enum BowStepDelivery
+    {
+        Arrow,
+        CastProjectile,
+        WorldTarget
+    }
+
     public enum BowShotMode
     {
         Single,
@@ -540,11 +548,17 @@ namespace HeroTower.Entities
         [Tooltip("0 = không tự huỷ — VFX tự lo vòng đời của chính nó (Stop Action trên Particle System, v.v.).")]
         public float autoDestroyAfter;
 
-        [Tooltip("Spawn tại chân hero rồi bay tới anchor trong travelDuration. Hit delay tự canh = delay + travelDuration.")]
+        [Tooltip("Spawn tại chân hero rồi bay tới anchor trong travelDuration. Hit delay phải chỉnh tay = delay + travelDuration.")]
         public bool travelFromCaster;
 
         [ShowIf(nameof(travelFromCaster)), Min(0.01f)]
         public float travelDuration = 0.4f;
+
+        [ShowIf(nameof(travelFromCaster)), Tooltip("Bay ra từ BowVfxAnchor của hero (bone follower, vd. cuốn sách) thay vì chân hero + worldOffset.")]
+        public bool travelFromBowAnchor;
+
+        [ShowIf(nameof(travelFromCaster)), Tooltip("Xoay VFX cho trục +X hướng theo đường bay.")]
+        public bool alignToTravel;
     }
     
     [System.Serializable]

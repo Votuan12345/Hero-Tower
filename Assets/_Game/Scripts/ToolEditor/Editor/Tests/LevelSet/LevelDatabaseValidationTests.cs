@@ -6,7 +6,7 @@ namespace HeroTower.Tests.LevelSetSelection
 {
     public class LevelDatabaseValidationTests
     {
-        private const int ExpectedLevels = 82;
+        private const int ExpectedLevels = 83;
 
         [TestCase("Assets/_Game/Data/Configs/LevelDatabase_Normal.asset")]
         [TestCase("Assets/_Game/Data/Configs/LevelDatabase_TapJoy.asset")]

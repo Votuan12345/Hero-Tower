@@ -1,3 +1,4 @@
+// LỖI THỜI (2026-12-09): usesProjectileFlightTiming / projectileFlightTiming đã bị thay bằng WeaponAttackStep.delivery — script này không biên dịch được nữa, đừng chạy lại.
 // Dựng hero Divine Simian (Khỉ): prefab + Weapon (tay không, gậy) + Skin (khong_giap / co_giap) + Hero + HeroDatabase + Addressables.
 // Tầm xa để sau: cung chưa map (đi theo đồ hero mặc định). Chạy lại = dựng lại data/prefab (idempotent).
 // VFX gậy: offset/scale đo từ hero_co_VFX (demo 2D) bằng simian_vfx_measure.cs; cha = Player/Model/SlotVFX.

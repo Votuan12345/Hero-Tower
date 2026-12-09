@@ -11,6 +11,8 @@ namespace HeroTower.Player
     {
         private readonly Transform _vfxSlot;
         private readonly Transform _bowVfxAnchor;
+
+        public Transform BowVfxAnchor => _bowVfxAnchor;
         private readonly Dictionary<WeaponAttackVFXEvent, GameObject> _weaponVfxInstances = new();
         private readonly Dictionary<WeaponAttackVFXEvent, ParticleSystem> _weaponVfxPs = new();
         private readonly HashSet<WeaponAttackVFXEvent> _endedStepVfxEvents = new();
@@ -165,8 +167,11 @@ namespace HeroTower.Player
             if (ps == null || !ps.gameObject.activeSelf) return;
 
             if (paused)
-                ps.Pause(true);
-            else
+            {
+                if (ps.IsAlive(true))
+                    ps.Pause(true);
+            }
+            else if (ps.isPaused)
                 ps.Play(true);
         }
         

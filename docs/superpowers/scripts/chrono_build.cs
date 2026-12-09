@@ -1,3 +1,4 @@
+// LỖI THỜI (2026-12-09): usesProjectileFlightTiming / projectileFlightTiming đã bị thay bằng WeaponAttackStep.delivery — script này không biên dịch được nữa, đừng chạy lại.
 // Dựng hero Chrono Knight: prefab + Weapon/Skin/Hero data + HeroDatabase + Addressables + mix fly. Idempotent.
 // Spec: docs/superpowers/specs/2026-12-01-chrono-knight-skin.md
 var log = new System.Text.StringBuilder();

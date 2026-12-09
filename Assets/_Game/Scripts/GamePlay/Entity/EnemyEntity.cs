@@ -279,8 +279,12 @@ namespace HeroTower.Entities
 
             foreach (var ps in instance.GetComponentsInChildren<ParticleSystem>())
             {
-                if (paused) ps.Pause(true);
-                else ps.Play(true);
+                if (paused)
+                {
+                    if (ps.IsAlive(true)) ps.Pause(true);
+                }
+                else if (ps.isPaused)
+                    ps.Play(true);
             }
         }
 

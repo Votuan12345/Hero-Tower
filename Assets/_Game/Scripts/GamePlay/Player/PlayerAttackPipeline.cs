@@ -72,7 +72,7 @@ namespace HeroTower.Player
                     _weaponVfx.PlayAttackStepVFX(step, hasSequenceData, token);
 
                     ScheduleAttackStepAudio(step, token);
-                    ScheduleWorldTargetVFX(step, nodePosition, _spine.transform, token);
+                    ScheduleWorldTargetVFX(step, nodePosition, _spine.transform, _weaponVfx?.BowVfxAnchor, token);
                 }
 
                 void OnStepEnded(WeaponAttackStep step) => _weaponVfx.DisableStepEndVFX(step);
@@ -158,7 +158,7 @@ namespace HeroTower.Player
 
                 if (isBow)
                 {
-                    count += BowShotPlanner.CountStepHitSignals(step, sequence, countArrowReleases(step.animationName));
+                    count += BowShotPlanner.CountStepHitSignals(step, countArrowReleases(step.animationName));
                     continue;
                 }
 
@@ -205,7 +205,7 @@ namespace HeroTower.Player
             {
                 onStepStarted(step, token);
 
-                if (!BowShotPlanner.ResolveUsesProjectileFlightTiming(step, sequence))
+                if (!BowShotPlanner.ResolveUsesProjectileFlightTiming(step))
                     ScheduleAttackStepHits(step, weaponType, onHit, hitTasks, token);
             }
 
@@ -270,17 +270,18 @@ namespace HeroTower.Player
                 PlayAttackStepAudioAsync(audioEvent, ct).Forget();
         }
 
-        private static void ScheduleWorldTargetVFX(WeaponAttackStep step, Vector3 anchorWorldPosition, Transform caster, CancellationToken ct)
+        private static void ScheduleWorldTargetVFX(WeaponAttackStep step, Vector3 anchorWorldPosition, Transform caster, Transform bowAnchor,
+            CancellationToken ct)
         {
             if (step?.worldTargetVfxEvents == null || step.worldTargetVfxEvents.Count == 0)
                 return;
 
             foreach (var vfxEvent in step.worldTargetVfxEvents)
-                PlayWorldTargetVFXAsync(vfxEvent, anchorWorldPosition, caster, ct).Forget();
+                PlayWorldTargetVFXAsync(vfxEvent, anchorWorldPosition, caster, bowAnchor, ct).Forget();
         }
 
         private static async UniTaskVoid PlayWorldTargetVFXAsync(WeaponAttackWorldVFXEvent vfxEvent, Vector3 anchorWorldPosition, Transform caster,
-            CancellationToken ct)
+            Transform bowAnchor, CancellationToken ct)
         {
             if (vfxEvent?.vfxPrefab == null)
                 return;
@@ -294,9 +295,15 @@ namespace HeroTower.Player
 
                 bool travel = vfxEvent.travelFromCaster && caster != null;
                 var target = anchorWorldPosition + vfxEvent.worldOffset;
-                var from = WorldVfxTravel.SpawnPosition(anchorWorldPosition, travel ? caster.position : anchorWorldPosition, vfxEvent.worldOffset, travel);
+                var from = travel && vfxEvent.travelFromBowAnchor && bowAnchor != null
+                    ? bowAnchor.position
+                    : WorldVfxTravel.SpawnPosition(anchorWorldPosition, travel ? caster.position : anchorWorldPosition, vfxEvent.worldOffset, travel);
 
-                var instance = Object.Instantiate(vfxEvent.vfxPrefab, from, Quaternion.Euler(vfxEvent.localRotation), null);
+                var rotation = Quaternion.Euler(vfxEvent.localRotation);
+                if (travel && vfxEvent.alignToTravel)
+                    rotation = Quaternion.Euler(0f, 0f, WorldVfxTravel.HeadingDegrees(from, target)) * rotation;
+
+                var instance = Object.Instantiate(vfxEvent.vfxPrefab, from, rotation, null);
                 instance.transform.localScale = vfxEvent.localScale;
 
                 if (travel)

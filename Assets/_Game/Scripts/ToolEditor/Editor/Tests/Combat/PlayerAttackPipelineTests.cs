@@ -12,8 +12,8 @@ namespace HeroTower.Tests.Combat
         private static AttackHitEvent Hit(bool hurt = true, BowShotMode mode = BowShotMode.Single, int count = 3) =>
             new() { playTargetHurt = hurt, shotMode = mode, multiShotCount = count };
 
-        private static WeaponAttackSequence Sequence(bool projectileTiming, params WeaponAttackStep[] steps) =>
-            new() { usesProjectileFlightTiming = projectileTiming, steps = new List<WeaponAttackStep>(steps) };
+        private static WeaponAttackSequence Sequence(params WeaponAttackStep[] steps) =>
+            new() { steps = new List<WeaponAttackStep>(steps) };
 
         private static WeaponAttackStep Step(string anim, params AttackHitEvent[] hits) =>
             new() { animationName = anim, hitEvents = new List<AttackHitEvent>(hits) };
@@ -70,7 +70,7 @@ namespace HeroTower.Tests.Combat
         [Test]
         public void CountHitEvents_Melee_CountsHurtAndNullHits()
         {
-            var sequence = Sequence(false,
+            var sequence = Sequence(
                 Step("attack_a", Hit(), Hit(hurt: false), null),
                 Step("attack_b", Hit()));
 
@@ -80,14 +80,14 @@ namespace HeroTower.Tests.Combat
         [Test]
         public void CountHitEvents_Melee_ConvergingVolleyCountsShots()
         {
-            var sequence = Sequence(false, Step("attack_a", Hit(mode: BowShotMode.ConvergingVolley, count: 4)));
+            var sequence = Sequence(Step("attack_a", Hit(mode: BowShotMode.ConvergingVolley, count: 4)));
             Assert.AreEqual(4, PlayerAttackPipeline.CountHitEvents(sequence, false, _ => 0));
         }
 
         [Test]
         public void CountHitEvents_Bow_UsesArrowReleases()
         {
-            var sequence = Sequence(true, Step("bow_attacks_3", Hit()), Step("bow_attacks_1", Hit()));
+            var sequence = Sequence(Step("bow_attacks_3", Hit()), Step("bow_attacks_1", Hit()));
             var releases = new Dictionary<string, int> { ["bow_attacks_3"] = 3, ["bow_attacks_1"] = 1 };
 
             Assert.AreEqual(4, PlayerAttackPipeline.CountHitEvents(sequence, true, anim => releases[anim]));

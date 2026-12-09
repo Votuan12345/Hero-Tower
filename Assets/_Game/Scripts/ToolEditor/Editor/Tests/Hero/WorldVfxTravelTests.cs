@@ -19,6 +19,14 @@ namespace HeroTower.Tests.Hero
             Assert.AreEqual(new Vector3(1f, 1f, 0f), WorldVfxTravel.SpawnPosition(Anchor, Caster, Offset, true));
 
         [Test]
+        public void HeadingDegrees_PointsAlongTravel()
+        {
+            Assert.AreEqual(0f, WorldVfxTravel.HeadingDegrees(Caster, Anchor), 1e-3f);
+            Assert.AreEqual(180f, WorldVfxTravel.HeadingDegrees(Anchor, Caster), 1e-3f);
+            Assert.AreEqual(45f, WorldVfxTravel.HeadingDegrees(Vector3.zero, new Vector3(1f, 1f, 0f)), 1e-3f);
+        }
+
+        [Test]
         public void Evaluate_ClampsT()
         {
             Assert.AreEqual(Caster, WorldVfxTravel.Evaluate(Caster, Anchor, -1f));

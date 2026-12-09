@@ -2333,7 +2333,7 @@ Transform:
   m_GameObject: {fileID: 7517748243214539011}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.5643657, y: 2.090756, z: 0}
+  m_LocalPosition: {x: -1.9046487, y: 2.6308038, z: 0}
   m_LocalScale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2352,7 +2352,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonRenderer: {fileID: 8685949818962559115}
-  boneName: charge_point
+  boneName: vfx_book1
   followXYPosition: 1
   followZPosition: 0
   followAttachmentZSpacing: 0
@@ -2378,6 +2378,7 @@ GameObject:
   - component: {fileID: 4972654259145395968}
   - component: {fileID: 3275252860954045159}
   - component: {fileID: 7511679209235436473}
+  - component: {fileID: 6535085579115276752}
   m_Layer: 0
   m_Name: Hero_ShadowPrince
   m_TagString: Untagged
@@ -2585,6 +2586,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonAnimation: {fileID: 8685949818962559115}
+--- !u!114 &6535085579115276752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8089639507428090774}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 562e7ee2740647449cf16ed431660c4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spineAnimator: {fileID: 5082056673639493368}
 --- !u!1001 &6942689610231317852
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2639,27 +2653,27 @@ PrefabInstance:
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.99999994
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.99999994
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.99999994
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -4.5435
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 3.5235999
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -2674,17 +2688,17 @@ PrefabInstance:
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4661619562499293235, guid: 290307e9c6beac448a3b933e5db262ad,
         type: 3}
@@ -2743,7 +2757,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   skeletonRenderer: {fileID: 8685949818962559115}
-  boneName: arrow
+  boneName: 
   followXYPosition: 1
   followZPosition: 0
   followAttachmentZSpacing: 0

@@ -955,6 +955,8 @@ namespace HeroTower.Player
             var releaseIndex = 0;
             WeaponAttackStep currentStep = null;
 
+            var pendingReleases = new List<UniTask>();
+
             void OnStepStartedWithIndex(WeaponAttackStep step, CancellationToken token)
             {
                 currentStepIndex++;
@@ -962,6 +964,91 @@ namespace HeroTower.Player
                 currentStep = step;
                 ApplyStepAim(stepPlans, currentStepIndex);
                 onStepStarted?.Invoke(step, token);
+
+                if (stepPlans != null && currentStepIndex < stepPlans.Count
+                    && stepPlans[currentStepIndex].Delivery == BowStepDelivery.CastProjectile)
+                    pendingReleases.Add(ReleaseAfterDelayAsync(currentStepIndex, step, stepPlans[currentStepIndex].ReleaseDelay, token));
+            }
+
+            async UniTask ReleaseAfterDelayAsync(int stepIndex, WeaponAttackStep step, float delay, CancellationToken token)
+            {
+                if (delay > 0f && await UniTask.Delay(TimeSpan.FromSeconds(delay), cancellationToken: token).SuppressCancellationThrow())
+                    return;
+                if (token.IsCancellationRequested) return;
+
+                HandleRelease(stepIndex, step, null, 0f);
+            }
+
+            void HandleRelease(int stepIndex, WeaponAttackStep step, Spine.Animation animation, float eventTime)
+            {
+                if (stepPlans == null || stepIndex < 0 || stepIndex >= stepPlans.Count)
+                    return;
+
+                var plan = stepPlans[stepIndex];
+                var isCast = plan.Delivery == BowStepDelivery.CastProjectile;
+                var isFinal = plan.IsFinalRelease(releaseIndex++);
+                var shots = isFinal ? plan.FinalShots : plan.Shots;
+                var shotHit = isFinal ? plan.FinalHitEvent : plan.HitEvent;
+                var pool = GetOrCreateFlyArrowPool(isFinal ? plan.FinalFlyArrowPrefab : plan.FlyArrowPrefab);
+
+                onRelease?.Invoke(step, isFinal, ct);
+
+                if (moveArrow == null || (idleArrow == null && !isCast) || pool == null
+                    || shots == null || shots.Count == 0)
+                {
+                    // Phép không có đạn vẫn phải ra hit, không thì quái không chết.
+                    if (isCast)
+                        onArrowReleased?.Invoke(stepIndex, isFinal, 0f, ct);
+                    return;
+                }
+
+                ShowIdleArrow(false);
+                ShowFlyArrow(true);
+
+                if (isCast)
+                {
+                    var origin = arrowLaunchPoint != null ? arrowLaunchPoint
+                        : idleArrow != null ? idleArrow.transform : transform;
+                    moveArrow.transform.SetPositionAndRotation(origin.position, Quaternion.identity);
+                    moveArrow.transform.localScale = Vector3.one;
+                }
+                else
+                {
+                    // Bắn liên thanh không có arrow_appear giữa các phát: hiện lại idle arrow khi bone đã về dây.
+                    if (!isFinal && NextArrowEventName(animation, eventTime) == ReleaseEventName)
+                    {
+                        _reshowIdleArrowWhenNocked = true;
+                        _reshowIdleArrowTransform = plan.IdleArrowTransform;
+                    }
+
+                    if (alwaysLaunchFromLaunchPoint && arrowLaunchPoint != null)
+                    {
+                        moveArrow.transform.position = arrowLaunchPoint.position;
+                        moveArrow.transform.rotation = arrowLaunchPoint.rotation;
+                    }
+                    else
+                    {
+                        moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
+                            : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
+                        moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
+                    }
+                    moveArrow.transform.localScale = idleArrow.transform.localScale;
+                }
+
+                var firstArrow = pool.Get();
+
+                firstArrow.transform.localPosition = Vector3.zero;
+                firstArrow.transform.localScale = Vector3.one;
+                firstArrow.transform.localRotation = Quaternion.identity;
+
+                ApplyArrowTransform(firstArrow.transform, plan.FlyArrowTransform);
+                var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
+
+                var flyToRealTarget = plan.AimEnabled || isCast;
+                var parallelVolley = !flyToRealTarget && shotHit?.shotMode == BowShotMode.ConvergingVolley;
+                FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, plan.FlyArrowTransform,
+                    flyToRealTarget, parallelVolley,
+                    (duration, token) => onArrowReleased?.Invoke(stepIndex, isFinal, duration, token), ct);
             }
 
             void OnSpineEvent(TrackEntry entry, Spine.Event e)
@@ -985,58 +1072,10 @@ namespace HeroTower.Player
                 }
                 else if (e.Data.Name == ReleaseEventName)
                 {
-                    var stepIndex = currentStepIndex;
-                    if (stepPlans == null || stepIndex < 0 || stepIndex >= stepPlans.Count)
-                        return;
-
-                    var plan = stepPlans[stepIndex];
-                    var isFinal = plan.IsFinalRelease(releaseIndex++);
-                    var shots = isFinal ? plan.FinalShots : plan.Shots;
-                    var shotHit = isFinal ? plan.FinalHitEvent : plan.HitEvent;
-                    var pool = GetOrCreateFlyArrowPool(isFinal ? plan.FinalFlyArrowPrefab : plan.FlyArrowPrefab);
-
-                    onRelease?.Invoke(currentStep, isFinal, ct);
-
-                    if (moveArrow == null || idleArrow == null || pool == null
-                        || shots == null || shots.Count == 0)
-                        return;
-
-                    ShowIdleArrow(false);
-                    ShowFlyArrow(true);
-
-                    // Bắn liên thanh không có arrow_appear giữa các phát: hiện lại idle arrow khi bone đã về dây.
-                    if (!isFinal && NextArrowEventName(entry.Animation, e.Time) == ReleaseEventName)
-                    {
-                        _reshowIdleArrowWhenNocked = true;
-                        _reshowIdleArrowTransform = plan.IdleArrowTransform;
-                    }
-
-                    if (alwaysLaunchFromLaunchPoint && arrowLaunchPoint != null)
-                    {
-                        moveArrow.transform.position = arrowLaunchPoint.position;
-                        moveArrow.transform.rotation = arrowLaunchPoint.rotation;
-                    }
-                    else
-                    {
-                        moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
-                            : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
-                        moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
-                    }
-                    moveArrow.transform.localScale = idleArrow.transform.localScale;
-
-                    var firstArrow = pool.Get();
-
-                    firstArrow.transform.localPosition = Vector3.zero;
-                    firstArrow.transform.localScale = Vector3.one;
-                    firstArrow.transform.localRotation = Quaternion.identity;
-
-                    ApplyArrowTransform(firstArrow.transform, plan.FlyArrowTransform);
-                    var baseDuration = Math.Min(0.5f, firstArrow.GetFlightDuration(durationReferencePosition));
-
-                    var parallelVolley = !plan.AimEnabled && shotHit?.shotMode == BowShotMode.ConvergingVolley;
-                    FireArrowVolleyAsync(pool, firstArrow, shots, baseDuration, arrowType, plan.FlyArrowTransform,
-                        plan.AimEnabled, parallelVolley,
-                        (duration, token) => onArrowReleased?.Invoke(stepIndex, isFinal, duration, token), ct);
+                    var isCastStep = stepPlans != null && currentStepIndex >= 0 && currentStepIndex < stepPlans.Count
+                        && stepPlans[currentStepIndex].Delivery == BowStepDelivery.CastProjectile;
+                    if (!isCastStep)
+                        HandleRelease(currentStepIndex, currentStep, entry.Animation, e.Time);
                 }
             }
 
@@ -1051,6 +1090,8 @@ namespace HeroTower.Player
             try
             {
                 await PlayAttackAsync(weaponData, variant, ct, OnStepStartedWithIndex, onStepEnded, onMotionStarted, durationReferencePosition, approach);
+                // releaseDelay dài hơn anim: chờ nhả xong để hit kịp vào hitTasks trước khi pipeline await.
+                await UniTask.WhenAll(pendingReleases);
             }
             finally
             {

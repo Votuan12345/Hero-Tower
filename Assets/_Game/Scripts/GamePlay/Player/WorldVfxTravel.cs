@@ -8,5 +8,7 @@ namespace HeroTower.Player
             (travel ? caster : anchor) + offset;
 
         public static Vector3 Evaluate(Vector3 from, Vector3 to, float t) => Vector3.Lerp(from, to, Mathf.Clamp01(t));
+
+        public static float HeadingDegrees(Vector3 from, Vector3 to) => Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg;
     }
 }
