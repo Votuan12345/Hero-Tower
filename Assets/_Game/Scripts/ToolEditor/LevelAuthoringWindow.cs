@@ -314,6 +314,14 @@ namespace HeroTower.Editor
                     EditorUtility.SetDirty(_levelConfig);
                 }
 
+                var nextMapType = (MapType)EditorGUILayout.EnumPopup("Map Type", _levelConfig.mapType);
+                if (nextMapType != _levelConfig.mapType)
+                {
+                    Undo.RecordObject(_levelConfig, "Change map type");
+                    _levelConfig.mapType = nextMapType;
+                    EditorUtility.SetDirty(_levelConfig);
+                }
+
                 var nextLevelTimer = EditorGUILayout.FloatField("Timer Seconds", _levelConfig.timerSeconds);
                 if (!Mathf.Approximately(nextLevelTimer, _levelConfig.timerSeconds))
                 {
@@ -2051,6 +2059,7 @@ namespace HeroTower.Editor
                 var nextLeverTriggerId = entry.leverTriggerId;
                 var nextStopOffset = entry.stopOffsetOverride;
                 var nextExplosionRadiusOverride = entry.explosionRadiusOverride;
+                var nextRangeAttackDamageOverride = entry.rangeAttackDamageOverride;
 
                 DrawGroupedEntityMenu("Entity", entry.data, picked =>
                 {
@@ -2093,6 +2102,12 @@ namespace HeroTower.Editor
                 {
                     nextExplosionRadiusOverride = EditorGUILayout.FloatField(
                     "Explosion Radius Override (-1 = default)", nextExplosionRadiusOverride);
+                }
+
+                if(nextData is RangeEnemyDataSO)
+                {
+                    nextRangeAttackDamageOverride = EditorGUILayout.IntField(
+                        "Range Attack Damage Override (-1 = default)", nextRangeAttackDamageOverride);
                 }
 
                 if (nextData is DoorDataSO)
@@ -2158,6 +2173,7 @@ namespace HeroTower.Editor
                     nextTeleportOffset != entry.teleportOffset ||
                     nextLeverTriggerId != entry.leverTriggerId ||
                     !Mathf.Approximately(nextExplosionRadiusOverride, entry.explosionRadiusOverride) ||
+                    !Mathf.Approximately(nextRangeAttackDamageOverride, entry.rangeAttackDamageOverride) ||
                     nextOffset != cfg.offsets[i])
                 {
                     Undo.RecordObject(_levelConfig, "Edit node entity");
@@ -2171,6 +2187,7 @@ namespace HeroTower.Editor
                     entry.teleportOffset = nextTeleportOffset;
                     entry.leverTriggerId = nextLeverTriggerId;
                     entry.explosionRadiusOverride = nextExplosionRadiusOverride;
+                    entry.rangeAttackDamageOverride = nextRangeAttackDamageOverride;
                     cfg.offsets[i] = nextOffset;
                     EditorUtility.SetDirty(_levelConfig);
                 }
