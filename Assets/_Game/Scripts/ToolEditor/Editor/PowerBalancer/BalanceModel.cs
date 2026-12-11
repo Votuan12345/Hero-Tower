@@ -46,6 +46,9 @@ namespace HeroTower.Editor.PowerBalancer
         public ItemType ItemType;
         public bool IsWeapon;
         public bool IsSword;
+        public bool IsBow;
+        // Item có prefab TrapEntity (SO itemType DeBuff): cầm Bow thì bị bắn từ xa, không trừ Power.
+        public bool IsTrap;
         public bool IsBombTrap;
         public EnemyEnergyTier Tier = EnemyEnergyTier.I;
         public int RangedDamage = -1;

@@ -22918,7 +22918,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &652756723
 RectTransform:
   m_ObjectHideFlags: 0
@@ -24454,7 +24454,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 540, y: -1362}
+  m_AnchoredPosition: {x: 540, y: -818}
   m_SizeDelta: {x: 1016, y: 508}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &695355511
@@ -36205,7 +36205,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1046552042}
   - component: {fileID: 1046552045}
-  - component: {fileID: 1046552044}
+  - component: {fileID: 1046552046}
   - component: {fileID: 1046552043}
   m_Layer: 0
   m_Name: SpinePreview
@@ -36245,8 +36245,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0dff7511c46d0543ad9fd11baa3daa8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  graphic: {fileID: 1046552044}
---- !u!114 &1046552044
+  graphic: {fileID: 1046552046}
+--- !u!222 &1046552045
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046552041}
+  m_CullTransparentMesh: 1
+--- !u!114 &1046552046
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -36258,9 +36266,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d85b887af7e6c3f45a2e2d2920d641bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 2100000, guid: ea5d0539c77879242a516d21fa811c26, type: 2}
+  m_Material: {fileID: 2100000, guid: b66cf7a186d13054989b33a5c90044e4, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -36310,14 +36318,6 @@ MonoBehaviour:
       immutableTriangles: 0
   updateTiming: 1
   unscaledTime: 0
---- !u!222 &1046552045
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1046552041}
-  m_CullTransparentMesh: 1
 --- !u!1 &1048332982
 GameObject:
   m_ObjectHideFlags: 0
@@ -38106,7 +38106,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 1616}
+  m_SizeDelta: {x: 0, y: 1072}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1101644653
 MonoBehaviour:

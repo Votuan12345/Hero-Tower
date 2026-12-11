@@ -102,6 +102,8 @@ namespace HeroTower.Player
         private bool _reshowIdleArrowWhenNocked;
         private bool _idleArrowVisualPending;
         private ArrowIconTranform _reshowIdleArrowTransform;
+        private string _weaponReleaseEvent;
+        private BowLaunchOrigin _weaponLaunchOrigin;
         private Transform _shooterRoot;
 
         // Goc nguoi ban = root Player (Model co the bi dich khi step co motion).
@@ -141,7 +143,15 @@ namespace HeroTower.Player
             return aimController != null;
         }
 
-        public string ReleaseEventName => string.IsNullOrEmpty(releaseEventName) ? "arrow_release" : releaseEventName;
+        public string ReleaseEventName => !string.IsNullOrEmpty(_weaponReleaseEvent) ? _weaponReleaseEvent
+            : string.IsNullOrEmpty(releaseEventName) ? "arrow_release" : releaseEventName;
+
+        private bool LaunchFromLaunchPoint => _weaponLaunchOrigin switch
+        {
+            BowLaunchOrigin.LaunchPoint => true,
+            BowLaunchOrigin.NockedArrow => false,
+            _ => alwaysLaunchFromLaunchPoint
+        };
 
         private string CurrentIdleAnim =>!string.IsNullOrEmpty(_idleOverride) ? _idleOverride : _baseIdle;
 
@@ -159,6 +169,21 @@ namespace HeroTower.Player
         }
 
         public bool IsAirborne => _airborne;
+
+        // Thân hero cao hơn tư thế đứng bao nhiêu (world unit): anim bay tự nâng flyAnimLift, cộng offset _lift.
+        public float VisualLift => _airborne && _flight != null ? Mathf.Max(0f, _flight.flyAnimLift + _lift) : 0f;
+
+        public event Action<float> VisualLiftChanged;
+        private float _notifiedVisualLift;
+
+        // Gọi sau mọi chỗ đổi _airborne / _lift (SetLift, ResetLift).
+        private void NotifyVisualLift()
+        {
+            var lift = VisualLift;
+            if (Mathf.Approximately(lift, _notifiedVisualLift)) return;
+            _notifiedVisualLift = lift;
+            VisualLiftChanged?.Invoke(lift);
+        }
 
         // Hero đang bay: giữ anim bay, hạ chân chạm đất rồi mới về idle.
         public UniTask LandAsync()
@@ -267,6 +292,7 @@ namespace HeroTower.Player
             _airborne = false;
             _landing = false;
             if (_lift != 0f) SetLift(0f);
+            NotifyVisualLift();
             CompleteLandingTcs();
             if (wasAirborne) AirborneChanged?.Invoke(false);
         }
@@ -274,6 +300,7 @@ namespace HeroTower.Player
         private void SetLift(float worldOffset)
         {
             _lift = worldOffset;
+            NotifyVisualLift();
             var target = skeletonAnimation != null ? skeletonAnimation.transform : null;
             if (target == null) return;
 
@@ -1021,7 +1048,7 @@ namespace HeroTower.Player
                         _reshowIdleArrowTransform = plan.IdleArrowTransform;
                     }
 
-                    if (alwaysLaunchFromLaunchPoint && arrowLaunchPoint != null)
+                    if (LaunchFromLaunchPoint && arrowLaunchPoint != null)
                     {
                         moveArrow.transform.position = arrowLaunchPoint.position;
                         moveArrow.transform.rotation = arrowLaunchPoint.rotation;
@@ -1029,7 +1056,8 @@ namespace HeroTower.Player
                     else
                     {
                         moveArrow.transform.position = _hasNockedArrowPose ? _nockedArrowPosition
-                            : arrowLaunchPoint != null ? arrowLaunchPoint.position : idleArrow.transform.position;
+                            : arrowLaunchPoint != null && _weaponLaunchOrigin != BowLaunchOrigin.NockedArrow ? arrowLaunchPoint.position
+                            : idleArrow.transform.position;
                         moveArrow.transform.rotation = _hasNockedArrowPose ? _nockedArrowRotation : idleArrow.transform.rotation;
                     }
                     moveArrow.transform.localScale = idleArrow.transform.localScale;
@@ -1319,6 +1347,8 @@ namespace HeroTower.Player
         {
             DestroyIdleArrowInstance();
             DisposeAllFlyArrowPools();
+            _weaponReleaseEvent = weaponData != null ? weaponData.releaseEventOverride : null;
+            _weaponLaunchOrigin = weaponData != null ? weaponData.launchOrigin : BowLaunchOrigin.HeroDefault;
 
             if (weaponData == null || weaponData.weaponType != WeaponType.Bow)
                 return;
@@ -1409,6 +1439,7 @@ namespace HeroTower.Player
         public void ResetForReuse()
         {
             ClearIdleOverride();
+            ResetLift();
             SpineAnimationUtility.ResetForReuse(skeletonAnimation);
         }
 

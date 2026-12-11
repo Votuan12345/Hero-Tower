@@ -60,6 +60,13 @@ namespace HeroTower.Entities
         [Tooltip("Áp dụng cho Fly Arrow (mũi tên đang bay)")]
         public ArrowIconTranform flyArrowTransform;
 
+        [Header("Release (một hero có cả súng lẫn cung)")]
+        [HideIf(nameof(IsHideArrowFields))]
+        [Tooltip("Event Spine thả đạn của vũ khí này. Trống = event mặc định của hero (PlayerSpineAnimator.releaseEventName).")]
+        public string releaseEventOverride;
+        [HideIf(nameof(IsHideArrowFields))]
+        public BowLaunchOrigin launchOrigin;
+
         private bool IsShowMultiShot => weaponType == WeaponType.Bow;
 
         // Ô trống lùi dần: Chest → C → A, Trap → B → A.
@@ -369,6 +376,13 @@ namespace HeroTower.Entities
         Trap
     }
     
+    public enum BowLaunchOrigin
+    {
+        HeroDefault,
+        LaunchPoint,
+        NockedArrow
+    }
+
     public enum BowStepDelivery
     {
         Arrow,

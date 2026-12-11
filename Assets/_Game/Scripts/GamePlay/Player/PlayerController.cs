@@ -308,6 +308,7 @@ namespace HeroTower.Player
 
             if (spineAnimator != null && modelFrame != null)
                 spineAnimator.BindMotionRoot(modelFrame);
+            BindPowerDisplayLift(spineAnimator);
 
             DestroyMount();
             RefreshMount();
@@ -418,11 +419,38 @@ namespace HeroTower.Player
             _hurtReactionCts?.Dispose();
             _weaponVFXController?.DestroySequenceVFX();
             _cloneAttackController?.Dispose();
+            if (_liftSource != null) _liftSource.VisualLiftChanged -= ApplyPowerDisplayLift;
             spineAnimator?.Dispose();
             _heroModelCache.ReleaseAll();
         }
 
         private void Update() => StateMachine.OnUpdate();
+
+        private float _powerDisplayBaseLocalY = float.NaN;
+        private PlayerSpineAnimator _liftSource;
+
+        private void BindPowerDisplayLift(PlayerSpineAnimator source)
+        {
+            if (_liftSource != null) _liftSource.VisualLiftChanged -= ApplyPowerDisplayLift;
+            _liftSource = source;
+            if (_liftSource != null) _liftSource.VisualLiftChanged += ApplyPowerDisplayLift;
+            ApplyPowerDisplayLift(_liftSource != null ? _liftSource.VisualLift : 0f);
+        }
+
+        // Hero bay: đẩy PowerDisplay lên theo độ nâng thân (cất / hạ cánh mượt), hết bay về 0.
+        private void ApplyPowerDisplayLift(float lift)
+        {
+            if (powerDisplay == null) return;
+
+            var target = powerDisplay.transform;
+            if (float.IsNaN(_powerDisplayBaseLocalY))
+                _powerDisplayBaseLocalY = target.localPosition.y;
+
+            var parentScale = target.parent != null ? Mathf.Abs(target.parent.lossyScale.y) : 1f;
+            var position = target.localPosition;
+            position.y = _powerDisplayBaseLocalY + (parentScale > 1e-4f ? lift / parentScale : lift);
+            target.localPosition = position;
+        }
 
         public void Initialize(MapNode startNode, int startPower, bool isPlayerFaceRight = true) =>
             ResetForNode(startNode, isPlayerFaceRight, resetLoadout: true, startPower);

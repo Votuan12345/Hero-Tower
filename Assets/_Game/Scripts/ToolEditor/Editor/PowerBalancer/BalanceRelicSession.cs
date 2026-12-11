@@ -82,7 +82,7 @@ namespace HeroTower.Editor.PowerBalancer
             CommitKill(0, ambush.Tier, KillSource.Ambush, energyForTier, countEligible);
 
         // Mọi item của node: preview + áp từng món, commit sau vòng lặp (giống CollectItems). false = Power ≤ 0.
-        public bool Items(IReadOnlyList<BalanceEntity> items, string nodeId, out bool equippedSword)
+        public bool Items(IReadOnlyList<BalanceEntity> items, string nodeId, out bool equippedSword, bool hasBow = false)
         {
             equippedSword = false;
             var applied = new List<ItemAppliedContext>();
@@ -106,6 +106,10 @@ namespace HeroTower.Editor.PowerBalancer
                 // Bẫy bom: modifier Item trước, rồi Boom Master đảo dấu.
                 if (item.IsBombTrap && negative && !value.IsMultiplier)
                     value = PowerValue.Additive(Run.PreviewBombDelta(value.Delta));
+
+                // BowTrapInteraction: cầm Bow thì bẫy bị bắn từ xa; chỉ bẫy bom đã đảo thành cộng (Boom Master) mới đổi Power.
+                if (hasBow && item.IsTrap && !(item.IsBombTrap && !value.IsMultiplier && value.Delta > 0))
+                    continue;
 
                 Power = Apply(value);
                 if (Power <= 0) return false;

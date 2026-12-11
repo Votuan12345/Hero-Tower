@@ -415,6 +415,11 @@ namespace HeroTower.Level
             return result;
         }
 
+        [System.NonSerialized] private GraphPrefabReport _prefabReport;
+
+        [OnInspectorGUI, BoxGroup("Map")]
+        private void DrawPrefabSyncPanel() => _prefabReport = MapGraphPrefabSync.DrawPanel(mapGraphSO, _prefabReport);
+
         [OnInspectorGUI]
         private void OnEditorGUI()
         {

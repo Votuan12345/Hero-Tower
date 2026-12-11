@@ -1,11 +1,11 @@
 {
 "skeleton": {
-	"hash": "tF3OUh4dqFs",
+	"hash": "7yUnv2vTwMQ",
 	"spine": "4.2.43",
-	"x": -203.87,
-	"y": 159.47,
-	"width": 368.87,
-	"height": 109.65,
+	"x": -882.6,
+	"y": -110.35,
+	"width": 1047.61,
+	"height": 999.32,
 	"images": "./skin_co giap/",
 	"audio": "./audio"
 },
@@ -155,8 +155,8 @@
 	{ "name": "swing2", "bone": "swing2", "attachment": "6" },
 	{ "name": "arm_re_1_hero", "bone": "arm_re_1_original", "attachment": "arm_re_1" },
 	{ "name": "arm_re_2_hero", "bone": "arm_re_2_original", "attachment": "arm_re_2" },
-	{ "name": "hand", "bone": "arm_re_2_original2", "attachment": "hand2" },
-	{ "name": "hand_gun_re", "bone": "arm_re_2_original2", "attachment": "hand3" },
+	{ "name": "hand", "bone": "arm_re_2_original2", "attachment": "hand3" },
+	{ "name": "hand_gun_re", "bone": "arm_re_2_original2", "attachment": "hand4" },
 	{ "name": "leg_re_hero", "bone": "leg_re_original", "attachment": "leg_re" },
 	{ "name": "leg_fr_hero", "bone": "leg_fr_original", "attachment": "leg_fr" },
 	{ "name": "giap1", "bone": "body_original3", "attachment": "giap_fr" },
@@ -210,77 +210,7 @@
 		}
 	},
 	{
-		"name": "clothes/skin_giap",
-		"attachments": {
-			"arm_fr_1_hero": {
-				"arm_fr_1": { "name": "arm_fr_armor_1", "x": 51.88, "y": -3.95, "rotation": 47.17, "width": 168, "height": 176 }
-			},
-			"arm_fr_2_hero": {
-				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
-			},
-			"arm_fr_2_hero2": {
-				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
-			},
-			"arm_re_1_hero": {
-				"arm_re_1": { "name": "arm_re_1_armor", "x": 53.67, "y": -0.72, "rotation": 102.83, "width": 128, "height": 168 }
-			},
-			"arm_re_2_hero": {
-				"arm_re_2": { "name": "arm_re_2_armor", "x": 34.59, "y": -5.72, "rotation": 133.49, "width": 104, "height": 96 }
-			},
-			"body_hero": {
-				"body": { "name": "body_armor", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "body", "width": 264, "height": 252 }
-			},
-			"head_die": {
-				"head_die": { "name": "head_die_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
-			},
-			"head_hurt": {
-				"head_hurt": { "name": "head_hurt_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
-			},
-			"head_idle": {
-				"head_idle": { "name": "head_original", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "head_idle", "width": 332, "height": 300 }
-			},
-			"leg_fr_hero": {
-				"leg_fr": { "name": "leg_fr_armor", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "leg_fr", "width": 240, "height": 331 }
-			},
-			"leg_re_hero": {
-				"leg_re": { "name": "leg_re_armor", "type": "linkedmesh", "skin": "clothes/skin_swing", "parent": "leg_re", "width": 240, "height": 326 }
-			},
-			"swing": {
-				"1": {
-					"color": "ffffff00",
-					"x": 73.35,
-					"y": -16.93,
-					"scaleX": 0.8151,
-					"scaleY": 0.8151,
-					"width": 299,
-					"height": 246
-				},
-				"2": { "color": "ffffff00", "x": 77.3, "y": -22.81, "width": 351, "height": 325 },
-				"3": { "color": "ffffff00", "x": 91.74, "y": -18.29, "width": 354, "height": 376 },
-				"4": { "color": "ffffff00", "x": 121.71, "y": -31.84, "width": 429, "height": 429 },
-				"5": { "color": "ffffff00", "x": 121.71, "y": -22.81, "width": 475, "height": 464 },
-				"6": { "color": "ffffff00", "x": 120.21, "y": -37.86, "width": 489, "height": 485 }
-			},
-			"swing2": {
-				"1": {
-					"color": "ffffff00",
-					"x": 73.35,
-					"y": -16.93,
-					"scaleX": 0.8151,
-					"scaleY": 0.8151,
-					"width": 299,
-					"height": 246
-				},
-				"2": { "color": "ffffff00", "x": 77.3, "y": -22.81, "width": 351, "height": 325 },
-				"3": { "color": "ffffff00", "x": 91.74, "y": -18.29, "width": 354, "height": 376 },
-				"4": { "color": "ffffff00", "x": 121.71, "y": -31.84, "width": 429, "height": 429 },
-				"5": { "color": "ffffff00", "x": 121.71, "y": -22.81, "width": 475, "height": 464 },
-				"6": { "color": "ffffff00", "x": 120.21, "y": -37.86, "width": 489, "height": 485 }
-			}
-		}
-	},
-	{
-		"name": "clothes/skin_swing",
+		"name": "clothes/skin_1_swing",
 		"attachments": {
 			"arm_fr_1_hero": {
 				"arm_fr_1": { "name": "arm_fr_armor_1", "x": 51.88, "y": -3.95, "rotation": 47.17, "width": 168, "height": 176 }
@@ -394,6 +324,244 @@
 		}
 	},
 	{
+		"name": "clothes/skin_2_swing",
+		"attachments": {
+			"arm_fr_1_hero": {
+				"arm_fr_1": { "name": "arm_fr_armor_1", "x": 51.88, "y": -3.95, "rotation": 47.17, "width": 168, "height": 176 }
+			},
+			"arm_fr_2_hero": {
+				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
+			},
+			"arm_fr_2_hero2": {
+				"arm_fr_2": { "name": "hand_gun_fr", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 154, "height": 385 }
+			},
+			"arm_re_1_hero": {
+				"arm_re_1": { "name": "arm_re_1_armor", "x": 53.67, "y": -0.72, "rotation": 102.83, "width": 128, "height": 168 }
+			},
+			"arm_re_2_hero": {
+				"arm_re_2": { "name": "arm_re_2_armor", "x": 34.59, "y": -5.72, "rotation": 133.49, "width": 104, "height": 96 }
+			},
+			"body_hero": {
+				"body": { "name": "body_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "body", "width": 264, "height": 252 }
+			},
+			"head_die": {
+				"head_die": { "name": "head_die_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_hurt": {
+				"head_hurt": { "name": "head_hurt_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_idle": {
+				"head_idle": { "name": "head_original", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "head_idle", "width": 332, "height": 300 }
+			},
+			"leg_fr_hero": {
+				"leg_fr": { "name": "leg_fr_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_fr", "width": 240, "height": 331 }
+			},
+			"leg_re_hero": {
+				"leg_re": { "name": "leg_re_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_re", "width": 240, "height": 326 }
+			},
+			"swing": {
+				"1": {
+					"name": "wing_1",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 176,
+					"height": 196
+				},
+				"2": { "name": "wing_2", "x": 77.3, "y": -22.81, "width": 204, "height": 232 },
+				"3": { "name": "wing_3", "x": 91.74, "y": -18.29, "width": 244, "height": 272 },
+				"4": { "name": "wing_4", "x": 121.71, "y": -31.84, "width": 276, "height": 324 },
+				"5": { "name": "wing_5", "x": 121.71, "y": -22.81, "width": 324, "height": 364 },
+				"6": { "name": "wing_6", "x": 120.21, "y": 16.53, "width": 388, "height": 408 }
+			},
+			"swing2": {
+				"1": {
+					"name": "wing_1",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 176,
+					"height": 196
+				},
+				"2": { "name": "wing_2", "x": 77.3, "y": -22.81, "width": 204, "height": 232 },
+				"3": { "name": "wing_3", "x": 91.74, "y": -18.29, "width": 244, "height": 272 },
+				"4": { "name": "wing_4", "x": 121.71, "y": -31.84, "width": 276, "height": 324 },
+				"5": { "name": "wing_5", "x": 121.71, "y": -22.81, "width": 324, "height": 364 },
+				"6": { "name": "wing_6", "x": 120.21, "y": 16.53, "width": 388, "height": 408 }
+			}
+		}
+	},
+	{
+		"name": "clothes/skin_3_swing",
+		"attachments": {
+			"arm_fr_1_hero": {
+				"arm_fr_1": { "name": "arm_fr_armor_1", "x": 51.88, "y": -3.95, "rotation": 47.17, "width": 168, "height": 176 }
+			},
+			"arm_fr_2_hero": {
+				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
+			},
+			"arm_fr_2_hero2": {
+				"arm_fr_2": { "name": "hand_gun_fr", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 154, "height": 385 }
+			},
+			"arm_re_1_hero": {
+				"arm_re_1": { "name": "arm_re_1_armor", "x": 53.67, "y": -0.72, "rotation": 102.83, "width": 128, "height": 168 }
+			},
+			"arm_re_2_hero": {
+				"arm_re_2": { "name": "arm_re_2_armor", "x": 34.59, "y": -5.72, "rotation": 133.49, "width": 104, "height": 96 }
+			},
+			"body_hero": {
+				"body": { "name": "body_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "body", "width": 264, "height": 252 }
+			},
+			"head_die": {
+				"head_die": { "name": "head_die_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_hurt": {
+				"head_hurt": { "name": "head_hurt_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_idle": {
+				"head_idle": { "name": "head_original", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "head_idle", "width": 332, "height": 300 }
+			},
+			"leg_fr_hero": {
+				"leg_fr": { "name": "leg_fr_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_fr", "width": 240, "height": 331 }
+			},
+			"leg_re_hero": {
+				"leg_re": { "name": "leg_re_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_re", "width": 240, "height": 326 }
+			},
+			"swing": {
+				"6": { "name": "3wing_3", "x": 120.21, "y": -37.86, "width": 324, "height": 369 },
+				"5": { "name": "3wing_3", "x": 121.71, "y": -22.81, "width": 324, "height": 369 },
+				"4": { "name": "3wing_3", "x": 121.71, "y": -31.84, "width": 324, "height": 369 },
+				"3": { "name": "3wing_3", "x": 91.74, "y": -18.29, "width": 324, "height": 369 },
+				"2": { "name": "3wing_3", "x": 77.3, "y": -22.81, "width": 324, "height": 369 },
+				"1": {
+					"name": "3wing_3",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 324,
+					"height": 369
+				}
+			},
+			"swing2": {
+				"6": { "name": "3wing_3", "x": 120.21, "y": -37.86, "width": 324, "height": 369 },
+				"5": { "name": "3wing_3", "x": 121.71, "y": -22.81, "width": 324, "height": 369 },
+				"4": { "name": "3wing_3", "x": 121.71, "y": -31.84, "width": 324, "height": 369 },
+				"3": { "name": "3wing_3", "x": 91.74, "y": -18.29, "width": 324, "height": 369 },
+				"2": { "name": "3wing_3", "x": 77.3, "y": -22.81, "width": 324, "height": 369 },
+				"1": {
+					"name": "3wing_3",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 324,
+					"height": 369
+				}
+			}
+		}
+	},
+	{
+		"name": "clothes/skin_giap",
+		"attachments": {
+			"arm_fr_1_hero": {
+				"arm_fr_1": { "name": "arm_fr_armor_1", "x": 51.88, "y": -3.95, "rotation": 47.17, "width": 168, "height": 176 }
+			},
+			"arm_fr_2_hero": {
+				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
+			},
+			"arm_fr_2_hero2": {
+				"arm_fr_2": { "name": "arm_fr_armor_2", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "arm_fr_2", "width": 108, "height": 168 }
+			},
+			"arm_re_1_hero": {
+				"arm_re_1": { "name": "arm_re_1_armor", "x": 53.67, "y": -0.72, "rotation": 102.83, "width": 128, "height": 168 }
+			},
+			"arm_re_2_hero": {
+				"arm_re_2": { "name": "arm_re_2_armor", "x": 34.59, "y": -5.72, "rotation": 133.49, "width": 104, "height": 96 }
+			},
+			"body_hero": {
+				"body": { "name": "body_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "body", "width": 264, "height": 252 }
+			},
+			"head_die": {
+				"head_die": { "name": "head_die_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_hurt": {
+				"head_hurt": { "name": "head_hurt_original", "x": 103.77, "y": 23.33, "rotation": -92.85, "width": 330, "height": 299 }
+			},
+			"head_idle": {
+				"head_idle": { "name": "head_original", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "head_idle", "width": 332, "height": 300 }
+			},
+			"leg_fr_hero": {
+				"leg_fr": { "name": "leg_fr_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_fr", "width": 240, "height": 331 }
+			},
+			"leg_re_hero": {
+				"leg_re": { "name": "leg_re_armor", "type": "linkedmesh", "skin": "clothes/skin_1_swing", "parent": "leg_re", "width": 240, "height": 326 }
+			},
+			"swing": {
+				"1": {
+					"color": "ffffff00",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 299,
+					"height": 246
+				},
+				"2": { "color": "ffffff00", "x": 77.3, "y": -22.81, "width": 351, "height": 325 },
+				"3": { "color": "ffffff00", "x": 91.74, "y": -18.29, "width": 354, "height": 376 },
+				"4": { "color": "ffffff00", "x": 121.71, "y": -31.84, "width": 429, "height": 429 },
+				"5": { "color": "ffffff00", "x": 121.71, "y": -22.81, "width": 475, "height": 464 },
+				"6": { "color": "ffffff00", "x": 120.21, "y": -37.86, "width": 489, "height": 485 }
+			},
+			"swing2": {
+				"1": {
+					"color": "ffffff00",
+					"x": 73.35,
+					"y": -16.93,
+					"scaleX": 0.8151,
+					"scaleY": 0.8151,
+					"width": 299,
+					"height": 246
+				},
+				"2": { "color": "ffffff00", "x": 77.3, "y": -22.81, "width": 351, "height": 325 },
+				"3": { "color": "ffffff00", "x": 91.74, "y": -18.29, "width": 354, "height": 376 },
+				"4": { "color": "ffffff00", "x": 121.71, "y": -31.84, "width": 429, "height": 429 },
+				"5": { "color": "ffffff00", "x": 121.71, "y": -22.81, "width": 475, "height": 464 },
+				"6": { "color": "ffffff00", "x": 120.21, "y": -37.86, "width": 489, "height": 485 }
+			}
+		}
+	},
+	{
+		"name": "weapon/cung_no",
+		"attachments": {
+			"guangqiu2": {
+				"guangqiu": { "x": -1.12, "y": 0.05, "scaleX": 6, "scaleY": 6, "width": 120, "height": 120 }
+			},
+			"guangqiu3": {
+				"guangqiu": {
+					"name": "guangqiu1",
+					"x": -1.12,
+					"y": 0.05,
+					"scaleX": 3,
+					"scaleY": 3.5,
+					"width": 292,
+					"height": 15
+				}
+			},
+			"hand": {
+				"hand2": { "name": "bow_1", "x": 103.52, "y": -31.95, "rotation": -146.06, "width": 400, "height": 396 },
+				"hand3": { "name": "bow_2", "x": 103.52, "y": -31.95, "rotation": -146.06, "width": 400, "height": 396 }
+			},
+			"hand_gun_re": {
+				"hand3": { "name": "bow_1", "x": 103.52, "y": -31.95, "rotation": -146.06, "width": 400, "height": 396 },
+				"hand4": { "name": "bow_2", "x": 103.52, "y": -31.95, "rotation": -146.06, "width": 400, "height": 396 },
+				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 }
+			}
+		}
+	},
+	{
 		"name": "weapon/gun",
 		"attachments": {
 			"gun": {
@@ -415,7 +583,7 @@
 				"hand_gun_fr": {
 					"type": "mesh",
 					"uvs": [ 0.54183, 1.4E-4, 0.61299, 0, 0.66277, 0.01931, 0.74006, 0.08114, 0.80296, 0.14297, 0.83837, 0.21518, 0.91207, 0.27429, 0.85989, 0.32372, 0.88362, 0.34783, 0.92241, 0.38968, 0.9306, 0.46516, 0.93879, 0.54064, 0.94767, 0.55311, 1, 0.5971, 1, 0.65622, 0.93856, 0.74455, 0.87123, 0.8083, 0.80619, 0.81612, 0.7782, 0.84835, 0.73805, 0.95115, 0.69718, 0.97845, 0.50916, 0.99248, 0.40129, 0.99985, 0.32015, 1, 0.26812, 0.98979, 0.23786, 0.92979, 0.2381, 0.87814, 0.27359, 0.83866, 0.30907, 0.79917, 0.29764, 0.76087, 0.35331, 0.71794, 0.40898, 0.67502, 0.42286, 0.66006, 0.41025, 0.61299, 0.48683, 0.53343, 0.42948, 0.49565, 0.37099, 0.46346, 0.23325, 0.46055, 0.14701, 0.43827, 0.09638, 0.42182, 0.06377, 0.38305, 0.03116, 0.34429, 0.00369, 0.27903, 0, 0.21455, 0.01101, 0.15911, 0.10477, 0.09627, 0.17951, 0.06318, 0.41864, 0.01994, 0.3646, 0.77992, 0.47843, 0.7695, 0.61774, 0.78181, 0.72135, 0.80466, 0.5553, 0.50916, 0.68276, 0.49987, 0.82043, 0.50849 ],
-					"triangles": [ 22, 23, 25, 21, 22, 25, 27, 21, 26, 20, 21, 19, 19, 21, 27, 50, 19, 27, 48, 49, 27, 27, 28, 48, 24, 25, 23, 26, 21, 25, 18, 19, 50, 27, 49, 50, 28, 29, 48, 49, 48, 30, 48, 29, 30, 30, 31, 49, 31, 32, 49, 18, 50, 51, 18, 51, 17, 17, 51, 16, 16, 51, 15, 51, 50, 15, 15, 50, 14, 14, 50, 49, 14, 49, 32, 33, 34, 14, 14, 34, 52, 14, 52, 12, 14, 32, 33, 12, 13, 14, 12, 52, 53, 54, 12, 53, 12, 54, 11, 54, 10, 11, 34, 35, 52, 53, 52, 36, 54, 53, 10, 10, 53, 9, 53, 8, 9, 36, 52, 35, 8, 53, 36, 8, 36, 7, 7, 36, 5, 39, 36, 38, 36, 37, 38, 5, 36, 39, 5, 45, 4, 45, 5, 42, 3, 4, 47, 4, 45, 46, 5, 39, 40, 4, 46, 47, 47, 2, 3, 5, 40, 41, 47, 0, 2, 0, 1, 2, 5, 41, 42, 44, 45, 43, 7, 5, 6, 45, 42, 43 ],
+					"triangles": [ 31, 32, 49, 30, 31, 49, 48, 29, 30, 49, 48, 30, 28, 29, 48, 27, 49, 50, 18, 19, 50, 26, 21, 25, 24, 25, 23, 27, 28, 48, 48, 49, 27, 50, 19, 27, 19, 21, 27, 20, 21, 19, 27, 21, 26, 21, 22, 25, 22, 23, 25, 12, 13, 14, 14, 32, 33, 14, 52, 12, 14, 34, 52, 33, 34, 14, 14, 49, 32, 14, 50, 49, 15, 50, 14, 51, 50, 15, 16, 51, 15, 17, 51, 16, 18, 51, 17, 18, 50, 51, 45, 42, 43, 7, 5, 6, 44, 45, 43, 5, 41, 42, 0, 1, 2, 47, 0, 2, 5, 40, 41, 47, 2, 3, 4, 46, 47, 5, 39, 40, 4, 45, 46, 3, 4, 47, 45, 5, 42, 5, 45, 4, 5, 36, 39, 36, 37, 38, 39, 36, 38, 7, 36, 5, 8, 36, 7, 8, 53, 36, 36, 52, 35, 53, 8, 9, 10, 53, 9, 54, 53, 10, 53, 52, 36, 34, 35, 52, 54, 10, 11, 12, 54, 11, 54, 12, 53, 12, 52, 53 ],
 					"vertices": [ 1, 5, -62.83, 85.18, 1, 1, 5, -57.58, 94, 1, 1, 5, -47.92, 96.57, 1, 1, 5, -23.06, 94.63, 1, 1, 5, 0.72, 90.91, 1, 1, 5, 25.67, 81.87, 1, 1, 5, 49.42, 79.99, 1, 1, 5, 60.81, 64.36, 1, 1, 5, 70.03, 62.81, 1, 1, 5, 85.84, 59.83, 1, 2, 5, 109.78, 46.81, 0.94854, 6, -32.01, 35.88, 0.05146, 2, 5, 133.71, 33.79, 0.50772, 6, -5.09, 40.04, 0.49228, 2, 5, 138.23, 32.57, 0.39357, 6, -0.76, 41.81, 0.60643, 2, 5, 155.71, 30.87, 0.14815, 6, 14.18, 51.06, 0.85185, 2, 5, 173.98, 19.88, 0.03265, 6, 35.37, 53.41, 0.96735, 1, 6, 68, 48.1, 1, 2, 6, 91.92, 40.98, 0.94964, 7, -2.63, 43.36, 0.05036, 2, 6, 95.76, 31.96, 0.82013, 7, 4.04, 36.17, 0.17987, 2, 6, 107.75, 29.23, 0.48746, 7, 16.25, 37.67, 0.51254, 2, 6, 145.24, 27.55, 0.05759, 7, 52.08, 48.8, 0.94241, 2, 6, 155.67, 22.77, 0.03441, 7, 63.52, 47.84, 0.96559, 2, 6, 163.68, -3.63, 0.00253, 7, 80, 25.72, 0.99747, 1, 7, 89.24, 12.92, 1, 1, 7, 94.45, 2.44, 1, 1, 7, 94.45, -5.92, 1, 1, 7, 76.94, -19.37, 1, 1, 7, 60.21, -27.54, 1, 1, 7, 45.17, -29.22, 1, 1, 7, 30.13, -30.9, 1, 2, 6, 84.02, -43.14, 0.01678, 7, 18.45, -38.46, 0.98322, 2, 6, 67.75, -36.86, 0.2053, 7, 1.02, -38.07, 0.7947, 2, 6, 51.48, -30.59, 0.64804, 7, -16.41, -37.68, 0.35196, 2, 6, 45.9, -29.19, 0.7928, 7, -22.14, -38.26, 0.2072, 2, 6, 29.23, -32.86, 0.96059, 7, -36.58, -47.37, 0.03941, 2, 5, 97.89, -20.74, 0.50458, 6, -0.5, -25.04, 0.49542, 2, 5, 81.95, -20.8, 0.93599, 6, -13.13, -34.76, 0.06401, 2, 5, 67.65, -22.05, 0.99753, 6, -23.74, -44.42, 0.00247, 1, 5, 56.51, -38.54, 1, 1, 5, 43.21, -45.06, 1, 1, 5, 34.36, -48.26, 1, 1, 5, 19.96, -45.08, 1, 1, 5, 5.56, -41.91, 1, 1, 5, -16.65, -33.18, 1, 1, 5, -36.86, -21.65, 1, 1, 5, -53.17, -9.98, 1, 1, 5, -65.62, 13.29, 1, 1, 5, -70.29, 28.68, 1, 1, 5, -65.87, 66.27, 1, 2, 6, 89.79, -32.79, 0.00353, 7, 20.37, -26.76, 0.99647, 2, 6, 84.25, -16.88, 3.5E-4, 7, 9.76, -13.68, 0.99965, 2, 6, 86.45, 3.58, 0.53174, 7, 4.9, 6.32, 0.46826, 2, 6, 92.99, 19.34, 0.74359, 7, 5.71, 23.37, 0.25641, 2, 5, 95.47, -7.76, 0.86031, 6, -10.29, -16.19, 0.13969, 1, 5, 102.08, 9.72, 1, 2, 5, 114.98, 25.14, 0.82444, 6, -14.73, 21.8, 0.17556 ],
 					"hull": 48,
 					"edges": [ 0, 94, 2, 4, 4, 6, 6, 8, 8, 10, 10, 12, 12, 14, 14, 16, 16, 18, 22, 24, 24, 26, 26, 28, 28, 30, 30, 32, 36, 38, 38, 40, 40, 42, 46, 48, 48, 50, 50, 52, 56, 58, 62, 64, 64, 66, 66, 68, 72, 74, 74, 76, 76, 78, 82, 84, 84, 86, 88, 90, 90, 92, 92, 94, 44, 46, 42, 44, 32, 34, 34, 36, 52, 54, 54, 56, 58, 60, 60, 62, 68, 70, 70, 72, 18, 20, 20, 22, 78, 80, 80, 82, 86, 88, 0, 2, 56, 96, 96, 98, 98, 100, 100, 102, 102, 36, 68, 104, 104, 106, 106, 108, 108, 22 ],
@@ -434,7 +602,45 @@
 					"rotation": 92.28,
 					"width": 453,
 					"height": 257
+				},
+				"hand4": {
+					"name": "hand_gun_re1",
+					"x": 1.17,
+					"y": -41.88,
+					"scaleX": 0.8551,
+					"scaleY": 0.8551,
+					"rotation": 92.28,
+					"width": 453,
+					"height": 257
 				}
+			}
+		}
+	},
+	{
+		"name": "weapon/sword_axe",
+		"attachments": {
+			"guangqiu2": {
+				"guangqiu": { "x": -1.12, "y": 0.05, "scaleX": 6, "scaleY": 6, "width": 120, "height": 120 }
+			},
+			"guangqiu3": {
+				"guangqiu": {
+					"name": "guangqiu1",
+					"x": -1.12,
+					"y": 0.05,
+					"scaleX": 3,
+					"scaleY": 3.5,
+					"width": 292,
+					"height": 15
+				}
+			},
+			"hand": {
+				"hand2": { "name": "hand_sword_3", "x": 52.66, "y": -162.98, "rotation": 137.41, "width": 429, "height": 388 },
+				"hand3": { "name": "hand_sword_3", "x": 52.66, "y": -162.98, "rotation": 137.41, "width": 429, "height": 388 }
+			},
+			"hand_gun_re": {
+				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 },
+				"hand3": { "name": "hand_sword_3", "x": 52.66, "y": -162.98, "rotation": 137.41, "width": 429, "height": 388 },
+				"hand4": { "name": "hand_sword_3", "x": 52.66, "y": -162.98, "rotation": 137.41, "width": 429, "height": 388 }
 			}
 		}
 	},
@@ -456,11 +662,41 @@
 				}
 			},
 			"hand": {
-				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 }
+				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 },
+				"hand3": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 }
 			},
 			"hand_gun_re": {
 				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 },
-				"hand3": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 }
+				"hand3": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 },
+				"hand4": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 }
+			}
+		}
+	},
+	{
+		"name": "weapon/sword_kiem1",
+		"attachments": {
+			"guangqiu2": {
+				"guangqiu": { "x": -1.12, "y": 0.05, "scaleX": 6, "scaleY": 6, "width": 120, "height": 120 }
+			},
+			"guangqiu3": {
+				"guangqiu": {
+					"name": "guangqiu1",
+					"x": -1.12,
+					"y": 0.05,
+					"scaleX": 3,
+					"scaleY": 3.5,
+					"width": 292,
+					"height": 15
+				}
+			},
+			"hand": {
+				"hand2": { "name": "hand_sword_2", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 400, "height": 476 },
+				"hand3": { "name": "hand_sword_2", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 400, "height": 476 }
+			},
+			"hand_gun_re": {
+				"hand2": { "name": "hand_sword_1", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 412, "height": 492 },
+				"hand3": { "name": "hand_sword_2", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 400, "height": 476 },
+				"hand4": { "name": "hand_sword_2", "x": 22.14, "y": -215.11, "rotation": 137.41, "width": 400, "height": 476 }
 			}
 		}
 	},
@@ -468,11 +704,13 @@
 		"name": "weapon/unarmed",
 		"attachments": {
 			"hand": {
-				"hand2": { "name": "hand", "x": 28.07, "y": -7.65, "rotation": 137.41, "width": 72, "height": 68 }
+				"hand2": { "name": "hand", "x": 28.07, "y": -7.65, "rotation": 137.41, "width": 72, "height": 68 },
+				"hand3": { "name": "hand", "x": 28.07, "y": -7.65, "rotation": 137.41, "width": 72, "height": 68 }
 			},
 			"hand_gun_re": {
 				"hand2": { "name": "hand_gun_re", "x": 28.07, "y": -7.65, "rotation": 106.47, "width": 89, "height": 59 },
-				"hand3": { "name": "hand_gun_re", "x": 28.07, "y": -7.65, "rotation": 106.47, "width": 89, "height": 59 }
+				"hand3": { "name": "hand_gun_re", "x": 28.07, "y": -7.65, "rotation": 106.47, "width": 89, "height": 59 },
+				"hand4": { "name": "hand_gun_re", "x": 28.07, "y": -7.65, "rotation": 106.47, "width": 89, "height": 59 }
 			}
 		}
 	}
@@ -494,13 +732,12 @@
 					{
 						"time": 0.4667,
 						"color": "ffffffff",
-						"curve": [ 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 0.01 ]
+						"curve": [ 0.471, 1, 1, 1, 0.471, 1, 1, 1, 0.471, 1, 1, 1, 0.471, 1, 1, 1.1 ]
 					},
-					{ "time": 0.5, "color": "ffffff00", "curve": "stepped" },
 					{
 						"time": 1.2667,
-						"color": "ffffff00",
-						"curve": [ 1.35, 1, 1.29, 1, 1.35, 1, 1.29, 1, 1.35, 1, 1.29, 1, 1.35, -0.03, 1.29, 0.99 ]
+						"color": "ffffffff",
+						"curve": [ 1.35, 1, 1.29, 1, 1.35, 1, 1.29, 1, 1.35, 1, 1.29, 1, 1.35, 0.97, 1.29, 0.99 ]
 					},
 					{
 						"time": 1.3,
@@ -508,6 +745,11 @@
 						"curve": [ 1.469, 1, 1.639, 1, 1.469, 1, 1.639, 1, 1.469, 1, 1.639, 1, 1.469, 1.18, 1.639, 0.88 ]
 					},
 					{ "time": 1.7667, "color": "ffffffff" }
+				],
+				"attachment": [
+					{ "name": "hand2" },
+					{ "time": 0.4667, "name": "hand3" },
+					{ "time": 1.7667, "name": "hand2" }
 				]
 			},
 			"hand_gun_re": {
@@ -515,9 +757,8 @@
 					{
 						"time": 0.4667,
 						"color": "ffffffff",
-						"curve": [ 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 1, 0.471, 1, 0.483, 0.01 ]
+						"curve": [ 0.471, 1, 1, 1, 0.471, 1, 1, 1, 0.471, 1, 1, 1, 0.471, 1, 1, 0.1 ]
 					},
-					{ "time": 0.5, "color": "ffffff00", "curve": "stepped" },
 					{
 						"time": 1.2667,
 						"color": "ffffff00",
@@ -529,6 +770,10 @@
 						"curve": [ 1.469, 1, 1.639, 1, 1.469, 1, 1.639, 1, 1.469, 1, 1.639, 1, 1.469, 1.18, 1.639, 0.88 ]
 					},
 					{ "time": 1.7667, "color": "ffffffff" }
+				],
+				"attachment": [
+					{ "name": "hand3" },
+					{ "time": 0.4667, "name": "hand4" }
 				]
 			},
 			"head_die": {
@@ -1122,19 +1367,17 @@
 	"bow_attacks_2(delete)": {
 		"slots": {
 			"hand": {
-				"rgba": [
-					{ "time": 0.3, "color": "ffffffff" },
-					{ "time": 0.3333, "color": "ffffff00", "curve": "stepped" },
-					{ "time": 0.7, "color": "ffffff00" },
-					{ "time": 0.7333, "color": "ffffffff" }
+				"attachment": [
+					{ "name": "hand2" },
+					{ "time": 0.3333, "name": "hand3" },
+					{ "time": 1.3667, "name": "hand2" }
 				]
 			},
 			"hand_gun_re": {
-				"rgba": [
-					{ "time": 0.3, "color": "ffffffff" },
-					{ "time": 0.3333, "color": "ffffff00", "curve": "stepped" },
-					{ "time": 0.7, "color": "ffffff00" },
-					{ "time": 0.7333, "color": "ffffffff" }
+				"attachment": [
+					{ "name": "hand3" },
+					{ "time": 0.3333, "name": "hand4" },
+					{ "time": 1.3667, "name": "hand3" }
 				]
 			},
 			"head_die": {
@@ -1407,19 +1650,17 @@
 	"bow_attacks_3": {
 		"slots": {
 			"hand": {
-				"rgba": [
-					{ "time": 0.8, "color": "ffffffff" },
-					{ "time": 0.8333, "color": "ffffff00", "curve": "stepped" },
-					{ "time": 2.2, "color": "ffffff00" },
-					{ "time": 2.2333, "color": "ffffffff" }
+				"attachment": [
+					{ "name": "hand2" },
+					{ "time": 0.8, "name": "hand3" },
+					{ "time": 2.5667, "name": "hand2" }
 				]
 			},
 			"hand_gun_re": {
-				"rgba": [
-					{ "time": 0.8, "color": "ffffffff" },
-					{ "time": 0.8333, "color": "ffffff00", "curve": "stepped" },
-					{ "time": 2.2, "color": "ffffff00" },
-					{ "time": 2.2333, "color": "ffffffff" }
+				"attachment": [
+					{ "name": "hand3" },
+					{ "time": 0.8, "name": "hand4" },
+					{ "time": 2.5667, "name": "hand3" }
 				]
 			},
 			"head_die": {
@@ -2999,6 +3240,11 @@
 	},
 	"idle": {
 		"slots": {
+			"hand_gun_re": {
+				"attachment": [
+					{ "name": "hand3" }
+				]
+			},
 			"head_die": {
 				"rgba": [
 					{ "color": "ffffff00" }
@@ -3283,6 +3529,11 @@
 			"hand_gun_fr": {
 				"attachment": [
 					{}
+				]
+			},
+			"hand_gun_re": {
+				"attachment": [
+					{ "name": "hand3" }
 				]
 			},
 			"head_die": {
@@ -4420,6 +4671,9 @@
 					{ "time": 0.3333, "color": "ffffff00" },
 					{ "time": 0.4333, "color": "ffffff76" },
 					{ "time": 0.5333, "color": "c87a7a00" }
+				],
+				"attachment": [
+					{}
 				]
 			},
 			"guangqiu3": {
@@ -4427,6 +4681,9 @@
 					{ "time": 0.3333, "color": "ffffff00" },
 					{ "time": 0.4333, "color": "ffffffff" },
 					{ "time": 0.5333, "color": "ffffff00" }
+				],
+				"attachment": [
+					{}
 				]
 			}
 		},
@@ -5723,6 +5980,11 @@
 			"gun_1": {
 				"attachment": [
 					{ "name": "gun_1" }
+				]
+			},
+			"hand": {
+				"attachment": [
+					{ "time": 0.6, "name": "hand2" }
 				]
 			},
 			"hand_gun_re": {

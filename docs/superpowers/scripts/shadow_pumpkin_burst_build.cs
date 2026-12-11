@@ -176,7 +176,7 @@ System.Action<UnityEngine.ParticleSystem, float> tilt = (ps, deg) => { var m = p
 System.Action<UnityEngine.ParticleSystem, UnityEngine.ParticleSystem.MinMaxCurve, UnityEngine.ParticleSystem.MinMaxCurve> vel = (ps, x, y) =>
 {
     var v = ps.velocityOverLifetime; v.enabled = true; v.space = UnityEngine.ParticleSystemSimulationSpace.Local;
-    v.x = x; v.y = y; v.z = new UnityEngine.ParticleSystem.MinMaxCurve(0f);
+    v.x = x; v.y = y; v.z = x.mode == UnityEngine.ParticleSystemCurveMode.TwoConstants ? new UnityEngine.ParticleSystem.MinMaxCurve(0f, 0f) : new UnityEngine.ParticleSystem.MinMaxCurve(0f); // x/y/z phải cùng mode
 };
 System.Action<UnityEngine.ParticleSystem, float> drag = (ps, d) =>
 {

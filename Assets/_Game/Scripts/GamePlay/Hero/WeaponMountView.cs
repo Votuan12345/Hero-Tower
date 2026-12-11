@@ -14,6 +14,11 @@ namespace HeroTower.Hero
         [Tooltip("Bật khi đang bay (vd. trail).")]
         [SerializeField] private GameObject flyOnly;
 
+        [Header("Căn chỉnh (sửa được lúc Play, cộng thêm vào transform gốc của Visual)")]
+        [Tooltip("Dời vật cưỡi so với chân hero (local). y âm = vật cưỡi thấp xuống = hero như cao lên.")]
+        [SerializeField] private Vector3 visualOffset;
+        [SerializeField, Min(0.01f)] private float visualScale = 1f;
+
         [Header("Lên / xuống")]
         [SerializeField] private GameObject puffPrefab;
         [SerializeField] private Vector3 puffLocalOffset;
@@ -33,16 +38,27 @@ namespace HeroTower.Hero
         private bool _mounted = true;
         private bool _airborne;
         private float _bobTime;
+        private bool _hasBase;
 
         private void Awake()
         {
+            CaptureBase();
+            ApplyLayout();
+        }
+
+        // Instantiate dưới hero đang inactive thì Bind chạy trước Awake: phải chốt transform gốc trước khi chỉnh scale.
+        private void CaptureBase()
+        {
+            if (_hasBase) return;
             if (visual == null) visual = transform;
             _visualBasePosition = visual.localPosition;
             _visualBaseScale = visual.localScale;
+            _hasBase = true;
         }
 
         public void Bind(PlayerSpineAnimator animator)
         {
+            CaptureBase();
             Unbind();
             _animator = animator;
             if (_animator == null) return;
@@ -88,23 +104,23 @@ namespace HeroTower.Hero
             if (!animate)
             {
                 visual.gameObject.SetActive(mounted);
-                visual.localScale = _visualBaseScale;
+                visual.localScale = BaseScale;
                 return;
             }
 
             if (mounted)
             {
                 visual.gameObject.SetActive(true);
-                visual.localScale = _visualBaseScale * 0.3f;
-                _scaleTween = visual.DOScale(_visualBaseScale, showDuration).SetEase(Ease.OutBack).SetLink(gameObject);
+                visual.localScale = BaseScale * 0.3f;
+                _scaleTween = visual.DOScale(BaseScale, showDuration).SetEase(Ease.OutBack).SetLink(gameObject);
             }
             else
             {
-                _scaleTween = visual.DOScale(_visualBaseScale * 0.2f, hideDuration).SetEase(Ease.InQuad).SetLink(gameObject)
+                _scaleTween = visual.DOScale(BaseScale * 0.2f, hideDuration).SetEase(Ease.InQuad).SetLink(gameObject)
                     .OnComplete(() =>
                     {
                         visual.gameObject.SetActive(false);
-                        visual.localScale = _visualBaseScale;
+                        visual.localScale = BaseScale;
                     });
             }
         }
@@ -135,14 +151,30 @@ namespace HeroTower.Hero
             if (_mounted && _airborne)
             {
                 _bobTime += Time.deltaTime;
-                var position = _visualBasePosition;
+                var position = BasePosition;
                 position.y += Mathf.Sin(_bobTime * Mathf.PI * 2f / bobPeriod) * bobAmplitude;
                 visual.localPosition = position;
             }
-            else if (visual.localPosition != _visualBasePosition)
+            else if (visual.localPosition != BasePosition)
             {
-                visual.localPosition = _visualBasePosition;
+                visual.localPosition = BasePosition;
             }
+        }
+
+        private Vector3 BasePosition => _visualBasePosition + visualOffset;
+        private Vector3 BaseScale => _visualBaseScale * visualScale;
+
+        private void ApplyLayout()
+        {
+            if (visual == null || !_hasBase) return;
+            visual.localPosition = BasePosition;
+            if (_scaleTween == null || !_scaleTween.IsActive()) visual.localScale = BaseScale;
+        }
+
+        // Sửa offset/scale trong Inspector lúc Play thấy ngay
+        private void OnValidate()
+        {
+            if (Application.isPlaying && visual != null) ApplyLayout();
         }
     }
 }

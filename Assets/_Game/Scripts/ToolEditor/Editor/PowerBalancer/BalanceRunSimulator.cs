@@ -84,6 +84,7 @@ namespace HeroTower.Editor.PowerBalancer
             public BalanceRunResult Result;
             public BalancePhaseState State;
             public bool HasSword;
+            public bool HasBow;
             public int ReplayIndex;
             public Dictionary<string, int> LastSeen = new();
             public int PopupIndex;
@@ -170,7 +171,7 @@ namespace HeroTower.Editor.PowerBalancer
 
                     var node = ctx.Options.Replay != null
                         ? NextReplay(ctx, choices)
-                        : BalancePlayerPolicy.Choose(choices, ctx.State, ctx.Session.Power, ctx.HasSword, ctx.Options.Policy, ctx.Config, ctx.Rng);
+                        : BalancePlayerPolicy.Choose(choices, ctx.State, ctx.Session.Power, ctx.HasSword, ctx.Options.Policy, ctx.Config, ctx.Rng, ctx.HasBow);
                     if (node == null && ctx.Options.Replay != null)
                     {
                         result.Reason = ReasonReplay;
@@ -293,11 +294,15 @@ namespace HeroTower.Editor.PowerBalancer
 
             if (items.Count > 0)
             {
-                if (!session.Items(items, node.Id, out bool sword))
+                if (!session.Items(items, node.Id, out bool sword, ctx.HasBow))
                     return ReasonItemLethal;
 
-                if (items.Exists(i => i.IsWeapon))
+                var weapon = items.Find(i => i.IsWeapon);
+                if (weapon != null)
+                {
                     ctx.HasSword = sword;
+                    ctx.HasBow = weapon.IsBow;
+                }
             }
 
             if (hasRv)
@@ -311,7 +316,10 @@ namespace HeroTower.Editor.PowerBalancer
                     {
                         session.RewardRoom(entity, node.Id, out bool? sword);
                         if (sword.HasValue)
+                        {
                             ctx.HasSword = sword.Value;
+                            ctx.HasBow = LastRewardWeaponIsBow(entity);
+                        }
                         break;
                     }
 
@@ -546,9 +554,23 @@ namespace HeroTower.Editor.PowerBalancer
 
             string key = ctx.Options.Replay[ctx.ReplayIndex++];
             var node = choices.Find(n => n.Key == key);
-            if (node == null || !BalancePlayerPolicy.IsSafe(node, ctx.Session.Power, ctx.HasSword)) return null;
+            if (node == null || !BalancePlayerPolicy.IsSafe(node, ctx.Session.Power, ctx.HasSword, ctx.HasBow)) return null;
 
             return node;
+        }
+
+        // Như BalanceRelicSession.RewardRoom: vũ khí nhận sau cùng là vũ khí đang cầm.
+        private static bool LastRewardWeaponIsBow(BalanceEntity room)
+        {
+            bool bow = false;
+            foreach (var reward in room.Rewards)
+            {
+                var item = reward != null && reward.IsPowerMode && reward.rewardType == HeroTower.Entities.RewardRoomRewardType.Item ? reward.itemData : null;
+                if (item != null && item.IsWeapon)
+                    bow = item.weaponData.weaponType == WeaponType.Bow;
+            }
+
+            return bow;
         }
 
         public static RelicMechanic Mechanics(BalanceNode node)

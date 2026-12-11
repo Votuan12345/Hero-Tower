@@ -8,22 +8,22 @@ namespace HeroTower.Editor.PowerBalancer
     public static class BalancePlayerPolicy
     {
         public static BalanceNode Choose(List<BalanceNode> choices, BalancePhaseState state, int power, bool hasSword,
-            BalancePolicy policy, BalanceConfigSO config, Random rng)
+            BalancePolicy policy, BalanceConfigSO config, Random rng, bool hasBow = false)
         {
             if (choices.Count == 0) return null;
 
             return policy switch
             {
                 BalancePolicy.Random => choices[rng.Next(choices.Count)],
-                BalancePolicy.Greedy => PickBest(choices, n => IsSafe(n, power, hasSword) ? Gain(n, power) : double.MinValue, rng),
-                BalancePolicy.LowestRisk => PickBest(choices, n => -Risk(n, power, hasSword), rng),
+                BalancePolicy.Greedy => PickBest(choices, n => IsSafe(n, power, hasSword, hasBow) ? Gain(n, power, hasBow) : double.MinValue, rng),
+                BalancePolicy.LowestRisk => PickBest(choices, n => -Risk(n, power, hasSword, hasBow), rng),
                 BalancePolicy.NearestGoal => PickBest(choices, n => -GoalDistance(n, state), rng),
-                _ => ChooseSensible(choices, state, power, hasSword, config, rng)
+                _ => ChooseSensible(choices, state, power, hasSword, config, rng, hasBow)
             };
         }
 
         // Không tự sát: thắng được combat, item không làm Power ≤ 0, phục kích không chết.
-        public static bool IsSafe(BalanceNode node, int power, bool hasSword)
+        public static bool IsSafe(BalanceNode node, int power, bool hasSword, bool hasBow = false)
         {
             long projected = power;
 
@@ -38,7 +38,7 @@ namespace HeroTower.Editor.PowerBalancer
             {
                 if (entity.Kind == BalanceEntityKind.Ambush && !hasSword)
                     projected -= entity.AmbushPower;
-                else if (entity.Kind == BalanceEntityKind.Item && !entity.IsRv && entity.ItemType == ItemType.DeBuff)
+                else if (entity.Kind == BalanceEntityKind.Item && !entity.IsRv && entity.ItemType == ItemType.DeBuff && !(hasBow && entity.IsTrap))
                     projected -= Math.Abs(entity.Value);
                 else if (entity.Kind == BalanceEntityKind.Item && !entity.IsRv && entity.ItemType == ItemType.Buff)
                     projected += Math.Abs(entity.Value);
@@ -50,9 +50,9 @@ namespace HeroTower.Editor.PowerBalancer
         }
 
         private static BalanceNode ChooseSensible(List<BalanceNode> choices, BalancePhaseState state, int power, bool hasSword,
-            BalanceConfigSO config, Random rng)
+            BalanceConfigSO config, Random rng, bool hasBow)
         {
-            var safe = choices.FindAll(n => IsSafe(n, power, hasSword));
+            var safe = choices.FindAll(n => IsSafe(n, power, hasSword, hasBow));
             if (safe.Count == 0) return null;
 
             var exits = safe.FindAll(n => IsExit(n, state));
@@ -64,12 +64,12 @@ namespace HeroTower.Editor.PowerBalancer
             // Node tăng Power được ưu tiên nhẹ (trọng số 2).
             int totalWeight = 0;
             foreach (var node in others)
-                totalWeight += Gain(node, power) > 0 ? 2 : 1;
+                totalWeight += Gain(node, power, hasBow) > 0 ? 2 : 1;
 
             int roll = rng.Next(totalWeight);
             foreach (var node in others)
             {
-                roll -= Gain(node, power) > 0 ? 2 : 1;
+                roll -= Gain(node, power, hasBow) > 0 ? 2 : 1;
                 if (roll < 0) return node;
             }
 
@@ -79,7 +79,7 @@ namespace HeroTower.Editor.PowerBalancer
         private static bool IsExit(BalanceNode node, BalancePhaseState state) =>
             node.Has(BalanceEntityKind.PhaseDoor) || node.IsGoal(state.Phase.LevelType);
 
-        private static double Gain(BalanceNode node, int power)
+        private static double Gain(BalanceNode node, int power, bool hasBow = false)
         {
             double gain = node.HasCombat ? node.TotalEnemyPower : 0;
             foreach (var entity in node.Entities)
@@ -91,7 +91,7 @@ namespace HeroTower.Editor.PowerBalancer
                 gain += entity.ItemType switch
                 {
                     ItemType.Buff => Math.Abs(entity.Value),
-                    ItemType.DeBuff => -Math.Abs(entity.Value),
+                    ItemType.DeBuff => hasBow && entity.IsTrap ? 0 : -Math.Abs(entity.Value),
                     ItemType.Multiplier => (double)power * (Math.Abs(entity.Value) - 1),
                     _ => 0
                 };
@@ -100,16 +100,16 @@ namespace HeroTower.Editor.PowerBalancer
             return gain;
         }
 
-        private static double Risk(BalanceNode node, int power, bool hasSword)
+        private static double Risk(BalanceNode node, int power, bool hasSword, bool hasBow)
         {
-            if (!IsSafe(node, power, hasSword)) return double.MaxValue;
+            if (!IsSafe(node, power, hasSword, hasBow)) return double.MaxValue;
 
             double risk = node.HasCombat ? node.TotalEnemyPower : 0;
             foreach (var entity in node.Entities)
             {
                 if (entity.Kind == BalanceEntityKind.Ambush && !hasSword)
                     risk += entity.AmbushPower;
-                else if (entity.Kind == BalanceEntityKind.Item && entity.ItemType == ItemType.DeBuff)
+                else if (entity.Kind == BalanceEntityKind.Item && entity.ItemType == ItemType.DeBuff && !(hasBow && entity.IsTrap))
                     risk += Math.Abs(entity.Value);
             }
 

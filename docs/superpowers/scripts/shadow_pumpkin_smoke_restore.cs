@@ -66,7 +66,7 @@ var tsa = ps.textureSheetAnimation; tsa.enabled = true; tsa.numTilesX = 2; tsa.n
 tsa.animation = UnityEngine.ParticleSystemAnimationType.WholeSheet;
 tsa.frameOverTime = new UnityEngine.ParticleSystem.MinMaxCurve(0f); tsa.startFrame = R(0f, 3.999f); tsa.cycleCount = 1;
 var vol = ps.velocityOverLifetime; vol.enabled = true; vol.space = UnityEngine.ParticleSystemSimulationSpace.Local;
-vol.x = R(-2.6f, 2.6f); vol.y = R(1.2f, 2.8f); vol.z = new UnityEngine.ParticleSystem.MinMaxCurve(0f);
+vol.x = R(-2.6f, 2.6f); vol.y = R(1.2f, 2.8f); vol.z = R(0f, 0f); // cùng mode với x/y, lệch mode Unity báo "Particle Velocity curves must all be in the same mode"
 var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.drag = 0.1f; lim.multiplyDragByParticleSize = false; lim.multiplyDragByParticleVelocity = true; lim.limit = 100f;
 var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = R(-35f * UnityEngine.Mathf.Deg2Rad, 35f * UnityEngine.Mathf.Deg2Rad);
 var sol = ps.sizeOverLifetime; sol.enabled = true;

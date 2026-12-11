@@ -1,0 +1,1429 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94f5c2194f4d4f5185f9d4a3d9777d7d, type: 3}
+  m_Name: Weapon_Sword_Chrono_2
+  m_EditorClassIdentifier: 
+  weaponType: 1
+  tier: 2
+  skinName: weapon/sword_kiem1
+  mapSprite: {fileID: 21300000, guid: dffb6a7d2cd37144b8644042a3563157, type: 3}
+  mapItemPrefab: {fileID: 8995586941045831545, guid: 76d69dffff8fc584eaceebe0c9d9beb2,
+    type: 3}
+  equipAnimation: 
+  mountPrefab: {fileID: 0}
+  attackA:
+    steps:
+    - animationName: sword_attacks_1
+      hitEvents:
+      - delay: 0.89
+        playTargetHurt: 1
+        feelType: 3
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 3
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 8300000, guid: e14ab55b547365b41bd1524be36fc0ff,
+          type: 3}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: 72471fcaa1c4d4d44afedf94f8e621bb,
+          type: 3}
+        offset: {x: -0.72, y: 3.14, z: 0}
+        delay: 0.83
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: -1.4, y: 1.4, z: 1.4}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.05, y: 1.5, z: 0}
+        delay: 0.3
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: -0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.2
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.1, y: 4, z: 0}
+        delay: 0.65
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: 0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.25
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 2
+        delay: 0.5
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents:
+        - vfxPrefab: {fileID: 2849028973415557382, guid: 85bbe22b62040e64e8773b85bccc25ea,
+            type: 3}
+          offset: {x: 2.23, y: 4.37, z: 0}
+          delay: 0.46
+          localRotation: {x: -90, y: 0, z: 0}
+          localScale: {x: 0.3, y: 0.3, z: 0.3}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.45
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    flyArrowPrefabOverride: {fileID: 0}
+    idleAfterAttack: 
+    moveResumeAnimation: 
+  attackB:
+    steps:
+    - animationName: sword_attacks_3
+      hitEvents:
+      - delay: 0.68
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      - delay: 1.37
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.7
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.36
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 3.590318, z: 0}
+        delay: 0.6
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 1.272828, z: 0}
+        delay: 1.2667
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    flyArrowPrefabOverride: {fileID: 0}
+    idleAfterAttack: 
+    moveResumeAnimation: 
+  attackC:
+    steps:
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 0
+        delay: 0.15
+        localPosition: {x: 4, y: 0, z: 0}
+        duration: 0.15
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 1
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 1
+        delay: 0.05
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 5
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.15
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 1
+        vfxEvents:
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 1.5, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 2, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 1, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 3448577880339993317, guid: da6cae5c1d6449d458204c0d3986f2a7,
+            type: 3}
+          offset: {x: 0.43, y: 0.145, z: 0}
+          delay: 0.03
+          localRotation: {x: 0, y: 90, z: 0}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.5
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_3
+      hitEvents:
+      - delay: 0.19
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 1.272828, z: 0}
+        delay: 0.12
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: -1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.05, y: 1.5, z: 0}
+        delay: 0.35
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: -0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.2
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.1, y: 4, z: 0}
+        delay: 0.65
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: 0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.25
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 2
+        delay: 0.7
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 10
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents:
+        - vfxPrefab: {fileID: 2849028973415557382, guid: 85bbe22b62040e64e8773b85bccc25ea,
+            type: 3}
+          offset: {x: 1.42, y: 3.87, z: 0}
+          delay: 0.66
+          localRotation: {x: -90, y: 0, z: 0}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.25
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_3
+      hitEvents:
+      - delay: 0.7
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      - delay: 1.35
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 3.590318, z: 0}
+        delay: 0.6
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 1.272828, z: 0}
+        delay: 1.2667
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_4_ForwardDash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 2
+        delay: 0.47
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.15
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.15
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents:
+        - vfxPrefab: {fileID: 2849028973415557382, guid: 85bbe22b62040e64e8773b85bccc25ea,
+            type: 3}
+          offset: {x: 2.17, y: 4.43, z: 0}
+          delay: 0.46
+          localRotation: {x: -90, y: 0, z: 0}
+          localScale: {x: 0.3, y: 0.3, z: 0.3}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.25
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_5
+      hitEvents:
+      - delay: 0.16
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 3
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 8300000, guid: e14ab55b547365b41bd1524be36fc0ff,
+          type: 3}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: 72471fcaa1c4d4d44afedf94f8e621bb,
+          type: 3}
+        offset: {x: -1.39, y: 3.15, z: 0}
+        delay: 0.12
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: -1.4, y: 1.4, z: 1.4}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    flyArrowPrefabOverride: {fileID: 0}
+    idleAfterAttack: 
+    moveResumeAnimation: 
+  attackChest:
+    steps:
+    - animationName: sword_attacks_2/sword_attacks_2_1_Backdash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 0
+        delay: 0.15
+        localPosition: {x: 4, y: 0, z: 0}
+        duration: 0.15
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 1
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_2_ForwardDash
+      hitEvents: []
+      vfxEvents: []
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 1
+        mode: 1
+        delay: 0.05
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 5
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.15
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 1
+        vfxEvents:
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 1.5, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 2, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+            type: 3}
+          offset: {x: 0, y: 1, z: 0}
+          delay: 0.037
+          localRotation: {x: 0, y: 0, z: -20}
+          localScale: {x: 0.3, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.18
+          fitParticleLifetimeToEvent: 0
+        - vfxPrefab: {fileID: 3448577880339993317, guid: da6cae5c1d6449d458204c0d3986f2a7,
+            type: 3}
+          offset: {x: 0.43, y: 0.145, z: 0}
+          delay: 0.03
+          localRotation: {x: 0, y: 90, z: 0}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.5
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_2/sword_attacks_2_3
+      hitEvents:
+      - delay: 0.19
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 1.272828, z: 0}
+        delay: 0.12
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: -1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.05, y: 1.5, z: 0}
+        delay: 0.35
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: -0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.2
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 736367271557454352, guid: c91ac2c79bc6c914ba5133929e05fd4a,
+          type: 3}
+        offset: {x: 1.1, y: 4, z: 0}
+        delay: 0.65
+        localRotation: {x: 0, y: 0, z: 90}
+        localScale: {x: 0.5, y: 0.5, z: 0.5}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0.25
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 2
+        delay: 0.7
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 10
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents:
+        - vfxPrefab: {fileID: 2849028973415557382, guid: 85bbe22b62040e64e8773b85bccc25ea,
+            type: 3}
+          offset: {x: 1.42, y: 3.87, z: 0}
+          delay: 0.66
+          localRotation: {x: -90, y: 0, z: 0}
+          localScale: {x: 0.5, y: 0.5, z: 0.5}
+          attachToBowAnchor: 0
+          disableOnStepEnd: 0
+          autoDisableAfter: 0.25
+          fitParticleLifetimeToEvent: 0
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    - animationName: sword_attacks_3
+      hitEvents:
+      - delay: 0.7
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      - delay: 1.35
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 1
+        deathLaunch:
+          mode: 1
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      vfxEvents:
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 3.590318, z: 0}
+        delay: 0.6
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      - vfxPrefab: {fileID: 7067050413891740365, guid: d53538023b029b649bfd9f61639b1a32,
+          type: 3}
+        offset: {x: -0.898275, y: 1.272828, z: 0}
+        delay: 1.2667
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1.3, y: 1.3, z: 1.3}
+        attachToBowAnchor: 0
+        disableOnStepEnd: 0
+        autoDisableAfter: 0
+        fitParticleLifetimeToEvent: 0
+      worldTargetVfxEvents: []
+      audioEvents: []
+      motion:
+        enabled: 0
+        mode: 0
+        delay: 0
+        localPosition: {x: 0, y: 0, z: 0}
+        duration: 0.1
+        ease: 6
+        closerBy: 0
+        arcHeight: 0
+        hiddenDuration: 0.1
+        fade: 0
+        fadeDuration: 0.12
+        stopDuration: 0.1
+        waitBeforeAnimation: 0
+        waitForComplete: 0
+        vfxEvents: []
+      cloneAttack: {fileID: 0}
+      mount: 0
+      mountDelay: 0
+      delivery: 0
+      releaseDelay: 0.4
+      disableAim: 0
+      fixedAim: 0
+      fixedAimAngle: 55
+      flyArrowPrefabOverride: {fileID: 0}
+      overrideArrowTransform: 0
+      idleArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      flyArrowTransformOverride:
+        localPosition: {x: 0, y: 0, z: 0}
+        localRotation: {x: 0, y: 0, z: 0}
+        localScale: {x: 1, y: 1, z: 1}
+      hasFinalShot: 0
+      finalShotHit:
+        delay: 0.4
+        playTargetHurt: 1
+        feelType: 0
+        overrideDeathLaunch: 0
+        deathLaunch:
+          mode: 0
+          distance: 1.5
+          height: 1
+          crushScaleX: 1.3
+          crushScaleY: 0.5
+          duration: 0.35
+          ease: 6
+        shotMode: 0
+        multiShotCount: 3
+        multiShotDurationSpread: 0.3
+        multiShotLateralSpacing: 0.35
+        hitSfxOverride: {fileID: 0}
+        hitVfxPrefab: {fileID: 0}
+        groundHitVfxPrefab: {fileID: 0}
+        groundHitVfxKillOnly: 1
+        groundHitVfxDelay: 0.12
+        groundHitVfxLifetime: 1.5
+        scaleHitVfxByTargetHeight: 0
+        hitVfxReferenceHeight: 6
+        hitVfxScaleRange: {x: 0.8, y: 2.5}
+      finalShotArrowPrefab: {fileID: 0}
+      releaseVfxEvents: []
+      finalReleaseVfxEvents: []
+      fallbackDuration: 0.4
+    flyArrowPrefabOverride: {fileID: 0}
+    idleAfterAttack: 
+    moveResumeAnimation: 
+  attackTrap:
+    steps: []
+    flyArrowPrefabOverride: {fileID: 0}
+    idleAfterAttack: 
+    moveResumeAnimation: 
+  idleArrowPrefab: {fileID: 0}
+  flyArrowPrefab: {fileID: 0}
+  idleArrowTransform:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+  flyArrowTransform:
+    localPosition: {x: 0, y: 0, z: 0}
+    localRotation: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}

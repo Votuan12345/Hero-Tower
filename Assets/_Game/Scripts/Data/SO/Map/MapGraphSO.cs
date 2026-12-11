@@ -188,6 +188,11 @@ namespace HeroTower.Map
         }
 
 #if UNITY_EDITOR
+        [System.NonSerialized] private GraphPrefabReport _prefabReport;
+
+        [OnInspectorGUI, PropertyOrder(-1)]
+        private void DrawPrefabSyncPanel() => _prefabReport = MapGraphPrefabSync.DrawPanel(this, _prefabReport);
+
         private static Rect NormalizeRect(Rect rect)
         {
             if (rect.width < 0f)

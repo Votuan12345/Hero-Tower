@@ -23,6 +23,7 @@ namespace HeroTower.UI
         private SkeletonDataAsset _defaultAsset;
         private bool _defaultPma;
         private bool _defaultTintBlack;
+        private bool _defaultMultipleRenderers;
         private Vector2 _defaultScale = Vector2.one;
         private bool _captured;
 
@@ -72,6 +73,14 @@ namespace HeroTower.UI
 
         public void Release() => _cache.ReleaseAll();
 
+        // Unity UI: 1 CanvasRenderer = 1 texture. Atlas nhiều trang mà để 1 renderer → attachment trang 2 lấy nhầm texture trang 1.
+        public static bool NeedsMultipleCanvasRenderers(SkeletonDataAsset asset)
+        {
+            if (asset == null || asset.atlasAssets == null) return false;
+            if (asset.atlasAssets.Length > 1) return true;
+            return asset.atlasAssets.Length == 1 && asset.atlasAssets[0] != null && asset.atlasAssets[0].MaterialCount > 1;
+        }
+
         private void CaptureDefaults()
         {
             if (_captured || graphic == null) return;
@@ -80,6 +89,7 @@ namespace HeroTower.UI
             var settings = graphic.MeshGenerator.settings;
             _defaultPma = settings.pmaVertexColors;
             _defaultTintBlack = settings.tintBlack;
+            _defaultMultipleRenderers = graphic.allowMultipleCanvasRenderers;
             var skeleton = graphic.Skeleton;
             if (skeleton != null) _defaultScale = new Vector2(skeleton.ScaleX, skeleton.ScaleY);
         }
@@ -96,6 +106,7 @@ namespace HeroTower.UI
                 graphic.Initialize(true);
             }
 
+            graphic.allowMultipleCanvasRenderers = _defaultMultipleRenderers || NeedsMultipleCanvasRenderers(asset);
             graphic.MeshGenerator.settings.pmaVertexColors = pma;
             graphic.MeshGenerator.settings.tintBlack = tintBlack;
         }

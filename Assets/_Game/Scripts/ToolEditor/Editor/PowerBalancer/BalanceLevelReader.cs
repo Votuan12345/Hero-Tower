@@ -268,6 +268,8 @@ namespace HeroTower.Editor.PowerBalancer
                     entity.IsWeapon = item.IsWeapon;
                     entity.IsSword = item.IsWeapon && item.weaponData.weaponType is WeaponType.Sword or WeaponType.Sword_God;
                     entity.IsBombTrap = item.isBombTrap;
+                    entity.IsBow = item.IsWeapon && item.weaponData.weaponType == WeaponType.Bow;
+                    entity.IsTrap = item.itemType == ItemType.DeBuff;
                     if (item.autoCollect)
                         issues.Limit(AutoCollectLimit);
                     break;

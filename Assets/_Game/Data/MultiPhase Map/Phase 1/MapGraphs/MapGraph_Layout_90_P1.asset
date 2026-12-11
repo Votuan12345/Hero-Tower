@@ -42,7 +42,6 @@ MonoBehaviour:
     localPosition: {x: 48.11, y: 6.42, z: 0}
     neighborIds:
     - Node_11
-    - Node_30
     - Node_26
   - id: Node_1
     localPosition: {x: -12.57, y: -24.4, z: 0}
@@ -130,7 +129,6 @@ MonoBehaviour:
     neighborIds:
     - Node_24
     - Node_15
-    - Node_13
   - id: Node_6
     localPosition: {x: 38.86, y: -34.44, z: 0}
     neighborIds:
@@ -162,14 +160,9 @@ MonoBehaviour:
   - id: Node_13
     localPosition: {x: 24.48, y: -5.33, z: 0}
     neighborIds:
-    - Node_25
     - Node_11
     - Node_12
     - Node_19
-  - id: Node_30
-    localPosition: {x: 59.88, y: 10.85, z: 0}
-    neighborIds:
-    - Node_21
   - id: Node_26
     localPosition: {x: 59.88, y: 10.85, z: 0}
     neighborIds:
@@ -221,10 +214,6 @@ MonoBehaviour:
     waypoints:
     - {x: -15.367964, y: 6.362827, z: 0}
     - {x: -13.462297, y: -1.6875124, z: 0}
-  - fromId: Node_25
-    toId: Node_13
-    waypoints:
-    - {x: 1.5837002, y: 13.487905, z: 0}
   - fromId: Node_11
     toId: Node_13
     waypoints:
@@ -319,9 +308,6 @@ MonoBehaviour:
     toId: Node_21
     waypoints:
     - {x: 23.741602, y: 18.584393, z: 0}
-  - fromId: Node_21
-    toId: Node_30
-    waypoints: []
   - fromId: Node_1
     toId: Node_16
     waypoints: []
